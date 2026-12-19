@@ -2631,15 +2631,15 @@ const runOnYourMachine: Page = {
       blocks: [
         {
           type: "p",
-          text: "If your laptop is asleep or off when a ticket is ready, you choose what happens, in one click on Your machine:",
+          text: "If your laptop is asleep, off, busy or not ready when a ticket is ready, you choose what happens, in one click on Your machine:",
         },
         {
           type: "table",
           head: ["Choice", "What happens"],
           rows: [
-            ["CoderHelm's cloud after 10 minutes (the default)", "CoderHelm waits 10 minutes for the laptop, then runs the ticket in its cloud."],
+            ["Wait for the laptop (the default)", "The work waits for your laptop, up to your team's longest wait. The run page and one notification say why it waits, with Run in the cloud now and Pick another machine."],
+            ["CoderHelm's cloud after 10 minutes", "CoderHelm waits 10 minutes for the laptop, then runs the ticket in its cloud."],
             ["CoderHelm's cloud right away", "The ticket never waits for this machine."],
-            ["Wait for the laptop", "Nothing runs until the laptop is back, up to your team's longest wait."],
           ],
         },
         { type: "shot", shot: "homeLocalMachine", caption: "Your machine: what runs now, what waits, recent runs, the repos that are ready and what happens while the laptop is off. Example data." },

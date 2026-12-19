@@ -72,7 +72,7 @@ test("a refused compose file says which setting, and the round goes on", async (
   await expect(page.getByTestId("local-services-note")).toContainText("The round went on without them");
 });
 
-test("a person turns on services for a repo, within the team's bounds", async ({ page }) => {
+test("services are on for a repo nobody chose, within the team's bounds, and turning them off is kept", async ({ page }) => {
   const db = await mockLocal(page, {
     policy: policy({ services: SERVICES }),
     me: me({ machines: [machine({ docker: { state: "running", engine: "Docker Desktop 4.52" } }), LINUX] }),
@@ -80,21 +80,31 @@ test("a person turns on services for a repo, within the team's bounds", async ({
   await page.goto("/machine/settings?id=dev_mac");
   const row = page.getByTestId("machine-services-on");
   await expect(row).toContainText("Start this repo's services for tests");
-  await row.getByRole("switch").click();
+  await expect(row.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await expect(row).toContainText("Docker Desktop 4.52, running");
   await expect(row).toContainText("2 CPUs, 2 GB memory, 5 GB disk, as your team allows");
   await expect(page.getByTestId("machine-services-pull")).toContainText("Docker Hub official images, ghcr.io/acme");
+  await shot(page, "settings-person-services", "#services");
+  await row.getByRole("switch").click();
+  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").length).toBe(1);
   const put = db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").pop();
   const saved = (put?.body as { services?: Record<string, { repo: string; on: boolean }[]> }).services?.dev_mac ?? [];
-  expect(saved.find((c) => c.on)?.repo).toBeTruthy();
-  await shot(page, "settings-person-services", "#services");
+  expect(saved.map((c) => [c.repo, c.on])).toEqual([["acme/web", false]]);
 });
 
-test("services stay off when the team hasn't allowed them", async ({ page }) => {
+test("services are on for a team that never chose", async ({ page }) => {
   await mockLocal(page, { policy: policy() });
   await page.goto("/machine/settings?id=dev_mac");
   const row = page.getByTestId("machine-services-on");
-  await expect(row).toContainText("Off for your team");
+  await expect(row.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  await expect(row).not.toContainText("When an admin turns it on");
+});
+
+test("services an admin turned off say who and when", async ({ page }) => {
+  await mockLocal(page, { policy: policy({ services: { ...SERVICES, on: false }, turned_off: [{ what: "services", by: "Priya Nair", at: "2026-12-03T15:00:00Z" }] }) });
+  await page.goto("/machine/settings?id=dev_mac");
+  const row = page.getByTestId("machine-services-on");
+  await expect(row).toContainText("Off, turned off by Priya Nair on Dec 3");
   await expect(row.getByRole("switch")).toBeDisabled();
 });
 

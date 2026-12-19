@@ -28,7 +28,7 @@ const EXPECT = {
   awaiting_start: ["Start ACME-412 on Dana's MacBook?", "Needs you", { cloud_at: at("15:40") }],
   planning: ["CoderHelm is writing the plan", "Planning"],
   offered: ["Waiting for Dana's MacBook to pick it up", "Starting"],
-  waiting_machine: ["Waiting for Dana's MacBook", "Waiting", { cloud_at: at("15:39"), waited_minutes: 2, offline_since: at("15:10") }],
+  waiting_machine: ["Waiting for Dana's MacBook: asleep or off", "Waiting", { cloud_at: at("15:39"), waited_minutes: 2, offline_since: at("15:10") }],
   queued: ["Next on Dana's MacBook, after ACME-405", "Queued", { ahead: { ticket: "ACME-405", minutes_left: 6 } }],
   running: ["Running on Dana's MacBook", "Running"],
   stalled: ["Dana's MacBook stopped reporting", "No updates", { cloud_at: at("15:41"), heard_at: at("15:25"), updated_at: at("15:25") }],
@@ -300,4 +300,20 @@ test("the plan round's one step, plan, ticks the checklist; once it's back, Code
   assert.equal(checking.tasks_done, 3);
   assert.equal(checking.current_task, null);
   assert.equal(localRunView(checking, clock).outcome.headline, "CoderHelm checks the plan");
+});
+
+test("a run waiting for the machine under the default says why, with the two ways out", () => {
+  const v = localRunView(base("waiting_machine", { cloud_at: null, wait_reason: "not ready: disk encryption" }), clock);
+  assert.equal(v.outcome.headline, "Waiting for Dana's MacBook: not ready: disk encryption");
+  assert.deepEqual(v.outcome.actions.map((a) => [a.id, a.label]), [["cloud", "Run in the cloud now"], ["pick_machine", "Pick another machine"]]);
+  assert.match(v.outcome.why, /Nothing moves to the cloud on its own/);
+  assert.equal(v.outcome.who, "Waiting for your machine");
+});
+
+test("the wait reason reads the machine", async () => {
+  const { waitReason } = await import("../src/lib/local-run-view.ts");
+  assert.equal(waitReason(undefined), "asleep or off");
+  assert.equal(waitReason({ state: "offline", readiness: [] }), "asleep or off");
+  assert.equal(waitReason({ state: "paused", readiness: [] }), "paused");
+  assert.equal(waitReason({ state: "ready", readiness: ["disk_not_encrypted"] }), "not ready: disk encryption");
 });

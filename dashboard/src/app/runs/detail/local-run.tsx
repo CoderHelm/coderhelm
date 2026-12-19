@@ -189,6 +189,7 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       : a.id === "read_revert" ? prUrl ?? null
       : a.id === "see_commit" ? (prUrl ? `${prUrl.replace(/\/$/, "")}/commits` : null)
       : a.id === "read_plan" ? runHref(d.run_id, { tab: "plan" })
+      : a.id === "pick_machine" ? `/machine/settings${d.machine?.id ? `?id=${encodeURIComponent(d.machine.id)}` : ""}#which`
       : a.id === "settings" || a.id === "two_at_once" ? `/machine/settings${d.machine?.id ? `?id=${encodeURIComponent(d.machine.id)}` : ""}`
       : a.id === "team_rule" ? "/settings/local-runs"
       : a.id === "new_run" || a.id === "tell_why" || a.id === "accept" ? "/foryou"
@@ -652,7 +653,7 @@ function SideWhere({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
   rows.push(["Your files", <span key="f" data-testid="local-your-files"><span className="inline-flex items-center gap-1.5"><Ico className="text-good"><CheckIcon /></Ico>{f.main}</span><span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">{f.sub}</span></span>]);
   const more = usedLines(proj);
   if (more.length) rows.push(["Set up", <ul key="s" className="space-y-0.5" data-testid="local-project-lines">{more.map((l) => <li key={l} className="[overflow-wrap:anywhere]">{l}</li>)}</ul>]);
-  rows.push(["If it goes offline", d.fallback_minutes ? `Wait ${d.fallback_minutes} min, then the cloud` : "Wait for the machine"]);
+  rows.push(["If it goes offline", d.waits_for_machine || !d.fallback_minutes ? "Wait for the machine" : `Wait ${d.fallback_minutes} min, then the cloud`]);
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="where-h" data-testid="local-side-where">
       <h2 id="where-h" className="text-sm font-semibold text-fg">Where it runs</h2>

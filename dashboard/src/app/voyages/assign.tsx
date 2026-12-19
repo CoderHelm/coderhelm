@@ -246,7 +246,7 @@ export function AnswerPanel({
     let live = true;
     localApi
       .me()
-      .then((m) => live && setStanding(!!m.settings?.accept_voyage_items))
+      .then((m) => live && setStanding(m.settings?.accept_voyage_items ?? true))
       .catch(() => live && setStanding(null));
     return () => {
       live = false;

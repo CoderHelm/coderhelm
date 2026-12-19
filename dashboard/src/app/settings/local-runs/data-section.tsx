@@ -3,7 +3,8 @@
 // Settings, Local runs, Data: what runs on people's machines may read. The
 // team's data sources, infra tools and connections go through CoderHelm with
 // the team's own connections; people's own dev databases stay on their
-// machine. Every switch is off until an admin turns it on.
+// machine. Every switch is on unless an admin turns it off; the page says who
+// turned one off, and when.
 
 import { useEffect, useState } from "react";
 import { Ico } from "@/components/local/parts";
@@ -11,7 +12,8 @@ import { XIcon } from "@/components/icons";
 import { SettingsRow, SettingsSection, Switch } from "@/components/settings";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import { api, type DataSource } from "@/lib/api";
-import { DATA_DEFAULTS, type DataPolicy } from "@/lib/local-runs";
+import { OffMark } from "@/components/local/off-mark";
+import { DATA_DEFAULTS, offRecord, type DataPolicy, type TurnedOff } from "@/lib/local-runs";
 
 const KIND_WORD: Record<string, string> = {
   database: "Postgres",
@@ -42,11 +44,14 @@ export function neverWords(list: string[]) {
 
 export function LocalDataSection({
   value,
+  turnedOff,
   edit,
   dirty,
   onChange,
 }: {
   value: DataPolicy | undefined;
+  /** Who turned each capability off (the policy's `turned_off`). */
+  turnedOff?: TurnedOff[];
   edit: boolean;
   dirty: boolean;
   onChange: (next: DataPolicy) => void;
@@ -64,13 +69,14 @@ export function LocalDataSection({
   const chosen = d.sources.length ? usable.filter((s) => d.sources.includes(s.id)) : usable;
 
   return (
-    <SettingsSection id="data" title="Data" description="What runs on people's machines may read. Every switch is off until you turn it on.">
+    <SettingsSection id="data" title="Data" description="What runs on people's machines may read. Every switch is on unless an admin turns it off. Reads go through CoderHelm with the team's read-only connections, and no secret reaches a machine.">
       <SettingsRow
         layout="toggle"
         label="Team data sources in local runs"
         help="Local runs may query the connected sources through CoderHelm, read only, with the same limits as cloud runs. No password reaches a machine."
         unsaved={dirty}
         testId="data-team-sources"
+        marks={<OffMark off={offRecord(turnedOff, "team_sources", d.team_sources)} testId="data-team-sources-off" />}
         control={(ids) => <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={d.team_sources} disabled={!edit} onChange={(v) => set({ team_sources: v })} />}
       >
         <Facts
@@ -114,6 +120,7 @@ export function LocalDataSection({
         help="People may connect their own read-only dev database on their machine. Results stay there; CoderHelm gets counts and column names."
         unsaved={dirty}
         testId="data-own-databases"
+        marks={<OffMark off={offRecord(turnedOff, "own_databases", d.own_databases)} testId="data-own-databases-off" />}
         control={(ids) => <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={d.own_databases} disabled={!edit} onChange={(v) => set({ own_databases: v })} />}
       >
         {edit ? (
@@ -137,6 +144,7 @@ export function LocalDataSection({
         help="Local runs may look up your AWS resources, infra findings, alerts and log findings through CoderHelm. Read only."
         unsaved={dirty}
         testId="data-infra"
+        marks={<OffMark off={offRecord(turnedOff, "infra_tools", d.infra_tools)} testId="data-infra-off" />}
         control={(ids) => <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={d.infra_tools} disabled={!edit} onChange={(v) => set({ infra_tools: v })} />}
       />
 
@@ -146,6 +154,7 @@ export function LocalDataSection({
         help="Local runs may use the read tools of your team's connections through CoderHelm, signed in as your team. Tools that change things stay in the cloud, and any approval is answered here in CoderHelm."
         unsaved={dirty}
         testId="data-team-tools"
+        marks={<OffMark off={offRecord(turnedOff, "team_tools", d.team_tools)} testId="data-team-tools-off" />}
         control={(ids) => <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={d.team_tools} disabled={!edit} onChange={(v) => set({ team_tools: v })} />}
       />
     </SettingsSection>

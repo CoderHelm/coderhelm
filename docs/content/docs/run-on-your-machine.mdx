@@ -12,7 +12,7 @@ What you get:
 - **A failed CI check, reproduced on your machine** the way the job runs it, before Claude fixes it. See [CI fixes on your machine](#ci-fixes-on-your-machine).
 - **Your company network**, for the hosts your team allows, such as a private package registry.
 
-If your laptop is asleep or off when a ticket is ready, you choose what happens: CoderHelm's cloud takes over after 10 minutes (the default), it starts right away in the cloud, or it waits for your laptop. See [When your laptop is off](#when-your-laptop-is-off).
+If your laptop is asleep, off, busy or not ready when a ticket is ready, the ticket waits for it by default, and the run page and a notification say why. You can choose the cloud after some minutes or the cloud right away instead. See [When your laptop is off](#when-your-laptop-is-off).
 
 The examples on this page use a made-up team, `acme`, with Dana Ortiz and her machines "Dana's MacBook" and "dana-linux".
 
@@ -135,7 +135,7 @@ curl -fsSL https://coderhelm.example.com/api/runner/install.sh | sh -s -- --serv
 **The assignee decides where.** When a run starts:
 
 - If the ticket is assigned to you and your machine is ready, it runs on your machine (unless you turned off **Run my tickets on my machine**).
-- If your machine is asleep or off, what you chose under [When your laptop is off](#when-your-laptop-is-off) decides: the cloud after 10 minutes by default.
+- If your machine is asleep, off, busy or not ready, what you chose under [When your laptop is off](#when-your-laptop-is-off) decides: by default the work waits for your machine.
 - If it's assigned to someone else, it runs wherever they run their tickets.
 - If nobody is assigned, the repo is kept in the cloud by your team, or local runs are off for your team, it runs in the cloud, as always.
 
@@ -297,13 +297,17 @@ The machine compares its tool versions with the job's (`.nvmrc`, `.tool-versions
 
 ## When your laptop is off
 
-If your laptop is asleep or off when a ticket is ready, you choose what happens. Change it in place under **When this Mac is asleep or off**, the last of the choices at the top of Your machine, or in the machine's settings:
+If your laptop is asleep, off, busy or not ready when a ticket is ready, you choose what happens. Change it in place under **When this Mac is asleep, off, busy or not ready**, the last of the choices at the top of Your machine, or in the machine's settings:
 
 | Choice | What happens |
 | --- | --- |
-| **CoderHelm's cloud after 10 minutes** (the default) | CoderHelm waits 10 minutes for the laptop, then runs the ticket in its cloud. Your admin can change the 10 minutes for the team. |
+| **Wait for the laptop** (the default) | The work waits for your machine, up to your team's longest wait (16 hours by default), so nothing waits forever. It never moves to the cloud on its own before then. |
+| **CoderHelm's cloud after 10 minutes** | CoderHelm waits 10 minutes for the laptop, then runs the ticket in its cloud. Your admin can change the 10 minutes for the team. |
 | **CoderHelm's cloud right away** | The ticket never waits for this machine. |
-| **Wait for the laptop** | Nothing runs until the laptop is back, up to your team's longest wait (16 hours by default), so nothing waits forever. |
+
+While work waits, it is never silent. The run page says **Waiting for your Mac** and why: asleep or off, busy with other tickets, paused, or not ready and what is missing (for example, your team requires disk encryption). It offers **Run in the cloud now** and **Pick another machine**. You get one notification when the wait starts, with the same reason.
+
+The same choice applies wherever the work comes from: Give to CoderHelm, Run on, a Jira or GitHub ticket assigned to you, follow-ups such as CI and review fixes, answers to a run's questions, and team work an admin routes to a machine. A choice you saved, for a machine or for the team, is kept. With no machine set up, work runs in CoderHelm's cloud as before.
 
 Each machine has its own choice.
 
@@ -481,7 +485,7 @@ Commands a run may use beyond the repo's own (such as `make test-integration`) a
 
 ## Data from local runs
 
-A run on your machine can look facts up the way a cloud run does, when your team turns it on. There are two ways, and both are off until an admin allows them.
+A run on your machine can look facts up the way a cloud run does. There are two ways, and both are on unless an admin turns them off. Your machine shows each one as on, or as off with who turned it off and when.
 
 ### Your team's data sources, through CoderHelm
 
@@ -494,20 +498,20 @@ With **Team data sources in local runs** on, Claude on your machine can query th
 
 No password or key reaches your machine. Only people whose role may use data sources get these tools, and each query is checked again against your team's rules and your access when it runs. The audit log records which source was read, a fingerprint of the query and how many rows came back, never the rows.
 
-The rows themselves do reach Claude, which means they reach Anthropic through your own Claude plan rather than your team's Claude account. That is why it is off by default. A team that wants those rows on an organization plan only can allow just organization plans under **Claude accounts**.
+The rows themselves do reach Claude, which means they reach Anthropic through your own Claude plan rather than your team's Claude account. A team that wants those rows on an organization plan only can allow just organization plans under **Claude accounts**, or turn the switch off.
 
-![Settings, Local runs, Data: team data sources in local runs turned on, with two sources listed, and people's own dev databases with the hosts they may be on](/images/local-runs/data-admin.png)
+![Settings, Local runs, Data: every switch on, team data sources with two sources listed, and people's own dev databases with the hosts they may be on](/images/local-runs/data-admin.png)
 
-The same goes for two more switches: **Infra tools in local runs** (your AWS resources, infra findings, alerts and log findings) and **Team connections in local runs** (the read tools of your team's connections, such as an issue tracker). Connections are signed in as your team on CoderHelm; their tokens never leave it. Tools that can change things stay in the cloud, and a tool your team wants approved first waits for that approval in CoderHelm, on **Agent approvals**, never on your machine.
+The same goes for two more switches, also on unless an admin turns them off: **Infra tools in local runs** (your AWS resources, infra findings, alerts and log findings) and **Team connections in local runs** (the read tools of your team's connections, such as an issue tracker). Connections are signed in as your team on CoderHelm; their tokens never leave it. Tools that can change things stay in the cloud, and a tool your team wants approved first waits for that approval in CoderHelm, on **Agent approvals**, never on your machine.
 
 ### Your own dev database, on your machine
 
 Some databases are only reachable from your laptop, such as a dev database behind your VPN. With **People's own dev databases** allowed by your team, you can let runs on your machine read yours:
 
 1. Add the connection on your machine: `coderhelm data add`. It is kept in your machine's keychain. It is never sent to CoderHelm and Claude never sees it; the runner opens the connection for each query. `coderhelm data test` checks it, `coderhelm data remove` deletes it.
-2. Turn on **My own dev database** for that machine in **Your machine**, **Settings**.
+2. **My own dev database** is on for each machine unless you turn it off in **Your machine**, **Settings**. Without a connection added, nothing is read.
 
-![Your machine, Settings, Data: team sources on, from your team, and My own dev database turned on, with the command that adds it](/images/local-runs/data-mine.png)
+![Your machine, Settings, Data: the team's data sources on, and My own dev database on, with the command that adds it](/images/local-runs/data-mine.png)
 
 Postgres and MySQL are supported. Each query is read only three ways: the runner warns you if the database user could write, every query runs in a read-only transaction with a 10 second limit and is rolled back, and anything other than one `SELECT` is refused before it is sent, by the same check CoderHelm uses. A run gets at most 200 rows and 64 KB a query, and 20 queries a round. Fields your team hides are hidden here too, and you can add your own.
 
@@ -553,7 +557,7 @@ Your team can turn this off, or allow only named servers, in Settings, Local run
 
 ## Use my setup
 
-Runs on your machine use a locked copy of Claude Code. **Use my setup**, in the machine's settings, lets runs of one repo on one machine use parts of your own Claude setup, one switch each. Everything is off until you turn it on, and only within what your team allows.
+Runs on your machine use a locked copy of Claude Code. **Use my setup**, in the machine's settings, lets runs of one repo on one machine use parts of your own Claude setup, one switch each. Your team allows it unless an admin turns it off; you still pick each item, and nothing is used until you pick it.
 
 ![Use my setup: skills and helper agents, and CLAUDE.md, toolchains and company hosts, each with its own switch](/images/local-runs/use-my-setup.png)
 
@@ -608,7 +612,7 @@ A run can start your repo's own services for its tests, such as Postgres and Red
 
 ![The run page's Local services panel: postgres and redis, healthy, on ports of this Mac only, stopped and removed with their volumes when the round ends](/images/local-runs/local-services.png)
 
-**Turn it on** in your machine's settings, under **Docker and local services**, for each repo: **Start this repo's services for tests**. It's off until you turn it on, and your admin has to allow it for the team first. You can also choose:
+**It's on** for each repo unless you turn it off in your machine's settings, under **Docker and local services**: **Start this repo's services for tests**. Your admin can turn it off for the team. You can also choose:
 
 - **Pull images**: as your team allows, or only images already on your machine.
 - **Most per round**: the CPUs, memory and disk the services may use, within your team's limits.
@@ -672,7 +676,7 @@ In the browser, each run has its own page, and a click on a desktop notification
 Open **Settings**, **Agent approvals**, **Local runs**. Local runs are allowed for a new team; an admin can narrow them to some repos and people, or turn them off.
 
 - **Runs on people's machines**: Off (everything runs in the cloud), Allowed (on for everyone who sets up a machine; each person can turn it off) or Preferred (on after setup; people can turn it off). Choose the repos and the people or roles it applies to.
-- **When the machine is offline**: wait some minutes then the cloud, the cloud at once, or wait for the machine.
+- **When the machine is asleep, off, busy or not ready**: wait for the machine (the default), wait some minutes then the cloud, or the cloud at once. Each person can choose otherwise for their own machine.
 - **Claude accounts allowed**: Team or Enterprise seats, API keys, Bedrock or Vertex, and personal plans.
 - **Follow-through**: whether follow-ups go to the machine the run started on (the default) or the assignee's machine that is on, the local rounds a day per pull request and per person, and how long a round waits behind another ticket before the cloud (30 minutes by default).
 - **Sessions, fixes and versions**: whether repo copies are kept between runs, whether fix rounds may run on machines, and the lowest Claude Code and runner versions. A machine below them gets no tickets, and its owner sees the one line that fixes it.
@@ -680,14 +684,14 @@ Open **Settings**, **Agent approvals**, **Local runs**. Local runs are allowed f
 - **CI on machines**: whether CI fix rounds on machines reproduce the failed check first. Secrets and cloud sign-ins are never sent.
 - **What machines send back**: the largest upload a round may send back, 20 MB at most. Logs are cut to their last 8 KB after secrets are removed.
 - **Commands people may allow**: leave it empty and people can allow any command runs may get, by answering Always or adding it themselves. List shapes here only to narrow that; asks then say what your team allows. A shape that starts with a command runs never get (Docker, `curl`, `sudo` and the like) can't be saved.
-- **Data**: team data sources, infra tools and team connections in local runs, each run through CoderHelm, and people's own dev databases with the hosts they may be on. All off by default.
+- **Data**: team data sources, infra tools and team connections in local runs, each run through CoderHelm, and people's own dev databases with the hosts they may be on. All on unless you turn them off. When an admin turns one off, the page and each person's Your machine say who and when.
 - **Review each change on the machine before it uploads**: on by default; each person can turn it off.
 - **People's own MCP servers**: on by default. People's runs use the MCP servers they turned on, with every tool not marked read only asked first. Turn it off, or list the only servers people may use.
 
 ![Settings, Local runs, People's own MCP servers: on, with aws-readonly as the only server people may use](/images/local-runs/own-mcp-admin.png)
 
-- **People's own setup**: off until you turn it on. Choose which kinds people may pick (skills, helper agents, CLAUDE.md, toolchain installs, auto memory) and the hosts on your company network runs may reach.
-- **Docker**: whether people may let the runner start their repo's services, the registries images come from, the most CPU, memory, disk and minutes a round's services get, the engines people may use, and whether only engines that can't see people's files are allowed. Builds from the repo's Dockerfiles are off unless you allow them. **Run job steps in the job's own container** runs a failing CI step inside the image the workflow names for the job, or the repo's dev container when it has one. Off by default. See [Local services](#local-services).
+- **People's own setup**: on unless you turn it off. Choose which kinds people may pick (skills, helper agents, CLAUDE.md, toolchain installs, auto memory) and the hosts on your company network runs may reach.
+- **Docker**: whether people may let the runner start their repo's services, the registries images come from, the most CPU, memory, disk and minutes a round's services get, the engines people may use, and whether only engines that can't see people's files are allowed. Local services, builds from the repo's Dockerfiles and **Run job steps in the job's own container** (a failing CI step runs inside the image the workflow names for the job, or the repo's dev container when it has one) are on unless you turn them off. Requiring an engine that can't see people's files stays your choice. See [Local services](#local-services).
 - **Machines**: every machine on the team with its version, whether it's ready, when it was last seen and what it runs. **Remove machine** stops it at once.
 - **Pause all local runs** stops runs on every machine at once. New tickets run in the cloud, and runs in progress move there from their last work.
 

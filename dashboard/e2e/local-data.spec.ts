@@ -32,15 +32,19 @@ const DATA_ON = {
   engines: [],
 };
 
+const DANA_OFF = { by: "Priya Nair", by_id: "USER#priya", at: "2026-12-03T15:00:00Z" };
+
 test.describe("admin: Data in Settings, Local runs", () => {
-  test("everything is off for a new team, and saving turns on only what was chosen", async ({ page }) => {
+  test("everything is on for a team that never chose, and turning one off saves only that", async ({ page }) => {
     const db = await mockLocal(page);
     await withSources(page);
     await page.goto("/settings/local-runs");
     const section = page.locator("#data");
     await expect(section).toBeVisible();
+    await expect(section).toContainText("Every switch is on unless an admin turns it off");
     for (const id of ["data-team-sources", "data-own-databases", "data-infra", "data-team-tools"]) {
-      await expect(page.getByTestId(id).getByRole("switch")).toHaveAttribute("aria-checked", "false");
+      await expect(page.getByTestId(id).getByRole("switch")).toHaveAttribute("aria-checked", "true");
+      await expect(page.getByTestId(`${id}-off`)).toHaveCount(0);
     }
     // Only databases, logs and REST APIs are offered to local runs.
     await expect(page.getByTestId("data-team-sources")).toContainText("orders-staging (Postgres), app logs (CloudWatch)");
@@ -48,22 +52,34 @@ test.describe("admin: Data in Settings, Local runs", () => {
     // The trade, said plainly.
     await expect(page.getByTestId("data-plan-note")).toContainText("reach Anthropic through that person");
 
-    await page.getByTestId("data-team-sources").getByRole("switch").click();
-    await page.getByTestId("data-own-databases").getByRole("switch").click();
-    const add = page.getByTestId("data-allowed-hosts").getByRole("textbox");
-    await add.fill("*.dev.acme.internal");
-    await add.press("Enter");
+    await page.getByTestId("data-infra").getByRole("switch").click();
     await page.getByRole("button", { name: /^Save/ }).click();
     await expect
       .poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/policy").length)
       .toBe(1);
-    const sent = db.calls.find((c) => c.method === "PUT" && c.path === "/api/local-runs/policy")?.body as { data: typeof DATA_ON };
+    const sent = db.calls.find((c) => c.method === "PUT" && c.path === "/api/local-runs/policy")?.body as { data: typeof DATA_ON; services: { on: boolean }; own_setup: { on: boolean } };
     expect(sent.data.team_sources).toBe(true);
     expect(sent.data.own_databases).toBe(true);
     expect(sent.data.infra_tools).toBe(false);
-    expect(sent.data.team_tools).toBe(false);
-    expect(sent.data.allowed_hosts).toEqual(["localhost", "*.dev.acme.internal"]);
+    expect(sent.data.team_tools).toBe(true);
+    expect(sent.services.on).toBe(true);
+    expect(sent.own_setup.on).toBe(true);
+    expect(sent.data.allowed_hosts).toEqual(["localhost"]);
     expect(sent.data.never_hosts).toEqual(["prod"]);
+  });
+
+  test("an admin's off is kept and says who and when", async ({ page }) => {
+    await mockLocal(page, {
+      policy: policy({
+        data: { ...DATA_ON, team_sources: false, infra_tools: true, team_tools: true, own_databases: true },
+        turned_off: [{ what: "team_sources", ...DANA_OFF }],
+      }),
+    });
+    await withSources(page);
+    await page.goto("/settings/local-runs");
+    await expect(page.getByTestId("data-team-sources").getByRole("switch")).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByTestId("data-team-sources-off")).toHaveText("Turned off by Priya Nair on Dec 3");
+    await expect(page.getByTestId("data-infra").getByRole("switch")).toHaveAttribute("aria-checked", "true");
   });
 
   test("someone who can't edit sees the rules and can't change them", async ({ page }) => {
@@ -76,30 +92,50 @@ test.describe("admin: Data in Settings, Local runs", () => {
   });
 });
 
-test.describe("person: Data in Your machine, Settings", () => {
-  test("own dev database stays off while the team doesn't allow it", async ({ page }) => {
-    await mockLocal(page, { me: me({ team: { policy_on: true, paused: false, fallback_minutes: 10, data: { team_sources: false, own_databases: false } } }) });
-    await page.goto("/machine/settings?id=dev_mac");
-    await expect(page.getByTestId("machine-data-team-pill")).toContainText("Off, set by your team");
-    await expect(page.getByTestId("machine-data-allowed")).toHaveText("Not allowed by your team");
-    await expect(page.getByTestId("machine-data-own").getByRole("switch")).toBeDisabled();
-  });
+const TEAM_ON = { policy_on: true, paused: false, data: { team_sources: true, own_databases: true, allowed_hosts: ["localhost"], never_hosts: ["prod"] } };
 
-  test("turning it on saves for this machine only and says how to add it", async ({ page }) => {
-    const db = await mockLocal(page, {
-      me: me({ team: { policy_on: true, paused: false, fallback_minutes: 10, data: { team_sources: true, own_databases: true, allowed_hosts: ["localhost", "*.dev.acme.internal"], never_hosts: ["prod"] } } }),
-    });
+test.describe("person: Data in Your machine, Settings", () => {
+  test("a team that never chose reads on, and my own dev database is on until I turn it off", async ({ page }) => {
+    const db = await mockLocal(page, { me: me({ team: TEAM_ON }) });
     await page.goto("/machine/settings?id=dev_mac");
-    await expect(page.getByTestId("machine-data-team-pill")).toContainText("On, from your team");
+    await expect(page.getByTestId("machine-data-team-pill")).toHaveText("On");
+    await expect(page.getByTestId("machine-data-team")).toContainText("through CoderHelm with read-only connections");
+    await expect(page.getByTestId("machine-data-team")).not.toContainText("When an admin turns it on");
     await expect(page.getByTestId("machine-data-allowed")).toHaveText("Allowed by your team");
-    await expect(page.getByTestId("machine-data-own-how")).toHaveCount(0);
+    await expect(page.getByTestId("machine-data-own").getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("machine-data-own-how")).toContainText("coderhelm data add");
+    // Turning it off saves an explicit off for this machine only.
     await page.getByTestId("machine-data-own").getByRole("switch").click();
     await expect
       .poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").length)
       .toBe(1);
     const sent = db.calls.find((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings")?.body as { my_dev_database: Record<string, boolean> };
-    expect(sent.my_dev_database).toEqual({ dev_mac: true });
-    await expect(page.getByTestId("machine-data-own-how")).toContainText("coderhelm data add");
+    expect(sent.my_dev_database).toEqual({ dev_mac: false });
+  });
+
+  test("my saved off is kept", async ({ page }) => {
+    const base = me({ team: TEAM_ON });
+    await mockLocal(page, { me: { ...base, settings: { ...base.settings, my_dev_database: { dev_mac: false } } } });
+    await page.goto("/machine/settings?id=dev_mac");
+    await expect(page.getByTestId("machine-data-own").getByRole("switch")).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByTestId("machine-data-own-how")).toHaveCount(0);
+  });
+
+  test("turned off by an admin says who and when, never 'when an admin turns it on'", async ({ page }) => {
+    await mockLocal(page, {
+      me: me({
+        team: {
+          policy_on: true, paused: false,
+          data: { team_sources: false, own_databases: false, team_sources_off: { what: "team_sources", ...DANA_OFF }, own_databases_off: { what: "own_databases", ...DANA_OFF } },
+        },
+      }),
+    });
+    await page.goto("/machine/settings?id=dev_mac");
+    await expect(page.getByTestId("machine-data-team-pill")).toHaveText("Off");
+    await expect(page.getByTestId("machine-data-team")).toContainText("Off, turned off by Priya Nair on Dec 3");
+    await expect(page.getByTestId("machine-data-team")).not.toContainText("When an admin turns it on");
+    await expect(page.getByTestId("machine-data-allowed")).toHaveText("Turned off by Priya Nair");
+    await expect(page.getByTestId("machine-data-own").getByRole("switch")).toBeDisabled();
   });
 });
 
@@ -134,28 +170,31 @@ async function part(page: Page, id: string, path: string) {
   await page.screenshot({ path, fullPage: true, clip: { x: Math.max(0, box.x - 24), y: box.y + y - 24, width: box.width + 48, height: box.height + 48 } });
 }
 
-test.describe("pictures at 1440", () => {
-  test.skip(!DIR, "DATA_SHOTS_DIR not set");
-  test.use({ viewport: { width: 1440, height: 1000 } });
+for (const [w, h] of [[1440, 1000], [390, 844]] as const) {
+  test.describe(`pictures at ${w}`, () => {
+    test.skip(!DIR, "DATA_SHOTS_DIR not set");
+    test.use({ viewport: { width: w, height: h } });
 
-  test("admin and person Data parts", async ({ page }) => {
-    await mockLocal(page, { policy: policy({ data: DATA_ON }) });
-    await withSources(page);
-    await page.goto("/settings/local-runs");
-    await expect(page.getByTestId("data-team-sources")).toContainText("orders-staging");
-    await part(page, "data", `${DIR}/admin-data.png`);
-    await page.screenshot({ path: `${DIR}/admin-local-runs-full.png`, fullPage: true });
+    test("admin and person Data parts", async ({ page }) => {
+      await mockLocal(page, { policy: policy({ data: { ...DATA_ON, infra_tools: true, team_tools: true, own_databases: true } }) });
+      await withSources(page);
+      await page.goto("/settings/local-runs");
+      await expect(page.getByTestId("data-team-sources")).toContainText("orders-staging");
+      await part(page, "data", `${DIR}/admin-data-${w}.png`);
 
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    await mockLocal(page, {
-      me: me({ team: { policy_on: true, paused: false, fallback_minutes: 10, data: { team_sources: true, own_databases: true, allowed_hosts: ["localhost", "*.dev.acme.internal"], never_hosts: ["prod"] } } }),
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      await mockLocal(page, { me: me({ team: TEAM_ON }) });
+      await page.goto("/machine/settings?id=dev_mac");
+      await expect(page.getByTestId("machine-data-own-how")).toBeVisible();
+      await part(page, "data", `${DIR}/person-data-on-${w}.png`);
+
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      await mockLocal(page, {
+        me: me({ team: { policy_on: true, paused: false, data: { team_sources: false, own_databases: true, allowed_hosts: ["localhost"], never_hosts: ["prod"], team_sources_off: { what: "team_sources", ...DANA_OFF } } } }),
+      });
+      await page.goto("/machine/settings?id=dev_mac");
+      await expect(page.getByTestId("machine-data-team-pill")).toHaveText("Off");
+      await part(page, "data", `${DIR}/person-data-off-by-${w}.png`);
     });
-    await page.goto("/machine/settings?id=dev_mac");
-    await expect(page.getByTestId("machine-data-own")).toBeVisible();
-    await part(page, "data", `${DIR}/person-data-off.png`);
-    await page.getByTestId("machine-data-own").getByRole("switch").click();
-    await expect(page.getByTestId("machine-data-own-how")).toBeVisible();
-    await part(page, "data", `${DIR}/person-data-on.png`);
-    await page.screenshot({ path: `${DIR}/person-machine-settings-full.png`, fullPage: true });
   });
-});
+}
