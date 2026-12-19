@@ -64,7 +64,7 @@ export function PrList<T extends ListedPr>({ prs, meta, label, more, testId }: {
           </li>
         ))}
       </ul>
-      {!!more && more > 0 && <p className="pt-1.5 text-xs text-fg-muted">and {more} more</p>}
+      {!!more && more > 0 && <p className="pt-1.5 text-xs text-fg-muted">{more === 1 ? "1 more pull request isn't listed here." : `${more} more pull requests aren't listed here.`}</p>}
     </div>
   );
 }

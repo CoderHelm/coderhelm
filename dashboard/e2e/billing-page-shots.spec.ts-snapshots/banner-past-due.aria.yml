@@ -1,7 +1,7 @@
 - status:
   - paragraph: Payment for Team didn't go through
   - paragraph: /We'll try again on Dec \d+\. Update the card or pay now to keep Team\. Team pauses on Dec \d+ if it isn't paid\./
-  - button "Details"
+  - button "Show details"
   - link "Update card":
     - /url: /settings/billing/card/
   - link "Pay now":

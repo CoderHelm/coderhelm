@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, ApiError, TEAM_MOVED, TWO_FACTOR_REQUIRED, movedUrl, type SignInSenders, type UsageInfo, type Banner, type TeamInfo } from "@/lib/api";
 import { DAILY_LIMITS_CHANGED } from "@/components/daily-limits";
-import { formatTokens, formatWhenLocal, limitName, limitPct, reachedLimit, USAGE_CHANGED, usageBreakdown, usageLimits, warnBannerId, warnedLimit } from "@/lib/usage";
+import { formatTokens, formatWhenLocal, limitPct, reachedLimit, USAGE_CHANGED, usageBreakdown, usageLimits, warnBannerId, warnedLimit } from "@/lib/usage";
 import { TokenMeters } from "@/components/token-meters";
 import { usePluginsFlag } from "@/hooks/use-plugins-flag";
 import { ToastProvider } from "./toast";
@@ -36,7 +36,9 @@ import { inSettings, SettingsPageTabs, SettingsSidebarNav, useRememberSettingsRe
 import { ChatSidebarNav, inChat, useChatShortcut } from "./chat-nav";
 import { useSettingsStatus } from "@/app/settings/use-settings-status";
 import { buttonClass } from "./ui";
-import { AlertCircleIcon, InfoIcon, LogFindingsIcon, WarningIcon, XIcon } from "./icons";
+import { LogFindingsIcon, WarningIcon, XIcon } from "./icons";
+import { NoticeStack, TermHint, type Notice } from "./notice-stack";
+import { LIMIT_TERM_HINTS, LIMIT_TERMS, limitNextStep } from "@/lib/notice-words";
 import { apiBase, githubAppUrl, siteUrl } from "@/lib/runtime-config";
 import { SetupBanner } from "@/components/setup-banner";
 import { UpdateReady } from "@/components/update-ready";
@@ -2235,23 +2237,15 @@ function HelpMenu({ issueHref, waiting, current }: { issueHref: string; waiting:
   );
 }
 
-const BANNER_LOOK: Record<string, { box: string; icon: ReactNode; iconClass: string }> = {
-  error: { box: "border-bad-line bg-bad-soft", icon: <AlertCircleIcon />, iconClass: "text-bad" },
-  // A token limit at 95%: louder than a warning, short of a reached limit.
-  urgent: { box: "border-severe-line bg-severe-soft", icon: <WarningIcon />, iconClass: "text-severe" },
-  warning: { box: "border-warn-line bg-warn-soft", icon: <WarningIcon />, iconClass: "text-warn" },
-  info: { box: "border-accent-line bg-accent-soft", icon: <InfoIcon />, iconClass: "text-accent" },
-};
-
 /** A link's words: a raw URL as link text reads as "Read more". */
 function linkWords(text: string): string {
   return /^https?:\/\//i.test(text.trim()) || text.length > 60 ? "Read more" : text;
 }
 
 /**
- * The shell's banners, one at a time: the most urgent shows (a reached
- * limit, then errors, warnings, notes), in one line with Details for the
- * rest, so a page never starts half a screen down. "1 more" says others wait.
+ * The shell's notices, most urgent first (a reached limit, then errors,
+ * warnings, notes), handed to the notice stack: the first shows and a
+ * "1 more notice" button opens the rest.
  */
 function ShellBanners({
   banners,
@@ -2286,8 +2280,7 @@ function ShellBanners({
   /** On Billing itself the plan card says it; no banner repeats it. */
   onBillingPage?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  type Item = { id: string; type: "error" | "urgent" | "warning" | "info"; title: ReactNode; detail?: ReactNode; action?: ReactNode; dismissible: boolean; testId: string };
+  type Item = Notice;
   const items: Item[] = [];
   const notice = billing?.on && !onBillingPage ? billingNotice(billing.summary, billing.usage, { manager, team: teamName, now: new Date() }) : null;
   const billingItem: Item | null =
@@ -2331,50 +2324,55 @@ function ShellBanners({
     });
   }
   if (limit) {
-    const name = limitName(limit.kind);
-    const Name = limit.kind === "all_tokens" ? "Token" : `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+    const term = <TermHint term={LIMIT_TERMS[limit.kind]} hint={LIMIT_TERM_HINTS[limit.kind]} testId="token-limit-term" />;
     const reset = month ? resetLabel(month).replace("Resets", "on") : "next month";
+    const next = limitNextStep(canRaise);
     items.push({
       id: "token-limit-banner",
       type: "error",
       testId: "token-limit-banner",
       dismissible: false,
-      title: `${Name} limit reached, so new runs are paused`,
+      title: <>This month&apos;s limit on {term} is used up, so new runs are paused</>,
       detail: (
         <>
-          You&apos;ve used {formatTokens(limit.used)} of your {formatTokens(limit.max)} {name} limit this month.{" "}
-          {canRaise ? "Raise the limit to keep going." : "Ask an admin or the owner to raise the limit."} Paused runs resume by themselves as soon as it is raised, or {reset}.
+          {formatTokens(limit.used)} of {formatTokens(limit.max)} used. {next.sentence} Paused runs resume by themselves as soon as it is raised, or {reset}.
         </>
       ),
       action: onLimitPage ? null : (
-        <Link href="/settings/budget" className={buttonClass("primary", "sm")}>
-          {canRaise ? "Raise the limit" : "See usage"}
+        <Link href="/settings/budget" className={buttonClass(canRaise ? "primary" : "secondary", "sm")}>
+          {next.action}
         </Link>
       ),
     });
   }
   if (warn && !limit) {
-    const name = limitName(warn.kind);
-    const Name = warn.kind === "all_tokens" ? "Token" : `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+    const term = <TermHint term={LIMIT_TERMS[warn.kind]} hint={LIMIT_TERM_HINTS[warn.kind]} testId="token-limit-term" />;
     const reset = month ? resetLabel(month).replace("Resets", "on") : "next month";
     const strong = warn.warn_level === 95;
+    const next = limitNextStep(canRaise);
     items.push({
       id: warnBannerId(month, warn),
       type: strong ? "urgent" : "warning",
       testId: "token-limit-warn-banner",
       dismissible: true,
-      title: strong
-        ? `${Name} limit is almost used up: ${formatTokens(warn.used)} of ${formatTokens(warn.max)} this month`
-        : `${Name} limit is ${warn.warn_level}% used: ${formatTokens(warn.used)} of ${formatTokens(warn.max)} this month`,
+      title: strong ? (
+        <>
+          This month&apos;s limit on {term} is almost used up: {formatTokens(warn.used)} of {formatTokens(warn.max)}
+        </>
+      ) : (
+        <>
+          {warn.warn_level}% of this month&apos;s limit on {term} is used: {formatTokens(warn.used)} of {formatTokens(warn.max)}
+        </>
+      ),
       detail: (
         <>
           {warn.projected_at ? <span data-testid="token-limit-projected">At this pace it runs out on {formatWhenLocal(warn.projected_at)}. </span> : null}
-          Runs that reach it pause and resume by themselves {reset}, or as soon as the limit is raised.
+          {next.sentence} Runs that reach it pause and resume by themselves {reset}, or as soon as it is raised.
         </>
       ),
       action: onLimitPage ? null : (
         <Link href="/settings/budget" className={buttonClass(strong ? "primary" : "secondary", "sm")}>
-          Token limit settings
+          {next.action}
         </Link>
       ),
     });
@@ -2397,44 +2395,5 @@ function ShellBanners({
         ) : null,
     });
   }
-  const first = items[0];
-  if (!first) return null;
-  const look = BANNER_LOOK[first.type];
-  const more = items.length - 1;
-  return (
-    <div
-      role={first.type === "error" ? "alert" : "status"}
-      data-testid={first.testId}
-      className={`border-b px-4 py-2.5 md:px-8 ${look.box}`}
-    >
-      <div className="mx-auto flex max-w-6xl min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-        <span aria-hidden="true" className={`shrink-0 ${look.iconClass}`}>
-          {look.icon}
-        </span>
-        <div className="min-w-0 flex-1 basis-56">
-          <p className={`text-sm font-medium text-fg-strong [overflow-wrap:anywhere] ${open ? "" : "line-clamp-1"}`}>{first.title}</p>
-          {first.detail && <p className={`mt-0.5 text-sm text-fg-secondary ${open ? "" : "line-clamp-1"}`}>{first.detail}</p>}
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {(first.detail || typeof first.title === "string") && (
-            <button
-              type="button"
-              aria-expanded={open}
-              onClick={() => setOpen((o) => !o)}
-              className={buttonClass("ghost", "sm")}
-            >
-              {open ? "Less" : "Details"}
-            </button>
-          )}
-          {first.action}
-          {more > 0 && <span className="text-xs text-fg-secondary">{more} more</span>}
-          {first.dismissible && (
-            <button type="button" aria-label="Dismiss this message" onClick={() => onDismiss(first.id)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-secondary hover:bg-control hover:text-fg-strong ${focusRing}`}>
-              <XIcon />
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  return <NoticeStack items={items} onDismiss={onDismiss} />;
 }
