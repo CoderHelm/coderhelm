@@ -87,6 +87,63 @@ export function RunOnButton({
   );
 }
 
+/**
+ * "Run on" as a setting, not an action: the same menu, opened from a button
+ * that shows the choice ("Run on Sam's Mac Studio"). A voyage's items, or one
+ * item, keep the choice until it changes; `value` null is the default
+ * (`defaultWords`, e.g. "The team's default" or "The voyage's choice").
+ */
+export function RunOnSelect({
+  kind,
+  repo,
+  value,
+  label,
+  defaultWords,
+  defaultIsTeam = false,
+  onPick,
+  disabled,
+  testId = "run-on-select",
+}: {
+  kind: string;
+  repo?: string;
+  /** The chosen place, or null for the default. */
+  value: RunOnValue | null;
+  /** The chosen place's words as saved ("Sam's Mac Studio"), shown before the menu is read. */
+  label?: string;
+  defaultWords: string;
+  /** The default is the team's row (a voyage), so it shows checked; else (an item) the default is not on the menu. */
+  defaultIsTeam?: boolean;
+  onPick: (v: RunOnValue) => void;
+  disabled?: boolean;
+  testId?: string;
+}) {
+  const { r, reload } = useRunOn(kind, repo);
+  const shown = value ? labelOf(r, value) || label || value : defaultWords;
+  if (!r || !r.can_choose || r.options.length < 2) {
+    return (
+      <span className="inline-flex flex-col items-start gap-1" data-testid={`${testId}-group`}>
+        <span className="text-sm text-fg" data-testid={testId}>{shown}</span>
+        {r && !r.can_choose && <span className="text-xs text-fg-muted">{defaultHint(r)}</span>}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex max-w-full" data-testid={`${testId}-group`}>
+      <RunOnMenu
+        r={r}
+        kind={kind}
+        reload={reload}
+        value={value ?? (defaultIsTeam ? r.default : null)}
+        onPick={onPick}
+        disabled={disabled}
+        triggerClass={`${buttonClass("secondary", "sm")} min-w-0 max-w-full gap-1.5`}
+        testId={testId}
+        triggerText={shown}
+      />
+    </span>
+  );
+}
+
 function RunOnMenu({
   r,
   kind,
@@ -96,11 +153,14 @@ function RunOnMenu({
   disabled,
   triggerClass,
   testId,
+  triggerText,
 }: {
   r: RunOn;
   kind: string;
   reload: () => Promise<RunOn | null>;
-  value: RunOnValue | null; onPick: (v: RunOnValue) => void; disabled?: boolean; triggerClass: string; testId: string }) {
+  value: RunOnValue | null; onPick: (v: RunOnValue) => void; disabled?: boolean; triggerClass: string; testId: string;
+  /** Words on the trigger beside the caret (a setting); none: the caret alone (a split button). */
+  triggerText?: string }) {
   const [open, setOpen] = useState(false);
   const [allowing, setAllowing] = useState("");
   const [allowError, setAllowError] = useState("");
@@ -147,6 +207,7 @@ function RunOnMenu({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild aria-haspopup="menu">
         <button type="button" disabled={disabled} aria-label={`Run on: ${labelOf(r, value)}. Choose where it runs`} className={triggerClass} data-testid={`${testId}-menu`}>
+          {triggerText && <span className="truncate">{triggerText}</span>}
           <ChevronDownIcon />
         </button>
       </PopoverTrigger>

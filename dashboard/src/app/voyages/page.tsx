@@ -29,6 +29,7 @@ import { FirstVoyage, ReadingEpics, TemplateCards } from "./list/empty";
 import { DoneRecently, VoyageRows } from "./list/rows";
 import { useVoyages } from "./list/use-voyages";
 import { PlusIcon } from "./parts";
+import { VoyageHands, voyageRowMenu, type HandsWhat } from "./voyage-menu";
 
 type Tab = "active" | "planning" | "done" | "archived";
 const TABS: { value: Tab; label: string; tone?: "live" | "waiting" | "success" }[] = [
@@ -109,6 +110,8 @@ function Voyages() {
   const list = data?.list ?? null;
   const [templates, setTemplates] = useState<TemplateList["templates"]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
+  // A row menu's dialog: change the owner, give items, Run on.
+  const [hands, setHands] = useState<{ id: string; what: HandsWhat } | null>(null);
   const [say, setSay] = useState("");
   const { toast } = useToast();
 
@@ -204,13 +207,14 @@ function Voyages() {
   } else {
     body = (
       <div aria-busy={stale || undefined} data-testid="voyage-list" data-stale={stale ? "true" : undefined} className={`transition-opacity motion-reduce:transition-none ${stale ? "pointer-events-none opacity-60" : ""}`}>
-        <VoyageRows voyages={voyages} ranked={tab === "active" && !q} canReorder={list.can_reorder} onReorder={reorder} />
+        <VoyageRows voyages={voyages} ranked={tab === "active" && !q} canReorder={list.can_reorder} onReorder={reorder} rowMenu={(v) => voyageRowMenu(v, (what) => setHands({ id: v.id, what }))} />
       </div>
     );
   }
 
   return (
     <Page testId="voyages-page">
+      {hands && <VoyageHands voyageId={hands.id} what={hands.what} onClose={() => setHands(null)} onVoyage={() => refresh()} />}
       <PageHeader title="Voyages" lead={view === "first" ? undefined : LEAD} actions={actions} />
       {view === "first" ? (
         <FirstVoyage templates={templates} canStart />

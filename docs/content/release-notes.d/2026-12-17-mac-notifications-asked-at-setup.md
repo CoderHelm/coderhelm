@@ -1,6 +1,10 @@
 ---
 date: 2026-12-17
 title: Setup asks macOS to allow notifications while you're there
+short: Notifications allowed at setup
+area: Your machine
+link: /machine/
+summary: Setup asks macOS to allow notifications while you are at the terminal, then sends one to show it works.
 ---
 
 - **Asked while you look.** `coderhelm setup` asks macOS for permission from your terminal and waits for your answer, then sends one notification, "CoderHelm is set up". If notifications are off and macOS won't ask again, System Settings opens at CoderHelm's notifications and the terminal waits until you turn them on. `coderhelm notifications` shows what macOS allows, `coderhelm notifications test` sends one, and `coderhelm notifications fix` turns them on ([#1210](https://github.com/CoderHelm/coderhelm-platform/pull/1210)).

@@ -1,6 +1,9 @@
 ---
 date: 2026-12-12
 title: Insights lead with their number and a chart; trends stay open
+area: Pull requests
+link: /prs/
+summary: Each insight leads with its number and a chart.
 ---
 
 - **The number first.** Each insight on the Pull requests overview now starts with its figure set against the one it is compared with, such as "20h vs 3h", so the size of the change reads before the words.

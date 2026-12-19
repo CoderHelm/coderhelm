@@ -1,6 +1,10 @@
 ---
 date: 2026-12-15
 title: Admins can make other members admins
+short: Make members admins
+area: Settings
+link: /settings/team/
+summary: Admins can make a member an admin, or an admin a member again, from the team list.
 ---
 
 - **Admins manage admins.** An admin or owner makes a member an admin from the role menu on their row, and can make another admin a member again or remove them. Owners stay the owner's: only an owner makes someone an owner or changes an owner's role, and the menu shows Owner greyed out with the reason and the team's owners to ask. A row whose role you can't change says why.

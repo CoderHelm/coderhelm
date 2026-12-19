@@ -1,6 +1,9 @@
 ---
 date: 2026-12-15
 title: Your machine shows one next step right after it connects
+area: Your machine
+link: /machine/
+summary: A machine that just connected shows one next step: pick the repos it runs.
 ---
 
 - **Pick the repos, in place.** A machine that just connected leads with one step: pick the repos it runs, one click each, without going to Settings. Until you pick, it takes tickets for any repo you can read, and **Use every repo** keeps that.
