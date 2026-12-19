@@ -10,6 +10,7 @@ import { Path, Paths, Tile, Tiles } from '@/components/home';
 import { Diagram } from '@/components/diagram';
 import { Table } from '@/components/table';
 import { H2 } from '@/components/heading';
+import { ThemeImage } from '@/components/theme-image';
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -32,6 +33,7 @@ export function getMDXComponents(components?: MDXComponents) {
     Tile,
     Tiles,
     Diagram,
+    ThemeImage,
     ...components,
   } satisfies MDXComponents;
 }

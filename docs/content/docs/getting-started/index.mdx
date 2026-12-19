@@ -1,11 +1,14 @@
 ---
 title: Quickstart
-description: Set CoderHelm up for your team, from a new account to your first pull request in about ten minutes.
+description: Go from a new account to your first pull request from CoderHelm in about ten minutes.
 ---
 
-CoderHelm makes your engineering team faster together: everyone's work, and everyone's Claude, draws on the same [memories](/concepts/memories), [team rules](/concepts/agents#rules-your-team-states), knowledge and tools. Your team chooses the work, approves it and owns the merge.
+This page takes you from a new account to a pull request CoderHelm opens for you. With it, everyone's Claude on your team draws on the same [memories](/concepts/memories) and [team rules](/concepts/agents#rules-your-team-states). Your team chooses the work, approves it and owns the merge.
 
-This page takes you from a new account to a pull request that CoderHelm opened for you. You need admin rights on a GitHub organization (or your own account) and an Anthropic API key.
+Before you start, you need:
+
+- Admin rights on a GitHub organization or on your own GitHub account
+- An Anthropic API key
 
 <Steps>
 <Step>
@@ -21,17 +24,21 @@ If your GitHub organization already uses CoderHelm, don't create a new workspace
 
 ### Add your Anthropic API key
 
-Open **Settings**, then **AI models**, and paste your key into **Anthropic API key**. Every model call CoderHelm makes for your team uses this key, so the usage shows up on your own Anthropic bill.
+1. Open **Settings**, then **AI models**.
+2. Paste your key into **Anthropic API key**.
+3. Pick a model for each part of a run.
 
-On the same page you choose the model for each part of a run:
+Every model call CoderHelm makes for your team uses this key. The usage shows up on your own Anthropic bill.
+
+We recommend these models:
 
 | Part | What it does | Recommended |
 | --- | --- | --- |
-| Planning | Reading the ticket and the code, and writing the plan, in CoderHelm's cloud and on your team's machines | Claude Opus 5.5 |
-| Writing code | Writing and fixing the change | Claude Opus 5.5 |
-| Simple tickets & light steps | The code for simple tickets, summaries, formatting and other light steps | Claude Sonnet 5.5 |
+| Planning | Reads the ticket and the code and writes the plan, in the cloud or on your machines | Claude Opus 5.5 |
+| Writing code | Writes and fixes the change | Claude Opus 5.5 |
+| Simple tickets and light steps | Codes simple tickets and does summaries, formatting and other light steps | Claude Sonnet 5.5 |
 
-The planning model is its own setting, so a team can plan on one model (Claude Fable 5.1, say) and write code on another. Until you pick one it is the best model your key can use. CoderHelm never moves a plan to a lighter model to save tokens; if your key can't use the one you picked, the run plans on the next best one and its page says why. The run page shows which model planned and which coded each run.
+You can plan on one model and write code on another. Until you pick a planning model, CoderHelm uses the best one your key can use. It never moves a plan to a lighter model to save tokens. If your key can't use the model you picked, the run plans on the next best one. Each run's page says why, and shows which model planned and which coded.
 
 Changes apply from the next run.
 
@@ -40,35 +47,51 @@ Changes apply from the next run.
 
 ### Connect GitHub
 
-Open **Settings**, then **Integrations**, choose **GitHub** and click **Install**. GitHub asks which repositories CoderHelm may see. Then open **Settings**, then **Repositories**, and switch on the repositories CoderHelm should work on. Details: [Connect GitHub](/getting-started/github).
+1. Open **Settings**, then **Integrations**.
+2. Choose **GitHub** and click **Install**.
+3. Pick the repositories CoderHelm may see when GitHub asks.
+4. Open **Settings**, then **Repositories**.
+5. Switch on the repositories CoderHelm should work on.
+
+More in [Connect GitHub](/getting-started/github).
 
 </Step>
 <Step>
 
 ### Set up your repositories
 
-Open **Setup**, at the foot of the menu above **Settings**, and click **Do it for me**. CoderHelm reads each repository and turns on the recommended settings for the reviewer, tests, CI labels and the rest, with the reason for each. Your own settings stay as they are, anything that closes or merges starts as a preview, and you can undo any change. To see each recommendation before anything changes, choose **Review each setting** instead. Details: [Set up repos](/getting-started/setup).
+1. Open **Setup**. It sits at the foot of the menu, above **Settings**.
+2. Click **Do it for me**.
+
+CoderHelm reads each repository and turns on the settings it recommends. It gives the reason for each. Your own settings stay as they are. Anything that closes or merges starts as a preview, and you can undo any change.
+
+To see each recommendation before anything changes, choose **Review each setting** instead. More in [Set up repos](/getting-started/setup).
 
 </Step>
 <Step>
 
 ### Ask for a change
 
-In one of those repositories, open an issue that describes a small, concrete change. For example:
+1. Open an issue in one of those repositories.
+2. Describe a small, concrete change. For example:
 
 ```md title="Issue: Show the build date in the footer"
 The site footer should show "Built on <date>" using the date of the build.
 It should use the same small gray text as the copyright line.
 ```
 
-Then either add the label `coderhelm` or assign the issue to the CoderHelm bot. Either one starts a run.
+3. Add the label `coderhelm`, or assign the issue to the CoderHelm bot.
+
+Either one starts a run.
 
 </Step>
 <Step>
 
 ### Watch the run
 
-Open **Runs** in the dashboard. The run moves through Triage, Plan, Build, Test, Security, Pull request and Review. When it is done there is a draft pull request on a `coderhelm/` branch, linked from the issue and from the run. What each stage does: [Your first run](/getting-started/first-run).
+Open **Runs** in the dashboard. The run moves through Triage, Plan, Build, Test, Security, Pull request and Review.
+
+When it is done, you get a draft pull request on a `coderhelm/` branch. The issue and the run both link to it. [Your first run](/getting-started/first-run) explains each stage.
 
 </Step>
 </Steps>
@@ -76,12 +99,17 @@ Open **Runs** in the dashboard. The run moves through Triage, Plan, Build, Test,
 ## Next steps
 
 - [Connect Atlassian](/getting-started/atlassian) to start runs from Jira tickets and read Confluence pages.
-- Open [Pull requests](/getting-started/pull-requests) to see every open pull request by whose turn it is, and its [overview](/getting-started/pull-requests-overview) for how your org's pull requests are moving. [For you](/getting-started/for-you) lists what needs you, and on a phone you can [answer, approve and merge](/concepts/phone) from the same dashboard.
-- Turn on the [PR reviewer](/getting-started/reviewer) for your team's own pull requests, or let [Setup](/getting-started/setup) recommend its settings for each repository.
-- Turn on [security fixes](/getting-started/security-fixes) for the advisories your code reaches, [infrastructure vulnerabilities](/getting-started/infrastructure-vulnerabilities) for what you run on AWS, and [stale pull requests](/getting-started/stale-pull-requests) to close the ones nobody is working on.
+- [Pull requests](/getting-started/pull-requests) shows every open pull request by whose turn it is.
+- The [pull requests overview](/getting-started/pull-requests-overview) shows how your org's pull requests are moving.
+- [For you](/getting-started/for-you) lists what needs you. On a phone, you can [answer, approve and merge](/concepts/phone) there too.
+- Turn on the [PR reviewer](/getting-started/reviewer) for your team's own pull requests.
+- Turn on [security fixes](/getting-started/security-fixes) for the advisories your code reaches.
+- Turn on [infrastructure vulnerabilities](/getting-started/infrastructure-vulnerabilities) for what you run on AWS.
+- Turn on [stale pull requests](/getting-started/stale-pull-requests) to close the ones nobody is working on.
 - Add a [knowledge base](/concepts/knowledge) so Chat and the agents can search your specs and runbooks.
-- [Run on your machine](/run-on-your-machine): your tickets, coded by your own Claude Code on your own laptop, set up with `curl -fsSL https://coderhelm.com/install | sh`. CoderHelm still plans each ticket, checks the work again and opens the pull request.
-- Use [Plans](/getting-started/plans) to split a bigger change into tickets, or a [voyage](/getting-started/voyages) to hand CoderHelm a whole project from an idea, a spec, tickets or a Jira epic.
-- Add the team's [MCP server and Claude Code plugin](/mcp) so everyone's own Claude reads the same memories, rules, knowledge and code map, and can start and follow CoderHelm's work.
-- Connect an [AWS account](/concepts/aws-accounts) read only, so runs can read logs, alarms and metrics, and errors in your logs become suggested fixes.
+- [Run on your machine](/run-on-your-machine) so your own Claude Code codes your tickets on your laptop. CoderHelm still plans each ticket, checks the work again and opens the pull request.
+- Use [Plans](/getting-started/plans) to split a bigger change into tickets.
+- Hand CoderHelm a whole project with a [voyage](/getting-started/voyages). It can start from an idea, a spec, tickets or a Jira epic.
+- Add the team's [MCP server and Claude Code plugin](/mcp) so everyone works with CoderHelm from their own Claude. It reads the same memories, rules, knowledge and code map.
+- Connect an [AWS account](/concepts/aws-accounts) with read only access. Runs can then read logs, alarms and metrics, and errors in your logs become suggested fixes.
 - Set [token limits](/concepts/token-limits) so a busy month cannot surprise you.

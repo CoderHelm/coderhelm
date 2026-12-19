@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { iso, machine, LINUX, me, mockLocal, policy, progress, runDetail, runLocal } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // "How this repo runs on your machine" on Your machine, and the run page's
 // "Works in" and "Your files" lines, with the API mocked. Invented data:

@@ -551,7 +551,7 @@ export const foryouApi = {
   nudge: (repo: string, number: number) => request<{ nudged: boolean; to: string; comment_url: string; until: number; effect: string }>("/api/foryou/nudge", { method: "POST", body: JSON.stringify({ repo, number }) }),
   unnudge: (repo: string, number: number) => request<{ undone: boolean; effect: string }>("/api/foryou/nudge", { method: "DELETE", body: JSON.stringify({ repo, number }) }),
   /** A row's secondary op (Ask CoderHelm to fix, Revert, Merge): the server says what it started. */
-  act: (key: string, op: ActOp) => request<{ effect: string; href?: string }>("/api/foryou/act", { method: "POST", body: JSON.stringify({ key, op }) }),
+  act: (key: string, op: ActOp, where?: string) => request<{ effect: string; href?: string }>("/api/foryou/act", { method: "POST", body: JSON.stringify(where ? { key, op, where } : { key, op }) }),
   jiraSearch: (q: string) => request<{ users: JiraUserHit[]; emails_seen?: boolean }>(`/api/foryou/link/jira/search?q=${encodeURIComponent(q)}`),
   jiraPick: (accountId: string) => request<PickAnswer>("/api/foryou/link/jira/pick", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),
   notMe: (accountId: string) => request<{ ok: boolean }>("/api/foryou/link/jira/not-me", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),

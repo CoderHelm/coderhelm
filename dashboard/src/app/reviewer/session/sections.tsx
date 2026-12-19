@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { ActivityGroup, OverviewFile, ReviewOverview, ReviewSession, SessionStep } from "@/lib/api";
+import type { ActivityGroup, OverviewFile, ReviewMovedCode, ReviewOverview, ReviewSession, SessionStep } from "@/lib/api";
 import { cardClass } from "@/components/page";
 import { formatDate, formatDuration } from "@/components/list";
 import { FilePath } from "@/components/file-path";
@@ -14,6 +14,8 @@ import {
   droppedNote,
   offsetLabel,
   OVERVIEW_FOLD_AFTER,
+  readingOrder,
+  type ReadingGroup,
   sessionSeconds,
   timeline,
 } from "./session";
@@ -258,18 +260,24 @@ export function SessionActivity({
  * grid, not a table layout, so the path column fits its content; on a phone
  * each row stacks the path over its description.
  */
-function FilesTable({ files }: { files: OverviewFile[] }) {
+// In the reading order each group has its own table; one fixed split keeps
+// their columns lined up down the page, and the group's title stands in for
+// the header row.
+function FilesTable({ files, label = "Reviewed changes", grouped = false }: { files: OverviewFile[]; label?: string; grouped?: boolean }) {
+  const cols = grouped ? "sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "sm:grid-cols-[fit-content(40%)_minmax(0,1fr)]";
   return (
     <div
       role="table"
-      aria-label="Reviewed changes"
+      aria-label={label}
       data-testid="overview-files"
-      className="grid min-w-0 grid-cols-1 overflow-hidden rounded-lg border border-line bg-surface text-sm sm:grid-cols-[fit-content(40%)_minmax(0,1fr)]"
+      className={`grid min-w-0 grid-cols-1 overflow-hidden rounded-lg border border-line bg-surface text-sm ${cols}`}
     >
-      <div role="row" className="col-span-full hidden grid-cols-subgrid border-b border-line text-left text-xs text-fg-muted sm:grid">
-        <span role="columnheader" className="px-4 py-2.5 font-medium">File</span>
-        <span role="columnheader" className="px-4 py-2.5 font-medium">Description</span>
-      </div>
+      {!grouped && (
+        <div role="row" className="col-span-full hidden grid-cols-subgrid border-b border-line text-left text-xs text-fg-muted sm:grid">
+          <span role="columnheader" className="px-4 py-2.5 font-medium">File</span>
+          <span role="columnheader" className="px-4 py-2.5 font-medium">Description</span>
+        </div>
+      )}
       {files.map((f, i) => (
         <div
           role="row"
@@ -323,11 +331,60 @@ export function SessionOverview({ session, folded = false }: { session: ReviewSe
   );
 }
 
+/** Code moved between files unchanged: already in the repository, so not new code to read. */
+function MovedCode({ moves }: { moves: ReviewMovedCode[] }) {
+  return (
+    <>
+      <h3 className="mt-4 text-xs font-medium text-fg-muted">Moved without changes</h3>
+      <ul className="mt-1 space-y-1 text-sm text-fg-secondary" data-testid="overview-moves">
+        {moves.map((m) => (
+          <li key={`${m.from} ${m.to}`} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <span className="tabular-nums">{m.lines === 1 ? "1 line" : `${m.lines} lines`}</span>
+            <span>from</span>
+            <span className="min-w-0"><FilePath path={m.from} /></span>
+            <span>to</span>
+            <span className="min-w-0"><FilePath path={m.to} /></span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** The files as numbered groups, in the order the reviewer says to read them. */
+function ReadingOrder({ groups }: { groups: ReadingGroup[] }) {
+  return (
+    <ol className="space-y-4" data-testid="overview-groups">
+      {groups.map((g, i) => (
+        <li key={`${i} ${g.title}`} className="min-w-0" aria-label={`${i + 1}. ${g.title}`}>
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span aria-hidden="true" className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-raised text-xs font-medium tabular-nums text-fg-muted">
+              {i + 1}
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-fg [overflow-wrap:anywhere]">{g.title}</p>
+              {g.why && <p className="text-sm text-fg-secondary [overflow-wrap:anywhere]"><InlineMarkdown>{g.why}</InlineMarkdown></p>}
+            </div>
+          </div>
+          <div className="mt-2 sm:pl-8">
+            <FilesTable files={g.files} label={g.title} grouped />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function OverviewBody({ o }: { o: ReviewOverview }) {
   const files = o.files ?? [];
   const changes = o.changes ?? [];
+  const moves = o.moves ?? [];
+  const groups = readingOrder(o);
+  const grouped = groups.length > 0;
   const more = Math.max(0, (o.files_total ?? files.length) - files.length);
   const total = o.files_total || files.length;
+  const groupCount = groups.length;
+  const list = grouped ? <ReadingOrder groups={groups} /> : <FilesTable files={files} />;
   return (
     <>
       {o.summary && <p className="mt-2 text-sm text-fg [overflow-wrap:anywhere]"><InlineMarkdown>{o.summary}</InlineMarkdown></p>}
@@ -341,17 +398,19 @@ function OverviewBody({ o }: { o: ReviewOverview }) {
           </ul>
         </>
       )}
+      {moves.length > 0 && <MovedCode moves={moves} />}
       {files.length > 0 && (
         <>
-          <h3 className="mt-4 text-xs font-medium text-fg-muted">Reviewed changes</h3>
-          <p className="mt-0.5 text-xs text-fg-muted">{total === 1 ? "1 changed file" : `${total} changed files`}</p>
+          <h3 className="mt-4 text-xs font-medium text-fg-muted">{grouped ? "Read in this order" : "Reviewed changes"}</h3>
+          <p className="mt-0.5 text-xs text-fg-muted">
+            {total === 1 ? "1 changed file" : `${total} changed files`}
+            {grouped && `, in ${groupCount === 1 ? "1 group" : `${groupCount} groups`}`}
+          </p>
           <div className="mt-2">
             {files.length > OVERVIEW_FOLD_AFTER ? (
-              <Disclosure summary="Show a summary per file">
-                <FilesTable files={files} />
-              </Disclosure>
+              <Disclosure summary={grouped ? "Show the files in reading order" : "Show a summary per file"}>{list}</Disclosure>
             ) : (
-              <FilesTable files={files} />
+              list
             )}
           </div>
           {more > 0 && <p className="mt-2 text-xs text-fg-muted">And {more} more {more === 1 ? "file" : "files"}.</p>}

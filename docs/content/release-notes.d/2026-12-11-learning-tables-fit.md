@@ -1,6 +1,9 @@
 ---
 date: 2026-12-11
 title: Learning's tables fit the page
+area: Learning
+link: /learning/
+summary: Learning's tables fit the page.
 ---
 
 - **No sideways scrolling.** Every table on Learning, on the overview and under Details and settings, fits the page. A table with many columns becomes one card per row on narrower screens, and narrow columns wrap their headings instead of widening.

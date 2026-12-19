@@ -19,6 +19,9 @@ export type FrameId =
   | "knowledge"
   | "infra";
 
+// The home page's story moments, drawn in HTML by src/components/home/.
+export type MomentId = "homeRule" | "homePlan" | "homeMachine" | "homeSteer" | "homeReview" | "homeMerge" | "homeNight";
+
 // Screenshots of the dashboard in public/shots/, taken from its end to end
 // tests' made up data (see src/content/shots.ts).
 export type ShotId =
@@ -31,20 +34,8 @@ export type ShotId =
   | "infra"
   // The home page's pictures: light versions in the site's colors, each in
   // AVIF and WebP at two widths with a PNG fallback (public/shots/home).
-  | "homeHero"
-  | "homeRun"
-  | "homeReviewSession"
-  | "homeReviewSteps"
-  | "homeReviewOverview"
-  | "homeAlert"
-  | "homeRelease"
-  | "homeChat"
-  | "homeAppMap"
-  | "homeTeamRules"
-  | "homeWhereWorkRuns"
   | "homePrs"
   | "homePrsOverview"
-  | "homeForYou"
   | "homeNavigator"
   | "homeNavigatorOrder"
   | "homeNavigatorGive"
@@ -63,10 +54,7 @@ export type ShotId =
   | "homeLocalRun"
   | "homeLocalMachine"
   | "homeLocalInstall"
-  // Phone screens, kept at their own width (750 at 2x) with no crop.
-  | "homePhonePrs"
-  | "homePhoneMerge"
-  | "homePhoneNavigator";
+  // Phone screens, kept at their own width (750 at 2x) with no crop.;
 
 // A real pull request CoderHelm opened in a public repository, quoted word
 // for word: the review thread and the commits, with links to check them.
@@ -91,6 +79,8 @@ export type Block =
   | { type: "pr"; pr: PullRequest }
   // A picture of the product. The caption is what the Markdown twin keeps.
   | { type: "frame"; id: FrameId; caption: string }
+  // One moment of the home page's story, drawn in HTML (src/components/home/).
+  | { type: "moment"; id: MomentId; caption: string }
   // A screenshot of the real dashboard, taken with made up example data.
   | { type: "shot"; shot: ShotId; caption: string }
   // Buttons that lead on: the first one is the main action.

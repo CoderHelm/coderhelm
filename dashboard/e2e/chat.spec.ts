@@ -1,6 +1,9 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Chat: the question box, starter questions, @ mentions, a streamed answer
 // that reads code (one quiet activity line, numbered citations with a source

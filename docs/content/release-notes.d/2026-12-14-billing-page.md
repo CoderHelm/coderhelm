@@ -1,6 +1,7 @@
 ---
 date: 2026-12-14
 title: The Billing page, built and switched off
+email: no
 ---
 
 - **Settings, Billing.** Where a hosted team will see its plan and what it renews at, this month's Free usage as meters, the card, the billing details and every invoice, with the invoice's lines in plain words, its PDF and a copy by email. Cancel at the end of the period (choosing the repositories and relay installs that stay), keep Team, switch between monthly and annual with today's exact amount, pay an open invoice, and stop paying while a payment is owed are each one dialog.

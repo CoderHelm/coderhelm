@@ -1,5 +1,6 @@
 "use client";
 
+import { RunOnButton } from "@/components/local/run-on";
 import { useCan } from "@/hooks/use-can";
 import { ANY_CHANGE } from "@/lib/capabilities";
 import Link from "next/link";
@@ -268,14 +269,10 @@ function TestDetail() {
           <SectionHeading id="actions-heading">Actions</SectionHeading>
           <div className="flex flex-wrap items-center gap-3">
             {canFix && (
-              <button type="button" onClick={() => actions.fix([test])} disabled={busy !== "" || actions.busy !== ""} className={primaryButton}>
-                {actions.busy === `fix:${test.id}` ? "Starting…" : "Fix this test"}
-              </button>
+              <RunOnButton kind="flaky_test" repo={test.repo || undefined} verb="Fix this test" onRun={(p) => actions.fix([test], p)} disabled={busy !== "" || actions.busy !== ""} busy={actions.busy === `fix:${test.id}`} busyLabel="Starting…" testId="test-fix" />
             )}
             {canRemove && (
-              <button type="button" onClick={() => actions.remove([test])} disabled={busy !== "" || actions.busy !== ""} className={secondaryButton}>
-                {actions.busy === `remove:${test.id}` ? "Starting…" : "Remove this test"}
-              </button>
+              <RunOnButton kind="flaky_test" repo={test.repo || undefined} verb="Remove this test" onRun={(p) => actions.remove([test], p)} disabled={busy !== "" || actions.busy !== ""} busy={actions.busy === `remove:${test.id}`} busyLabel="Starting…" variant="secondary" testId="test-remove" hint={false} />
             )}
             {quarantined ? (
               <button type="button" onClick={() => quarantine(false)} disabled={busy !== ""} className={secondaryButton}>

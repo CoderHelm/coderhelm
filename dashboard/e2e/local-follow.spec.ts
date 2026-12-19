@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { follow, iso, mockLocal, openRunState, policy, RUN_STATES, runDetail, runLocal, me } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Sticky follow-through: a follow-up waits for the machine its run started
 // on (asleep: a countdown, "Run in cloud now" and "Wait for my MacBook";

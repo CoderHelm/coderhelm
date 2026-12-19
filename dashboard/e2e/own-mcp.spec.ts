@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { ask, iso, machine, LINUX, me, mockLocal, partShot, policy, progress, runDetail, runLocal } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // "Use my MCP servers": the person's own MCP servers on Your machine (each on
 // or off with why), the admin's "People's own MCP servers", the run page's

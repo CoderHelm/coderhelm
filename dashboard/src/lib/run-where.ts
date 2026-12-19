@@ -3,6 +3,7 @@
 // says them, for the person viewing.
 
 import type { Placement, WhereWhy } from "./local-runs";
+import type { RunOn, RunOnOption } from "./run-on";
 
 export interface WhereWords {
   place: "local" | "cloud";
@@ -14,6 +15,8 @@ export interface WhereWords {
   fix: { label: string; href: string; button?: boolean } | null;
   /** The move the viewer may make now. */
   action: { to: "local" | "cloud"; label: string } | null;
+  /** "Move to a machine": the machines the viewer may pick, for this kind of work (a run in the cloud before its coding starts). */
+  pick: { kind: string } | null;
 }
 
 /** "Mac" for a Mac (or, with no machine yet, the viewer's own Mac), else "machine". */
@@ -31,6 +34,13 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   const place: "local" | "cloud" = p.executor === "local" ? "local" : "cloud";
   const named = p.machine_name ? (p.mine ? `your ${dev} (${p.machine_name})` : p.machine_name) : theirs;
 
+  // A move to a machine on its way: said until the machine has it, or the
+  // cloud goes on (the run's Activity says why then).
+  if (p.moving && !opts.done) {
+    const by = p.moving.by_name ? `Asked by ${p.moving.by_name}; the cloud stops before writing any code` : "The cloud stops before writing any code";
+    return { place: "local", line: `Moving to ${p.moving.label} before coding starts`, reason: by, fix: null, action: null, pick: null };
+  }
+
   let line: string;
   if (p.stage === "after_plan" && opts.done) line = place === "cloud" ? "Stopped before coding; it would have run in CoderHelm's cloud" : `Stopped before coding; it would have run on ${named}`;
   else if (place === "cloud") line = opts.done ? "Ran in CoderHelm's cloud" : "Runs in CoderHelm's cloud";
@@ -39,20 +49,23 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   else if (p.waits) line = `Waiting for ${p.machine_name || theirs}`;
   else line = `Running on ${p.machine_name || theirs}`;
 
-  const waitTail = p.wait_minutes ? `; it waits up to ${p.wait_minutes} minutes, then CoderHelm's cloud` : "; it waits for it, then CoderHelm's cloud";
+  const waitTail = p.wait_minutes ? `; it waits up to ${p.wait_minutes} minutes, then CoderHelm's cloud` : "; it waits for it. Run in the cloud now, or pick another machine";
   const not = (s: string) => (place === "local" && p.waits && !opts.done ? `${s}${waitTail}` : s);
   const REASON: Record<WhereWhy, string | null> = {
     machine_ready: p.mine ? null : `The ticket is assigned to ${first}`,
     machine_offline: not(`${cap(theirs)} is offline`),
     machine_busy: not(`${cap(theirs)} is busy with another ticket`),
     machine_paused: not(`${cap(theirs)} is paused`),
-    machine_not_ready: `${cap(theirs)} reported a problem`,
+    machine_not_ready: not(`${cap(theirs)} isn't ready`),
     not_set_up: `${cap(theirs)} isn't set up`,
+    machine_gone: `${cap(theirs)} hasn't been heard from in a week, so nothing waits for it`,
     switched_off: p.mine ? `"Run my tickets on my machine" is off` : `${first} runs their tickets in the cloud`,
     repo_not_picked: `This repo isn't picked on ${theirs}`,
     not_assigned: "The ticket isn't assigned to you",
     jira_not_linked: p.viewer_jira_unlinked ? "Your Jira account isn't linked yet" : "The assignee's Jira account isn't linked yet",
     jira_link_unconfirmed: p.viewer_jira_unlinked ? "Your Jira link isn't confirmed" : "The assignee's Jira link isn't confirmed",
+    jira_link_contested: "Two people claim this Jira account",
+    jira_name_mismatch: "Jira name doesn't match the person who confirmed this account",
     github_not_linked: `${cap(their)} GitHub account isn't linked`,
     no_repo_access: `${cap(their)} GitHub access can't read this repo`,
     team_cloud_repo: "Your team runs this repo in the cloud",
@@ -65,6 +78,7 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
     assigned_by_other: p.mine ? "Someone else gave it to CoderHelm for you" : `Someone else gave it to CoderHelm for ${first}`,
     too_many_waiting: `Too many tickets are waiting for ${theirs}`,
     cloud_only_work: "This work always runs in the cloud",
+    not_checked: "CoderHelm couldn't check where it runs just now; it checks again when you come back",
     other: null,
   };
   const reason = REASON[p.why] ?? null;
@@ -73,9 +87,12 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   if (p.why === "jira_not_linked" && p.viewer_jira_unlinked) fix = { label: "Connect", href: "/foryou" };
   // The Jira code flow lives on For you: confirming there routes this run if it still plans.
   else if (p.why === "jira_link_unconfirmed" && p.viewer_jira_unlinked) fix = { label: "Confirm", href: "/foryou", button: true };
+  // Somebody's link names the account but doesn't settle it: the code from a Jira issue does.
+  else if (p.why === "jira_link_contested" || p.why === "jira_name_mismatch") fix = { label: "Confirm it's me", href: "/foryou?jira=code", button: true };
   else if (p.mine && p.why === "not_set_up") fix = { label: "Set it up", href: "/machine" };
   else if (p.mine && (p.why === "switched_off" || p.why === "repo_not_picked")) fix = { label: "Open settings", href: "/machine/settings" };
 
+  // After the plan, or decided in the cloud before its coding starts.
   const action: WhereWords["action"] = opts.done
     ? null
     : p.can_local
@@ -83,10 +100,18 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
       : p.can_cloud
         ? { to: "cloud", label: "Run it in the cloud instead" }
         : null;
+  const pick = !opts.done && p.can_move && p.kind ? { kind: p.kind } : null;
 
-  return { place, line, reason, fix, action };
+  return { place, line, reason, fix, action, pick };
 }
 
 function cap(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+/** The machines "Move to a machine" lists: "Run on"'s own machines and the team's, in its order; never the cloud (the run is there). */
+export function machineChoices(r: RunOn | null): RunOnOption[] {
+  if (!r || !r.can_choose) return [];
+  const rank = (o: RunOnOption) => (o.group === "mine" ? 0 : 1);
+  return r.options.filter((o) => o.value.startsWith("machine:")).sort((a, b) => rank(a) - rank(b));
 }

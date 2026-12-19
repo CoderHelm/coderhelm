@@ -1,55 +1,36 @@
 import Link from "next/link";
-import type { Block, Section, ShotId } from "@/content/types";
+import type { Block, Section } from "@/content/types";
 import { SITE, pageBySlug } from "@/content/site";
 import { pageMetadata } from "@/lib/seo";
 import { Shell } from "@/components/PageView";
 import { Inline } from "@/components/Md";
-import { PullRequestView } from "@/components/PullRequest";
-import { fadeClass, ProductShot, SHOT_FRAME } from "@/components/ProductShot";
-import { SHOTS } from "@/content/shots";
+import { DayStrip, HeroTicket, MiniChat, MiniProject, MiniSecurity, MiniSprint, Moment } from "@/components/home/Moments";
 
 const page = pageBySlug("")!;
 
 export const metadata = pageMetadata(page);
 
-// The words live in src/content/site.ts, so the Markdown twin, llms.txt and
-// this page say the same thing. Each section gets its own layout here.
-function section(id: string): Section {
-  const s = page.sections.find((x) => x.id === id);
-  if (!s) throw new Error(`home section ${id} is missing`);
-  return s;
+// One ticket's day at Fernway, an invented online shop. The words live in
+// src/content/site.ts (so the Markdown twin and llms.txt say the same); the
+// pictures are drawn in components/home/Moments.tsx. Each section moves the
+// clock on, and no two sections in a row share a layout:
+// hero (split) · rule (one big line) · plan (side by side) · Dana's Mac
+// (full-width band) · steer (narrow column) · review (two pieces overlapping)
+// · merged (one wide row) · the night (a timeline) · the rest (uneven cards)
+// · AWS (a quiet band) · start (centered).
+
+function first<T extends Block["type"]>(s: Section, type: T): Extract<Block, { type: T }> | undefined {
+  return s.blocks.find((x): x is Extract<Block, { type: T }> => x.type === type);
 }
 
-function first<T extends Block["type"]>(s: Section, type: T): Extract<Block, { type: T }> {
-  const b = s.blocks.find((x): x is Extract<Block, { type: T }> => x.type === type);
-  if (!b) throw new Error(`home section ${s.id} has no ${type} block`);
-  return b;
-}
+const sec = (id: string) => page.sections.find((s) => s.id === id)!;
 
-function all<T extends Block["type"]>(s: Section, type: T): Extract<Block, { type: T }>[] {
-  return s.blocks.filter((x): x is Extract<Block, { type: T }> => x.type === type);
-}
-
-// Every section, the nav and the footer share one container.
 const wrap = "mx-auto max-w-6xl px-4 sm:px-6";
-
-// A screenshot set in a quiet window frame.
-const frame = SHOT_FRAME;
-
-function ShotFrame({ id, sizes, className = "" }: { id: ShotId; sizes: string; className?: string }) {
-  return (
-    <div className={`${frame} ${className}`}>
-      <div className={fadeClass(id)}>
-        <ProductShot id={id} sizes={sizes} />
-      </div>
-    </div>
-  );
-}
-
-const primary = "inline-flex items-center rounded-md bg-text-primary px-5 py-2.5 text-[15px] font-medium text-surface transition-opacity hover:opacity-85";
-// The second button in the hero: what the team shares, the section under it.
-const secondary = "inline-flex items-center rounded-md border border-text-primary/25 px-5 py-2.5 text-[15px] font-medium text-text-primary transition-colors hover:border-text-primary hover:bg-surface-raised";
+const primary = "inline-flex items-center justify-center rounded-md bg-text-primary px-5 py-2.5 text-[15px] font-medium text-surface transition-opacity hover:opacity-85";
+const secondary = "inline-flex items-center justify-center rounded-md border border-text-primary/25 px-5 py-2.5 text-[15px] font-medium text-text-primary transition-colors hover:border-text-primary hover:bg-surface-raised";
 const quiet = "inline-flex items-center text-[15px] font-medium text-text-primary underline decoration-text-muted/50 underline-offset-[6px] hover:decoration-text-primary";
+const h2 = "text-balance font-serif text-[2rem] font-medium leading-[1.1] tracking-[-0.01em] sm:text-[2.5rem]";
+const body = "text-[17px] leading-relaxed text-text-secondary";
 
 function GoLink({ href, children, className = quiet }: { href: string; children: React.ReactNode; className?: string }) {
   return href.startsWith("/") ? (
@@ -63,437 +44,115 @@ function GoLink({ href, children, className = quiet }: { href: string; children:
   );
 }
 
-function H2({ s, className = "" }: { s: Section; className?: string }) {
+// A section's heading, its words and its one link, laid out by the caller.
+function Words({ s, className = "", center = false }: { s: Section; className?: string; center?: boolean }) {
+  const text = first(s, "p");
+  const links = first(s, "actions")?.items ?? [];
   return (
-    <h2 id={`${s.id}-h`} className={`text-balance font-serif text-[2rem] font-medium leading-[1.1] tracking-[-0.01em] sm:text-[2.5rem] ${className}`}>
-      {s.heading}
-    </h2>
+    <div className={`${center ? "mx-auto text-center" : ""} ${className}`}>
+      <h2 id={`${s.id}-h`} className={`${h2} ${center ? "mx-auto" : ""} max-w-[22ch]`}>
+        {s.heading}
+      </h2>
+      {text && (
+        <p className={`mt-4 max-w-xl ${body} ${center ? "mx-auto" : ""}`}>
+          <Inline text={text.text} />
+        </p>
+      )}
+      {links.length > 0 && (
+        <p className={`mt-6 flex flex-wrap gap-3 ${center ? "justify-center" : ""}`}>
+          {links.map((l, n) =>
+            l.href === SITE.appUrl ? (
+              <GoLink key={l.href} href={l.href} className={primary}>
+                {l.label}
+              </GoLink>
+            ) : (
+              <GoLink key={l.href} href={l.href} className={n > 0 ? secondary : quiet}>
+                {l.label}
+              </GoLink>
+            ),
+          )}
+        </p>
+      )}
+    </div>
   );
 }
 
-// The headline and the words beside it, then the product itself.
+function moment(s: Section) {
+  const m = first(s, "moment")!;
+  return <Moment id={m.id} caption={m.caption} />;
+}
+
+// `layout` names the section's shape; e2e/landing.spec.ts checks that no two
+// sections in a row share one.
+function Part({ s, layout, className = "", children }: { s: Section; layout: string; className?: string; children: React.ReactNode }) {
+  return (
+    <section id={s.id} aria-labelledby={`${s.id}-h`} data-layout={layout} className={`scroll-mt-20 ${className}`}>
+      {children}
+    </section>
+  );
+}
+
 function Hero() {
   return (
-    <section aria-labelledby="hero-h">
-      <div className={`${wrap} pb-16 pt-12 sm:pt-16 lg:pb-24 lg:pt-20`}>
-        <div className="grid gap-8 lg:grid-cols-[1.55fr_1fr] lg:items-start lg:gap-14">
+    <section aria-labelledby="hero-h" data-layout="hero" className="overflow-hidden">
+      <div className={`${wrap} pt-12 sm:pt-20 lg:pt-24`}>
+        <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
           <div>
-            <h1 id="hero-h" className="max-w-[27ch] text-balance font-serif text-[2.35rem] font-medium leading-[1.06] tracking-[-0.02em] sm:text-5xl lg:text-[2.75rem] xl:text-[3.3rem]">
+            <h1 id="hero-h" className="max-w-[16ch] text-balance font-serif text-[2.6rem] font-medium leading-[1.04] tracking-[-0.02em] sm:text-[3.5rem] lg:text-[4rem]">
               {page.h1}
             </h1>
-          </div>
-          <div className="lg:pt-2">
-            <p className="max-w-xl text-[17px] leading-relaxed text-text-secondary sm:text-[18px]">
+            <p className="mt-6 max-w-lg text-[18px] leading-relaxed text-text-secondary sm:text-[19px]">
               <Inline text={page.lede} />
             </p>
-            {/* The headline, one sentence and two buttons, nothing else: side
-                by side, stacked full width on a phone. */}
-            <div className="mt-7 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
-              <a href={SITE.appUrl} className={`${primary} justify-center`}>
+            <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
+              <a href={SITE.appUrl} className={primary}>
                 Get started
               </a>
-              <a href="#team" className={`${secondary} justify-center`}>
-                See what your team shares
+              <a href={SITE.docsUrl} className={secondary}>
+                Read the docs
               </a>
             </div>
           </div>
+          <HeroTicket />
         </div>
-        <div className={`mt-12 lg:mt-16 ${frame}`}>
-          <ProductShot id="homeHero" sizes="(min-width: 1152px) 1104px, calc(100vw - 2rem)" priority />
+        <div className="mt-16 border-t border-line pb-16 pt-8 sm:mt-20 lg:pb-20">
+          <p className="mb-6 text-[14px] text-text-muted sm:mb-8 sm:text-center">One ticket&apos;s day at Fernway, an online shop</p>
+          <DayStrip />
         </div>
       </div>
     </section>
   );
 }
 
-// The parts the headline names, each with its own screen.
-function Platform() {
-  const s = section("platform");
-  const parts = first(s, "cards").items;
+function TheRest() {
+  const s = sec("more");
+  const cards = first(s, "cards")!.items;
+  const minis = [MiniSprint, MiniSecurity, MiniProject, MiniChat];
+  const spans = ["lg:col-span-7", "lg:col-span-5", "lg:col-span-5", "lg:col-span-7"];
   return (
-    <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20 border-t border-line">
+    <Part s={s} layout="cards" className="border-t border-line">
       <div className={`${wrap} py-20 lg:py-28`}>
-        <H2 s={s} />
-        <ul className="mt-12 grid gap-x-10 gap-y-14 md:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
-          {parts.map((p, i) => {
-            // With an odd count the first part takes the full width, so no row is left half empty.
-            const wide = parts.length % 2 === 1 && i === 0;
+        <h2 id="more-h" className={`${h2} max-w-[24ch]`}>
+          {s.heading}
+        </h2>
+        <ul className="mt-10 grid gap-4 lg:grid-cols-12">
+          {cards.map((c, n) => {
+            const Mini = minis[n];
             return (
-            <li key={p.title} className={`flex min-w-0 flex-col ${wide ? "md:col-span-2" : ""}`}>
-              {p.shot && (
-                <ShotFrame id={p.shot} sizes={wide ? "(min-width: 1152px) 1104px, calc(100vw - 2rem)" : "(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)"} />
-              )}
-              <PartTitle title={p.title} href={p.href} />
-              <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-text-secondary">
-                <Inline text={p.text} />
-              </p>
-            </li>
+              <li key={c.title} className={`group relative min-w-0 rounded-xl border border-line bg-panel p-5 transition-colors hover:border-text-muted/50 sm:p-6 ${spans[n]}`}>
+                <Mini />
+                <h3 className="mt-5 text-[17px] font-semibold text-text-primary">
+                  <Link href={c.href!} className="after:absolute after:inset-0">
+                    {c.title}
+                  </Link>
+                </h3>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-text-secondary">{c.text}</p>
+              </li>
             );
           })}
         </ul>
       </div>
-    </section>
-  );
-}
-
-// The title of a part, a link when it has its own page.
-function PartTitle({ title, href }: { title: string; href?: string }) {
-  return (
-    <h3 className="mt-6 text-[18px] font-semibold text-text-primary">
-      {href ? (
-        <GoLink href={href} className="underline decoration-text-muted/40 underline-offset-[6px] hover:decoration-text-primary">
-          {title}
-        </GoLink>
-      ) : (
-        title
-      )}
-    </h3>
-  );
-}
-
-// A major feature: the heading and pitch on the left with its points beside
-// it, links to its page and docs, then its first screen. A screen that is
-// wider than tall (a chart, a board) takes the full width under the words;
-// a tall one sits beside them. The other screens of the feature follow as two
-// columns, and a phone row closes it.
-function Check() {
-  return (
-    <svg className="mt-[5px] h-4 w-4 flex-none text-text-muted" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function ShotSection({ id }: { id: string }) {
-  const s = section(id);
-  const intro = first(s, "p");
-  const points = first(s, "list").items;
-  const links = first(s, "actions").items;
-  const parts = first(s, "cards").items;
-  const isPhone = (p: (typeof parts)[number]) => !!p.also || !!p.shot?.startsWith("homePhone");
-  const [lead, ...wide] = parts.filter((p) => !isPhone(p));
-  const phone = parts.find(isPhone);
-  const tall = !!lead?.shot && SHOTS[lead.shot].desktop.height / SHOTS[lead.shot].desktop.width > 0.9;
-  const words = (
-    <div>
-      <H2 s={s} className="max-w-3xl" />
-      <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-text-secondary">
-        <Inline text={intro.text} />
-      </p>
-      {tall && <Points points={points} />}
-      <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
-        {links.map((a, i) => (
-          <GoLink key={a.href} href={a.href} className={i === 0 ? primary : quiet}>
-            {a.label}
-          </GoLink>
-        ))}
-      </div>
-    </div>
-  );
-  // The first screen, titled and described under it like every other one.
-  const leadShot = lead?.shot && (
-    <div className="min-w-0">
-      <ShotFrame id={lead.shot} sizes={tall ? "(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" : "(min-width: 1152px) 1104px, calc(100vw - 2rem)"} />
-      <PartTitle title={lead.title} href={lead.href} />
-      <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-text-secondary">
-        <Inline text={lead.text} />
-      </p>
-    </div>
-  );
-  return (
-    <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20 border-t border-line">
-      <div className={`${wrap} py-20 lg:py-28`}>
-        {tall ? (
-          <div className="grid items-start gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
-            {words}
-            {leadShot}
-          </div>
-        ) : (
-          <>
-            <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
-              {words}
-              <Points points={points} className="lg:mt-2" />
-            </div>
-            <div className="mt-12">{leadShot}</div>
-          </>
-        )}
-        {wide.length > 0 && (
-          <ul className="mt-14 grid items-start gap-x-10 gap-y-14 md:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
-            {wide.map((p) => (
-              <li key={p.title} className="flex min-w-0 flex-col">
-                {p.shot && (
-                  <ShotFrame id={p.shot} sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" />
-                )}
-                <PartTitle title={p.title} href={p.href} />
-                <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-text-secondary">
-                  <Inline text={p.text} />
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-        {phone && (
-          <div className="mt-14 grid items-center gap-8 border-t border-line pt-14 md:grid-cols-[1fr_1.25fr] lg:mt-16 lg:gap-12 lg:pt-16">
-            <div className="max-w-md md:order-2">
-              <PartTitle title={phone.title} href={phone.href} />
-              <p className="mt-2 text-[16px] leading-relaxed text-text-secondary">
-                <Inline text={phone.text} />
-              </p>
-            </div>
-            <div className="grid max-w-[34rem] grid-cols-2 items-start gap-4 sm:gap-6 md:order-1">
-              {[phone.shot, phone.also].map(
-                (id) =>
-                  id && (
-                    <ShotFrame key={id} id={id} className="rounded-[1.25rem]" sizes="(min-width: 768px) 260px, calc(50vw - 1.5rem)" />
-                  ),
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function Points({ points, className = "mt-8" }: { points: string[]; className?: string }) {
-  return (
-    <ul className={`grid max-w-xl gap-4 ${className}`}>
-      {points.map((t) => (
-        <li key={t} className="flex gap-3 text-[16px] leading-relaxed text-text-secondary">
-          <Check />
-          <span>
-            <Inline text={t} />
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// Heading on the left, the four steps as a plain numbered list on the right.
-function HowItWorks() {
-  const s = section("how-it-works");
-  const steps = first(s, "steps");
-  const go = first(s, "actions").items[0];
-  return (
-    <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20 border-t border-line">
-      <div className={`${wrap} grid gap-10 py-20 lg:grid-cols-[1fr_1.6fr] lg:gap-16 lg:py-28`}>
-        <div>
-          <H2 s={s} />
-          <p className="mt-6">
-            <GoLink href={go.href}>{go.label}</GoLink>
-          </p>
-        </div>
-        <ol className="grid">
-          {steps.items.map((st, i) => (
-            <li key={st.title} className="grid grid-cols-[2.25rem_1fr] gap-x-3 border-t border-line py-6 first:border-t-0 first:pt-0 sm:grid-cols-[3rem_1fr]">
-              <span className="font-serif text-2xl leading-7 text-text-muted" aria-hidden="true">
-                {i + 1}
-              </span>
-              <div>
-                <h3 className="text-[17px] font-semibold leading-7 text-text-primary">{st.title}</h3>
-                <p className="mt-1.5 max-w-xl text-[16px] leading-relaxed text-text-secondary">
-                  <Inline text={st.text} />
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  );
-}
-
-// Local runs, a main feature and the first section under the hero: the pitch
-// and its points on the left, the three steps on the right, then the run coding on a laptop across the full width
-// and Your machine, after setup and before it, as two columns.
-function OnYourMachine() {
-  const s = section("on-your-machine");
-  const intro = first(s, "p");
-  const points = first(s, "list").items;
-  const steps = first(s, "steps").items;
-  const links = first(s, "actions").items;
-  const [lead, ...rest] = first(s, "cards").items;
-  return (
-    <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20 border-t border-line">
-      <div className={`${wrap} py-20 lg:py-28`}>
-        <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
-          <div>
-            <H2 s={s} className="max-w-3xl" />
-            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-text-secondary">
-              <Inline text={intro.text} />
-            </p>
-            <Points points={points} />
-            <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
-              {links.map((a, i) => (
-                <GoLink key={a.href} href={a.href} className={i === 0 ? primary : quiet}>
-                  {a.label}
-                </GoLink>
-              ))}
-            </div>
-          </div>
-          <ol className="grid self-start">
-            {steps.map((st, i) => (
-              <li key={st.title} className="grid grid-cols-[2.25rem_1fr] gap-x-3 border-t border-line py-6 first:border-t-0 first:pt-0 sm:grid-cols-[3rem_1fr]">
-                <span className="font-serif text-2xl leading-7 text-text-muted" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <div className="min-w-0">
-                  <h3 className="text-[17px] font-semibold leading-7 text-text-primary">{st.title}</h3>
-                  <p className="mt-1.5 max-w-xl break-words text-[16px] leading-relaxed text-text-secondary sm:[&_code]:whitespace-nowrap">
-                    <Inline text={st.text} />
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-        {lead?.shot && (
-          <div className="mt-14 min-w-0">
-            <ShotFrame id={lead.shot} sizes="(min-width: 1152px) 1104px, calc(100vw - 2rem)" />
-            <PartTitle title={lead.title} href={lead.href} />
-            <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-text-secondary">
-              <Inline text={lead.text} />
-            </p>
-          </div>
-        )}
-        {rest.length > 0 && (
-          <ul className="mt-14 grid items-start gap-x-10 gap-y-14 md:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
-            {rest.map((p) => (
-              <li key={p.title} className="flex min-w-0 flex-col">
-                {p.shot && <ShotFrame id={p.shot} sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" />}
-                <PartTitle title={p.title} href={p.href} />
-                <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-text-secondary">
-                  <Inline text={p.text} />
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
-  );
-}
-
-// The evidence, on white: a real pull request, quoted.
-function ARealOne() {
-  const s = section("a-real-one");
-  const [intro, after] = all(s, "p");
-  const pr = first(s, "pr").pr;
-  return (
-    <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20 border-y border-line bg-panel">
-      <div className={`${wrap} grid gap-10 py-20 lg:grid-cols-[1fr_1.6fr] lg:gap-16 lg:py-28`}>
-        <div>
-          <H2 s={s} />
-          <p className="mt-6 max-w-md text-[17px] leading-relaxed text-text-secondary">
-            <Inline text={intro.text} />
-          </p>
-          {after && (
-            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-text-secondary">
-              <Inline text={after.text} />
-            </p>
-          )}
-        </div>
-        <div className="min-w-0">
-          <PullRequestView pr={pr} />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// Situations on the left, what it does on the right, as a definition list.
-function AfterThePullRequest() {
-  const s = section("after-the-pull-request");
-  const rows = first(s, "table").rows;
-  const go = first(s, "actions").items[0];
-  return (
-    <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20">
-      <div className={`${wrap} py-20 lg:py-28`}>
-        <H2 s={s} className="max-w-2xl" />
-        <dl className="mt-12 border-t border-text-primary/80">
-          {rows.map(([when, what]) => (
-            <div key={when} className="grid gap-2 border-b border-line py-6 md:grid-cols-[1fr_2fr] md:gap-12">
-              <dt className="font-serif text-[1.35rem] leading-snug text-text-primary">{when}</dt>
-              <dd className="max-w-2xl text-[16px] leading-relaxed text-text-secondary">
-                <Inline text={what} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-8">
-          <GoLink href={go.href}>{go.label}</GoLink>
-        </p>
-      </div>
-    </section>
-  );
-}
-
-// The one ink band on the page: running it yourself.
-function SelfHost() {
-  const s = section("self-host");
-  const intro = first(s, "p");
-  const facts = first(s, "table").rows;
-  const actions = first(s, "actions").items;
-  return (
-    <section id={s.id} aria-labelledby={`${s.id}-h`} className="ink scroll-mt-20 bg-surface text-text-primary">
-      <div className={`${wrap} grid gap-12 py-20 lg:grid-cols-[1fr_1.15fr] lg:gap-16 lg:py-28`}>
-        <div>
-          <H2 s={s} />
-          <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-text-secondary">
-            <Inline text={intro.text} />
-          </p>
-          <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
-            {actions.map((a, i) => (
-              <GoLink key={a.href} href={a.href} className={i === 0 ? primary : quiet}>
-                {a.label}
-              </GoLink>
-            ))}
-          </div>
-        </div>
-        <dl className="self-end border-t border-text-primary/60">
-          {facts.map(([k, v]) => (
-            <div key={k} className="grid gap-1 border-b border-line py-4 sm:grid-cols-[7rem_1fr] sm:gap-6">
-              <dt className="font-mono text-[13px] leading-6 text-text-muted">{k}</dt>
-              <dd className="min-w-0 break-words text-[15px] leading-relaxed text-text-primary">
-                <Inline text={v} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
-  );
-}
-
-// An index of the rest, each line a link to its own page.
-function More() {
-  const s = section("more");
-  const items = first(s, "list").items;
-  const note = first(s, "note");
-  return (
-    <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20">
-      <div className={`${wrap} grid gap-10 py-20 lg:grid-cols-[1fr_1.6fr] lg:gap-16 lg:py-24`}>
-        <H2 s={s} />
-        <div>
-          <ul className="grid gap-x-10 sm:grid-cols-2">
-            {items.map((t) => (
-              <li key={t} className="border-b border-line py-3.5 text-[16px] leading-relaxed text-text-secondary">
-                <Inline text={t} />
-              </li>
-            ))}
-          </ul>
-          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <a href={SITE.appUrl} className={primary}>
-              Get started
-            </a>
-            <p className="text-[15px] text-text-muted">
-              <Inline text={note.text} />
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
+    </Part>
   );
 }
 
@@ -501,20 +160,93 @@ export default function Home() {
   return (
     <Shell page={page}>
       <Hero />
-      <ShotSection id="team" />
-      <OnYourMachine />
-      <Platform />
-      <HowItWorks />
-      <ShotSection id="code-review" />
-      <ShotSection id="pull-requests" />
-      <ShotSection id="navigator" />
-      <ShotSection id="voyages" />
-      <ShotSection id="rewards" />
-      <ShotSection id="token-limits" />
-      <ARealOne />
-      <AfterThePullRequest />
-      <SelfHost />
-      <More />
+
+      {/* Last Tuesday: one rule, set large like something a person said, then what it means. */}
+      <Part s={sec("rule")} layout="quote" className="border-t border-line bg-surface-raised">
+        <div className={`${wrap} py-20 lg:py-28`}>
+          {moment(sec("rule"))}
+          <div className="mt-14 grid gap-6 border-t border-line pt-10 lg:mt-16 lg:grid-cols-[1fr_1fr] lg:gap-16">
+            <h2 id="rule-h" className={`${h2} max-w-[20ch]`}>{sec("rule").heading}</h2>
+            <div className="lg:pt-2">
+              <p className={`${body} max-w-md`}>{first(sec("rule"), "p")!.text}</p>
+              <p className="mt-5">
+                <GoLink href={first(sec("rule"), "actions")!.items[0].href}>{first(sec("rule"), "actions")!.items[0].label}</GoLink>
+              </p>
+            </div>
+          </div>
+        </div>
+      </Part>
+
+      {/* 9:14: the plan, text beside it. */}
+      <Part s={sec("plan")} layout="side-by-side">
+        <div className={`${wrap} grid items-center gap-12 py-20 lg:grid-cols-[0.85fr_1fr] lg:gap-20 lg:py-28`}>
+          <Words s={sec("plan")} />
+          {moment(sec("plan"))}
+        </div>
+      </Part>
+
+      {/* 9:20: Dana's Mac, a full-width band, the moment centered. */}
+      <Part s={sec("machine")} layout="band" className="border-y border-line bg-surface-raised">
+        <div className={`${wrap} py-20 lg:py-28`}>
+          <Words s={sec("machine")} center />
+          <div className="mt-12">{moment(sec("machine"))}</div>
+        </div>
+      </Part>
+
+      {/* 10:05: a conversation in a narrow column, words under it. */}
+      <Part s={sec("steer")} layout="conversation">
+        <div className={`${wrap} py-20 lg:py-28`}>
+          {moment(sec("steer"))}
+          <Words s={sec("steer")} className="mt-12 lg:ml-[40%] lg:mt-14" />
+        </div>
+      </Part>
+
+      {/* 11:40: the diff and the finding laid over it. */}
+      <Part s={sec("review")} layout="overlap" className="border-t border-line">
+        <div className={`${wrap} py-20 lg:py-28`}>
+          <Words s={sec("review")} className="lg:ml-[42%]" />
+          <div className="mt-12">{moment(sec("review"))}</div>
+        </div>
+      </Part>
+
+      {/* 1:02: one pull request turning green, the heading over it. */}
+      <Part s={sec("merge")} layout="row" className="border-t border-line">
+        <div className={`${wrap} py-20 lg:py-28`}>
+          <div className="mx-auto max-w-4xl">
+            <Words s={sec("merge")} />
+          </div>
+          <div className="mt-10">{moment(sec("merge"))}</div>
+        </div>
+      </Part>
+
+      {/* 2:14 at night: the hours down a rail, words to the side. */}
+      <Part s={sec("night")} layout="timeline" className="border-y border-line bg-surface-raised">
+        <div className={`${wrap} grid gap-12 py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:py-28`}>
+          <Words s={sec("night")} className="lg:sticky lg:top-28 lg:self-start" />
+          {moment(sec("night"))}
+        </div>
+      </Part>
+
+      <TheRest />
+
+      {/* AWS: short on purpose. */}
+      <Part s={sec("self-host")} layout="plain-band" className="border-t border-line bg-panel">
+        <div className={`${wrap} grid gap-6 py-16 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-16 lg:py-20`}>
+          <h2 id="self-host-h" className={`${h2} max-w-[18ch]`}>{sec("self-host").heading}</h2>
+          <div>
+            <p className={`${body} max-w-md`}>{first(sec("self-host"), "p")!.text}</p>
+            <p className="mt-5">
+              <GoLink href={first(sec("self-host"), "actions")!.items[0].href}>{first(sec("self-host"), "actions")!.items[0].label}</GoLink>
+            </p>
+          </div>
+        </div>
+      </Part>
+
+      <Part s={sec("start")} layout="close" className="border-t border-line">
+        <div className={`${wrap} py-24 lg:py-32`}>
+          <Words s={sec("start")} center />
+        </div>
+      </Part>
     </Shell>
   );
 }

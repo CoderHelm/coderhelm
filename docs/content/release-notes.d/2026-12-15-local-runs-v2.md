@@ -1,6 +1,10 @@
 ---
 date: 2026-12-15
 title: Runs on your machine know what a cloud run knows, and you can follow them anywhere
+short: Runs on your machine know more
+area: Your machine
+link: /machine/
+summary: A run on your machine starts with the plan, your team's rules and lessons, and what the change reaches, like a cloud run.
 ---
 
 - **As much to go on as a cloud run.** A run on your machine starts with the plan and why it is shaped that way, your team's rules, lessons and memories, and what the change reaches across your repositories. It can ask CoderHelm for more while it works, say where it left the plan and why (the run page shows it under **Where it left the plan**), and suggest a memory, which an admin keeps or dismisses on the Memory page.

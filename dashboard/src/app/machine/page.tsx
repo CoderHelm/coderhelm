@@ -35,7 +35,7 @@ import { can } from "@/lib/capabilities";
 import { githubLinkHref } from "@/lib/foryou";
 import { oneOrg, repoName } from "@/lib/repo-names";
 import { apiBase } from "@/lib/runtime-config";
-import { authWord, localApi, mainMachine, osWord, readinessFix, readinessLine, shortMachine, type Fallback, type Machine, type Me, type RecentRun } from "@/lib/local-runs";
+import { authWord, localApi, mainMachine, osWord, readinessFix, readinessLine, shortMachine, teamFallback, type Fallback, type Machine, type Me, type RecentRun } from "@/lib/local-runs";
 
 const POLL_MS = 3000;
 
@@ -523,16 +523,16 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
  */
 function WhenOff({ me, machine: m, saving, onSave }: { me: Me; machine: Machine; saving: boolean; onSave: (patch: Partial<Me["settings"]>, what: string) => void }) {
   const minutes = me.team.fallback_minutes ?? 10;
-  const value: Fallback = me.settings.machine_offline?.[m.device_id] ?? "wait_then_cloud";
+  const value: Fallback = me.settings.machine_offline?.[m.device_id] ?? teamFallback(me.team.fallback_minutes);
   const word = m.os === "macos" ? "Mac" : "machine";
   const options: { value: Fallback; label: string; help: string }[] = [
-    { value: "wait_then_cloud", label: `Cloud after ${minutes} minutes`, help: `The default: it waits ${minutes} minutes, then runs in CoderHelm's cloud. Good for a laptop that naps.` },
+    { value: "wait", label: `Wait for the ${shortMachine(m.machine_name)}`, help: `The default: work waits for this ${word} while it is asleep, off, busy or not ready, up to your team's longest wait. The run page says why it waits, with Run in the cloud now and Pick another machine.` },
+    { value: "wait_then_cloud", label: `Cloud after ${minutes || 10} minutes`, help: `It waits ${minutes || 10} minutes, then runs in CoderHelm's cloud.` },
     { value: "cloud_now", label: "Cloud right away", help: `It runs in CoderHelm's cloud at once, never waiting for this ${word}.` },
-    { value: "wait", label: `Wait for the ${shortMachine(m.machine_name)}`, help: "Nothing runs until it's back, up to your team's longest wait." },
   ];
   return (
     <Choice
-      label={`When this ${word} is asleep or off`}
+      label={`When this ${word} is asleep, off, busy or not ready`}
       help={options.find((o) => o.value === value)?.help ?? ""}
       value={value}
       options={options.map(({ value: v, label }) => ({ value: v, label }))}

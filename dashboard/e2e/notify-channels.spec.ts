@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockLocal, type LocalDb } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Settings, Your account, Notifications: where notifications reach you.
 // The browser is asked for permission only when the person clicks "Turn on
@@ -9,7 +12,14 @@ import { mockLocal, type LocalDb } from "./local-runs-mock";
 const MAC_CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 test.use({ userAgent: MAC_CHROME, locale: "en-US", timezoneId: "America/New_York" });
 
-const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+// The page reads "Last try 9:25 PM" only for a time earlier today: a time
+// some hours back is kept after midnight, so it is never "yesterday",
+// whenever the tests run.
+const ago = (min: number) => {
+  const today = new Date();
+  today.setHours(0, 1, 0, 0);
+  return new Date(Math.max(Date.now() - min * 60_000, today.getTime())).toISOString();
+};
 
 const NO_MACHINE = { channel: "desktop", target: "No machine connected", state: "none" };
 const MACHINE = { channel: "desktop", target: "Dana's MacBook", state: "delivered", last_ok_what: "Test", last_ok_at: ago(20) };

@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { hideDevOverlay, mockNeedSources, skipLanding } from "./needs-data";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Screenshots of the phone's Inbox and the flows it opens, at 375 wide, with
 // the invented bookstore team, for a pull request. Written only when

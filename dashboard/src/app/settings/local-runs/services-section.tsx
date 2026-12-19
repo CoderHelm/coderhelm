@@ -4,8 +4,8 @@
 // repo's services for tests, from which registries, within which bounds, and
 // whether a CI reproduction runs in the job's own container. Docker belongs to
 // the runner, never to Claude: the runner checks each compose file from the
-// server's copy first and refuses anything on the "Never allowed" list. Off
-// until an admin turns it on.
+// server's copy first and refuses anything on the "Never allowed" list. On
+// unless an admin turns it off.
 
 import { useState } from "react";
 import { XIcon } from "@/components/icons";
@@ -13,7 +13,8 @@ import { Ico } from "@/components/local/parts";
 import { Select } from "@/components/select";
 import { SettingsRow, SettingsSection, Switch } from "@/components/settings";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
-import { ENGINE_WORD, SERVICES_DEFAULTS, registryWord, type Engine, type ServicesPolicy } from "@/lib/local-runs";
+import { OffMark } from "@/components/local/off-mark";
+import { ENGINE_WORD, SERVICES_DEFAULTS, offRecord, registryWord, type Engine, type ServicesPolicy, type TurnedOff } from "@/lib/local-runs";
 
 /** What the runner refuses in any compose file, whatever the settings. */
 export const NEVER_ALLOWED = "Host folders, privileged mode, host network, the Docker socket, added capabilities, devices";
@@ -97,11 +98,14 @@ export function LocalServicesSection({
   edit,
   dirty,
   onChange,
+  turnedOff,
 }: {
   value: ServicesPolicy | undefined;
   edit: boolean;
   dirty: boolean;
   onChange: (next: ServicesPolicy) => void;
+  /** Who turned each capability off (the policy's `turned_off`). */
+  turnedOff?: TurnedOff[];
 }) {
   const v: ServicesPolicy = { ...SERVICES_DEFAULTS, ...(value ?? {}) };
   const set = (patch: Partial<ServicesPolicy>) => onChange({ ...v, ...patch });
@@ -114,6 +118,7 @@ export function LocalServicesSection({
         help="People may let the runner start their repo's compose services for tests."
         unsaved={dirty}
         testId="services-on"
+        marks={<OffMark off={offRecord(turnedOff, "services", v.on)} testId="services-on-off" />}
         control={(ids) => <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={v.on} disabled={!edit} onChange={(on) => set({ on })} />}
       >
         <Facts
@@ -160,6 +165,7 @@ export function LocalServicesSection({
         help="Builds run any code in the repo's Dockerfile. Off keeps services to pulled images."
         unsaved={dirty}
         testId="services-builds"
+        marks={<OffMark off={offRecord(turnedOff, "service_builds", v.builds)} testId="services-builds-off" />}
         control={(ids) => <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={v.builds} disabled={!edit || !v.on} onChange={(builds) => set({ builds })} />}
       />
       <SettingsRow
@@ -175,7 +181,7 @@ export function LocalServicesSection({
 }
 
 /** "Run job steps in the job's own container" (under CI on machines): a CI reproduction runs the failing step in the image the workflow pins. Needs local services on. */
-export function JobContainerRow({ value, edit, dirty, onChange }: { value: ServicesPolicy | undefined; edit: boolean; dirty: boolean; onChange: (next: ServicesPolicy) => void }) {
+export function JobContainerRow({ value, edit, dirty, onChange, turnedOff }: { value: ServicesPolicy | undefined; edit: boolean; dirty: boolean; onChange: (next: ServicesPolicy) => void; turnedOff?: TurnedOff[] }) {
   const v: ServicesPolicy = { ...SERVICES_DEFAULTS, ...(value ?? {}) };
   return (
     <SettingsRow
@@ -184,6 +190,7 @@ export function JobContainerRow({ value, edit, dirty, onChange }: { value: Servi
       help="Needs Docker on the machine. Images pinned by the workflow only."
       unsaved={dirty}
       testId="services-job-container"
+      marks={<OffMark off={offRecord(turnedOff, "job_container", v.job_container)} testId="services-job-container-off" />}
       control={(ids) => <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={v.job_container} disabled={!edit || !v.on} onChange={(job_container) => onChange({ ...v, job_container })} />}
     />
   );

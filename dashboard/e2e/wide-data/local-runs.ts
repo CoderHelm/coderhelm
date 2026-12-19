@@ -54,6 +54,22 @@ export const localRunsData: Handler = ({ method, path }) => {
       })),
     };
   }
+  // "Run on" on every Fix button: the cloud, my machine, and team machines
+  // with long names, a long reason and the allow action, so the menu wraps.
+  if (path === "/api/local-runs/run-on") {
+    return {
+      kind: "security",
+      can_choose: true,
+      default: "machine:dev_mac",
+      default_label: NAME,
+      options: [
+        { value: "cloud", label: "CoderHelm cloud", group: "cloud", default: false, disabled: false },
+        { value: "machine:dev_mine", label: NAME, group: "mine", machine_name: NAME, person_name: TITLE, status: "online", default: false, disabled: true, why: `You haven't allowed security fixes on this ${NAME}`, can_allow: true },
+        { value: "machine:dev_mac", label: NAME, group: "team", machine_name: NAME, person_name: TITLE, status: "busy", default: true, disabled: false },
+        { value: "machine:dev_2", label: NAME, group: "team", machine_name: NAME, person_name: TITLE, status: "offline", default: false, disabled: true, why: `No repo picked for ${REPO}` },
+      ],
+    };
+  }
   if (path === "/api/local-runs/machines") return [wide(machine({ state: "not_ready", readiness: ["claude_too_old"] })), wide(machine({ device_id: "dev_2", state: "paused" }))];
   if (path.startsWith("/api/local-runs/enrol/")) {
     return { request_id: "req_1", machine_name: NAME, os_user: TOKEN, os: "macos", match_code: "4821", team_name: TITLE, github_linked: true, local_runs_on: true, state: "pending", expires_at: "2026-01-14T10:10:00Z" };

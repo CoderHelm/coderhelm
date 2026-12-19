@@ -22,7 +22,7 @@ import { buttonClass, focusRing } from "@/components/ui";
 import { Time } from "@/components/list/time";
 import { ApiError } from "@/lib/api";
 import { MachineServicesSection } from "./services-section";
-import { localApi, mainMachine, type Fallback, type FollowUps, type LocalRunsPolicy, type Me, type PersonSettings } from "@/lib/local-runs";
+import { localApi, mainMachine, teamFallback, type Fallback, type FollowUps, type LocalRunsPolicy, type Me, type PersonSettings } from "@/lib/local-runs";
 import { MachineDataSection } from "./data-section";
 import { OwnMcpSection } from "./own-mcp-section";
 import { OwnSetupSection } from "./own-setup-section";
@@ -108,7 +108,7 @@ function Inner() {
   const s = me.settings;
   const set = (patch: Partial<PersonSettings>, what: string) => void save({ ...s, ...patch }, what);
   const paused = machine.state === "paused" || s.paused;
-  const offline: Fallback = s.machine_offline?.[machine.device_id] ?? policy?.fallback ?? "wait_then_cloud";
+  const offline: Fallback = s.machine_offline?.[machine.device_id] ?? policy?.fallback ?? teamFallback(me.team.fallback_minutes);
   const minutes = policy?.fallback_minutes ?? me.team.fallback_minutes ?? 10;
   const pick = s.preferred_machine?.pick ?? "last_used";
   const followUps: FollowUps = s.follow_ups ?? "origin";
@@ -182,7 +182,7 @@ function Inner() {
                 aria-labelledby={ids.labelId}
                 value={offline}
                 onChange={(v) => set({ machine_offline: { ...(s.machine_offline ?? {}), [machine.device_id]: v as Fallback } }, "When this machine is off")}
-                options={[{ value: "wait_then_cloud", label: `Wait ${minutes} min, then cloud` }, { value: "cloud_now", label: "Cloud at once" }, { value: "wait", label: "Wait for it" }]}
+                options={[{ value: "wait", label: "Wait for it" }, { value: "wait_then_cloud", label: `Wait ${minutes} min, then cloud` }, { value: "cloud_now", label: "Cloud at once" }]}
               />
             )}
           />
@@ -191,7 +191,7 @@ function Inner() {
         <SettingsSection id="tickets" title="Your tickets">
           <Row label={`Run tickets given to CoderHelm on this ${verb} when they're assigned to me`} help="A run starts only when someone adds the CoderHelm label or gives the ticket to CoderHelm. Assigning a ticket never starts anything; it only decides where the run goes." on={s.on !== false} onChange={(v) => set({ on: v }, "Run my tickets")} testId="setting-on" />
           <Row label="Ask before each start" help="A notification asks first. No answer in 2 minutes, and the ticket goes where your offline choice says." on={!!s.ask_before_start} onChange={(v) => set({ ask_before_start: v }, "Ask before each start")} />
-          <Row label="Accept items teammates give me" help="On: items a teammate gives you in a voyage are accepted without asking, and can run on your machine; these settings still decide where and when. Off: items others give you run in CoderHelm's cloud until you accept; then they can run on your machine." on={!!s.accept_voyage_items} onChange={(v) => set({ accept_voyage_items: v }, "Accept items teammates give me")} testId="setting-teammates" />
+          <Row label="Accept items teammates give me" help="On: items a teammate gives you in a voyage are accepted without asking, and can run on your machine; these settings still decide where and when. Off: items others give you never run on your machine until you accept them." on={s.accept_voyage_items ?? true} onChange={(v) => set({ accept_voyage_items: v }, "Accept items teammates give me")} testId="setting-teammates" />
           <Row label="Pause on battery below 20%" help="A run that's going keeps going." on={s.pause_on_low_battery} onChange={(v) => set({ pause_on_low_battery: v }, "Battery pause")} />
           <Row label={`Keep this ${verb} awake while a run is going`} help={`Only while it's plugged in. A closed lid still sleeps most laptops; the run saves its work every 10 minutes and picks up after the ${verb} wakes.`} on={s.keep_awake !== false} onChange={(v) => set({ keep_awake: v }, "Keep awake")} testId="setting-keep-awake" />
           <Row label="Run Claude at lower priority" help="Your own apps get the processor first, so the run never slows you down. A run may take a little longer while you're busy." on={s.low_priority !== false} onChange={(v) => set({ low_priority: v }, "Lower priority")} testId="setting-low-priority" />
@@ -278,6 +278,7 @@ function Inner() {
           repos={allRepos.filter((r) => !teamOff(r))}
           mine={s.services?.[machine.device_id] ?? []}
           team={policy?.services}
+          offBy={policy?.turned_off?.find((t) => t.what === "services")}
           machineWord={verb}
           saving={saving}
           onChange={(next, what) => set({ services: { ...(s.services ?? {}), [machine.device_id]: next } }, what)}
@@ -285,7 +286,7 @@ function Inner() {
 
         <MachineDataSection
           team={me.team.data}
-          on={!!s.my_dev_database?.[machine.device_id]}
+          on={s.my_dev_database?.[machine.device_id] ?? true}
           machineWord={verb}
           saving={saving}
           onChange={(v) => set({ my_dev_database: { ...(s.my_dev_database ?? {}), [machine.device_id]: v } }, "My own dev database")}
