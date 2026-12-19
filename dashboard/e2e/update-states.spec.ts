@@ -231,7 +231,7 @@ test.describe("Version and updates: every state", () => {
     await expect(digest).toContainText("Weekly");
     expect(await selectLabels(digest)).toEqual(["Weekly", "Every two weeks", "Off"]);
     await expect(page.locator("#auto")).toContainText(
-      "A short email listing new releases on your channel. Sent only when something new came out. Emails about updates that need you are always sent.",
+      "A short email on what people can now do, written from the release notes. Sent only when something is new. Emails about updates that need you are always sent.",
     );
 
     await pickOption(digest, "biweekly");

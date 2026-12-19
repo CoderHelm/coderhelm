@@ -588,7 +588,8 @@ export interface FollowView {
 /** `POST /api/runs/{run_id}/local/follow-up`, the run's person only. */
 export type FollowAction = "cloud_now" | "wait_for_machine" | "follow_ups_to_cloud" | "follow_ups_to_machine" | "next_on_my_machine";
 
-export type Where = "local" | "cloud" | "wait_for_machine";
+/** `machine`: one machine of the team, named by its id (a run in the cloud, before its coding starts). */
+export type Where = "local" | "cloud" | "wait_for_machine" | "machine";
 
 /** Why a run codes where it does: the router's own reason (`route::decide`). */
 export type WhereWhy =
@@ -647,6 +648,12 @@ export interface Placement {
   can_local: boolean;
   /** "Run it in the cloud instead" is open. */
   can_cloud: boolean;
+  /** A run in the cloud whose coding hasn't started: the viewer may move it to a machine they can pick ("Run on", for `kind`). */
+  can_move?: boolean;
+  /** The kind of work, for the machines the viewer may pick. */
+  kind?: string;
+  /** A move to a machine asked and on its way. */
+  moving?: { label: string; by_name: string } | null;
 }
 
 /** `GET /api/runs/{id}/local`, read once: the local side (null for a run local runs never touched) and where it codes. */
@@ -865,7 +872,8 @@ export const localApi = {
         return { local: runLocalOf(full), placement: full.placement ?? null };
       }),
     ),
-  where: (runId: string, where: Where) => request<RunLocal>(`/api/runs/${enc(runId)}/local/where`, { method: "POST", body: JSON.stringify({ where }) }),
+  where: (runId: string, where: Where, machine?: string) =>
+    request<RunLocal>(`/api/runs/${enc(runId)}/local/where`, { method: "POST", body: JSON.stringify(machine ? { where, machine } : { where }) }),
   /** The run's person acts on its follow-ups (403 for anyone else). */
   followUp: (runId: string, action: FollowAction) =>
     request<RunLocal>(`/api/runs/${enc(runId)}/local/follow-up`, { method: "POST", body: JSON.stringify({ action }) }),

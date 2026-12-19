@@ -486,6 +486,47 @@ export async function mockVoyage(page: Page, state = "on_track", role = "admin")
       }
       return json(route, db.voyage);
     }
+    if (p === `${base}/owner` && method === "PUT") {
+      const who = PEOPLE.people.find((x) => x.id === (body as { to: string }).to);
+      if (!who) return json(route, { error: "That person isn't on this team." }, 400);
+      return json(route, (db.voyage = { ...v, owner: who.id, owner_name: who.name }));
+    }
+    if (p === `${base}/run-on` && method === "PUT") {
+      // "Run on": the voyage's default, or some items' own choice.
+      const b = body as { where: string; items?: string[] };
+      const label = b.where === "cloud" ? "CoderHelm cloud" : b.where === "machine:sam-studio" ? "Sam's Mac Studio" : b.where.startsWith("machine:") ? "MacBook Pro" : "";
+      const route_ = b.where === "default" ? "" : b.where === "cloud" ? "cloud" : `${b.where}:Priya Shah`;
+      if (b.items?.length) {
+        db.voyage = { ...v, items: (v.items ?? []).map((i) => (b.items!.includes(i.id) ? { ...i, run_on: route_, run_on_label: label } : i)) };
+      } else {
+        db.voyage = { ...v, settings: { ...v.settings, run_on: route_, run_on_label: label } };
+      }
+      return json(route, db.voyage);
+    }
+    if (p === `${base}/handover` && method === "POST") {
+      // What a change does to runs going now, as the gateway says it.
+      const b = body as { items: string[]; to?: string | null; how?: string | null; where?: string | null };
+      const who = PEOPLE.people.find((x) => x.id === b.to);
+      const cloud = b.where === "cloud" || b.how === "cloud";
+      const next = b.where ? (b.where === "cloud" ? "CoderHelm cloud" : b.where === "default" ? "the voyage's choice" : "Sam's Mac Studio") : who ? `${who.name}, ${b.how === "cloud" ? "CoderHelm in the cloud" : b.how === "person" ? `${who.name.split(" ")[0]} by hand` : `CoderHelm on ${who.name.split(" ")[0]}'s machine`}` : "nobody yet";
+      const lines = (v.items ?? [])
+        .filter((i) => b.items.includes(i.id))
+        .map((i) => {
+          const mid = (i.state === "running" || i.state === "in_review") && !!i.run_id;
+          const on = i.runner?.label ?? "CoderHelm cloud";
+          const move = mid && cloud && i.runner?.kind === "machine";
+          return {
+            item_id: i.id,
+            label: i.n,
+            mid_run: mid,
+            running_on: mid ? on : "",
+            text: mid ? `${i.n} is running on ${on} now. That run finishes there; the next round goes to ${next}.` : `${i.n} isn't running: its next run goes to ${next}.`,
+            can_move_now: move,
+            move_text: move ? `The run on ${on} stops at its next step and carries on in CoderHelm cloud from the same branch.` : "",
+          };
+        });
+      return json(route, { lines, mid_run: lines.filter((l) => l.mid_run).length, can_move_now: lines.filter((l) => l.can_move_now).length });
+    }
     if (p === `${base}/tracker`) return json(route, (db.voyage = { ...v, settings: { ...v.settings, tracker: (body as { tracker: Voyage["settings"]["tracker"] }).tracker } }));
     if (p === `${base}/answer`) {
       const qid = (body as { question_id: string }).question_id;

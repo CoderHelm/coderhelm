@@ -1,6 +1,10 @@
 ---
 date: 2026-12-17
 title: Your machine picks its repos from the clones on it, and setup asks everything on one screen
+short: Repos picked from your clones
+area: Your machine
+link: /machine/
+summary: Setup finds your team's repos already cloned on the machine, ticked, and asks everything else on one screen.
 ---
 
 - **Setup finds your repos.** `coderhelm setup` now ends with one screen: the clones of your team's repos it found on the machine, ticked, each with its folder, the local files a run brings and its setup and checks, then how runs use the machine (run my tickets here, tickets at the same time, keep the Mac awake while plugged in, lower priority, items teammates give you, notifications), each with a default. Enter takes them all; `--yes`, or no terminal, takes them without asking. Run it inside a repo's folder and that repo is on the list. Documents, Desktop and Downloads are looked through only after you say yes. Every choice is saved to the same settings Your machine shows ([#1190](https://github.com/CoderHelm/coderhelm-platform/pull/1190)).

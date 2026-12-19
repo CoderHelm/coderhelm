@@ -365,6 +365,12 @@ export interface VoyageDb {
   refuse?: (op: EditOp) => string | null;
   /** Slow answers, for "working" states. */
   delayMs?: number;
+  /** The list answers a server error (until cleared). */
+  listFails?: boolean;
+  /** Other tabs' lists, instead of the defaults. */
+  tabs?: Record<string, VoyageList>;
+  /** Slow answers for the list alone, by tab (ms). */
+  listDelay?: Record<string, number>;
 }
 
 const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
@@ -517,9 +523,19 @@ export async function mockVoyages(page: Page, init: Partial<VoyageDb> = {}): Pro
 
     if (p === "/api/voyages" && method === "GET") {
       const tab = url.searchParams.get("tab") ?? "active";
-      if (!db.list.voyages.length && !db.list.counts.active) return json(route, db.list);
-      return json(route, tab === "active" ? db.list : { ...voyageList(tab), counts: db.list.counts });
+      if (db.listDelay?.[tab]) await new Promise((r) => setTimeout(r, db.listDelay![tab]));
+      if (db.listFails) return json(route, { error: "The list could not be read." }, 500);
+      const whole = !db.list.voyages.length && !db.list.counts.active ? db.list : tab === "active" ? db.list : { ...(db.tabs?.[tab] ?? voyageList(tab)), counts: db.list.counts };
+      // A page at a time, as the server answers: `limit` rows after `cursor`, titles matching `q`.
+      const q = (url.searchParams.get("q") ?? "").toLowerCase();
+      const limit = Number(url.searchParams.get("limit") ?? 25);
+      const from = Number(url.searchParams.get("cursor") ?? 0);
+      const matching = whole.voyages.filter((v) => !q || v.title.toLowerCase().includes(q));
+      const page = matching.slice(from, from + limit);
+      const next = from + limit < matching.length ? String(from + limit) : undefined;
+      return json(route, { ...whole, capacity: undefined, voyages: page, next_cursor: next, done_recently: from || q ? [] : whole.done_recently });
     }
+    if (p === "/api/voyages/capacity") return json(route, { capacity: db.list.capacity ?? CAPACITY });
     if (p === "/api/voyages/templates") return json(route, { templates: TEMPLATES });
     if (p === "/api/voyages/priority" && method === "PUT") {
       const order = (body as { order: string[] }).order;

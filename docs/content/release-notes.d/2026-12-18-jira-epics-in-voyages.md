@@ -1,6 +1,10 @@
 ---
 date: 2026-12-18
 title: Your open Jira epics are on the Voyages page, each synced, and nothing runs until you press Start
+short: Jira epics in Voyages
+area: Voyages
+link: /voyages/
+summary: Each open Jira epic shows up on the Voyages page as a voyage kept in sync with it, and nothing runs until someone presses Start voyage.
 ---
 
 - **Your epics, already there.** With Jira connected through the CoderHelm app, each open epic in the projects you use with CoderHelm becomes a voyage synced with it: its issues are the items, in the epic's rank. The Voyages page lists them with the epic's key, status, issues, progress and last read, marked **Synced with Jira**. While the first read runs, the page says it's reading your Jira epics instead of offering to start your first voyage.
