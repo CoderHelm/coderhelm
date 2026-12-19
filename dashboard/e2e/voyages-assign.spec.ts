@@ -94,7 +94,7 @@ test.describe("the assignee answers", () => {
     await expect(panel).toContainText("Answer Priya");
     const rows = panel.getByTestId("answer-item");
     await expect(rows).toHaveCount(2);
-    await expect(rows.nth(0)).toContainText("CoderHelm on your machine, with your Claude plan");
+    await expect(rows.nth(0)).toContainText("On your machine, with your Claude plan");
     await rows.nth(1).getByTestId("answer-no").click();
     // A no needs a reason before it can be sent.
     await expect(panel.getByTestId("answer-submit")).toBeDisabled();

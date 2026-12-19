@@ -138,13 +138,13 @@ export function Rail({
         <div className="space-y-2">
           {trackerOpt("jira", "Jira", `An epic in ${tracker.jira_project ?? "your Jira project"} and a story per item`)}
           {trackerOpt("github", "GitHub issues", "A parent issue with sub-issues, “blocked by” for the order")}
-          <p className="text-xs text-fg-muted">Neither ticked: the voyage lives only in CoderHelm. Change it any time; nothing is deleted when you do. One item can differ: open it.</p>
+          <p className="text-xs text-fg-muted">Neither ticked: no tickets are made; the plan stays on this page. Change it any time; nothing is deleted when you do. One item can differ: open it.</p>
         </div>
       </SideCard>}
       <SideCard title="Where items run" testId="where">
         <div className="space-y-2" role="radiogroup" aria-label="Where items run">
           {whereOpt("assignee", "Where the assignee runs their tickets", `${machineName(v.owner_name)} when it’s online, the cloud otherwise`)}
-          {whereOpt("cloud", "Always CoderHelm’s cloud", "Nobody’s laptop has to stay awake")}
+          {whereOpt("cloud", "Always the cloud", "Nobody’s laptop has to stay awake")}
           {whereOpt("ask", "Ask for each item", "The breakdown shows a choice on every item")}
         </div>
         {byHand.length > 0 && (

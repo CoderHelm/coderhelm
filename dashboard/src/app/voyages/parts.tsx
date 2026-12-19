@@ -119,8 +119,8 @@ export function HealthPill({ state, health, testId = "voyage-health" }: { state:
 
 /** An item's state: the words, the pill's tone and the bar's colour. */
 export const ITEM_STATE: Record<ItemState, { label: string; tone: Tone; bar: string; icon?: boolean; pulse?: boolean }> = {
-  merged: { label: "Merged", tone: "merged", bar: "bg-done-solid", icon: true },
-  running: { label: "Running", tone: "live", bar: "bg-info-solid", pulse: true },
+  merged: { label: "Done", tone: "merged", bar: "bg-done-solid", icon: true },
+  running: { label: "In progress", tone: "live", bar: "bg-info-solid", pulse: true },
   in_review: { label: "In review", tone: "info", bar: "bg-accent-solid", icon: true },
   stuck: { label: "Stuck", tone: "attention", bar: "bg-severe-solid", icon: true },
   failed: { label: "Failed", tone: "danger", bar: "bg-bad-solid", icon: true },
@@ -221,7 +221,7 @@ export function RunIcon({ kind, size = 12 }: { kind: "cloud" | "machine" | "pers
  */
 export function RunPlaceChip({ item, runner, pill = false }: { item?: Pick<Item, "run_where" | "runner" | "assignee">; runner?: Runner | null; pill?: boolean }) {
   const p = runner ? runPlace({ runner }) : runPlace(item ?? {});
-  const label = pill && p.kind === "cloud" ? "CoderHelm cloud" : p.label;
+  const label = p.kind === "cloud" ? "Cloud" : p.label;
   if (pill) {
     return (
       <span data-testid="run-place" data-kind={p.kind} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line-strong bg-inset px-2 py-0.5 text-xs font-medium text-fg-secondary">
@@ -277,10 +277,10 @@ export function KeyTitle({ item, href, useNumber = false, className = "" }: { it
 
 // ── Progress by state ────────────────────────────────────────────────
 
-/** The bar's order, left to right: merged first, not started last. */
+/** The bar's order, left to right: done first (however it got done), not started last. */
 export const COUNT_ORDER: { key: keyof StateCounts; state: ItemState; word: (n: number) => string }[] = [
-  { key: "merged", state: "merged", word: () => "merged" },
-  { key: "running", state: "running", word: () => "running" },
+  { key: "merged", state: "merged", word: () => "done" },
+  { key: "running", state: "running", word: () => "in progress" },
   { key: "stuck", state: "stuck", word: () => "stuck" },
   { key: "needs_answer", state: "needs_answer", word: (n) => (n === 1 ? "needs an answer" : "need an answer") },
   { key: "waiting", state: "waiting", word: () => "waiting" },
@@ -301,7 +301,7 @@ export function StateBar({ counts, total, className = "h-2" }: { counts: StateCo
   );
 }
 
-/** The bar's legend: "7 merged", "1 needs an answer"; the states that need a look can link. */
+/** The bar's legend: "7 done", "1 needs an answer"; the states that need a look can link. */
 export function StateLegend({ counts, hrefFor, mergedWord }: { counts: StateCounts; hrefFor?: (state: ItemState) => string | undefined; mergedWord?: string }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm" data-testid="state-legend">
@@ -365,8 +365,8 @@ export function andList(xs: string[]): string {
   return `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 }
 
-/** Where a voyage's page is: the review while it's being planned, the voyage page after. */
-export function voyageHref(id: string, state: VoyageState): string {
-  const planning = state === "describing" || state === "reading" || state === "breakdown" || state === "creating";
+/** Where a voyage's page is: the review while it's being written, the voyage page after (and for one brought in from a Jira epic). */
+export function voyageHref(id: string, state: VoyageState, fromJira = false): string {
+  const planning = !fromJira && (state === "describing" || state === "reading" || state === "breakdown" || state === "creating");
   return planning ? `/voyages/new?id=${encodeURIComponent(id)}` : `/voyages/detail?id=${encodeURIComponent(id)}`;
 }

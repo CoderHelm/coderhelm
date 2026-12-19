@@ -7,7 +7,7 @@ import { EMPTY_LIST, INJECTION, breakdownVoyage, mockVoyages, type Call, type Vo
 // spec, tickets), reading with a missing repo and each spec problem, the
 // breakdown's outline edits, order rules (a loop refused), spec coverage,
 // and Create (the dry run, success, 9 of 12 then a retry, and keeping the
-// rest in CoderHelm). Every screen also on a phone, and through axe.
+// rest without tickets). Every screen also on a phone, and through axe.
 
 const PHONE = { width: 390, height: 844 };
 
@@ -41,11 +41,11 @@ test.describe("the list", () => {
     await expect(rows.nth(0)).toContainText("Saved addresses at checkout");
     await expect(rows.nth(0).getByTestId("voyage-health")).toHaveText("On track");
     await expect(rows.nth(0).getByTestId("voyage-needs")).toContainText("ACME-521 needs your answer · ACME-518 stuck 26 h");
-    await expect(rows.nth(0)).toContainText("7 of 12 merged");
+    await expect(rows.nth(0)).toContainText("7 of 12 done");
     await expect(rows.nth(0)).toContainText("Likely Tue 22 Dec");
     await expect(rows.nth(1).getByTestId("voyage-health")).toHaveText("At risk");
     await expect(rows.nth(1)).toContainText("Waits on Saved addresses: ACME-513 (merged)");
-    await expect(rows.nth(2).getByTestId("voyage-health")).toHaveText("Breakdown to review");
+    await expect(rows.nth(2).getByTestId("voyage-health")).toHaveText("Plan to review");
     await expect(rows.nth(2)).toContainText("No items yet");
     await expect(rows.nth(3).getByTestId("voyage-health")).toHaveText("Paused");
     // A voyage being planned opens its review; a running one opens its page.
@@ -360,15 +360,15 @@ test.describe("the breakdown: outline", () => {
     await page.goto("/voyages/new?id=v_saved");
     await expect(page.getByTestId("outline-milestone")).toHaveCount(3);
     await expect(page.getByTestId("outline-item")).toHaveCount(12);
-    await expect(row(page, "1.1")).toContainText("starts first");
-    await expect(row(page, "1.1").getByTestId("run-place")).toHaveAttribute("data-kind", "cloud");
-    await expect(row(page, "1.2").getByTestId("run-place")).toContainText("Dana’s MacBook");
-    await expect(row(page, "3.1").getByTestId("assignee-chip")).toContainText("Sam Lee");
-    await expect(row(page, "3.1").getByTestId("run-place")).toContainText("By hand");
+    await expect(row(page, "1.1")).not.toContainText("starts first");
+    await expect(row(page, "1.1").getByTestId("item-where")).toHaveAttribute("data-kind", "cloud");
+    await expect(row(page, "1.2").getByTestId("item-where")).toContainText("Dana’s MacBook");
+    await expect(row(page, "3.1").getByTestId("assignee")).toContainText("Sam Lee");
+    await expect(row(page, "3.1").getByTestId("item-where")).toContainText("By hand");
     await expect(row(page, "3.1").getByTestId("readiness")).toHaveText("For a person");
     await expect(row(page, "3.3").getByTestId("readiness")).toHaveText("Needs an answer");
     await expect(row(page, "2.4")).toContainText("Large: 9 files in 2 areas. Split it?");
-    await expect(row(page, "3.4").getByTestId("dep-chip")).toHaveText(["after 2.3", "after 2.4", "after 3.2"]);
+    await expect(row(page, "3.4").getByTestId("after")).toHaveText(/^After .+, .+ and .+$/);
     await row(page, "2.1").getByTestId("item-title").click();
     const detail = row(page, "2.1").getByTestId("item-detail");
     await expect(detail).toContainText("Signed-in shoppers see their saved addresses");
@@ -425,8 +425,8 @@ test.describe("the breakdown: outline", () => {
     await page.getByTestId("edit-submit").click();
     await expect.poll(() => edits(db).length).toBe(5);
     expect(edits(db).at(-1)).toEqual({ op: "run_on", items: ["i11"], run_where: "person", assignee: "Sam Lee" });
-    await expect(row(page, "1.1").getByTestId("assignee-chip")).toContainText("Sam Lee");
-    await expect(row(page, "1.1").getByTestId("run-place")).toContainText("By hand");
+    await expect(row(page, "1.1").getByTestId("assignee")).toContainText("Sam Lee");
+    await expect(row(page, "1.1").getByTestId("item-where")).toContainText("By hand");
     // Ask CoderHelm to change it, about nothing in particular.
     await page.getByTestId("act-ask").click();
     await page.getByTestId("ask-text").fill("fewer items in milestone 3");
@@ -502,7 +502,7 @@ test.describe("the breakdown: order", () => {
     await page.getByRole("button", { name: "By milestone" }).click();
     await expect(page.getByTestId("graph-band")).toHaveText(["Milestone 1: Store saved addresses", "Milestone 2: Pick an address at checkout", "Milestone 3: Manage addresses in the account"]);
     await page.getByRole("button", { name: "By where it runs" }).click();
-    await expect(page.getByTestId("graph-band").first()).toHaveText("CoderHelm cloud");
+    await expect(page.getByTestId("graph-band").first()).toHaveText("Cloud");
     await axe(page);
   });
 
@@ -605,11 +605,11 @@ test.describe("create", () => {
     expect(sent(db, "/api/voyages/v_saved/create").at(-1)!.body).toMatchObject({ items: ["i33", "i34", "i35"], start: true });
   });
 
-  test("9 of 12 made: keep the rest in CoderHelm only", async ({ page }) => {
+  test("9 of 12 made: keep the rest without tickets", async ({ page }) => {
     const db = await mockVoyages(page, { create: "partial" });
     await page.goto("/voyages/new?id=v_saved&step=create");
     await page.getByTestId("create-start").click();
-    await page.getByRole("button", { name: "Keep them in CoderHelm only" }).click();
+    await page.getByRole("button", { name: "Keep them without a ticket" }).click();
     await expect(page).toHaveURL(/\/voyages\/detail\/?\?id=v_saved/);
     expect(sent(db, "/api/voyages/v_saved/create").at(-1)!.body).toMatchObject({ items: ["i33", "i34", "i35"], keep_failed_in_coderhelm: true });
   });

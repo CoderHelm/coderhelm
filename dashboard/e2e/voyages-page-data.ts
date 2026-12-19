@@ -446,8 +446,43 @@ export async function mockVoyage(page: Page, state = "on_track", role = "admin")
             : i,
         );
       }
+      // Order: "starts after" rules (a loop is refused, as the server does) and moves.
+      const refused: string[] = [];
+      const notes: string[] = [];
+      const reaches = (from: string, to: string): boolean => {
+        const seen = new Set<string>();
+        const stack = [from];
+        while (stack.length) {
+          const x = stack.pop()!;
+          if (x === to) return true;
+          if (seen.has(x)) continue;
+          seen.add(x);
+          for (const d of items.find((i) => i.id === x)?.depends_on ?? []) stack.push(d.item);
+        }
+        return false;
+      };
+      for (const op of ops as unknown as { op: string; item?: string; after?: string; items?: string[]; milestone?: string; position?: number }[]) {
+        if (op.op === "add_rule" && op.item && op.after) {
+          if (reaches(op.after, op.item)) {
+            refused.push("That closes a loop.");
+            continue;
+          }
+          items = items.map((i) => (i.id === op.item ? { ...i, depends_on: [...(i.depends_on ?? []).filter((d) => d.item !== op.after), { item: op.after! }] } : i));
+          const it = items.find((i) => i.id === op.item);
+          if (it?.ticket?.tracker === "jira") notes.push(`${it.key} waits on ${items.find((i) => i.id === op.after)?.key} in Jira too.`);
+        }
+        if (op.op === "remove_rule" && op.item && op.after) items = items.map((i) => (i.id === op.item ? { ...i, depends_on: (i.depends_on ?? []).filter((d) => d.item !== op.after) } : i));
+        if (op.op === "move" && op.items?.length && op.milestone) {
+          const id = op.items[0];
+          const moving = items.find((i) => i.id === id)!;
+          const rest = items.filter((i) => i.milestone_id === op.milestone && i.id !== id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          rest.splice(Math.max(0, (op.position ?? 1) - 1), 0, { ...moving, milestone_id: op.milestone });
+          const order = new Map(rest.map((i, k) => [i.id, k + 1]));
+          items = items.map((i) => (order.has(i.id) ? { ...i, milestone_id: op.milestone!, order: order.get(i.id) } : i));
+        }
+      }
       db.voyage = { ...v, items };
-      return json(route, { voyage: db.voyage, refused: [], notes: [] });
+      return json(route, { voyage: db.voyage, refused, notes });
     }
     if (p === `${base}/assignment`) {
       const b = body as { answers: { item: string; yes: boolean; reason?: string }[] };

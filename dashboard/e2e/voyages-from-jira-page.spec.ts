@@ -86,20 +86,25 @@ const shoot = async (page: Page, name: string, fullPage = true) => {
   await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage });
 };
 
-test("a voyage from a Jira epic: no stray separators, progress from its items, Done in Jira, and Start", async ({ page }) => {
+test("a voyage from a Jira epic: no stray separators, done is done, and Start", async ({ page }) => {
   const db = await open(page, imported());
   const lead = page.getByTestId("voyage-lead");
-  await expect(lead).toHaveText("Jira epic ACME-699 · 0 tokens so far");
+  await expect(lead).toHaveText("Jira epic ACME-699");
+  await expect(page.getByTestId("voyage-health")).toHaveText("Not started");
   const card = page.getByTestId("forecast-card").first();
-  await expect(card).toContainText("16 of 40 done · 16 closed in Jira");
+  await expect(card.getByTestId("progress-headline")).toHaveText("16 of 40 done");
   await expect(card.getByTestId("forecast-head")).toHaveText("Not started");
-  const row = (key: string) => page.locator(`#milestones [data-testid="item-row"][data-key="${key}"]`);
-  await expect(row("ACME-700")).toContainText("Done in Jira");
+  const row = (key: string) => page.locator(`#plan [data-testid="plan-row"][data-key="${key}"]`);
+  await page.locator("#plan").getByTestId("plan-done").getByRole("button").click();
+  // Closed in Jira under the server's older words too: Done, and how in small words.
+  await expect(row("ACME-700")).toContainText("Done");
+  await expect(row("ACME-700").getByTestId("plan-facts")).toHaveText("Closed in Jira");
   await expect(row("ACME-700")).not.toContainText("Merged");
+  await expect(row("ACME-700")).not.toContainText("CoderHelm");
   await expect(row("ACME-702")).toContainText("In Progress in Jira");
   await expect(row("ACME-703")).toContainText("QA in Jira");
-  // No empty repo before the status line.
-  await expect(row("ACME-700").locator("p").nth(1)).toHaveText(DONE);
+  // No empty repo: a row without one never shows a separator first.
+  await expect(row("ACME-704").getByTestId("plan-facts")).not.toHaveText(/^\s*·/);
   // Start, not a Pause the server refuses.
   await expect(page.getByTestId("pause")).toHaveCount(0);
   await shoot(page, "jira-voyage-1440", false);
@@ -118,7 +123,7 @@ test("a voyage from a Jira epic: no stray separators, progress from its items, D
   expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
 
-test("the items tab keeps its filter when an item opens, and says Done for Jira's closes", async ({ page }) => {
+test("the items tab keeps its filter when an item opens, and Done counts Jira's closes", async ({ page }) => {
   await open(page, imported(), DESKTOP, `${PAGE}&tab=items`);
   await page.getByRole("radio", { name: /Done/ }).click();
   await expect(page.getByTestId("item-row")).toHaveCount(16);

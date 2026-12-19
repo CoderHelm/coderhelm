@@ -125,7 +125,7 @@ test("each epic is a row: key, status, issues, progress, last read and the Jira 
   const rows = page.getByTestId("voyage-row");
   await expect(rows).toHaveCount(3);
   const first = rows.nth(0);
-  await expect(first.getByRole("link", { name: "Saved addresses at checkout" })).toHaveAttribute("href", /^\/voyages\/new\/?\?id=v_e511$/);
+  await expect(first.getByRole("link", { name: "Saved addresses at checkout" })).toHaveAttribute("href", /^\/voyages\/detail\/?\?id=v_e511$/);
   // In step with Jira is the normal case: only a clash or a failing sync gets a mark.
   await expect(first.getByTestId("voyage-epic-mark")).toHaveCount(0);
   await expect(first.getByTestId("voyage-epic")).toContainText("Jira ACME-511");
@@ -133,9 +133,9 @@ test("each epic is a row: key, status, issues, progress, last read and the Jira 
   await expect(first).toContainText("4 issues");
   await expect(first).toContainText(/synced \d+ min ago|synced just now/);
   await expect(first.getByRole("link", { name: /ACME-511/ })).toHaveAttribute("href", "https://acme.atlassian.net/browse/ACME-511");
-  // One status, and what Jira already did: never "Not started" beside "1 of 4 merged".
-  await expect(first.getByTestId("voyage-health")).toHaveText("Not started in CoderHelm");
-  await expect(first.getByTestId("voyage-progress")).toHaveText("1 of 4 done in Jira, 3 left");
+  // One status, and done is done: never "Not started" beside "1 of 4 merged".
+  await expect(first.getByTestId("voyage-health")).toHaveText("Not started");
+  await expect(first.getByTestId("voyage-progress")).toHaveText("1 of 4 done");
   await expect(first.getByTestId("voyage-forecast")).toHaveText("No forecast yet · Forecast once it starts");
   await expect(first).not.toContainText("merged");
   await expect(rows.nth(2)).toContainText("0 issues");
@@ -159,18 +159,18 @@ test("a failed read is said above the list; no Jira and no voyage is the first v
   await expect(page.getByTestId("first-voyage")).toContainText("Start your first voyage");
 });
 
-test("a voyage from an epic opens to its issues, and Start runs it", async ({ page }) => {
+test("a voyage from an epic opens on its own page, with its issues in steps, and Start runs it", async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   const state = await mock(page, list(ROWS, READY));
+  // An old link to the review page lands on the voyage's page.
   await page.goto("/voyages/new?id=v_e511");
+  await expect(page).toHaveURL(/\/voyages\/detail\/?\?id=v_e511/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Saved addresses at checkout");
-  await expect(page.getByText("From Jira · ACME-511")).toBeVisible();
-  await expect(page.getByText(/4 issues from the Jira epic ACME-511, kept in step with Jira\. Nothing runs until you start it; then its 3 open items run in order\./)).toBeVisible();
+  await expect(page.getByTestId("voyage-health")).toHaveText("Not started");
   await expect(page.getByTestId("voyage-steps")).toHaveCount(0);
   await expect(page.getByTestId("go-create")).toHaveCount(0);
-  await expect(page.getByText("Address picker on the shipping step")).toBeVisible();
+  await expect(page.locator("#plan").getByText("Address picker on the shipping step")).toBeVisible();
   await expect(page.getByTestId("rail-sync").first()).toContainText("ACME-511");
-  await expect(page.getByTestId("tickets")).toHaveCount(0);
   await axe(page, "main");
   await shot(page, "jira-epic-voyage-1440");
   await page.setViewportSize(PHONE);
@@ -178,16 +178,18 @@ test("a voyage from an epic opens to its issues, and Start runs it", async ({ pa
   await shot(page, "jira-epic-voyage-390");
   await page.setViewportSize(DESKTOP);
   await page.getByTestId("start-voyage").click();
-  await expect(page).toHaveURL(/\/voyages\/detail\/?\?id=v_e511/);
-  expect(state.started).toBe(1);
+  await page.getByTestId("confirm-dialog").getByRole("button", { name: "Start", exact: true }).click();
+  await expect.poll(() => state.started).toBe(1);
 });
 
 test("Start says why when the voyage can't start", async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await mock(page, list(ROWS, READY));
   await page.route((url) => url.hostname === "localhost" && url.pathname === "/api/voyages/v_e511/start", (route) => json(route, { error: "Nothing to run: the voyage has no open items." }, 409));
-  await page.goto("/voyages/new?id=v_e511");
+  await page.goto("/voyages/detail?id=v_e511");
   await page.getByTestId("start-voyage").click();
-  await expect(page.getByTestId("start-problem")).toBeVisible();
-  await expect(page).toHaveURL(/\/voyages\/new\/?\?id=v_e511/);
+  await page.getByTestId("confirm-dialog").getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByText("Nothing to run: the voyage has no open items.")).toBeVisible();
+  await expect(page.getByTestId("start-voyage")).toBeVisible();
 });
+

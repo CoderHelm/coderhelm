@@ -110,7 +110,7 @@ function layout(items: Item[], groupBy: GroupBy, milestones: Milestone[], critic
     if (groupBy === "where") {
       const p = runPlace(it);
       const rank = p.kind === "cloud" ? 0 : p.kind === "machine" ? 1 : p.kind === "person" ? 2 : 3;
-      const label = p.kind === "cloud" ? "CoderHelm cloud" : p.kind === "person" ? `${p.label} by hand` : p.label;
+      const label = p.kind === "cloud" ? "Cloud" : p.kind === "person" ? `${p.label} by hand` : p.label;
       return { key: `${p.kind}:${p.label}`, label, rank };
     }
     return { key: "all", label: "", rank: 0 };

@@ -113,7 +113,7 @@ export function CreateStep({ voyage, onBack }: { voyage: Voyage; onBack: () => v
           setResult(r);
           return;
         }
-        toast(body.keep_failed_in_coderhelm ? "The rest stay in CoderHelm only." : r.made.length ? `${r.made.length} tickets made.` : "The voyage is ready.");
+        toast(body.keep_failed_in_coderhelm ? "The rest stay here without tickets." : r.made.length ? `${r.made.length} tickets made.` : "The voyage is ready.");
         router.push(`/voyages/detail?id=${encodeURIComponent(voyage.id)}`);
       })
       .catch((e) => setError(problemText(e, "Nothing was made. Try again.")))
@@ -140,14 +140,14 @@ export function CreateStep({ voyage, onBack }: { voyage: Voyage; onBack: () => v
                 {busy === "retry" ? "Trying…" : `Try the ${k} again`}
               </button>
               <button type="button" disabled={!!busy} onClick={() => send({ items: ids, keep_failed_in_coderhelm: true, start: true }, "keep")} className={buttonClass("secondary", "sm")}>
-                Keep {k === 1 ? "it" : "them"} in CoderHelm only
+                Keep {k === 1 ? "it" : "them"} without a ticket
               </button>
               <button type="button" disabled={!!busy} onClick={() => setResult(null)} className={buttonClass("ghost", "sm")}>Change the fields</button>
             </>
           }
         >
           <p className="text-fg-secondary">
-            The voyage exists and the {result.made.length} can run. The {k} stay in CoderHelm until they are made; nothing is lost and nothing is made twice.
+            The voyage exists and the {result.made.length} can run. The {k} stay here without tickets until they are made; nothing is lost and nothing is made twice.
           </p>
         </Callout>
         {error && <p className="mt-3 text-sm text-bad" role="alert">{error}</p>}
@@ -283,8 +283,8 @@ export function CreateStep({ voyage, onBack }: { voyage: Voyage; onBack: () => v
         </Section>
       )}
       {!tracker.jira && !tracker.github && (
-        <Callout variant="neutral" live={false} title="Nothing is made outside CoderHelm">
-          <p className="text-fg-secondary">The voyage lives only in CoderHelm and its items get HELM keys. You can add Jira or GitHub issues later; nothing is deleted when you do.</p>
+        <Callout variant="neutral" live={false} title="No tickets are made">
+          <p className="text-fg-secondary">The voyage keeps its plan here and its items get HELM keys. You can add Jira or GitHub issues later; nothing is deleted when you do.</p>
         </Callout>
       )}
       {warnings.map((w) => (

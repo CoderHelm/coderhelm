@@ -50,13 +50,13 @@ export function rowMenuEntries(v: { state: string; owner_name?: string }): { wha
 /** "Run on Sam's Mac Studio" for the voyage, or the team's default. */
 export function voyageRunOnWords(s: { run_on?: string; run_on_label?: string } | null | undefined): string {
   if (!s?.run_on) return "The team's default";
-  return s.run_on_label || (s.run_on === "cloud" ? "CoderHelm cloud" : "A chosen machine");
+  return s.run_on === "cloud" ? "The cloud" : s.run_on_label || "A chosen machine";
 }
 
 /** An item's "Run on", or the voyage's when it has none of its own. */
 export function itemRunOnWords(i: { run_on?: string; run_on_label?: string }, s: { run_on?: string; run_on_label?: string } | null | undefined): string {
-  if (i.run_on) return i.run_on_label || (i.run_on === "cloud" ? "CoderHelm cloud" : "A chosen machine");
-  return `The voyage's choice (${voyageRunOnWords(s)})`;
+  if (i.run_on) return i.run_on === "cloud" ? "The cloud" : i.run_on_label || "A chosen machine";
+  return `Same as the voyage: ${voyageRunOnWords(s)}`;
 }
 
 /** The people a voyage can go to: members who can be given work, the owner now marked. */

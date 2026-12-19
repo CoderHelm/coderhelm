@@ -15,9 +15,9 @@ import { errorStatus } from "@/lib/api";
 import { tokenCount } from "@/lib/token-count";
 import { runButtons } from "@/lib/voyage-page";
 import { voyagesApi, type EditOp, type EpicSync, type NeedsYou, type QuestionOption, type Settings, type Tracker, type Voyage } from "@/lib/voyages";
-import { HealthPill } from "../parts";
+import { HealthPill, Pill } from "../parts";
 import { MadeFromPlanLine } from "../from-plan";
-import { ForecastCard, Lanes, Milestones, NeedsYouSection, NotMergedYet, Rail, SinceYesterday } from "./overview";
+import { ForecastCard, NeedsYouSection, PlanSection, Rail, SinceYesterday } from "./overview";
 import { ItemPanel } from "./item-panel";
 import { PeopleTab } from "./people";
 import { ScopeReview, type ScopeChoice } from "./scope-review";
@@ -198,6 +198,7 @@ function VoyageDetail() {
   const switchTracker = (t: Tracker) => run("tracker", () => voyagesApi.switchVoyageTracker(v.id, { tracker: t }), "Saved. Nothing was deleted.");
 
   const paused = v.state === "paused";
+  const finished = ["done", "archived", "abandoned"].includes(v.state);
   const editor = !!v.can?.includes("edit");
   const buttons = runButtons(v.state, !!v.settings.auto_run, !!v.sync?.epic_closed);
   const open = (v.items ?? []).filter((i) => !["merged", "dropped", "draft"].includes(i.state ?? "")).length;
@@ -264,7 +265,7 @@ function VoyageDetail() {
       </>,
     );
   }
-  leadParts.push(`${tokenCount(v.tokens ?? 0)} so far`);
+  if (v.tokens) leadParts.push(`${tokenCount(v.tokens)} so far`);
   if (v.settings.run_on) leadParts.push(`Runs on ${voyageRunOnWords(v.settings)}`);
   const lead = (
     <span data-testid="voyage-lead">
@@ -322,7 +323,7 @@ function VoyageDetail() {
       <PageHeader
         detail
         title={v.title}
-        status={<HealthPill state={v.state} health={v.health} />}
+        status={v.state === "breakdown" ? <Pill tone="neutral" testId="voyage-health">Not started</Pill> : <HealthPill state={v.state} health={v.health} />}
         lead={tab === "settings" ? "Settings for this voyage. Team limits in Settings still apply." : lead}
         actions={tab === "settings" ? undefined : actions}
       />
@@ -399,21 +400,13 @@ function VoyageDetail() {
                 </div>
               </section>
             )}
-            <div className="max-md:hidden">
-              <Lanes v={v} />
-            </div>
-            <SinceYesterday v={v} />
-            <div className="max-md:hidden">
-              <Milestones v={v} />
-            </div>
+            <PlanSection v={v} canEdit={editor && v.state !== "done"} onEdit={editBreakdown} onVoyage={setV} />
             {phoneSync && (
               <div className="md:hidden">
                 <EpicSyncCard v={v} act={editor ? syncEpic : undefined} busy={busy} />
               </div>
             )}
-            <div className="md:hidden">
-              <NotMergedYet v={v} />
-            </div>
+            <SinceYesterday v={v} />
           </div>
           <div className="max-md:hidden">
             <Rail v={v} onReviewScope={() => setScopeOpen(true)} onEdit={editBreakdown} onSyncEpic={editor ? syncEpic : undefined} syncBusy={busy} />

@@ -89,7 +89,7 @@ export function HandoverNote({ preview, moveNow, onMoveNow }: { preview: Handove
         <label className="mt-2 flex items-start gap-2 text-fg">
           <input type="checkbox" checked={moveNow} onChange={(e) => onMoveNow(e.target.checked)} className={`mt-0.5 h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`} data-testid="handover-move-now" />
           <span>
-            Move {movable.length === 1 ? "it" : `those ${movable.length}`} to CoderHelm cloud now
+            Move {movable.length === 1 ? "it" : `those ${movable.length}`} to the cloud now
             <span className="block text-xs text-fg-muted">Otherwise {movable.length === 1 ? "its run finishes" : "their runs finish"} where {movable.length === 1 ? "it is" : "they are"}.</span>
           </span>
         </label>
@@ -249,7 +249,7 @@ export function AssignPanel({
               onChange={setHow}
               disabled={machineOff}
               icon={<LaptopIcon />}
-              title={person?.you ? "CoderHelm on your machine" : `CoderHelm on ${name}’s machine`}
+              title={person?.you ? "On your machine" : `On ${name}’s machine`}
               sub={others ? `${name}’s Claude Code and plan. Runs only after ${name} accepts, and ${name}’s machine settings still decide.` : "Your Claude Code and plan. Your machine settings decide where and when."}
             />
             <HowChoice
@@ -257,7 +257,7 @@ export function AssignPanel({
               checked={how === "cloud"}
               onChange={setHow}
               icon={<CloudIcon />}
-              title="CoderHelm in the cloud"
+              title="In the cloud"
               sub={others ? `${name} owns it and reviews it. Nothing of ${name}’s is used, so it can run before ${name} answers.` : "You own it and review it."}
             />
             <HowChoice
@@ -334,7 +334,7 @@ export function AnswerPanel({
   const label = noes.length === 0 ? (items.length === 1 ? "Accept" : `Accept all ${items.length}`) : accepted === 0 ? "Decline" : `Send: ${accepted} accepted, ${noes.length} declined`;
   const how = (i: Item) => {
     const w = i.run_where ?? voyage.settings?.run_where ?? "assignee";
-    return w === "cloud" ? "CoderHelm in the cloud: nothing of yours is used" : w === "person" ? "By hand: you do the work" : "CoderHelm on your machine, with your Claude plan";
+    return w === "cloud" ? "In the cloud: nothing of yours is used" : w === "person" ? "By hand: you do the work" : "On your machine, with your Claude plan";
   };
 
   const submit = async () => {

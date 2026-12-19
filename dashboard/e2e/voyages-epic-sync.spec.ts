@@ -66,13 +66,13 @@ test("a clash: Jira's stands, the other waits, and a keep applies it", async ({ 
   await expect(clashes).toHaveCount(2);
   await expect(clashes.nth(0)).toContainText("ACME-519: the summary changed on both sides");
   await expect(clashes.nth(0)).toContainText("Jira’s stands (Sam Lee, 2 min ago).");
-  await expect(clashes.nth(0).getByRole("button")).toHaveText(["Keep CoderHelm’s"]);
+  await expect(clashes.nth(0).getByRole("button")).toHaveText(["Keep the voyage’s"]);
   await expect(clashes.nth(1)).toContainText("ACME-517: the description waits for you");
   await expect(clashes.nth(1)).toContainText("Nothing is applied until you pick.");
   await shot(page, "epic-sync-clash", '[data-testid="rail-sync"]');
   await clashes.nth(1).getByRole("button", { name: "Keep Jira’s" }).click();
   await expect(clashes).toHaveCount(1);
-  await clashes.nth(0).getByRole("button", { name: "Keep CoderHelm’s" }).click();
+  await clashes.nth(0).getByRole("button", { name: "Keep the voyage’s" }).click();
   await expect(card.getByTestId("sync-clash")).toHaveCount(0);
   expect(posted(db)).toEqual([
     { action: "keep", conflict: "c-t517-description", keep: "jira" },

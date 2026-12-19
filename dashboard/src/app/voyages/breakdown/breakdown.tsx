@@ -92,7 +92,7 @@ export function Breakdown({ voyage: v, tab, onChange, railTop, base: baseHref }:
           {tabs}
           <div className="mt-4">
             {messages}
-            <Outline voyage={v} busy={busy} onEdit={edit} />
+            <Outline voyage={v} busy={busy} onEdit={edit} onVoyage={onChange} />
           </div>
         </div>
         <aside className="min-w-0 xl:pt-12" aria-label="About this voyage">

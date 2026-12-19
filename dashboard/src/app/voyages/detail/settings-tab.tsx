@@ -114,7 +114,7 @@ export function SettingsTab({
           </SettingsRow>
           <SettingsRow
             label="Who works an item"
-            help={s.run_where === "cloud" ? "Always CoderHelm’s cloud. A person’s item is never run by CoderHelm." : "Its assignee’s laptop when it’s online and they allow it, otherwise the cloud. A person’s item is never run by CoderHelm."}
+            help={s.run_where === "cloud" ? "Always the cloud. An item a person does by hand never runs anywhere." : "Its assignee’s laptop when it’s online and they allow it, otherwise the cloud. An item a person does by hand never runs anywhere."}
             control={(ids) => (
               <Select<RunWhere>
                 id={ids.inputId}
@@ -254,10 +254,10 @@ export function SettingsTab({
                   ) : (
                     <>Mirrored to GitHub issues{tracker.github_repo ? ` in ${tracker.github_repo}` : ""}.</>
                   )}{" "}
-                  Change to linked, or to CoderHelm only; nothing in {trackerName} is deleted.
+                  Change to linked, or to no tickets; nothing in {trackerName} is deleted.
                 </>
               ) : (
-                "Kept in CoderHelm only. Add Jira or GitHub issues later; nothing is made until you press Create."
+                "No tickets. Add Jira or GitHub issues later; nothing is made until you press Create."
               )
             }
             control={() => (
@@ -284,7 +284,7 @@ export function SettingsTab({
                     options={[
                       {
                         value: "split",
-                        label: tracker.jira && tracker.jira_epic ? "Jira wins what people write (summary, description, assignee, rank, estimate); CoderHelm wins run state and its links" : `${trackerName} wins status, assignee and sprint; CoderHelm wins checks and order`,
+                        label: tracker.jira && tracker.jira_epic ? "Jira wins what people write (summary, description, assignee, rank, estimate); the voyage keeps run state and its order links" : `${trackerName} wins status, assignee and sprint; the voyage keeps checks and order`,
                         help: "Recommended. You can keep the other side’s value on any clash.",
                       },
                       { value: "ask_each_time", label: "Ask each time", help: "A line in For you for every clash" },
@@ -444,7 +444,7 @@ function TrackerDialog({ open, onOpenChange, tracker, onSave }: { open: boolean;
       open={open}
       onOpenChange={onOpenChange}
       title="Where tickets live"
-      description="Nothing is deleted. Neither ticked keeps the voyage in CoderHelm only."
+      description="Nothing is deleted. Neither ticked means no tickets: the plan stays on this page."
       testId="tracker-dialog"
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">

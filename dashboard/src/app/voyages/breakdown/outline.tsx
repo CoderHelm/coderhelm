@@ -1,10 +1,11 @@
 "use client";
 
 // The outline (screen 05): milestones and their items, each with its
-// readiness, repo, size, where it runs and its order. Pick items with their
-// boxes and Split, Merge, Move, Assign, Run on or Ask; drag an item (or its handle
+// readiness, repo, size, who has it, where it runs and what it waits on
+// (each a button on the row). Pick items with their boxes and Split, Merge,
+// Move, Assign, Run on or Ask; drag an item (or its handle
 // with the arrow keys) to reorder; open one to see what done means and the
-// files it touches; add an item or a milestone at the end.
+// files it changes; add an item or a milestone at the end.
 
 import { useMemo, useRef, useState } from "react";
 import { WarningIcon } from "@/components/icons";
@@ -16,7 +17,11 @@ import type { EditOp, Item, Milestone, Voyage } from "@/lib/voyages";
 import { Chip, ChevronIcon, GateIcon, GripIcon, ItemStatePill, PersonIcon, PlusIcon, ReadinessDot, RunPlaceChip, SIZE_LABEL, SparkleIcon, SplitIcon, andList } from "../parts";
 import { LaptopIcon, MergeIcon } from "@/components/icons";
 import { EditDialog, type Action } from "./dialogs";
-import { AssignPanel, AssigneeChip, HowChip } from "../assign";
+import { AssignPanel } from "../assign";
+import { AfterButton, PersonButton, WhereButton } from "../plan";
+import { VoyageHands } from "../voyage-menu";
+import { doneHow, isDone } from "@/lib/voyage-plan";
+import { joinParts } from "@/lib/voyage-page";
 
 const END: Record<string, string> = { e2e_preview: "e2e on the preview", requests_staging: "requests suite on staging", person: "a person checks it" };
 
@@ -28,7 +33,9 @@ function endText(m: Milestone): string | null {
 
 function ItemRow({
   it,
-  byId,
+  allItems,
+  onEdit,
+  onRunOn,
   selected,
   open,
   onSelect,
@@ -38,7 +45,9 @@ function ItemRow({
   over,
 }: {
   it: Item;
-  byId: Map<string, Item>;
+  allItems: Item[];
+  onEdit?: (ops: EditOp[]) => Promise<boolean>;
+  onRunOn?: (it: Item) => void;
   selected: boolean;
   open: boolean;
   onSelect: (on: boolean) => void;
@@ -47,8 +56,14 @@ function ItemRow({
   dragProps: React.LiHTMLAttributes<HTMLLIElement>;
   over: boolean;
 }) {
-  const deps = (it.depends_on ?? []).map((d) => byId.get(d.item)?.n ?? d.item.split("/").pop() ?? d.item);
   const sources = [...new Set((it.done_when ?? []).map((c) => c.source).filter(Boolean))] as string[];
+  const done = isDone(it);
+  const how = doneHow(it);
+  const checks = it.done_when ?? [];
+  const touches = it.touches ?? [];
+  const areas = it.areas ?? [];
+  // Only what the item has: an empty part is left out, never shown as "none yet".
+  const hasDetail = !done && (checks.length > 0 || touches.length > 0 || areas.length > 0 || !!it.touches_note || !!it.not_in_item);
   const detailId = `detail-${it.id}`;
   return (
     <li
@@ -86,23 +101,25 @@ function ItemRow({
           <button type="button" onClick={onOpen} aria-expanded={open} aria-controls={detailId} className={`flex min-w-0 items-start rounded text-left text-sm font-medium text-fg hover:underline underline-offset-4 ${focusRing}`} data-testid="item-title">
             <span className="[overflow-wrap:anywhere]">{it.title}</span>
           </button>
-          <div className="flex shrink-0 items-center gap-2 text-xs text-fg-muted">
-            {/* An issue already closed in Jira (a voyage from an epic) says so, not "ready". */}
-            {it.state === "merged" || it.state === "dropped" ? <ItemStatePill state={it.state} label={it.status_line || undefined} /> : <ReadinessDot readiness={it.readiness} />}
-            <span aria-hidden="true">·</span>
-            <span>{it.repo}</span>
-            {it.size && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{SIZE_LABEL[it.size]}</span>
-              </>
-            )}
+          <div className="flex shrink-0 items-center gap-2 text-xs text-fg-muted" data-testid="item-facts">
+            {/* Done is done, however it got done: the pill says Done; how is in small words. */}
+            {done || it.state === "dropped" ? <ItemStatePill state={it.state ?? "merged"} /> : <ReadinessDot readiness={it.readiness} />}
+            {joinParts([done ? (how === "Done" ? "" : how) : it.repo, done ? "" : it.size ? SIZE_LABEL[it.size] : ""])
+              .split(" · ")
+              .filter(Boolean)
+              .map((part) => (
+                <span key={part} className="inline-flex items-center gap-2">
+                  <span aria-hidden="true">·</span>
+                  <span>{part}</span>
+                </span>
+              ))}
           </div>
         </div>
+        {!done && it.state !== "dropped" && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <AssigneeChip item={it} />
-          <HowChip item={it} />
-          {deps.length ? deps.map((d) => <Chip key={d} testId="dep-chip">after {d}</Chip>) : <span className="text-xs text-fg-muted">starts first</span>}
+          <PersonButton item={it} onEdit={onEdit} />
+          <WhereButton item={it} onOpen={onRunOn ? () => onRunOn(it) : undefined} />
+          <AfterButton item={it} items={allItems} onEdit={onEdit} />
           {it.size_note && (
             <span className="inline-flex items-center gap-1 text-xs text-warn">
               <span aria-hidden="true" className="inline-flex h-3 w-3 [&_svg]:h-full [&_svg]:w-full"><WarningIcon /></span>
@@ -111,13 +128,14 @@ function ItemRow({
           )}
           {(it.open_questions ?? []).length > 0 && <span className="text-xs text-warn">Waits on an answer</span>}
         </div>
-        {open && (
+        )}
+        {open && hasDetail && (
           <div id={detailId} className="mt-3 grid gap-4 rounded-md border border-line bg-inset p-3 sm:grid-cols-2" data-testid="item-detail">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-fg-muted">Done when</p>
-              {(it.done_when ?? []).length ? (
+            {checks.length > 0 && (
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-fg-muted">Done when</p>
                 <ul className="mt-1.5 space-y-1 text-sm text-fg">
-                  {it.done_when!.map((c) => (
+                  {checks.map((c) => (
                     <li key={c.text} className="flex gap-2">
                       <span aria-hidden="true" className="mt-1 text-fg-muted">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
@@ -126,30 +144,34 @@ function ItemRow({
                     </li>
                   ))}
                 </ul>
-              ) : (
-                <p className="mt-1.5 text-sm text-fg-muted">No checks yet.</p>
-              )}
-              {sources.length > 0 && <p className="mt-2 text-xs text-fg-muted">From <span className="text-fg-secondary">{andList(sources)}</span></p>}
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-fg-muted">Touches</p>
-              {(it.touches ?? []).length ? (
-                <ul className="mt-1.5 space-y-1">
-                  {it.touches!.map((f) => (
-                    <li key={f}><FilePath path={f} className="text-fg-secondary" /></li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-1.5 text-sm text-fg-muted">{(it.areas ?? []).join(", ") || "Found when it runs."}</p>
-              )}
-              {it.touches_note && <p className="mt-2 text-xs text-fg-muted">{it.touches_note}</p>}
-              {it.not_in_item && (
-                <>
-                  <p className="mt-3 text-xs font-medium text-fg-muted">Not in this item</p>
-                  <p className="mt-1 text-xs text-fg-secondary">{it.not_in_item}</p>
-                </>
-              )}
-            </div>
+                {sources.length > 0 && <p className="mt-2 text-xs text-fg-muted">From <span className="text-fg-secondary">{andList(sources)}</span></p>}
+              </div>
+            )}
+            {(touches.length > 0 || areas.length > 0 || !!it.touches_note || !!it.not_in_item) && (
+              <div className="min-w-0">
+                {(touches.length > 0 || areas.length > 0) && (
+                  <>
+                    <p className="text-xs font-medium text-fg-muted">Changes</p>
+                    {touches.length ? (
+                      <ul className="mt-1.5 space-y-1">
+                        {touches.map((f) => (
+                          <li key={f}><FilePath path={f} className="text-fg-secondary" /></li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-1.5 text-sm text-fg-secondary">{areas.join(", ")}</p>
+                    )}
+                  </>
+                )}
+                {it.touches_note && <p className="mt-2 text-xs text-fg-muted">{it.touches_note}</p>}
+                {it.not_in_item && (
+                  <>
+                    <p className="mt-3 text-xs font-medium text-fg-muted">Not in this item</p>
+                    <p className="mt-1 text-xs text-fg-secondary">{it.not_in_item}</p>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -157,7 +179,7 @@ function ItemRow({
   );
 }
 
-export function Outline({ voyage, busy, onEdit }: { voyage: Voyage; busy: boolean; onEdit: (ops: EditOp[]) => Promise<boolean> }) {
+export function Outline({ voyage, busy, onEdit, onVoyage }: { voyage: Voyage; busy: boolean; onEdit: (ops: EditOp[]) => Promise<boolean>; onVoyage?: (v: Voyage) => void }) {
   const milestones = useMemo(() => [...(voyage.milestones ?? [])].sort((a, b) => a.n - b.n), [voyage.milestones]);
   const items = useMemo(() => (voyage.items ?? []).filter((i) => i.state !== "dropped"), [voyage.items]);
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
@@ -167,6 +189,7 @@ export function Outline({ voyage, busy, onEdit }: { voyage: Voyage; busy: boolea
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [action, setAction] = useState<Action | null>(null);
   const [giving, setGiving] = useState<Item[] | null>(null);
+  const [runOn, setRunOn] = useState<Item | null>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [adding, setAdding] = useState<"item" | "milestone" | null>(null);
@@ -290,7 +313,9 @@ export function Outline({ voyage, busy, onEdit }: { voyage: Voyage; busy: boolea
                     <ItemRow
                       key={it.id}
                       it={it}
-                      byId={byId}
+                      allItems={items}
+                      onEdit={busy ? undefined : onEdit}
+                      onRunOn={(x) => setRunOn(x)}
                       selected={sel.includes(it.id)}
                       open={open === it.id}
                       onSelect={(on) => setSel((s) => (on ? [...s, it.id] : s.filter((x) => x !== it.id)))}
@@ -367,6 +392,7 @@ export function Outline({ voyage, busy, onEdit }: { voyage: Voyage; busy: boolea
           </button>
         </div>
       )}
+      <VoyageHands voyageId={voyage.id} voyage={voyage} what={runOn ? "run_on" : null} items={runOn ? [runOn] : undefined} onClose={() => setRunOn(null)} onVoyage={onVoyage} />
       <AssignPanel
         open={!!giving}
         onOpenChange={(o) => !o && setGiving(null)}

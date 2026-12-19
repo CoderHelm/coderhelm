@@ -281,7 +281,7 @@ function RunOnDialog({ v, items, onClose, onDone }: { v: Voyage; items?: Item[];
       description={
         forItems
           ? `Where ${items!.length === 1 ? "it runs" : "they run"}, over the voyage's choice (${voyageRunOnWords(v.settings)}).`
-          : "Where its items run, unless one says otherwise. A machine runs them only while its owner allows voyage items there; otherwise they go to CoderHelm cloud and the run says why."
+          : "Where its items run, unless one says otherwise. A machine runs them only while its owner allows voyage items there; otherwise they go to the cloud and the run says why."
       }
       testId="run-on-dialog"
       onSubmit={(e) => {

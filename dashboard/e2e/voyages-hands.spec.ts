@@ -156,7 +156,7 @@ test("Run on for the voyage, from the More menu, with the shared Run on menu", a
 
 test("Run on for one item, over the voyage's choice, and back", async ({ page }) => {
   const db = await open(page, "on_track", `${PAGE}&tab=items&item=t518`);
-  await expect(page.getByTestId("item-run-on")).toContainText("The voyage's choice (The team's default)");
+  await expect(page.getByTestId("item-run-on")).toContainText("Same as the voyage: The team's default");
   await page.getByTestId("item-run-on-open").click();
   const dialog = page.getByTestId("run-on-dialog");
   await expect(dialog).toContainText("Run on for 2.4");
@@ -166,7 +166,7 @@ test("Run on for one item, over the voyage's choice, and back", async ({ page })
   await shot(page, "voyage-item-run-on");
   await dialog.getByTestId("run-on-save").click();
   expect(writes(db, "/run-on").at(-1)?.body).toEqual({ where: "cloud", items: ["t518"], move_now: false });
-  await expect(page.getByTestId("item-run-on")).toContainText("Run on: CoderHelm cloud");
+  await expect(page.getByTestId("item-run-on")).toContainText("Run on: The cloud");
   // Back to the voyage's choice.
   await page.getByTestId("item-run-on-open").click();
   await page.getByTestId("run-on-clear").click();
