@@ -368,7 +368,7 @@ const pullRequests: Page = {
           type: "faq",
           items: [
             { q: "Can CoderHelm read screenshots attached to a ticket?", a: "Yes, images attached to the ticket are read along with its text." },
-            { q: "Will the pull request follow our conventions?", a: "It reads AGENTS.md, CLAUDE.md, copilot instructions and .cursorrules from the repository, plus the guardrails, custom instructions and team voice your admins set." },
+            { q: "Will the pull request follow our conventions?", a: "It reads AGENTS.md, CLAUDE.md and the instruction files other coding tools keep in the repository, plus the guardrails, custom instructions and team voice your admins set." },
             { q: "What if CI fails on the pull request?", a: "It reads the failing check's logs, fixes the cause and pushes again. It stops when the same failure happens twice, so it never loops on a problem it cannot fix. See [maintenance](/maintenance/)." },
           ],
         },
@@ -597,7 +597,7 @@ const maintenance: Page = {
             { title: "Turns alerts into fixes", text: "Production alarms routed to CoderHelm become analyzed pull requests in the right repository.", href: "/alerts/" },
             { title: "Fixes what's reachable", text: "Advisories your code actually reaches get a fix pull request and a deadline. The rest wait for a weekly batch instead of flooding you with pull requests.", href: "/security-fixes/" },
             { title: "Keeps tests healthy", text: "Flaky tests stop blocking builds, broken ones are never hidden, and fix pull requests come with proof.", href: "/tests/" },
-            { title: "Writes release notes", text: "Tags releases after merges and writes notes your team can read, published to the GitHub release, Confluence or email." },
+            { title: "Writes release notes", text: "Tags releases after merges and writes notes your team can read, published to the GitHub release. It can also add them to a Confluence page or send them to your own automation." },
           ],
         },
       ],
@@ -1012,7 +1012,7 @@ const skills: Page = {
       blocks: [
         {
           type: "p",
-          text: "CoderHelm reads AGENTS.md, CLAUDE.md, copilot instructions and .cursorrules from each repository. Admins add guardrails, custom instructions and a team voice for pull request descriptions.",
+          text: "CoderHelm reads AGENTS.md, CLAUDE.md and the instruction files other coding tools keep in each repository. Admins add guardrails, custom instructions and a team voice for pull request descriptions.",
         },
       ],
     },
@@ -2316,7 +2316,7 @@ const runOnYourMachine: Page = {
           type: "list",
           items: [
             "Every moment under the bell in CoderHelm, and a notification on your Mac from the CoderHelm app, on your phone or by email, once for each moment a run needs you: a plan to approve, a question, a start to say yes to. Quiet hours hold everything that isn't urgent until they end, or for your daily digest; nothing is dropped.",
-            "In a terminal on the machine: `coderhelm runs` lists what runs, waits and ran lately, `coderhelm logs ACME-412` follows one run's own log, and `coderhelm watch` shows them all live.",
+            "In a terminal on the machine: `coderhelm runs` lists what runs, waits and ran lately, `coderhelm logs FWY-412` follows one run's own log, and `coderhelm watch` shows them all live.",
             "In Claude Code with the CoderHelm plugin, `/coderhelm:runs` shows the same, and run updates can appear in the session you have open.",
           ],
         },
