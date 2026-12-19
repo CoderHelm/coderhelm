@@ -205,12 +205,7 @@ If you belong to more than one CoderHelm team, set **Team** to the one the skill
 
 ### Other coding tools
 
-The same skills and address are published in `plugins/coderhelm` for other tools that read plugins:
-
-- `plugin.json` and `mcp.json`, for Agent Plugins
-- `.codex-plugin/`
-- `.cursor-plugin/`
-- `gemini-extension.json`
+The same skills and address are published in `plugins/coderhelm` for other coding tools that read plugins. Add the folder the way your tool adds plugins.
 
 Hints, helpers and run updates work in Claude Code only.
 
@@ -338,6 +333,8 @@ Results that aren't open to you are counted, never shown.
 | `knowledge_search` | Finds the best passages for a question in those knowledge bases. | Searching knowledge |
 
 Tools that start a fix also take `where`. That covers fixes for security, AWS vulnerabilities, log findings, tests and For you items. Set it to `cloud`, or to `machine:<id>` for your machine or an allowed team machine. Leave it out and the team's **Where work runs** decides.
+
+`move_run` moves a run the cloud is about to code to a machine, until the cloud writes its first change. Set `to` to `mine` (the assignee's own machines), `machine:<id or name>` (the same check as **Run on**), or `cloud` for a run still waiting for a machine. The run's Activity says who moved it where.
 
 Reading and knowledge tools are marked read only, so apps know they change nothing.
 

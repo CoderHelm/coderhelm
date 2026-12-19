@@ -227,6 +227,18 @@ An admin may pick any machine whose owner allows the kind. Anyone may pick their
 
 In the API and MCP, the choice is `where`: `cloud` or `machine:<id>`. `GET /api/local-runs/run-on?kind=security&repo=acme/web` lists the choices.
 
+### Move a run before its coding starts
+
+CoderHelm decides where a run codes once its plan is done. If it chose the cloud (your machine was asleep, say), you can still move the run to a machine until the cloud writes its first change:
+
+- **Run it on my Mac instead**, at the top of the run page, if the ticket is assigned to you.
+- **Move to a machine** next to it lists the same machines as **Run on**, with their status and why one can't be picked. An admin can pick any machine whose owner allows that kind of work. Anyone can pick their own.
+- In a terminal, `coderhelm move ACME-412 --to here` moves it to that machine. `--to mine` lets CoderHelm pick one of your machines, and `--to "Mac Studio"` names one.
+
+The run's Activity says who moved it where. The top of the run page says **Moving to Sam's Mac Studio before coding starts** until the machine has it. The cloud stops before writing any code and keeps its plan, so the machine starts from the same plan. If the machine can't take it (it's offline, busy or doesn't have the repo), or the cloud had already started coding, Activity says why and the cloud goes on.
+
+It works the other way too. A run still waiting for your machine goes to the cloud with **Run it in the cloud instead** or `coderhelm move ACME-412 --to cloud`, and Activity says who moved it.
+
 ### What the run page shows
 
 ![A run on a person's machine: who does each part where, the plan's tasks ticked off as the machine reports, and what the run can reach](/images/local-runs/run-page.png)
@@ -815,6 +827,7 @@ Other commands, beyond the two tables in [Your runs in a terminal](#your-runs-in
 | `coderhelm data add` | Adds your own dev database for runs here. `coderhelm data show` shows it. See [Your own dev database](#your-own-dev-database-on-your-machine). |
 | `coderhelm asks` / `coderhelm allow <ask> once` | What runs are asking you, and your answer: `once`, `always` or `deny`. See [What a run may do](#what-a-run-may-do-and-when-it-asks-you). |
 | `coderhelm takeover ACME-412` / `coderhelm giveback ACME-412` | Takes a run over here, and gives it back. See [Take a run over](#take-a-run-over-and-give-it-back). |
+| `coderhelm move ACME-412 --to here` | Moves a run to this machine before its coding starts (`--to mine`, `--to cloud`, or a machine's name). See [Move a run before its coding starts](#move-a-run-before-its-coding-starts). |
 | `coderhelm start ACME-412 --from-here` | Starts a run from your branch and uncommitted changes. |
 | `coderhelm notifications` | Whether macOS shows CoderHelm's notifications. `test` sends one. `fix` asks macOS or opens System Settings, then waits. |
 | `coderhelm notify test` | Shows one notification of each kind. |
