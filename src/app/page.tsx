@@ -124,29 +124,37 @@ function Hero() {
   );
 }
 
+// The rest of the week as a list of days, each a line: when, what, and a
+// small piece of it. A list, not a grid of cards, so it reads as time going on.
+const WEEK = ["Thursday", "Friday", "Next Monday", "Any time"];
+
 function TheRest() {
   const s = sec("more");
   const cards = first(s, "cards")!.items;
   const minis = [MiniSprint, MiniSecurity, MiniProject, MiniChat];
-  const spans = ["lg:col-span-7", "lg:col-span-5", "lg:col-span-5", "lg:col-span-7"];
   return (
-    <Part s={s} layout="cards" className="border-t border-line">
+    <Part s={s} layout="week" className="border-t border-line">
       <div className={`${wrap} py-20 lg:py-28`}>
         <h2 id="more-h" className={`${h2} max-w-[24ch]`}>
           {s.heading}
         </h2>
-        <ul className="mt-10 grid gap-4 lg:grid-cols-12">
+        <ul className="mt-12 border-t border-line">
           {cards.map((c, n) => {
             const Mini = minis[n];
             return (
-              <li key={c.title} className={`group relative min-w-0 rounded-xl border border-line bg-panel p-5 transition-colors hover:border-text-muted/50 sm:p-6 ${spans[n]}`}>
-                <Mini />
-                <h3 className="mt-5 text-[17px] font-semibold text-text-primary">
-                  <Link href={c.href!} className="after:absolute after:inset-0">
-                    {c.title}
-                  </Link>
-                </h3>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-text-secondary">{c.text}</p>
+              <li key={c.title} className="group relative grid min-w-0 gap-x-10 gap-y-3 border-b border-line py-7 lg:grid-cols-[9rem_1fr_28rem] lg:items-center">
+                <p className="font-serif text-[20px] text-text-muted">{WEEK[n]}</p>
+                <div className="min-w-0">
+                  <h3 className="text-[19px] font-semibold text-text-primary">
+                    <Link href={c.href!} className="underline decoration-transparent underline-offset-4 after:absolute after:inset-0 group-hover:decoration-text-muted">
+                      {c.title}
+                    </Link>
+                  </h3>
+                  <p className="mt-1 text-[15px] leading-relaxed text-text-secondary">{c.text}</p>
+                </div>
+                <div className="min-w-0">
+                  <Mini />
+                </div>
               </li>
             );
           })}

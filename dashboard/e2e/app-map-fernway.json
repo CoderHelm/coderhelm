@@ -9,15 +9,15 @@
   "agent": "none",
   "repos": [
    {
-    "path": "harbor-api",
-    "name": "harbor-api",
+    "path": "fernway-api",
+    "name": "fernway-api",
     "branch": "main",
     "head": "7aaca482d51f0be11791c2ff225fee17aaf59098",
     "remote": null
    },
    {
-    "path": "harbor-web",
-    "name": "harbor-web",
+    "path": "fernway-web",
+    "name": "fernway-web",
     "branch": "main",
     "head": "735236bf718e158b957c5d377f71d2e05bd40c7c",
     "remote": null
@@ -34,24 +34,24 @@
   }
  },
  "project": {
-  "name": "Harbor",
-  "summary": "A website where boaters book a slip, and the booking service that takes the booking and the payment."
+  "name": "Fernway",
+  "summary": "A website where shoppers order a product, and the order service that takes the order and the payment."
  },
  "nodes": [
   {
    "id": "web",
    "parent": null,
-   "label": "harbor-web",
-   "role": "Harbor website",
+   "label": "fernway-web",
+   "role": "Fernway website",
    "repos": [
-    "harbor-web"
+    "fernway-web"
    ],
    "kind": "ui",
-   "summary": "Where boaters find a slip and book it.",
+   "summary": "Where shoppers find a product and order it.",
    "details": "",
    "tags": [],
    "paths": [
-    "harbor-web"
+    "fernway-web"
    ],
    "packages": [],
    "hosts": [],
@@ -62,24 +62,24 @@
      "typescript": 8
     },
     "repos": [
-     "harbor-web"
+     "fernway-web"
     ]
    }
   },
   {
    "id": "api",
    "parent": null,
-   "label": "harbor-api",
-   "role": "Booking service",
+   "label": "fernway-api",
+   "role": "Order service",
    "repos": [
-    "harbor-api"
+    "fernway-api"
    ],
    "kind": "service",
-   "summary": "Takes bookings and charges for them.",
+   "summary": "Takes orders and charges for them.",
    "details": "",
    "tags": [],
    "paths": [
-    "harbor-api"
+    "fernway-api"
    ],
    "packages": [],
    "hosts": [],
@@ -90,7 +90,7 @@
      "javascript": 19
     },
     "repos": [
-     "harbor-api"
+     "fernway-api"
     ]
    }
   },
@@ -117,13 +117,13 @@
  ],
  "files": [
   {
-   "p": "harbor-api/src/billing.js",
+   "p": "fernway-api/src/billing.js",
    "n": "api",
-   "r": "harbor-api",
+   "r": "fernway-api",
    "l": "javascript",
    "loc": 6,
    "name": "Card charges",
-   "d": "Charges a boater's card through Stripe for a slip booking.",
+   "d": "Charges a shopper's card through Stripe for an order.",
    "h": "fd5a61a79231",
    "sig": "bf9c021a1595",
    "s": [
@@ -137,13 +137,13 @@
    ]
   },
   {
-   "p": "harbor-api/src/bookings.js",
+   "p": "fernway-api/src/orders.js",
    "n": "api",
-   "r": "harbor-api",
+   "r": "fernway-api",
    "l": "javascript",
    "loc": 8,
-   "name": "Slip bookings",
-   "d": "Takes a booking for a slip and charges for it.",
+   "name": "Product orders",
+   "d": "Takes an order for a product and charges for it.",
    "h": "9bdc67ac4d30",
    "sig": "c38869c7d94e",
    "s": [
@@ -157,29 +157,29 @@
    ]
   },
   {
-   "p": "harbor-api/src/server.js",
+   "p": "fernway-api/src/server.js",
    "n": "api",
-   "r": "harbor-api",
+   "r": "fernway-api",
    "l": "javascript",
    "loc": 5,
-   "name": "Booking service start",
-   "d": "Starts the booking service and sends slip requests to the bookings code.",
+   "name": "Order service start",
+   "d": "Starts the order service and sends product requests to the orders code.",
    "h": "4fdcfdb48d18",
    "sig": "04e9fed06a2f"
   },
   {
-   "p": "harbor-web/app/slips/[id]/page.tsx",
+   "p": "fernway-web/app/products/[id]/page.tsx",
    "n": "web",
-   "r": "harbor-web",
+   "r": "fernway-web",
    "l": "typescript",
    "loc": 4,
-   "name": "Slip page",
-   "d": "Shows one slip with a button to book it.",
+   "name": "Product page",
+   "d": "Shows one product with a button to order it.",
    "h": "b7e0894ff4a4",
    "sig": "7816c41cd764",
    "s": [
     [
-     "SlipPage",
+     "ProductPage",
      "function",
      3,
      1,
@@ -188,18 +188,18 @@
    ]
   },
   {
-   "p": "harbor-web/lib/slips.ts",
+   "p": "fernway-web/lib/orders.ts",
    "n": "web",
-   "r": "harbor-web",
+   "r": "fernway-web",
    "l": "typescript",
    "loc": 4,
-   "name": "Booking request",
-   "d": "Sends the booking for a slip to the booking service.",
+   "name": "Order request",
+   "d": "Sends the order for a product to the order service.",
    "h": "28a5a30879a7",
    "sig": "595abd0dce03",
    "s": [
     [
-     "bookSlip",
+     "placeOrder",
      "function",
      1,
      0,
@@ -210,19 +210,19 @@
  ],
  "routes": [
   {
-   "f": "harbor-api/src/bookings.js",
+   "f": "fernway-api/src/orders.js",
    "m": "POST",
-   "p": "/slips/:id/bookings",
+   "p": "/products/:id/orders",
    "l": 5,
    "h": "router",
-   "name": "Book a slip",
-   "d": "Books the slip and charges the boater's card."
+   "name": "Order a product",
+   "d": "Places the order and charges the shopper's card."
   }
  ],
  "links": [
   {
-   "a": "f:harbor-api/src/bookings.js",
-   "b": "f:harbor-api/src/billing.js",
+   "a": "f:fernway-api/src/orders.js",
+   "b": "f:fernway-api/src/billing.js",
    "k": "import",
    "w": 1,
    "names": [
@@ -230,8 +230,8 @@
    ]
   },
   {
-   "a": "f:harbor-api/src/server.js",
-   "b": "f:harbor-api/src/bookings.js",
+   "a": "f:fernway-api/src/server.js",
+   "b": "f:fernway-api/src/orders.js",
    "k": "import",
    "w": 1,
    "names": [
@@ -239,21 +239,21 @@
    ]
   },
   {
-   "a": "f:harbor-web/app/slips/[id]/page.tsx",
-   "b": "f:harbor-web/lib/slips.ts",
+   "a": "f:fernway-web/app/products/[id]/page.tsx",
+   "b": "f:fernway-web/lib/orders.ts",
    "k": "import",
    "w": 1,
    "names": [
-    "bookSlip"
+    "placeOrder"
    ]
   },
   {
-   "a": "f:harbor-web/lib/slips.ts",
-   "b": "f:harbor-api/src/bookings.js",
+   "a": "f:fernway-web/lib/orders.ts",
+   "b": "f:fernway-api/src/orders.js",
    "k": "http",
    "w": 1,
    "labels": [
-    "POST /slips/:id/bookings"
+    "POST /products/:id/orders"
    ],
    "inferred": true,
    "calls": [
@@ -264,7 +264,7 @@
    ]
   },
   {
-   "a": "f:harbor-api/src/billing.js",
+   "a": "f:fernway-api/src/billing.js",
    "b": "n:stripe",
    "k": "import",
    "w": 1,
@@ -278,12 +278,12 @@
   {
    "ref": "n:web",
    "title": "Start with the website",
-   "note": "Boaters pick a slip here and book it."
+   "note": "Shoppers pick a product here and order it."
   },
   {
    "ref": "n:api",
-   "title": "The booking service",
-   "note": "It takes the booking and charges the card."
+   "title": "The order service",
+   "note": "It takes the order and charges the card."
   },
   {
    "ref": "n:stripe",
@@ -299,10 +299,10 @@
   },
   "issues": [
    {
-    "id": "no-auth:harbor-api",
+    "id": "no-auth:fernway-api",
     "kind": "unprotected-endpoint",
     "severity": "medium",
-    "title": "Floorplan check: None of harbor-api\u2019s endpoints check who is calling",
+    "title": "Floorplan check: None of fernway-api\u2019s endpoints check who is calling",
     "detail": "1 endpoint answer anyone who knows the address, with no login check in the code. That's fine only if this server is private (for example behind a company network or a gateway that checks logins); otherwise anyone could read or change its data.",
     "items": [
      "r:0"
@@ -312,11 +312,11 @@
     },
     "locations": [
      {
-      "file": "harbor-api/src/bookings.js",
+      "file": "fernway-api/src/orders.js",
       "line": 5
      }
     ],
-    "fix": "Review access control in harbor-api. None of these endpoints verify the caller in code:\n- POST /slips/:id/bookings \u2014 harbor-api/src/bookings.js:5\n\nFirst tell me in plain words whether this server is reachable from the internet and whether anything in front of it (gateway, network rules) checks logins. If it is public, propose the smallest safe way to require login for the data-changing endpoints (POST/PUT/PATCH/DELETE) first, show me the plan, and wait for my OK before changing code.",
+    "fix": "Review access control in fernway-api. None of these endpoints verify the caller in code:\n- POST /products/:id/orders \u2014 fernway-api/src/orders.js:5\n\nFirst tell me in plain words whether this server is reachable from the internet and whether anything in front of it (gateway, network rules) checks logins. If it is public, propose the smallest safe way to require login for the data-changing endpoints (POST/PUT/PATCH/DELETE) first, show me the plan, and wait for my OK before changing code.",
     "source": "floorplan"
    },
    {
@@ -326,12 +326,12 @@
     "title": "CoderHelm security: Prototype pollution in a query parser",
     "detail": "Found by CoderHelm. See it in CoderHelm: /security/detail?id=f1",
     "items": [
-     "f:harbor-api/src/bookings.js"
+     "f:fernway-api/src/orders.js"
     ],
     "notes": {},
     "locations": [
      {
-      "file": "harbor-api/src/bookings.js",
+      "file": "fernway-api/src/orders.js",
       "line": 5
      }
     ],
@@ -375,37 +375,37 @@
  },
  "screens": [
   {
-   "id": "screen:web:/slips/:id",
-   "url": "/slips/:id",
-   "file": "harbor-web/app/slips/[id]/page.tsx",
+   "id": "screen:web:/products/:id",
+   "url": "/products/:id",
+   "file": "fernway-web/app/products/[id]/page.tsx",
    "app": "web",
    "fw": "next-app",
-   "name": "Slip page",
-   "description": "Shows one slip with a button to book it.",
+   "name": "Product page",
+   "description": "Shows one product with a button to order it.",
    "behind": [
     {
-     "id": "f:harbor-web/app/slips/[id]/page.tsx",
+     "id": "f:fernway-web/app/products/[id]/page.tsx",
      "note": "The screen itself",
      "kind": "screen"
     },
     {
-     "id": "f:harbor-web/lib/slips.ts",
+     "id": "f:fernway-web/lib/orders.ts",
      "note": "Talks to the server for this screen",
      "kind": "part"
     },
     {
      "id": "r:0",
-     "note": "Asks the server to book a slip",
+     "note": "Asks the server to place an order",
      "kind": "request"
     },
     {
-     "id": "f:harbor-api/src/bookings.js",
-     "note": "Server code that handles \u201cBook a slip\u201d",
+     "id": "f:fernway-api/src/orders.js",
+     "note": "Server code that handles \u201cOrder a product\u201d",
      "kind": "server"
     },
     {
-     "id": "f:harbor-api/src/billing.js",
-     "note": "Does the work behind \u201cBook a slip\u201d",
+     "id": "f:fernway-api/src/billing.js",
+     "note": "Does the work behind \u201cOrder a product\u201d",
      "kind": "server"
     },
     {
@@ -418,8 +418,8 @@
  ],
  "coderhelm": {
   "repos": {
-   "harbor-web": "harbor/harbor-web",
-   "harbor-api": "harbor/harbor-api"
+   "fernway-web": "fernway/fernway-web",
+   "fernway-api": "fernway/fernway-api"
   },
   "floorplan": "floorplan--v0.11.0"
  },
@@ -427,18 +427,18 @@
   "updatedAt": "2026-11-20T10:00:00Z",
   "tasks": [
    {
-    "title": "DOCK-42: Stop double bookings",
+    "title": "FWY-42: Stop double orders",
     "request": "",
-    "summary": "Two boaters could book the same slip at once. Pull request: https://github.example/harbor/harbor-api/pull/7",
+    "summary": "Two shoppers could buy the last item at once. Pull request: https://github.example/fernway/fernway-api/pull/7",
     "status": "completed"
    }
   ],
   "items": [
    {
-    "id": "f:harbor-api/src/bookings.js",
+    "id": "f:fernway-api/src/orders.js",
     "task": 0,
     "change": "changed",
-    "note": "Changed by CoderHelm's run for DOCK-42"
+    "note": "Changed by CoderHelm's run for FWY-42"
    }
   ],
   "source": "coderhelm"

@@ -44,12 +44,12 @@ test("repo names drop the shared org, never break inside a word, and say their s
   await page.goto("/machine");
   await expect(page.getByTestId("can-do-org")).toHaveText(ORG);
   const names = page.getByTestId("can-do-repo-name");
-  await expect(names).toHaveText(["bookings-web", "data_pipelines", "fuel-dock-service", "harbor-mobile-app", "slip-reservations-api", "terraform_platform"]);
+  await expect(names).toHaveText(["checkout-web", "data_pipelines", "fulfillment-service", "shop-mobile-app", "stock-reservations-api", "terraform_platform"]);
   await expect(names.first()).toHaveCSS("overflow-wrap", "normal");
-  await expect(page.getByTestId("can-do-repo").filter({ hasText: "harbor-mobile-app" }).getByTestId("can-do-repo-state")).toHaveText("Needs node 22");
-  await expect(page.getByTestId("can-do-repo").filter({ hasText: "bookings-web" }).getByTestId("can-do-repo-state")).toHaveText("Ready");
+  await expect(page.getByTestId("can-do-repo").filter({ hasText: "shop-mobile-app" }).getByTestId("can-do-repo-state")).toHaveText("Needs node 22");
+  await expect(page.getByTestId("can-do-repo").filter({ hasText: "checkout-web" }).getByTestId("can-do-repo-state")).toHaveText("Ready");
   // The fix names the repo the same short way.
-  await expect(page.getByTestId("repo-fix")).toContainText("harbor-mobile-app");
+  await expect(page.getByTestId("repo-fix")).toContainText("shop-mobile-app");
   await expect(page.getByTestId("repo-fix")).not.toContainText(ORG);
 });
 
@@ -71,7 +71,7 @@ test("nothing run yet: one line instead of empty stats, the next step first, the
 test("sparse: one repo keeps its full name and no suggestions block shows", async ({ page }) => {
   await mockMachinePage(page, "sparse");
   await page.goto("/machine");
-  await expect(page.getByTestId("can-do-repo-name")).toHaveText(`${ORG}/slip-reservations-api`);
+  await expect(page.getByTestId("can-do-repo-name")).toHaveText(`${ORG}/stock-reservations-api`);
   await expect(page.getByTestId("can-do-org")).toHaveCount(0);
   await expect(page.getByTestId("can-do-suggestions")).toHaveCount(0);
 });
