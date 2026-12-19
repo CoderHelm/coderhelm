@@ -6,8 +6,8 @@
 // remote), the gitignored local files a run may want (names only), the
 // setup and check commands that fit, the monorepo folders, the person's
 // shell and the repo's ports. The person confirms or edits; nothing is
-// used until they save. A run then works in a new git worktree of their
-// clone at origin's base, never their working tree.
+// used until they save. A run then works on a separate copy made from their
+// clone (a git worktree, at the latest base on GitHub), never their own files.
 
 import type { AllowableCommand, AllowedCommand } from "./local-runs";
 
@@ -188,12 +188,12 @@ export function shellLine(sh: ShellFound | undefined, choice: ShellChoice | unde
 /** The run page's "Works in" line. */
 export function worksIn(u: ProjectUsed | null | undefined, repo: string): { main: string; sub: string } {
   if (!u || u.copy === "own_copy") {
-    return { main: `CoderHelm's own copy of ${repo}`, sub: u?.notes?.find((n) => n.includes("own copy")) ?? "A fresh clone on the machine, at the base branch" };
+    return { main: `CoderHelm's own copy of ${repo}`, sub: u?.notes?.find((n) => n.includes("own copy")) ?? "Downloaded fresh from GitHub, kept on this machine" };
   }
   const at = u.base ? ` at ${u.base.slice(0, 7)}` : "";
   return {
-    main: `A new worktree of ${u.clone || "your clone"}`,
-    sub: `From origin's base${at}${u.workdir ? `, working in ${u.workdir}` : ""}`,
+    main: `A separate copy of ${u.clone || "your copy"}`,
+    sub: `From the latest code on GitHub${at}${u.workdir ? `, working in ${u.workdir}` : ""}`,
   };
 }
 

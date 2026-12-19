@@ -12,6 +12,9 @@ import { CheckIcon, ChevronDownIcon, CloudIcon, LaptopIcon } from "../icons";
 import { Popover, PopoverContent, PopoverTrigger } from "../popover";
 import { buttonClass, focusRing, type ButtonSize, type ButtonVariant } from "../ui";
 import { runOnApi, useRunOn } from "@/lib/run-on-api";
+import { TONES } from "../list/status";
+import { useMyMachines, type MyMachines } from "@/hooks/use-machine-status";
+import { runsTickets, type MachineStatus } from "@/lib/machine-status";
 import { allowWords, buttonWords, defaultHint, deviceOf, groupsOf, initialChoice, labelOf, optionNote, statusDot, whereToSend, type RunOn, type RunOnValue } from "@/lib/run-on";
 
 export interface RunOnPick {
@@ -59,6 +62,15 @@ export function RunOnButton({
   useEffect(() => {
     setChoice((c) => (c && r?.options.some((o) => o.value === c && !o.disabled) ? c : initialChoice(r)));
   }, [r]);
+  // My own machines' answers: a machine that is online but can't run tickets says so here, before it's picked.
+  const mine = useMyMachines();
+  const chosenDevice = choice ? deviceOf(choice) : null;
+  const chosenStatus = chosenDevice ? mine.byDevice[chosenDevice] : undefined;
+  const notReady = chosenStatus && !runsTickets(chosenStatus) ? (
+    <span className="text-xs text-fg-muted" data-testid={`${testId}-machine-status`}>
+      {chosenStatus.short}. {chosenStatus.reason}
+    </span>
+  ) : null;
   const run = () => onRun({ where: whereToSend(r, choice), label: labelOf(r, choice) });
   const words = busy ? busyLabel ?? `${verb}…` : buttonWords(verb, r, choice, count);
   const menu = r?.can_choose && r.options.length > 1;
@@ -74,15 +86,19 @@ export function RunOnButton({
             {defaultHint(r)}
           </span>
         )}
+        {notReady}
       </span>
     );
   }
   return (
-    <span className="inline-flex max-w-full items-stretch" role="group" aria-label={`${verb}, and where it runs`} data-testid={`${testId}-group`}>
-      <button type="button" onClick={run} disabled={disabled || busy} className={`${base} min-w-0 rounded-r-none`} data-testid={testId}>
-        <span className="truncate">{words}</span>
-      </button>
-      <RunOnMenu r={r} kind={kind} reload={reload} value={choice} onPick={setChoice} disabled={disabled || busy} triggerClass={`${base} rounded-l-none border-l border-l-line-strong px-2`} testId={testId} />
+    <span className="inline-flex max-w-full flex-col items-start gap-1">
+      <span className="inline-flex max-w-full items-stretch" role="group" aria-label={`${verb}, and where it runs`} data-testid={`${testId}-group`}>
+        <button type="button" onClick={run} disabled={disabled || busy} className={`${base} min-w-0 rounded-r-none`} data-testid={testId}>
+          <span className="truncate">{words}</span>
+        </button>
+        <RunOnMenu r={r} kind={kind} reload={reload} value={choice} onPick={setChoice} disabled={disabled || busy} triggerClass={`${base} rounded-l-none border-l border-l-line-strong px-2`} testId={testId} mine={mine} />
+      </span>
+      {notReady}
     </span>
   );
 }
@@ -118,6 +134,7 @@ export function RunOnSelect({
   testId?: string;
 }) {
   const { r, reload } = useRunOn(kind, repo);
+  const mine = useMyMachines();
   const shown = value ? labelOf(r, value) || label || value : defaultWords;
   if (!r || !r.can_choose || r.options.length < 2) {
     return (
@@ -139,6 +156,7 @@ export function RunOnSelect({
         triggerClass={`${buttonClass("secondary", "sm")} min-w-0 max-w-full gap-1.5`}
         testId={testId}
         triggerText={shown}
+        mine={mine}
       />
     </span>
   );
@@ -153,8 +171,10 @@ function RunOnMenu({
   disabled,
   triggerClass,
   testId,
+  mine,
   triggerText,
 }: {
+  mine: MyMachines;
   r: RunOn;
   kind: string;
   reload: () => Promise<RunOn | null>;
@@ -226,7 +246,11 @@ function RunOnMenu({
             <div key={g.group} role="group" aria-label={g.label} className={gi > 0 ? "mt-1 border-t border-line pt-1" : ""}>
               {g.group !== "cloud" && <p className="px-3 pb-0.5 pt-1.5 text-xs text-fg-muted">{g.label}</p>}
               {g.options.map((o) => {
-                const note = optionNote(o);
+                // My own machine: its own answer wins over "Online" when it can't run tickets.
+                const dev = o.group === "mine" ? deviceOf(o.value) : null;
+                const own: MachineStatus | undefined = dev ? mine.byDevice[dev] : undefined;
+                const off = own && !runsTickets(own) && own.state !== "offline" && own.state !== "paused" ? own : undefined;
+                const note = off ? `${off.short.replace(/^Your [^:]+: /, "").replace(/^./, (c) => c.toUpperCase())}. ${off.reason}` : optionNote(o);
                 const on = o.value === value;
                 return (
                   <div key={o.value}>
@@ -246,7 +270,7 @@ function RunOnMenu({
                     <span className={`mt-0.5 shrink-0 text-fg-muted ${o.disabled ? "opacity-50" : ""}`}>{o.group === "cloud" ? <CloudIcon /> : <LaptopIcon />}</span>
                     <span className="min-w-0 flex-1">
                       <span className={`flex items-center gap-2 ${o.disabled ? "text-fg-muted" : ""}`}>
-                        {o.group !== "cloud" && <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${statusDot(o.status)}`} />}
+                        {o.group !== "cloud" && <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${off ? TONES[off.tone === "danger" ? "danger" : off.tone === "warning" ? "waiting" : "muted"].dot : statusDot(o.status)}`} />}
                         <span className="truncate">{o.label}</span>
                         {o.default && <span className="shrink-0 text-xs text-fg-muted">(team default)</span>}
                       </span>

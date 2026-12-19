@@ -12,6 +12,7 @@
 // when the server has no inbox, and when the team doesn't run tickets on
 // people's machines and nothing was ever kept.
 
+import { inboxVerdict } from "@/hooks/use-machine-status";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -45,7 +46,11 @@ export function NotificationsBell() {
   const load = useCallback(() => {
     last.current = Date.now();
     localApi.inbox().then(
-      (i) => setInbox(i),
+      (i) => {
+        setInbox(i);
+        // The menu's "Your Mac" reads the person's answer from here, on every page.
+        inboxVerdict(i?.verdict);
+      },
       () => {},
     );
   }, []);

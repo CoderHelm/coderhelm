@@ -216,7 +216,7 @@ function RepoState({ r }: { r?: { ready: boolean; code?: string; tool?: string }
         ? [`Needs ${r.tool ?? "a tool"}`, "text-warn"]
         : r.code
           ? ["Not ready", "text-warn"]
-          : ["Copying", "text-fg-muted"];
+          : ["Copies on its first run", "text-fg-muted"];
   return (
     <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs ${tone}`} data-testid="can-do-repo-state">
       <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${tone === "text-good" ? "bg-good-solid" : tone === "text-warn" ? "bg-warn-solid" : "bg-line-strong"}`} />
@@ -506,7 +506,7 @@ export function WhatRunsCanDo({ me, machine: m, onChanged, extra }: { me: Me; ma
         {everywhere.size > 0 && <EveryRepo shapes={[...everywhere].sort()} busy={busy} onRemove={(x) => void removeEverywhere(x)} />}
         {repos.length === 0 ? (
           <p className="px-4 py-3 text-sm text-fg-secondary" data-testid="can-do-empty">
-            Every repo you can read. Each repo&rsquo;s own scripts show here once this machine has a copy, and so does anything you allow with <span className="font-medium text-fg">Always in this repo</span>.
+            Every repo you can read. Each repo&rsquo;s own scripts show here after its first run, and so does anything you allow with <span className="font-medium text-fg">Always in this repo</span>.
           </p>
         ) : (
           <ul className="divide-y divide-line">
@@ -527,7 +527,7 @@ export function WhatRunsCanDo({ me, machine: m, onChanged, extra }: { me: Me; ma
                     <RepoState r={state.get(repo)} />
                   </div>
                   <div className="min-w-0 space-y-2">
-                    {nothing && <p className="text-xs text-fg-muted">Its scripts show once this machine has a copy.</p>}
+                    {nothing && <p className="text-xs text-fg-muted">Its scripts show after its first run here.</p>}
                     {froms.map((from) => (
                       <Line key={from} label={`From ${from}`} testId="can-do-defaults">
                         {defs.filter((d) => d.from === from).map((d) => {
@@ -614,7 +614,7 @@ export function WhatRunsCanDo({ me, machine: m, onChanged, extra }: { me: Me; ma
         </div>
       </div>
       <p className="mt-2 text-xs text-fg-muted">
-        Never allowed: cloud logins, <Code>kubectl</Code>, production databases, GitHub tokens, <Code>.env</Code> files, pushes, <Code>curl</Code> and <Code>sudo</Code>.
+        Never allowed: cloud logins, <Code>kubectl</Code>, production databases, GitHub tokens, <Code>.env</Code> files, pushes, <Code>sudo</Code>, and <Code>curl</Code> to any host not allowed above.
       </p>
     </section>
   );

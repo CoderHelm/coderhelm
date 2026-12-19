@@ -174,7 +174,7 @@ test("your machine with nothing added says what runs already do", async ({ page 
   await mockLocal(page, { me: me({ machines: [machine()] }) });
   await page.goto("/machine");
   await expect(page.getByTestId("what-runs-can-do")).toContainText("Runs build, test and lint with each repo");
-  await expect(page.getByTestId("can-do-repo").first()).toContainText("Its scripts show once this machine has a copy.");
+  await expect(page.getByTestId("can-do-repo").first()).toContainText("Its scripts show after its first run here.");
   await expect(page.getByTestId("can-do-suggestions")).toHaveCount(0);
 });
 

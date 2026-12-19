@@ -26,7 +26,7 @@ function deviceWord(p: Placement, viewerOnMac: boolean): string {
   return p.mine && viewerOnMac ? "Mac" : "machine";
 }
 
-export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: boolean } = {}): WhereWords {
+export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: boolean; /** The viewer's own machine's reason, when it isn't ready (lib/machine-status.ts). */ ownReason?: string } = {}): WhereWords {
   const dev = deviceWord(p, !!opts.viewerOnMac);
   const first = (p.person_name || "").split(" ")[0] || "the assignee";
   const theirs = p.mine ? `your ${dev}` : `${first}'s ${dev}`;
@@ -56,7 +56,7 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
     machine_offline: not(`${cap(theirs)} is offline`),
     machine_busy: not(`${cap(theirs)} is busy with another ticket`),
     machine_paused: not(`${cap(theirs)} is paused`),
-    machine_not_ready: not(`${cap(theirs)} isn't ready`),
+    machine_not_ready: not(p.mine && opts.ownReason ? `${cap(theirs)} isn't ready: ${opts.ownReason.replace(/\.$/, "")}` : `${cap(theirs)} isn't ready`),
     not_set_up: `${cap(theirs)} isn't set up`,
     machine_gone: `${cap(theirs)} hasn't been heard from in a week, so nothing waits for it`,
     switched_off: p.mine ? `"Run my tickets on my machine" is off` : `${first} runs their tickets in the cloud`,
@@ -89,6 +89,7 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   else if (p.why === "jira_link_unconfirmed" && p.viewer_jira_unlinked) fix = { label: "Confirm", href: "/foryou", button: true };
   // Somebody's link names the account but doesn't settle it: the code from a Jira issue does.
   else if (p.why === "jira_link_contested" || p.why === "jira_name_mismatch") fix = { label: "Confirm it's me", href: "/foryou?jira=code", button: true };
+  else if (p.mine && p.why === "machine_not_ready" && !opts.done) fix = { label: "See the fix", href: "/machine" };
   else if (p.mine && p.why === "not_set_up") fix = { label: "Set it up", href: "/machine" };
   else if (p.mine && (p.why === "switched_off" || p.why === "repo_not_picked")) fix = { label: "Open settings", href: "/machine/settings" };
 

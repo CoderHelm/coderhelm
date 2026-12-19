@@ -24,10 +24,10 @@ test("the main menu is a few short groups, with Setup and Settings pinned by Hel
   // Plugins shows only while the team's plugins flag is on (the wide data turns it on).
   // toHaveText waits for the menu to render; a one-time read can run before it does.
   // Security carries the count of its open P0 and P1 findings (two in the wide data).
-  await expect(main.getByRole("link")).toHaveText([/^For you/, "Navigator", "Chat", "Runs", "Pull requests", "Plans", "Voyages", "Your machine", "Plugins", "Code review", /^Security2 urgent security findings$/, "Logs", "App map", "Knowledge", "Insights"]);
+  await expect(main.getByRole("link")).toHaveText([/^For you/, "Navigator", "Chat", "Runs", "Pull requests", "Plans", "Voyages", /^Your (machine|Mac)/, "Plugins", "Code review", /^Security2 urgent security findings$/, "Logs", "App map", "Knowledge", "Insights"]);
   // Each group but the first has a small label, which folds it.
   await expect(main.getByRole("button")).toHaveText(["Work", "Quality", "Know your app"]);
-  await expect(main.getByTestId("nav-group-work").getByRole("link")).toHaveText(["Runs", "Pull requests", "Plans", "Voyages", "Your machine", "Plugins"]);
+  await expect(main.getByTestId("nav-group-work").getByRole("link")).toHaveText(["Runs", "Pull requests", "Plans", "Voyages", /^Your (machine|Mac)/, "Plugins"]);
   await expect(main.getByTestId("nav-group-quality").getByRole("link")).toHaveText(["Code review", /^Security/, "Logs"]);
   await expect(main.getByTestId("nav-group-know").getByRole("link")).toHaveText(["App map", "Knowledge", "Insights"]);
   // Setup and Settings sit at the foot, right above Help.
