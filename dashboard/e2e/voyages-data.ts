@@ -191,7 +191,7 @@ export const QUESTIONS: Question[] = [
 export const SOURCES: Source[] = [
   { id: "s1", kind: "markdown", name: "saved-addresses-spec.md", pages: 6, status: "read", added_at: iso(30), added_by: "u_dana", bytes: 18_000, requirements: 8 },
   { id: "s2", kind: "pdf", name: "checkout-research-nov.pdf", pages: 11, status: "read", added_at: iso(30), added_by: "u_dana", bytes: 2_400_000, requirements: 2 },
-  { id: "s3", kind: "figma", name: "Checkout / Saved addresses", url: "https://www.figma.com/file/fernway-checkout", status: "read", added_at: iso(30), added_by: "u_dana" },
+  { id: "s3", kind: "figma", name: "Checkout / Saved addresses", url: "https://www.figma.com/file/Xy7Qp/checkout", status: "read", added_at: iso(30), added_by: "u_dana" },
   { id: "s4", kind: "csv", name: "address-edge-cases.csv", status: "read", added_at: iso(30), added_by: "u_dana", bytes: 6_000, requirements: 1 },
 ];
 
