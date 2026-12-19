@@ -1,6 +1,10 @@
 ---
 date: 2026-12-17
 title: The reviewer's rules speak only to a change in their scope
+short: Review rules in their scope
+area: Code review
+link: /reviewer/
+summary: Each review rule now speaks only to the changes it is about, so the reviewer stops flagging code a rule never meant.
 ---
 
 - **Every rule says when it applies.** The built in rules (a record is hidden by its ID, results are never filtered after the API paginated them, data is fixed where it comes from) now each state their scope, and the reviewer decides that first. A change outside a rule's scope gets nothing from it, and a required rule never blocks a change it isn't about ([#1195](https://github.com/CoderHelm/coderhelm-platform/pull/1195)).

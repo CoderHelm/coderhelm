@@ -12,6 +12,7 @@ const NOUN: Record<string, string> = {
   alert: "alerts",
   flaky_test: "flaky tests",
   ci_and_review: "CI fixes and review rounds",
+  voyage: "Voyages items",
 };
 
 export function runOnView(kind: string, opts: { canChoose?: boolean; repo?: string | null; allowed?: string[] } = {}) {

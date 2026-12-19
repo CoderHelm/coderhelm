@@ -65,7 +65,7 @@ function deployments(r: Resources) {
   };
   return {
     assets: find((p) => JSON.stringify(p.Include) === JSON.stringify(["_next/*"]), "/_next/"),
-    pages: find((p) => (p.Exclude ?? []).includes("_next/*") && p.DistributionId !== undefined, "page"),
+    pages: find((p) => (p.Exclude ?? []).includes("_next/*") && p.Prune !== false, "page"),
     all,
   };
 }
@@ -93,20 +93,51 @@ for (const kind of ["app", "site", "docs"] as const) {
     assert.equal(ASSET_CACHE_CONTROL, "public, max-age=31536000, immutable");
   });
 
-  test(`${kind}: pages revalidate, go up after the /_next/ files, and invalidate CloudFront`, () => {
+  test(`${kind}: pages revalidate and go up after the /_next/ files`, () => {
     const r = synth(kind);
     const { assets, pages, all } = deployments(r);
     assert.equal(pages.props.SystemMetadata["cache-control"], PAGE_CACHE_CONTROL);
     assert.match(PAGE_CACHE_CONTROL, /max-age=0\b/);
     assert.match(PAGE_CACHE_CONTROL, /must-revalidate/);
     assert.ok(pages.dependsOn.includes(assets.id), "the page deployment depends on the /_next/ deployment");
-    assert.deepEqual(pages.props.DistributionPaths, ["/*"]);
     // Nothing else uploads /_next/ and could prune it.
     for (const [id, d] of all) {
       if (id === assets.id) continue;
       const p = d.Properties;
       const coversNext = p.DestinationBucketKeyPrefix === undefined && !(p.Exclude ?? []).some((e: string) => e === "_next/*" || e === "*");
       assert.ok(!coversNext, `${id} must exclude _next/*`);
+    }
+  });
+
+  // A deployment that invalidates CloudFront waits on the invalidation inside
+  // the stack update; when CloudFront is slow to confirm, the update and then
+  // its rollback fail, and the stack is stuck in UPDATE_ROLLBACK_FAILED. The
+  // deploy workflow invalidates after the stacks instead
+  // (infra/scripts/invalidate.sh).
+  test(`${kind}: no deployment waits on a CloudFront invalidation`, () => {
+    const { all } = deployments(synth(kind));
+    assert.ok(all.length > 0);
+    for (const [id, d] of all) {
+      assert.equal(d.Properties.DistributionId, undefined, `${id} names no distribution`);
+      assert.equal(d.Properties.DistributionPaths, undefined, `${id} invalidates nothing`);
+    }
+  });
+
+  // Without the invalidation, the cache headers alone must bring a deploy to
+  // CloudFront within minutes: every file is either hashed and immutable, or
+  // kept by CloudFront for at most five minutes.
+  test(`${kind}: every file reaches CloudFront within five minutes without an invalidation`, () => {
+    const { assets, all } = deployments(synth(kind));
+    for (const [id, d] of all) {
+      const cc: string | undefined = d.Properties.SystemMetadata?.["cache-control"];
+      assert.ok(cc, `${id} sets cache-control`);
+      if (id === assets.id) {
+        assert.match(cc!, /immutable/);
+        continue;
+      }
+      const shared = /s-maxage=(\d+)/.exec(cc!);
+      assert.ok(shared, `${id} sets s-maxage (${cc})`);
+      assert.ok(Number(shared![1]) <= 300, `${id} s-maxage at most five minutes (${cc})`);
     }
   });
 

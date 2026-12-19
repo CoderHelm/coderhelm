@@ -1,6 +1,10 @@
 ---
 date: 2026-12-16
 title: Runs on your machine work in your own clone, with your local files, shell and setup
+short: Runs in your own clone
+area: Your machine
+link: /machine/
+summary: Runs on your machine work in your own clone, with your local files, shell and setup.
 ---
 
 - **Your clone.** Your machine has a new section for each repo, **How this repo runs on your Mac**. The runner finds your clone by its GitHub address, and runs work in a new git worktree of it at the base branch. Your branch, changes and files are never touched. A clone that moved or went falls back to CoderHelm's own copy, and the run page says why.

@@ -1313,7 +1313,7 @@ function RunDetailInner() {
       {/* Where it codes. A run on a machine has its own panel saying so (the
           header's machine chip, its headline and "Why here"): not twice. */}
       {placement && !(localDetail && placement.executor === "local") && (
-        <RunWhere runId={run.run_id} placement={placement} done={!asksAreCurrent} onChanged={() => void reloadLocal()} />
+        <RunWhere runId={run.run_id} repo={run.repo || undefined} placement={placement} done={!asksAreCurrent} onChanged={() => void reloadLocal()} />
       )}
 
       {topLine && (

@@ -121,12 +121,46 @@ jobs:
         run: npm ci
       - working-directory: infra
         run: npm test
+
+      # The stacks `cdk deploy --all` deploys, for the steps around it.
+      - name: Stacks
+        working-directory: infra
+        run: |
+          stacks=$(npx cdk list | paste -sd' ' -)
+          if [ -z "$stacks" ]; then
+            echo "::error::cdk list found no stacks."
+            exit 1
+          fi
+          echo "STACKS=$stacks" >> "$GITHUB_ENV"
+
+      # A stack left in UPDATE_ROLLBACK_FAILED refuses every update until its
+      # rollback is continued by hand. Fail here, naming the resources that
+      # stopped the rollback and why, instead of deep inside cdk deploy.
+      # Nothing is skipped or continued automatically.
+      - name: No stack is stuck in a failed rollback
+        working-directory: infra
+        run: |
+          read -ra stacks <<<"$STACKS"
+          scripts/stack-health.sh "${stacks[@]}"
+
       - working-directory: infra
         run: npx cdk deploy --all --require-approval never
 
+      # CloudFront invalidation, outside the stacks: a deployment that waits
+      # on it inside a stack update can fail the update and its rollback both
+      # when CloudFront is slow, which locks the stack. Retried here and
+      # never fails the deploy; pages reach CloudFront within five minutes
+      # from their cache headers anyway (infra/lib/static-site.ts).
+      - name: Invalidate CloudFront
+        working-directory: infra
+        run: |
+          read -ra stacks <<<"$STACKS"
+          scripts/invalidate.sh "${stacks[@]}"
+
       # The guard: the live changelog lists the newest release this build
-      # read (docs/.generated/newest-release.txt). The deploy invalidates
-      # the docs distribution, so it shows within a few minutes.
+      # read (docs/.generated/newest-release.txt). The step above invalidates
+      # the docs distribution, and docs pages stay at CloudFront for five
+      # minutes at most, so it shows within a few minutes either way.
       - name: The live changelog lists the newest release
         run: |
           newest=$(tr -d '[:space:]' < docs/.generated/newest-release.txt)
@@ -134,12 +168,12 @@ jobs:
             echo "::error::The docs build found no published release of $PLATFORM_REPO."
             exit 1
           fi
-          for _ in $(seq 1 20); do
+          for _ in $(seq 1 40); do
             if curl -fsS --max-time 30 "$CHANGELOG_URL?release=$newest" | grep -qF "/releases/tag/$newest\""; then
               echo "$CHANGELOG_URL lists $newest."
               exit 0
             fi
             sleep 15
           done
-          echo "::error::$CHANGELOG_URL still does not list $newest five minutes after the deploy."
+          echo "::error::$CHANGELOG_URL still does not list $newest ten minutes after the deploy."
           exit 1

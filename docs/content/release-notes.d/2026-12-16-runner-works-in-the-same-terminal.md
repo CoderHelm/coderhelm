@@ -1,6 +1,10 @@
 ---
 date: 2026-12-16
 title: The runner works in the terminal you installed it from
+short: Install works in the same terminal
+area: Your machine
+link: /machine/
+summary: After the one-line install, coderhelm works in the same terminal, with no new shell and no sudo.
 ---
 
 - **`coderhelm` works right after the install command, in the same terminal.** `curl -fsSL https://coderhelm.com/install | sh` links `coderhelm` into a folder already on your PATH that is yours to write, such as `/opt/homebrew/bin` or `~/.local/bin`, never with `sudo`. There is nothing to paste, source or reopen. New terminals find it as before ([#1171](https://github.com/CoderHelm/coderhelm-platform/pull/1171)).

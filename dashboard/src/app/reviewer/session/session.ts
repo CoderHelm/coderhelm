@@ -1,5 +1,6 @@
 import type { StatusLook, Tone } from "@/components/list/status";
 import { tokenCount } from "@/lib/token-count";
+import type { OverviewFile, ReviewOverview } from "@/lib/api";
 
 // Plain words for a review session (`/api/reviewer/session`): its status, what
 // asked for it, and how long it took. Pure, so the e2e suite checks them
@@ -195,6 +196,43 @@ export function droppedNote(n: number | null | undefined): string | null {
 
 /** Above this many files the overview's table starts folded, as on GitHub. */
 export const OVERVIEW_FOLD_AFTER = 15;
+
+/** One group of the reading order, with each file's line from the overview. */
+export interface ReadingGroup {
+  title: string;
+  why: string;
+  files: OverviewFile[];
+}
+
+/**
+ * The overview's groups with their file rows, in reading order. A path the
+ * file rows don't have is dropped, a file already shown in an earlier
+ * group isn't shown again, and files no group names go last under "Other
+ * changes". Empty when the review has no groups.
+ */
+export function readingOrder(o: Pick<ReviewOverview, "files" | "groups">): ReadingGroup[] {
+  const rows = new Map((o.files ?? []).map((f) => [f.path, f] as const));
+  const shown = new Set<string>();
+  const out: ReadingGroup[] = [];
+  for (const g of o.groups ?? []) {
+    const files: OverviewFile[] = [];
+    for (const path of g.files ?? []) {
+      const row = rows.get(path);
+      if (!row || shown.has(path)) continue;
+      shown.add(path);
+      files.push(row);
+    }
+    if (files.length > 0) out.push({ title: g.title || `Part ${out.length + 1}`, why: g.why ?? "", files });
+  }
+  if (out.length === 0) return out;
+  const rest = (o.files ?? []).filter((f) => !shown.has(f.path));
+  if (rest.length > 0) {
+    const other = out.find((g) => g.title === "Other changes");
+    if (other) other.files.push(...rest);
+    else out.push({ title: "Other changes", why: "", files: rest });
+  }
+  return out;
+}
 
 // ---- What the page leads with ------------------------------------------------
 

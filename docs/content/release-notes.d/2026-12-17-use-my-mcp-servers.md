@@ -1,6 +1,10 @@
 ---
 date: 2026-12-17
 title: Runs on your machine can use your own MCP servers
+short: Your own MCP servers
+area: Your machine
+link: /machine/
+summary: A run on your machine can use the MCP servers you set up in Claude Code.
 ---
 
 - **Use my MCP servers.** A run on your machine can use the MCP servers you set up in Claude Code: your user servers, the ones local to a repo's folder, and a repo's `.mcp.json` you approved. Each one is on or off with the reason shown on Your machine, in `coderhelm settings mcp` and on the setup screen. Read-only servers and the ones you use in the repo are on by default; servers that can change live systems (databases, cloud administration, payments, email and chat) and servers with a destructive tool are off until you turn them on.

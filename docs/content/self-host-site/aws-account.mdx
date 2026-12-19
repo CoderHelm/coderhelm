@@ -58,7 +58,7 @@ The stack reports its phase, a plain message and, at the end, its address to Cod
 - DynamoDB tables, an S3 data bucket, SQS queues and KMS keys: your runs, settings and files, encrypted.
 - CloudFront and a Cognito user pool: the web address and sign in.
 - CodeBuild projects: a build sandbox for your repositories' own build scripts, and a read only release check that verifies a new release's signature. Neither can deploy anything.
-- An updater function that looks for new releases every hour, prepares and applies each update as a change set, and emails your admins only when one needs them or something went wrong (plus an optional weekly digest of what's new).
+- An updater function that looks for new releases every hour, prepares and applies each update as a change set, and emails your admins only when one needs them or something went wrong (plus an optional weekly email on what people can now do, from the release notes).
 - An IAM role for each service, with only the tables, queues, keys and actions that service uses. [Security model](/self-host/security/) lists them.
 
 Every one of those roles carries the boundary.

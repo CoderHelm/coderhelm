@@ -1,17 +1,26 @@
 ---
 title: CoderHelm documentation
-description: Guides and reference for CoderHelm, the layer an engineering team shares to work faster together, with shared memories, rules and context for everyone's Claude, work in the cloud or on your own machine, and reviews and fixes your team approves.
+description: Guides and reference for CoderHelm. Set it up, connect your editor and learn what each part does.
 full: true
 ---
 
-CoderHelm makes an engineering team on GitHub and Jira faster together. It is the layer the whole team shares: [memories](/concepts/memories) and [team rules](/concepts/agents#rules-your-team-states) it learns from your reviews and from what people tell it, your [knowledge](/concepts/knowledge) and [data sources](/concepts/data-sources), one [App map](/concepts/app-map) of your code, and the team's [MCP server and Claude Code plugin](/mcp), so everyone works with CoderHelm from their own Claude, with the same context: asking the planner, giving and starting work, shaping voyages and stating rules, each within their role. Work runs in CoderHelm's cloud or [on each person's own machine](/run-on-your-machine) with their own Claude. [Voyages](/getting-started/voyages) carry a project from an idea, a spec or a Jira epic; [For you](/getting-started/for-you) and [Navigator](/getting-started/navigator) show each person and the sprint what needs them; the [reviewer](/getting-started/reviewer) holds a merge only for a real problem; and [security fixes](/getting-started/security-fixes) and findings from your [AWS accounts](/concepts/aws-accounts) become pull requests.
+CoderHelm helps your engineering team on GitHub and Jira work faster together. Everyone's Claude works from the same context. People stay in charge: they choose the work, approve it and own the merge.
 
-People stay in charge: they choose the work, approve it and own the merge.
+What your team gets:
+
+- [Memories](/concepts/memories) and [team rules](/concepts/agents#rules-your-team-states) learned from your reviews and from what people tell it.
+- Your [knowledge](/concepts/knowledge), your [data sources](/concepts/data-sources) and one [App map](/concepts/app-map) of your code.
+- The team's [MCP server and Claude Code plugin](/mcp), so you work with CoderHelm from your own Claude.
+- Work that runs in CoderHelm's cloud or [on your own machine](/run-on-your-machine).
+- [Voyages](/getting-started/voyages) that carry a project from an idea, a spec or a Jira epic.
+- [For you](/getting-started/for-you), which shows what needs you, and [Navigator](/getting-started/navigator), which does the same for the sprint.
+- A [reviewer](/getting-started/reviewer) that holds a merge only for a real problem.
+- Pull requests for [security fixes](/getting-started/security-fixes) and for findings from your [AWS accounts](/concepts/aws-accounts).
 
 ## Pick your path
 
 <Paths>
-<Path title="Use CoderHelm" icon="cloud" href="/getting-started" cta="Start the quickstart" description="Hosted at app.coderhelm.com. Sign in, add your Anthropic API key, connect GitHub and get your first pull request in about ten minutes.">
+<Path title="Use CoderHelm" icon="cloud" href="/getting-started" cta="Start the quickstart" description="Hosted at app.coderhelm.com. Get your first pull request in about ten minutes.">
 
 - [Connect GitHub](/getting-started/github)
 - [Connect Atlassian (Jira and Confluence)](/getting-started/atlassian)
@@ -27,7 +36,7 @@ People stay in charge: they choose the work, approve it and own the merge.
 - [Knowledge bases](/concepts/knowledge)
 
 </Path>
-<Path title="Self-host it" icon="server" href="/self-host/install/" cta="Open the install guide" featured description="Run all of CoderHelm in your own AWS account. The install guide does it from your browser and checks every step against your own install.">
+<Path title="Self-host it" icon="server" href="/self-host/install/" cta="Open the install guide" featured description="Run all of CoderHelm in your own AWS account. The install guide runs in your browser and checks every step.">
 
 - [What you need](/self-host/requirements)
 - [Install from a terminal](/self-host/quick-start)
@@ -35,7 +44,7 @@ People stay in charge: they choose the work, approve it and own the merge.
 - [Updates](/self-host/updates)
 
 </Path>
-<Path title="Build on it" icon="code" href="/api" cta="Read the API docs" description="Call CoderHelm from your scripts, CI jobs and tools with a team API key: follow and retry runs, create and run plans, read reviews and token usage, upload test reports.">
+<Path title="Build on it" icon="code" href="/api" cta="Read the API docs" description="Call CoderHelm from your scripts, CI jobs and tools with a team API key.">
 
 - [Authentication](/api/authentication)
 - [Webhooks](/api/webhooks)
@@ -47,81 +56,87 @@ People stay in charge: they choose the work, approve it and own the merge.
 </Paths>
 
 <Callout title="Self-host releases">
-Releases are published on [GitHub](https://github.com/CoderHelm/coderhelm-platform/releases). Choose the Stable channel, or Beta for a nightly build of the latest changes.
+Releases are published on [GitHub](https://github.com/CoderHelm/coderhelm-platform/releases). Pick Stable, or Beta for a nightly build of the latest changes.
 </Callout>
 
 ## New in CoderHelm
 
 <Tiles>
 <Tile title="Run on your machine" href="/run-on-your-machine" icon="code" badge="new">
-Your tickets, coded by your own Claude, on your own machine. Install with one line; CoderHelm still plans, checks the work again and opens the pull request.
+Your own Claude codes your tickets on your own machine. CoderHelm still plans, checks the work again and opens the pull request.
 </Tile>
 <Tile title="For you" href="/getting-started/for-you" icon="sparkles" badge="new">
-Your own page: what needs you now, your sprint with the tickets CoderHelm can take, and private numbers only you can see. It is where a phone opens.
+Your own page shows what needs you now and your sprint. Your phone opens on it.
 </Tile>
 <Tile title="Pull requests overview" href="/getting-started/pull-requests-overview" icon="chart" badge="new">
-A written summary of all your org's pull requests: what went stale, what failed, whether review happened and what needs attention, measured against your org's own history, with trends you can zoom.
+Read a written summary of how your org's pull requests are moving. It compares them with your org's own history.
 </Tile>
 <Tile title="Pull requests" href="/getting-started/pull-requests" icon="pr" badge="new">
-Every open pull request grouped by whose turn it is, with what each needs and from whom, its path to merge, saved views and keyboard shortcuts.
+See every open pull request grouped by whose turn it is. Each one shows what it needs and from whom.
 </Tile>
 <Tile title="On your phone" href="/concepts/phone" icon="phone" badge="new">
-Answer CoderHelm's questions, approve and merge, or hand a failing check back to CoderHelm, from the phone's bottom bar: For you, Runs, PRs, Chat and Menu.
+Answer CoderHelm's questions, approve and merge from your phone. You can also hand a failing check back to CoderHelm.
 </Tile>
 <Tile title="Set up repos" href="/getting-started/setup" icon="wrench" badge="new">
-Do it for me reads each repository and turns on what fits, with the reason for each. Your settings stay, and any change can be undone.
+CoderHelm reads each repository and turns on what fits, with the reason for each. Your settings stay, and you can undo any change.
 </Tile>
 <Tile title="Infrastructure vulnerabilities" href="/getting-started/infrastructure-vulnerabilities" icon="shield" badge="new">
-AMIs, kernels, EKS nodes, databases and caches checked against AWS's bulletins, with the pull request or the AWS step for each.
+CoderHelm checks what you run on AWS against AWS's bulletins. Each finding gets a pull request or the AWS step to take.
 </Tile>
 <Tile title="Knowledge bases" href="/concepts/knowledge" icon="book" badge="new">
-Ask a base on its own page, see which searches used it, and connect Bedrock or any MCP search tool in place.
+Ask a knowledge base questions on its own page. You can also connect Bedrock or any MCP search tool.
 </Tile>
 <Tile title="Chat reads your code" href="/concepts/chat" icon="chat" badge="new">
 Ask about your repositories and knowledge. Chat opens the files itself and cites real paths and lines.
 </Tile>
 <Tile title="Knowledge sources" href="/concepts/knowledge-sources" icon="book" badge="new">
-Notion, Confluence, Google Drive, Sanity, GitHub, websites and files, kept in sync.
+CoderHelm keeps your docs from Notion, Confluence, Google Drive and more in sync.
 </Tile>
 <Tile title="Agent permissions" href="/concepts/agent-permissions" icon="shield" badge="new">
-Allow, ask or deny each thing an agent can do, with approval cards and sign-in prompts.
+Choose what each agent may do: allow it, ask you first or deny it.
 </Tile>
 <Tile title="One click self-host install" href="/self-host/install/" icon="server" badge="new">
-AWS quick create, live progress, the GitHub App in one click and a model access check.
+Install in your own AWS account from your browser and watch its progress live.
 </Tile>
 <Tile title="Public API" href="/api" icon="key" badge="new">
-Team API keys, an OpenAPI 3.1 document and a page for every endpoint.
+Call CoderHelm with a team API key. Every endpoint has its own page.
 </Tile>
 <Tile title="Custom roles" href="/concepts/roles" icon="sparkles" badge="new">
-Make roles from the capability behind every action, next to the built-in ones.
+Build your own roles from the actions people can take. They sit beside the built in roles.
 </Tile>
 </Tiles>
 
-Everything that shipped, month by month, is in the [changelog](/changelog).
+The [changelog](/changelog) lists everything that shipped, month by month.
 
 ## Learn how it works
 
 <Tiles>
 <Tile title="Tickets to pull requests" href="/getting-started/first-run" icon="bot">
-Each stage of a run, from triage to the opened pull request.
+Follow each stage of a run, from triage to the pull request.
 </Tile>
 <Tile title="Plans" href="/getting-started/plans" icon="wrench">
 Describe a bigger change and get an ordered list of tickets to approve.
 </Tile>
 <Tile title="Agents, skills and memory" href="/concepts" icon="book">
-The agents, the skills and rules they read, what they remember and the code graph.
+Learn what the agents read, what they remember and how they map your code.
 </Tile>
 <Tile title="Data sources" href="/concepts/data-sources" icon="shield">
-Read only lookups in your API, logs and databases, every one recorded.
+Agents look things up in your API, logs and databases, read only. Every lookup is recorded.
 </Tile>
 <Tile title="Token limits" href="/concepts/token-limits" icon="key">
-Monthly limits for new tokens, cache reads and cache writes.
+Set monthly limits on the tokens your team uses.
 </Tile>
 <Tile title="Usage and audit" href="/concepts/usage-and-audit" icon="sparkles">
-What CoderHelm delivered, the tokens it used, and records of what it looked at and changed.
+See what CoderHelm delivered and the tokens it used. You also get a record of what it looked at and changed.
 </Tile>
 </Tiles>
 
 ## For agents and tools
 
-Every page on this site is also plain Markdown. Add `.md` to a page's URL (for example [/getting-started.md](/getting-started.md)), or send the header `Accept: text/markdown`. The index of all pages is at [/llms.txt](/llms.txt), the whole site in one file is at [/llms-full.txt](/llms-full.txt) and the API is described at [/openapi.json](/openapi.json).
+Every page on this site is also plain Markdown.
+
+- Add `.md` to a page's URL, for example [/getting-started.md](/getting-started.md).
+- Or send the header `Accept: text/markdown`.
+- [/llms.txt](/llms.txt) lists every page.
+- [/llms-full.txt](/llms-full.txt) holds the whole site in one file.
+- [/openapi.json](/openapi.json) describes the API.

@@ -4,16 +4,20 @@
 // uploaded into a draft voyage as soon as they are added, so "Read the spec"
 // only starts the reading. Uploaded text is information, never instructions:
 // the page says so, and shows file names and quotes as plain text.
+//
+// Both sit in the same frame as From an idea (shared.tsx WayFrame), so
+// switching ways moves nothing; the footer says why the primary button is
+// off, and a failed upload or start can be tried again.
 
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Callout } from "@/components/callout";
 import { CheckIcon, LockIcon, XIcon } from "@/components/icons";
-import { cardClass } from "@/components/page";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
+import { REPO_RE, issueNumbers, jiraKeys, readTokens, specBlocker, ticketsBlocker } from "@/lib/new-voyage";
 import { voyagesApi, type NewVoyage, type Source, type Voyage, type VoyageTemplate } from "@/lib/voyages";
 import { Chip, FigmaIcon, FileIcon, PlusIcon, UploadIcon, tokensText } from "../parts";
-import { RepoChip, problemText } from "./shared";
+import { BusyButton, NextSteps, PanelFooter, RepoChip, WayFrame, problemText } from "./shared";
 
 const MAX_FILES = 20;
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -45,10 +49,12 @@ interface Pending {
   name: string;
   state: "uploading" | "failed";
   why?: string;
+  /** Kept so a failed upload can be tried again. */
+  file?: File;
 }
 
 /** One file or link in the list, with its state and a remove button. */
-function SourceRow({ name, meta, state, onRemove, icon }: { name: string; meta: string; state: "ready" | "uploading" | "failed"; onRemove?: () => void; icon: React.ReactNode }) {
+function SourceRow({ name, meta, state, onRemove, onRetry, icon }: { name: string; meta: string; state: "ready" | "uploading" | "failed"; onRemove?: () => void; onRetry?: () => void; icon: React.ReactNode }) {
   return (
     <li className="flex min-w-0 items-center gap-3 px-3 py-2.5" data-testid="source-row">
       <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-inset text-fg-muted">{icon}</span>
@@ -57,6 +63,11 @@ function SourceRow({ name, meta, state, onRemove, icon }: { name: string; meta: 
         <p className="text-xs text-fg-muted">{meta}</p>
       </div>
       {state === "ready" ? <Chip tone="good" icon={<CheckIcon />}>Ready</Chip> : state === "uploading" ? <Chip>Uploading</Chip> : <Chip tone="bad">Didn’t upload</Chip>}
+      {onRetry && (
+        <button type="button" onClick={onRetry} className={buttonClass("secondary", "sm")} data-testid="upload-retry">
+          Try again
+        </button>
+      )}
       {onRemove && (
         <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-control hover:text-fg [&_svg]:h-3.5 [&_svg]:w-3.5 ${focusRing}`}>
           <XIcon />
@@ -72,7 +83,7 @@ function Repos({ repos, onChange }: { repos: string[]; onChange: (r: string[]) =
   const [text, setText] = useState("");
   const add = () => {
     const r = text.trim();
-    if (/^[\w.-]+\/[\w.-]+$/.test(r) && !repos.includes(r)) onChange([...repos, r]);
+    if (REPO_RE.test(r) && !repos.includes(r)) onChange([...repos, r]);
     setText("");
     setAdding(false);
   };
@@ -141,6 +152,7 @@ export function SpecForm({ draft, template, onDraft, onRead }: { draft: Voyage |
   const [pending, setPending] = useState<Pending[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [retryRead, setRetryRead] = useState(false);
   const [over, setOver] = useState(false);
   const voyage = useRef<Voyage | null>(draft);
   const fileInput = useRef<HTMLInputElement | null>(null);
@@ -164,7 +176,7 @@ export function SpecForm({ draft, template, onDraft, onRead }: { draft: Voyage |
         setPending((p) => [...p, { key, name: f.name, state: "failed", why: "Bigger than 25 MB" }]);
         continue;
       }
-      setPending((p) => [...p, { key, name: f.name, state: "uploading" }]);
+      setPending((p) => [...p, { key, name: f.name, state: "uploading", file: f }]);
       try {
         const v = await ensure();
         const ticket = await voyagesApi.uploadVoyageSource(v.id, { name: f.name, bytes: f.size, content_type: f.type || "application/octet-stream" });
@@ -206,6 +218,7 @@ export function SpecForm({ draft, template, onDraft, onRead }: { draft: Voyage |
   const read = async () => {
     setBusy(true);
     setError(null);
+    setRetryRead(false);
     try {
       if (mode === "paste" && paste.trim()) {
         const ok = await addSource({ text: paste.trim(), name: "Pasted text" });
@@ -215,18 +228,27 @@ export function SpecForm({ draft, template, onDraft, onRead }: { draft: Voyage |
       const v = await ensure();
       onRead(await voyagesApi.readVoyage(v.id));
     } catch (e) {
-      setError(problemText(e, "Reading didn't start. Try again."));
+      setError(problemText(e, "Reading didn't start."));
+      setRetryRead(true);
     } finally {
       setBusy(false);
     }
   };
 
-  const pages = sources.reduce((n, s) => n + (s.pages ?? (s.kind === "figma" ? 4 : 2)), 0);
-  const canRead = (sources.length > 0 || (mode === "paste" && paste.trim().length > 0)) && pending.every((p) => p.state !== "uploading");
+  const retryUpload = (p: Pending) => {
+    if (!p.file) return;
+    setPending((all) => all.filter((x) => x.key !== p.key));
+    void upload([p.file]);
+  };
 
-  return (
+  const tokens = readTokens(sources);
+  const uploading = pending.filter((p) => p.state === "uploading").length;
+  const blocker = specBlocker({ sources: sources.length, pasted: paste, mode, uploading });
+  const note = busy ? "Starting the reading…" : blocker ?? (tokens ? `Reading a spec this size uses about ${tokensText(tokens)} tokens.` : "Reading uses tokens from your team’s limit.");
+
+  const main = (
     <>
-      <div className={`${cardClass} space-y-5 sm:p-5`} data-testid="spec-form">
+      <div className="space-y-5" data-testid="spec-form">
         <label className="block">
           <span className="text-sm font-medium text-fg">Name</span>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="CoderHelm names it from the spec when you leave it empty" className={`${inputClass} mt-1.5`} />
@@ -246,6 +268,7 @@ export function SpecForm({ draft, template, onDraft, onRead }: { draft: Voyage |
               </button>
             ))}
           </div>
+          {/* The drop zone and the paste box are the same height, so switching between them moves nothing below. */}
           {mode === "upload" ? (
             // ui-lint-allow dashed-box: a drop zone for files is drawn dashed so it reads as a place to drop
             <div
@@ -260,7 +283,7 @@ export function SpecForm({ draft, template, onDraft, onRead }: { draft: Voyage |
                 setOver(false);
                 void upload(Array.from(e.dataTransfer.files));
               }}
-              className={`mt-4 flex flex-col items-center rounded-lg border border-dashed px-6 py-8 text-center ${over ? "border-accent-line bg-accent-soft" : "border-line-emphasis bg-inset"}`}
+              className={`mt-4 flex h-44 flex-col items-center justify-center rounded-lg border border-dashed px-6 text-center ${over ? "border-accent-line bg-accent-soft" : "border-line-emphasis bg-inset"}`}
             >
               <span className="text-fg-muted"><UploadIcon size={22} /></span>
               <p className="mt-2 text-sm text-fg">
@@ -290,11 +313,10 @@ export function SpecForm({ draft, template, onDraft, onRead }: { draft: Voyage |
             <label className="mt-4 block">
               <span className="sr-only">Paste the spec</span>
               <textarea
-                rows={8}
                 value={paste}
                 onChange={(e) => setPaste(e.target.value)}
                 placeholder="Paste a spec, rough notes or what was said on a call."
-                className={`${inputClass} resize-y`}
+                className={`${inputClass} block h-44 resize-none py-2`}
                 data-testid="paste-text"
               />
             </label>
@@ -312,7 +334,15 @@ export function SpecForm({ draft, template, onDraft, onRead }: { draft: Voyage |
                 />
               ))}
               {pending.map((p) => (
-                <SourceRow key={p.key} name={p.name} meta={p.why ?? "Uploading"} state={p.state} icon={<FileIcon size={15} />} onRemove={p.state === "failed" ? () => setPending((all) => all.filter((x) => x.key !== p.key)) : undefined} />
+                <SourceRow
+                  key={p.key}
+                  name={p.name}
+                  meta={p.why ?? "Uploading"}
+                  state={p.state}
+                  icon={<FileIcon size={15} />}
+                  onRetry={p.state === "failed" && p.file ? () => retryUpload(p) : undefined}
+                  onRemove={p.state === "failed" ? () => setPending((all) => all.filter((x) => x.key !== p.key)) : undefined}
+                />
               ))}
             </ul>
           )}
@@ -336,24 +366,43 @@ export function SpecForm({ draft, template, onDraft, onRead }: { draft: Voyage |
       </div>
       {error && (
         <div className="mt-4">
-          <Callout variant="error">
+          <Callout
+            variant="error"
+            testId="spec-error"
+            actions={retryRead ? <button type="button" onClick={() => void read()} className={buttonClass("secondary", "sm")}>Try again</button> : undefined}
+          >
             <p>{error}</p>
           </Callout>
         </div>
       )}
-      <div className="mt-4">
-        <TrustNote />
-      </div>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-fg-muted">{pages ? `Reading a spec this size uses about ${tokensText(Math.max(50_000, Math.round((pages * 12_500) / 50_000) * 50_000))} tokens.` : "Reading uses tokens from your team’s limit; the page says about how many once files are in."}</p>
-        <div className="flex gap-2">
+      <div className="mt-auto pt-6">
+        <PanelFooter busy={busy} note={note}>
           <Link href="/voyages" className={buttonClass("ghost", "md")}>Cancel</Link>
-          <button type="button" disabled={!canRead || busy} onClick={() => void read()} className={buttonClass("primary", "md")} data-testid="read-spec">
-            {busy ? "Starting…" : "Read the spec"}
-          </button>
-        </div>
+          <BusyButton busy={busy} busyLabel="Starting" disabled={!!blocker || busy} onClick={() => void read()} data-testid="read-spec">
+            Read the spec
+          </BusyButton>
+        </PanelFooter>
       </div>
     </>
+  );
+
+  return (
+    <WayFrame
+      testId="spec-way"
+      main={main}
+      rail={
+        <>
+          <NextSteps
+            steps={[
+              "CoderHelm reads every file and link together with your code.",
+              "It drafts milestones and items, and stops to ask when the spec is unclear.",
+              "You review the breakdown. Nothing is created until you press Create.",
+            ]}
+          />
+          <TrustNote />
+        </>
+      }
+    />
   );
 }
 
@@ -369,9 +418,7 @@ export function TicketsForm({ onRead }: { onRead: (v: Voyage) => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const jiraKeys = keys.split(/[\s,]+/).map((k) => k.trim().toUpperCase()).filter(Boolean);
-  const numbers = issues.split(/[\s,#]+/).map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0);
-  const ok = from === "jira" ? !!epic.trim() || jiraKeys.length > 0 : /^[\w.-]+\/[\w.-]+$/.test(repo.trim()) && (!!milestone.trim() || numbers.length > 0);
+  const blocker = ticketsBlocker({ from, epic, keys, repo, milestone, issues });
 
   const start = async () => {
     setBusy(true);
@@ -379,20 +426,28 @@ export function TicketsForm({ onRead }: { onRead: (v: Voyage) => void }) {
     try {
       const body: NewVoyage = {
         title: name.trim() || null,
-        from: from === "jira" ? { jira_epic: epic.trim().toUpperCase() || null, jira_keys: jiraKeys } : { github_repo: repo.trim(), github_milestone: milestone.trim() || null, github_issues: numbers },
+        from: from === "jira" ? { jira_epic: epic.trim().toUpperCase() || null, jira_keys: jiraKeys(keys) } : { github_repo: repo.trim(), github_milestone: milestone.trim() || null, github_issues: issueNumbers(issues) },
       };
       const v = await voyagesApi.createVoyage(body);
       onRead(await voyagesApi.readVoyage(v.id));
     } catch (e) {
-      setError(problemText(e, "The tickets couldn't be read. Try again."));
+      setError(problemText(e, "The tickets couldn't be read."));
     } finally {
       setBusy(false);
     }
   };
 
-  return (
+  const field = (label: string, help: string, value: string, set: (v: string) => void, placeholder: string, testId?: string) => (
+    <label className="block">
+      <span className="text-sm font-medium text-fg">{label}</span>
+      <span className="mt-0.5 block text-xs text-fg-muted">{help}</span>
+      <input value={value} onChange={(e) => set(e.target.value)} placeholder={placeholder} className={`${inputClass} mt-1.5`} data-testid={testId} />
+    </label>
+  );
+
+  const main = (
     <>
-      <div className={`${cardClass} space-y-5 sm:p-5`} data-testid="tickets-form">
+      <div className="space-y-5" data-testid="tickets-form">
         <label className="block">
           <span className="text-sm font-medium text-fg">Name</span>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="CoderHelm names it from the tickets when you leave it empty" className={`${inputClass} mt-1.5`} />
@@ -412,49 +467,53 @@ export function TicketsForm({ onRead }: { onRead: (v: Voyage) => void }) {
               </button>
             ))}
           </div>
+          {/* Every field has a line of help, so the two sources are the same height from sm: up. */}
           {from === "jira" ? (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-sm font-medium text-fg">An epic</span>
-                <span className="mt-0.5 block text-xs text-fg-muted">Its children become the items.</span>
-                <input value={epic} onChange={(e) => setEpic(e.target.value)} placeholder="ACME-500" className={`${inputClass} mt-1.5`} data-testid="jira-epic" />
-              </label>
-              <label className="block">
-                <span className="text-sm font-medium text-fg">Or tickets</span>
-                <span className="mt-0.5 block text-xs text-fg-muted">Keys, separated by commas or spaces.</span>
-                <input value={keys} onChange={(e) => setKeys(e.target.value)} placeholder="ACME-501, ACME-502" className={`${inputClass} mt-1.5`} />
-              </label>
+              {field("An epic", "Its children become the items.", epic, setEpic, "ACME-500", "jira-epic")}
+              {field("Or tickets", "Keys, separated by commas or spaces.", keys, setKeys, "ACME-501, ACME-502")}
             </div>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <label className="block">
-                <span className="text-sm font-medium text-fg">Repository</span>
-                <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="acme/web" className={`${inputClass} mt-1.5`} data-testid="github-repo" />
-              </label>
-              <label className="block">
-                <span className="text-sm font-medium text-fg">A milestone</span>
-                <input value={milestone} onChange={(e) => setMilestone(e.target.value)} placeholder="Saved addresses" className={`${inputClass} mt-1.5`} />
-              </label>
-              <label className="block">
-                <span className="text-sm font-medium text-fg">Or issues</span>
-                <input value={issues} onChange={(e) => setIssues(e.target.value)} placeholder="212, 214, 219" className={`${inputClass} mt-1.5`} />
-              </label>
+              {field("Repository", "As owner/name.", repo, setRepo, "acme/web", "github-repo")}
+              {field("A milestone", "Its issues become the items.", milestone, setMilestone, "Saved addresses")}
+              {field("Or issues", "Numbers, separated by commas.", issues, setIssues, "212, 214, 219")}
             </div>
           )}
-          <p className="mt-3 text-xs text-fg-muted">Existing tickets are linked, not copied. CoderHelm never rewrites a linked ticket without asking. Their links become the order.</p>
+          <p className="mt-4 text-xs text-fg-muted">Existing tickets are linked, not copied. CoderHelm never rewrites a linked ticket without asking. Their links become the order.</p>
         </div>
       </div>
       {error && (
         <div className="mt-4">
-          <Callout variant="error"><p>{error}</p></Callout>
+          <Callout variant="error" testId="tickets-error" actions={<button type="button" onClick={() => void start()} className={buttonClass("secondary", "sm")}>Try again</button>}>
+            <p>{error}</p>
+          </Callout>
         </div>
       )}
-      <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
-        <Link href="/voyages" className={buttonClass("ghost", "md")}>Cancel</Link>
-        <button type="button" disabled={!ok || busy} onClick={() => void start()} className={buttonClass("primary", "md")} data-testid="read-tickets">
-          {busy ? "Starting…" : "Read the tickets"}
-        </button>
+      <div className="mt-auto pt-6">
+        <PanelFooter busy={busy} note={busy ? "Reading the tickets…" : blocker ?? "CoderHelm reads them with your code next."}>
+          <Link href="/voyages" className={buttonClass("ghost", "md")}>Cancel</Link>
+          <BusyButton busy={busy} busyLabel="Starting" disabled={!!blocker || busy} onClick={() => void start()} data-testid="read-tickets">
+            Read the tickets
+          </BusyButton>
+        </PanelFooter>
       </div>
     </>
+  );
+
+  return (
+    <WayFrame
+      testId="tickets-way"
+      main={main}
+      rail={
+        <NextSteps
+          steps={[
+            "CoderHelm reads the tickets together with your code.",
+            "Their links become the order of the breakdown.",
+            "You review it. Nothing new is created until you press Create.",
+          ]}
+        />
+      }
+    />
   );
 }
