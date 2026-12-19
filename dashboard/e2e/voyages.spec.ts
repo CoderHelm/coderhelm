@@ -368,7 +368,7 @@ test.describe("the breakdown: outline", () => {
     await expect(row(page, "3.1").getByTestId("readiness")).toHaveText("For a person");
     await expect(row(page, "3.3").getByTestId("readiness")).toHaveText("Needs an answer");
     await expect(row(page, "2.4")).toContainText("Large: 9 files in 2 areas. Split it?");
-    await expect(row(page, "3.4").getByTestId("after")).toHaveText(/^After .+, .+ and .+$/);
+    await expect(row(page, "3.4").getByTestId("after")).toHaveText("After 2.3, 2.4 and 3.2");
     await row(page, "2.1").getByTestId("item-title").click();
     const detail = row(page, "2.1").getByTestId("item-detail");
     await expect(detail).toContainText("Signed-in shoppers see their saved addresses");

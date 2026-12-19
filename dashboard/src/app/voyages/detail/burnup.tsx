@@ -3,7 +3,7 @@
 import type { CurvePoint, Forecast } from "@/lib/voyages";
 import { dayMonth, longDay, shortDay } from "./words";
 
-// The burn-up: items merged by working day, the likely path from today on,
+// The burn-up: items done by working day, the likely path from today on,
 // and its band (1 in 10 to 9 in 10). Drawn in SVG with the chart tokens
 // (tokens.css --ch-*), so it follows the theme; quiet days are left out of
 // the working days, so the line never sits flat over a holiday.
@@ -37,16 +37,16 @@ export function BurnUp({ forecast }: { forecast: Forecast }) {
   if (today) labels.push({ i: today.i, text: "Today" });
   if (likelyAt) labels.push({ i: likelyAt.i, text: dayMonth(likelyAt.p.date) });
   if (p80At > 0 && p80At !== likelyAt?.i) labels.push({ i: p80At, text: dayMonth(pts[p80At].date) });
-  const summary = `Items merged by working day: ${forecast.merged} of ${forecast.total} so far${forecast.likely ? `; likely all by ${longDay(forecast.likely)}` : ""}${forecast.p80 ? `, 8 in 10 by ${longDay(forecast.p80)}` : ""}`;
+  const summary = `Items done by working day: ${forecast.merged} of ${forecast.total} so far${forecast.likely ? `; likely all by ${longDay(forecast.likely)}` : ""}${forecast.p80 ? `, 8 in 10 by ${longDay(forecast.p80)}` : ""}`;
 
   return (
     <figure className="m-0 min-w-0" data-testid="burnup">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <figcaption className="text-xs text-fg-muted">Items merged, by working day</figcaption>
+        <figcaption className="text-xs text-fg-muted">Items done, by working day</figcaption>
         <p className="flex items-center gap-3 text-xs text-fg-muted" aria-hidden="true">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-0.5 w-3 rounded-full bg-chart-1" />
-            Merged
+            Done
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-3 rounded-sm border border-accent-line bg-accent-soft" />
@@ -80,7 +80,7 @@ export function BurnUp({ forecast }: { forecast: Forecast }) {
           {pts.map((p, i) => (
             <rect key={p.date} x={x(i) - (R - L) / pts.length / 2} y={TOP} width={(R - L) / pts.length} height={BASE - TOP} fill="transparent">
               <title>
-                {p.merged != null ? `${shortDay(p.date)}: ${p.merged} merged` : `${shortDay(p.date)}: likely ${Math.round(p.likely ?? 0)}, between ${Math.floor(p.low ?? 0)} and ${Math.ceil(p.high ?? 0)}`}
+                {p.merged != null ? `${shortDay(p.date)}: ${p.merged} done` : `${shortDay(p.date)}: likely ${Math.round(p.likely ?? 0)}, between ${Math.floor(p.low ?? 0)} and ${Math.ceil(p.high ?? 0)}`}
               </title>
             </rect>
           ))}

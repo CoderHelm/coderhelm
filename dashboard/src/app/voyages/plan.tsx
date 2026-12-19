@@ -178,9 +178,12 @@ export function AfterButton({
   onEdit,
   open: openProp,
   onOpenChange,
+  keyOf,
 }: {
   item: Item;
   items: Item[];
+  /** How a list names an item ("2.3" in the breakdown); its ticket key by default. */
+  keyOf?: (i: Item) => string;
   onEdit?: (ops: EditOp[]) => Promise<boolean>;
   /** Kept by the list when a tick moves the row to another step (the row is drawn again there). */
   open?: boolean;
@@ -191,7 +194,7 @@ export function AfterButton({
   const setOpen = onOpenChange ?? setOpenSelf;
   const [find, setFind] = useState("");
   const [pending, setPending] = useState<Map<string, boolean>>(new Map());
-  const text = afterText(item, items);
+  const text = afterText(item, items, keyOf ? (i) => keyOf(i as Item) : undefined);
   const deps = new Set((item.depends_on ?? []).map((d) => d.item));
   if (!onEdit) return text ? <span className="text-xs text-fg-muted" data-testid="after">{text}</span> : null;
   const q = find.trim().toLowerCase();
@@ -214,9 +217,9 @@ export function AfterButton({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={`inline-flex min-h-6 max-w-full items-center rounded text-xs underline decoration-dotted underline-offset-4 hover:text-fg max-md:min-h-9 ${focusRing} ${text ? "text-fg-secondary decoration-line-strong" : "text-fg-muted decoration-line"}`}
+          className={`inline max-w-full whitespace-normal rounded text-left text-xs underline decoration-dotted underline-offset-4 hover:text-fg max-md:min-h-9 ${focusRing} ${text ? "text-fg-secondary decoration-line-strong" : "text-fg-muted decoration-line"}`}
           data-testid="after" aria-label={text ? `${text}: change what it waits on` : "After…: set what it waits on"}>
-          <span className="truncate">{text || "After…"}</span>
+          <span>{text || "After…"}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-80 max-w-[calc(100vw-1rem)] overflow-y-auto p-2" data-testid="after-picker">
@@ -309,17 +312,12 @@ export function PlanRow({
               </p>
             )
           : (facts.length > 0 || open) && (
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-muted" data-testid="plan-facts">
-                {facts.map((f, k) => (
-                  <span key={f} className="inline-flex items-center gap-2">
-                    {k > 0 && <span aria-hidden="true">·</span>}
-                    {f}
-                  </span>
-                ))}
+              <p className="mt-0.5 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="plan-facts">
+                {facts.join(" · ")}
                 {open && (actions || afterText(item, items)) && (
                   // With nothing to wait on, "After…" shows on hover or focus (and not on a phone, where rows stay short).
-                  <span className={`inline-flex min-w-0 items-center gap-2 ${afterText(item, items) ? "" : "max-sm:hidden md:opacity-0 md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100 md:has-[[data-state=open]]:opacity-100"}`}>
-                    {facts.length > 0 && <span aria-hidden="true">·</span>}
+                  <span className={afterText(item, items) ? "" : "max-sm:hidden md:opacity-0 md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100 md:has-[[data-state=open]]:opacity-100"}>
+                    {facts.length > 0 && <span aria-hidden="true"> · </span>}
                     <AfterButton
                       item={item}
                       items={items}
@@ -335,7 +333,7 @@ export function PlanRow({
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 max-sm:w-full">
         {open && <PersonButton item={item} onEdit={actions?.onEdit} />}
         {open && !byHandInJira && <WhereButton item={item} onOpen={actions ? () => actions.onRunOn(item) : undefined} />}
-        <span className="ml-auto inline-flex min-w-24 justify-end sm:ml-1">
+        <span className="ml-auto inline-flex justify-end sm:ml-1 sm:min-w-24">
           <ItemStatePill state={item.state ?? "not_started"} label={label} />
         </span>
       </div>

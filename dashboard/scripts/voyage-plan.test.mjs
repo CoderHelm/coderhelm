@@ -51,6 +51,7 @@ test("after text names what it waits on, plainly", () => {
   const items = [it("1", { title: "Show refunds API" }), it("2"), it("3"), it("4"), it("5", { depends_on: [{ item: "1" }] }), it("6", { depends_on: [{ item: "1" }, { item: "2" }, { item: "3" }, { item: "4" }] })];
   assert.equal(afterText(items[4], items), "After Show refunds API");
   assert.equal(afterText(items[5], items), "After ACME-1, ACME-2 and 2 more");
+  assert.equal(afterText(items[5], items.map((i, k) => ({ ...i, n: `1.${k + 1}` })), (i) => i.n), "After 1.1, 1.2 and 2 more");
 });
 
 test("suggestion: items that change the same file go one after the other, the rest together", () => {

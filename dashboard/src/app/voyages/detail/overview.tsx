@@ -108,8 +108,7 @@ function Facts({ v }: { v: Voyage }) {
   return (
     <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-muted" data-testid="status-facts">
       {facts.map((f, i) => (
-        <span key={i} className="inline-flex min-w-0 items-center gap-4">
-          {i > 0 && <span aria-hidden="true" className="text-fg-subtle">·</span>}
+        <span key={i} className="inline-flex min-w-0 items-center">
           {f}
         </span>
       ))}

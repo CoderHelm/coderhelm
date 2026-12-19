@@ -119,7 +119,7 @@ function ItemRow({
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           <PersonButton item={it} onEdit={onEdit} />
           <WhereButton item={it} onOpen={onRunOn ? () => onRunOn(it) : undefined} />
-          <AfterButton item={it} items={allItems} onEdit={onEdit} />
+          <AfterButton item={it} items={allItems} onEdit={onEdit} keyOf={(x) => x.n} />
           {it.size_note && (
             <span className="inline-flex items-center gap-1 text-xs text-warn">
               <span aria-hidden="true" className="inline-flex h-3 w-3 [&_svg]:h-full [&_svg]:w-full"><WarningIcon /></span>

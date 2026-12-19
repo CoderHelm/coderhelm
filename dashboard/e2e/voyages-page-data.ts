@@ -35,7 +35,7 @@ export const ITEMS: Item[] = [
   item("2.1", "ACME-515", "Address picker on the shipping step", { state: "merged", runner: MAC, status_line: "PR merged", pr_number: 843 }),
   item("2.2", "ACME-516", "Save a new address from checkout", { state: "merged", runner: CLOUD, status_line: "PR merged", pr_number: 844 }),
   item("2.3", "ACME-517", "Preselect the default address", {
-    state: "running", runner: MAC, run_where: "assignee", assignee: "u_dana", status_line: "Task 2 of 4 · 38 min", run_id: "run_517", size: "small",
+    state: "running", runner: MAC, run_where: "assignee", assignee: "Dana Ortiz", assignee_id: "u_dana", status_line: "Task 2 of 4 · 38 min", run_id: "run_517", size: "small",
     ticket: { key: "ACME-517", tracker: "jira", url: "https://acme.atlassian.net/browse/ACME-517" },
     done_when: [
       { text: "Signed-in shoppers land on the shipping step with their default chosen", met: true, source: "spec §3.2" },
@@ -54,7 +54,7 @@ export const ITEMS: Item[] = [
   item("3.2", "ACME-520", "Edit and remove an address, with undo", { state: "merged", runner: MAC, status_line: "PR merged", pr_number: 846 }),
   item("3.3", "ACME-521", "Copy addresses from past orders", { repo: "acme/api", state: "needs_answer", runner: CLOUD, status_line: "Waiting for Dana", open_questions: ["q_back"] }),
   item("3.4", "ACME-522", "End-to-end: check out with a saved address", { state: "waiting", runner: CLOUD, depends_on: [{ item: "t517" }, { item: "t518" }] }),
-  item("3.5", "ACME-523", "Help article for saved addresses", { repo: "docs", state: "not_started", runner: SAM, run_where: "person", assignee: "u_sam", depends_on: [{ item: "t522" }],
+  item("3.5", "ACME-523", "Help article for saved addresses", { repo: "docs", state: "not_started", runner: SAM, run_where: "person", assignee: "Sam Lee", assignee_id: "u_sam", depends_on: [{ item: "t522" }],
     done_when: [{ text: "The help center has an article on saving, editing and the default address" }] }),
 ];
 
