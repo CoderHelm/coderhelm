@@ -1,6 +1,9 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // The Memory page's review list: what local runs suggested for a
 // repository's memory. Every API call is answered here; invented data only.

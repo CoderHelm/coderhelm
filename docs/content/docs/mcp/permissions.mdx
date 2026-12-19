@@ -11,7 +11,7 @@ Every call passes three checks, on CoderHelm's side, before anything runs:
 
 1. **The tool may reach that part of CoderHelm.** Each tool calls only its own routes. A route no tool calls is closed to apps, whatever their scopes.
 2. **The connection holds the scope.** You chose the scopes when you signed in. A tool that acts needs `runs:write`, as well as the scope of what it reads.
-3. **Your role allows it, now.** Your membership and current role (a custom role's choices included), your team's two-factor rule and the route's own checks, exactly as the dashboard decides them. A role changed this morning applies to the next call.
+3. **Your role allows it, now.** That you are still on the team, your current role (a custom role's choices included), your team's two-factor rule and the route's own checks, exactly as the dashboard decides them. A role changed this morning applies to the next call.
 
 Reads go one step further: a base is read only when it is also open to you (see [Bases and scopes](#bases-and-scopes)), code only from repositories your linked GitHub account can read, and a knowledge base only when it is open to you by name.
 

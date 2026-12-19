@@ -725,7 +725,35 @@ Follow runs in a terminal on their machine. These commands read only the local r
 | `coderhelm logs ACME-412` | One run's log, by ticket key or run id, followed while it runs. `-f` keeps following. It never shows your prompts. `--no-follow` prints and stops. `--full` shows Claude's raw stream. |
 | `coderhelm watch` | Every run here, live, until you press Ctrl-C. |
 
-![coderhelm runs and coderhelm logs in a terminal: one run working on its plan, one waiting for a yes, and the log of the running one](/images/local-runs/runs-cli.png)
+```text title="coderhelm runs, then coderhelm logs ACME-412"
+$ coderhelm runs
+ACME-412  Let shoppers save a cart for later
+  acme/web · running · 2 of 5 tasks · 16 min · 41k tokens
+  https://app.coderhelm.com/runs/detail?id=run_412
+ACME-417  Fix the cart badge count
+  acme/web · waiting for your yes
+  https://app.coderhelm.com/runs/detail?id=run_417
+ACME-415  Add an address book
+  acme/web · done, sent to CoderHelm · 4 of 4 tasks · 23 min · 58k tokens
+  https://app.coderhelm.com/runs/detail?id=run_415
+
+One run's log: coderhelm logs <ticket>. All of them live: coderhelm watch
+
+$ coderhelm logs ACME-412
+ACME-412 Let shoppers save a cart for later · round 1 · https://app.coderhelm.com/runs/detail?id=run_412
+14:02:11  start   Round 1 of ACME-412 started on this machine (initial), 5 plan tasks
+14:02:14  step    Claude Code 2.4.0 started
+14:02:40  step    Plan task 1 started
+14:06:12  step    Edited web/src/cart/savedCarts.ts, web/src/cart/cartSlice.ts
+14:07:30  step    vitest tests: 212 passed, 2 failed, 0 skipped (failed)
+14:09:48  step    vitest tests: 214 passed, 0 failed, 0 skipped (exit 0)
+14:09:58  step    Plan task 1 done
+14:10:02  step    Plan task 2 started: Add the Save for later button
+14:13:21  step    Edited web/src/cart/SaveForLater.tsx, web/src/cart/CartPage.tsx and 1 more
+14:15:40  step    lint passed (exit 0)
+14:16:02  step    typecheck passed (exit 0)
+14:18:19  step    vitest tests: 221 passed, 0 failed, 0 skipped (exit 0)
+```
 
 Logs have secrets removed and never leave the machine. The newest 20 runs are kept, up to 4 MB each. Removing the machine or uninstalling deletes them.
 
@@ -782,7 +810,7 @@ The team's audit log records machines connecting, runs moving, blocked actions a
 
 ## Troubleshooting
 
-`coderhelm fix` lists each problem with its fix and offers to run the safe ones. Your machine shows the same:
+`coderhelm status` says what the machine runs now and whether each repo is ready. `coderhelm fix` checks each reason again from what the machine last told CoderHelm, lists each problem with its fix, and offers to run the safe ones. A reason that passes when checked again is said, and CoderHelm hears at once. A check that can't answer (on a very busy machine, for example) is said as couldn't check, with why, and never marks the machine not ready. Your machine shows the same:
 
 | What it says | The fix |
 | --- | --- |

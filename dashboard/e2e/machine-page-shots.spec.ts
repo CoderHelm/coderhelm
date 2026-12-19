@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockMachinePage, type Shape } from "./machine-page-data";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Your machine, the whole page, from the invented install in
 // machine-page-data.ts (six repos under one org, nineteen suggestions from

@@ -20,14 +20,14 @@ const USAGE = {
   navigator_suggested: 4,
   navigator_accepted: 3,
   top_parts: [
-    { name: "Booking service", n: 21 },
-    { name: "Harbor website", n: 12 },
+    { name: "Order service", n: 21 },
+    { name: "Fernway website", n: 12 },
   ],
   top_files: [
-    { name: "harbor-api/src/bookings.js", n: 18 },
-    { name: "POST /slips/:id/bookings", n: 11 },
+    { name: "fernway-api/src/orders.js", n: 18 },
+    { name: "POST /products/:id/orders", n: 11 },
   ],
-  top_journeys: [{ name: "Book a slip", n: 9 }],
+  top_journeys: [{ name: "Order a product", n: 9 }],
   recent: [
     {
       at: hoursAgo(1),
@@ -46,7 +46,7 @@ const USAGE = {
       what: "breaking_change",
       text: "Reviewer raised a breaking change on #42: GET /orders is called from web/cart.ts:10.",
       who: "",
-      href: "https://github.com/harbor/harbor-api/pull/42",
+      href: "https://github.com/fernway/fernway-api/pull/42",
       work: "#42",
     },
     {
@@ -54,7 +54,7 @@ const USAGE = {
       agent: "chat",
       kind: "lookup",
       what: "flow",
-      text: "Chat walked through the journey Book a slip: 5 steps.",
+      text: "Chat walked through the journey Order a product: 5 steps.",
       who: "ada@example.com",
       href: "/chat?thread=th_1",
       work: "",
@@ -84,7 +84,7 @@ async function mockApi(page: Page, usage: () => { status: number; body: unknown 
     seen.push(p);
     if (p === "/api/me") return json(route, { user_id: "u_1", team_id: "t_1", github_login: null, email: "person@example.com", avatar_url: "", role: "member", auth_provider: "email", mfa_enabled: false });
     if (p === "/api/banners") return json(route, { banners: [] });
-    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "harbor", status: "active", current: true }] });
+    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "fernway", status: "active", current: true }] });
     if (p === "/api/app-map") return json(route, { status: { state: "empty", updating: false, step: "", note: "" }, graph: null });
     if (p === "/api/app-map/usage") {
       const u = usage();
@@ -109,13 +109,13 @@ test("the Usage tab shows the lookups, what the map caused, the most looked up a
   await expect(page.getByTestId("usage-outcome-plan_sent_back")).toContainText("6");
   await expect(page.getByTestId("usage-outcome-breaking_change")).toContainText("4 acted on, 1 still open");
   await expect(page.getByTestId("usage-outcome-navigator")).toContainText("3 accepted");
-  await expect(page.getByTestId("usage-top-files")).toContainText("harbor-api/src/bookings.js");
-  await expect(page.getByTestId("usage-top-journeys")).toContainText("Book a slip");
+  await expect(page.getByTestId("usage-top-files")).toContainText("fernway-api/src/orders.js");
+  await expect(page.getByTestId("usage-top-journeys")).toContainText("Order a product");
   const rows = page.getByTestId("usage-row");
   await expect(rows).toHaveCount(4);
   await expect(rows.first()).toContainText("Planner checked who calls api/orders before working on ACME-123: 3 callers in web and mobile.");
   await expect(rows.first().getByRole("link", { name: "ACME-123" })).toHaveAttribute("href", /^\/runs\/detail\/?\?id=run_1$/);
-  await expect(rows.nth(1).getByRole("link", { name: "#42" })).toHaveAttribute("href", "https://github.com/harbor/harbor-api/pull/42");
+  await expect(rows.nth(1).getByRole("link", { name: "#42" })).toHaveAttribute("href", "https://github.com/fernway/fernway-api/pull/42");
   await expect(rows.nth(2)).toContainText("Asked by ada@example.com");
   await expect(rows.nth(3).getByRole("link")).toHaveCount(0);
   // Kept rows only: the page never asks for the map.

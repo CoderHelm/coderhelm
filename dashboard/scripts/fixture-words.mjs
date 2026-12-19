@@ -2,8 +2,8 @@
 // Example data stays made up. The test fixtures and mocks (dashboard/e2e),
 // the dashboard's own placeholders (dashboard/src), the docs and their
 // examples (docs/content, docs/examples) and the marketing site (src) are
-// public, so their examples come from one made-up world (an online
-// bookstore, a marina) and stay in it. This fails on a short list of words
+// public, so their examples come from one made-up world (the Fernway
+// online shop) and stay in it. This fails on a short list of words
 // that fall outside that world, so examples don't drift. Runs with `npm run lint`.
 //
 // A file that needs one of the words for its own reason goes in ALLOWED with
@@ -78,7 +78,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     }
     for (const f of Object.keys(ALLOWED)) if (!fs.existsSync(path.join(REPO, f))) found.push(`${f}: in ALLOWED but missing; remove it from the list`);
     if (found.length) {
-      console.error(`Example data uses a word from the fixture word list. Use the made-up world instead (an online bookstore, a marina), or add the file to ALLOWED in dashboard/scripts/fixture-words.mjs with why:\n  ${found.join("\n  ")}`);
+      console.error(`Example data uses a word from the fixture word list. Use the made-up world instead (the Fernway online shop), or add the file to ALLOWED in dashboard/scripts/fixture-words.mjs with why:\n  ${found.join("\n  ")}`);
       process.exit(1);
     }
     console.log("fixture-words: ok");

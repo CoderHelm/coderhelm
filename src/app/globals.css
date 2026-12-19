@@ -21,21 +21,165 @@
   --color-bad: #b91c1c;
 }
 
-/* The dashboard is dark, so its pictures stay dark on the paper page. */
+/* Pictures of the product follow the page's theme. The site is light, so
+   they are light: `.screen` keeps the page's own tokens and only names its
+   color scheme. A dark site theme would redefine the tokens, and every
+   picture would switch with the page. */
 .screen {
-  color-scheme: dark;
-  --color-surface: #0a0a0a;
-  --color-surface-raised: #121212;
-  --color-panel: #0f0f10;
-  --color-line: #232326;
-  --color-text-primary: #fafafa;
-  --color-text-secondary: #a1a1aa;
-  --color-text-muted: #8b8b93;
-  --color-accent-text: #6ea8ff;
-  --color-ok: #4ade80;
-  --color-warn: #fbbf24;
-  --color-bad: #f87171;
+  color-scheme: light;
   color: var(--color-text-primary);
+}
+
+/* The dashboard's own design tokens (dashboard/src/app/tokens.css), at the
+   values its light theme uses (dashboard/e2e/landing-shots-kit.ts). The home
+   page's product moments are drawn with these, so they look like the product
+   and follow the page: a dark theme redefines only these variables. */
+:root {
+  --ch-canvas: #ffffff;
+  --ch-raised: #f7f6f2;
+  --ch-control: #ece9e1;
+  --ch-line: #e6e4dd;
+  --ch-line-strong: #d3d1c9;
+  --ch-fg-strong: #18181b;
+  --ch-fg: #202024;
+  --ch-fg-secondary: #2f2f34;
+  --ch-fg-muted: #5b5b63;
+  --ch-fg-subtle: #73737b;
+  --ch-good: #047857;
+  --ch-good-solid: #10b981;
+  --ch-good-soft: rgb(16 185 129 / 0.1);
+  --ch-good-line: rgb(16 185 129 / 0.35);
+  --ch-warn: #92400e;
+  --ch-warn-solid: #d97706;
+  --ch-warn-soft: rgb(245 158 11 / 0.12);
+  --ch-bad: #b91c1c;
+  --ch-bad-solid: #ef4444;
+  --ch-bad-soft: rgb(239 68 68 / 0.08);
+  --ch-bad-line: rgb(239 68 68 / 0.35);
+  --ch-done: #6d28d9;
+  --ch-done-soft: rgb(139 92 246 / 0.1);
+  --ch-accent: #1d4ed8;
+  --ch-accent-solid: #3b82f6;
+  --ch-accent-soft: rgb(59 130 246 / 0.1);
+  --ch-accent-line: rgb(59 130 246 / 0.4);
+  --ch-inverse: #18181b;
+  --ch-fg-inverse: #ffffff;
+}
+
+@theme inline {
+  --color-ch-canvas: var(--ch-canvas);
+  --color-ch-raised: var(--ch-raised);
+  --color-ch-control: var(--ch-control);
+  --color-ch-line: var(--ch-line);
+  --color-ch-line-strong: var(--ch-line-strong);
+  --color-ch-fg-strong: var(--ch-fg-strong);
+  --color-ch-fg: var(--ch-fg);
+  --color-ch-fg-secondary: var(--ch-fg-secondary);
+  --color-ch-fg-muted: var(--ch-fg-muted);
+  --color-ch-fg-subtle: var(--ch-fg-subtle);
+  --color-ch-good: var(--ch-good);
+  --color-ch-good-solid: var(--ch-good-solid);
+  --color-ch-good-soft: var(--ch-good-soft);
+  --color-ch-good-line: var(--ch-good-line);
+  --color-ch-warn: var(--ch-warn);
+  --color-ch-warn-solid: var(--ch-warn-solid);
+  --color-ch-warn-soft: var(--ch-warn-soft);
+  --color-ch-bad: var(--ch-bad);
+  --color-ch-bad-solid: var(--ch-bad-solid);
+  --color-ch-bad-soft: var(--ch-bad-soft);
+  --color-ch-bad-line: var(--ch-bad-line);
+  --color-ch-done: var(--ch-done);
+  --color-ch-done-soft: var(--ch-done-soft);
+  --color-ch-accent: var(--ch-accent);
+  --color-ch-accent-solid: var(--ch-accent-solid);
+  --color-ch-accent-soft: var(--ch-accent-soft);
+  --color-ch-accent-line: var(--ch-accent-line);
+  --color-ch-inverse: var(--ch-inverse);
+  --color-ch-fg-inverse: var(--ch-fg-inverse);
+}
+
+/* The home page's short sequences. Each one ends on its final state, and a
+   visitor who asks for less motion sees only that state.
+   - The hero's day: the line draws, then each stop lights in turn.
+   - Dana's Mac and the merge: they play as the moment scrolls into view
+     (a scroll-driven animation, no script); a browser without those shows
+     the final state. */
+@keyframes day-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes day-draw-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes stop-on {
+  from { opacity: 0.35; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes task-done {
+  0%, 99% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes task-wait {
+  0%, 99% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes state-show {
+  0%, 99% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes state-hide {
+  0%, 99% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* With no animation, each sequence shows its final state. */
+.seq .when-waiting,
+.seq .hide-at {
+  opacity: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes pulse-soft {
+  50% { opacity: 0.35; }
+}
+@keyframes caret {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spin { animation: spin 1.2s linear infinite; }
+  .pulse { animation: pulse-soft 1.6s ease-in-out infinite; }
+  .caret { animation: caret 1.1s steps(1) infinite; }
+  .day-line { transform-origin: left; animation: day-draw 1.6s cubic-bezier(.2,.7,.2,1) both; }
+  .day-line-y { transform-origin: top; animation: day-draw-y 1.6s cubic-bezier(.2,.7,.2,1) both; }
+  .day-stop { animation: stop-on 0.5s ease-out both; animation-delay: calc(0.25s + var(--i) * 0.2s); }
+  .ticket-arrive { animation: arrive 0.7s ease-out 0.15s both; }
+
+  @supports (animation-timeline: view()) {
+    .seq {
+      view-timeline-name: --seq;
+    }
+    .seq .when-done,
+    .seq .when-waiting,
+    .seq .show-at,
+    .seq .hide-at {
+      animation-duration: auto;
+      animation-timeline: --seq;
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+    }
+    .seq .when-done { animation-name: task-done; animation-range: cover calc(15% + var(--i) * 6%) cover calc(16% + var(--i) * 6%); }
+    .seq .when-waiting { animation-name: task-wait; animation-range: cover calc(15% + var(--i) * 6%) cover calc(16% + var(--i) * 6%); }
+    .seq .show-at { animation-name: state-show; animation-range: cover calc(15% + var(--i) * 6%) cover calc(16% + var(--i) * 6%); }
+    .seq .hide-at { animation-name: state-hide; animation-range: cover calc(15% + var(--i) * 6%) cover calc(16% + var(--i) * 6%); }
+  }
 }
 
 /* A band set in reverse, paper on ink. */

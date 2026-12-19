@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { iso, machine, me, mockLocal, policy, progress, runDetail, runLocal, LINUX } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Local services: the run page's panel, the person's "Docker and local
 // services" settings and the admin's Docker bounds, from invented data (team

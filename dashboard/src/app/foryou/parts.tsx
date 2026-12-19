@@ -9,6 +9,7 @@ import { useState } from "react";
 import { AlertCircleIcon, CheckIcon, ChevronRightIcon, HexagonIcon, InfoIcon, SendIcon, XIcon } from "@/components/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
 import { buttonClass, focusRing } from "@/components/ui";
+import { MoreButton } from "@/components/more-button";
 import { cutAtWord, waited, type Fit, type Note, type UnownedItem, type WaitingItem, type WaitingSummary } from "@/lib/foryou";
 
 /** CoderHelm's own mark beside what it does or suggests. */
@@ -73,9 +74,10 @@ function Path({ p }: { p: string }) {
   return <code className="rounded bg-control px-1 py-px font-mono text-code-inline text-fg [overflow-wrap:anywhere]">{p}</code>;
 }
 
-/** Up to `max` paths, then how many more. */
+/** Up to `max` paths, then a "2 more files" button that shows the rest. */
 export function Paths({ files, max = 3 }: { files: string[]; max?: number }) {
-  const shown = files.slice(0, max);
+  const [all, setAll] = useState(false);
+  const shown = all ? files : files.slice(0, max);
   return (
     <>
       {shown.map((f, i) => (
@@ -84,7 +86,12 @@ export function Paths({ files, max = 3 }: { files: string[]; max?: number }) {
           <Path p={f} />
         </span>
       ))}
-      {files.length > max && <span>{` and ${files.length - max} more`}</span>}
+      {files.length > max && (
+        <>
+          {" "}
+          <MoreButton hidden={files.length - max} noun="file" open={all} onToggle={() => setAll((v) => !v)} testId="paths-more" />
+        </>
+      )}
     </>
   );
 }

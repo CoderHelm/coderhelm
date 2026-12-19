@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SITE, pages } from "@/content/site";
+import { SITE, featureMenu, pages } from "@/content/site";
 import { Logo } from "./Logo";
 import { CookieSettingsLink } from "./Consent";
 
@@ -7,7 +7,11 @@ export default function Footer() {
   // Security is about the company, not a feature, so it sits under Company.
   // The Markdown copies and llms.txt stay published for tools that read them,
   // linked from each page's head, not from the footer.
-  const product = pages.filter((p) => p.slug !== "" && p.slug !== "security" && p.kind !== "legal");
+  // The product pages in the Product menu's order and with its labels.
+  const product = featureMenu()
+    .flatMap((g) => g.pages)
+    .filter((p) => p.slug !== "security")
+    .concat(pages.filter((p) => p.slug === "pricing"));
   const trust = pages.find((p) => p.slug === "security")!;
   const legal = pages.filter((p) => p.kind === "legal" && p.slug !== "contact");
   return (

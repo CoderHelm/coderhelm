@@ -252,10 +252,10 @@ export function renderReference(ref, platformRef) {
     for (const name of g.tools) {
       const t = tools.get(name);
       if (t) {
-        out.push(`| [\`${name}\`](#${anchor(name)}) | ${codeNames(esc(firstSentence(t.description)), names).replace(/\|/g, '\\|')} | ${t.access === 'act' ? 'Acts' : 'Reads'} | ${scopeWords(t)} | ${roleWords(t)} |`);
+        out.push(`| [\`${name}\`](#${anchor(name)}) | ${codeNames(esc(firstSentence(t.description)), names).replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} | ${t.access === 'act' ? 'Acts' : 'Reads'} | ${scopeWords(t)} | ${roleWords(t)} |`);
       } else if (coming.has(name)) {
         const c = coming.get(name);
-        out.push(`| [\`${name}\`](#${anchor(name)}) | ${codeNames(esc(firstSentence(c.description)), names).replace(/\|/g, '\\|')} | ${c.access === 'act' ? 'Acts' : 'Reads'} | Coming | Coming |`);
+        out.push(`| [\`${name}\`](#${anchor(name)}) | ${codeNames(esc(firstSentence(c.description)), names).replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} | ${c.access === 'act' ? 'Acts' : 'Reads'} | Coming | Coming |`);
       }
     }
     out.push('');
@@ -282,7 +282,7 @@ export function renderReference(ref, platformRef) {
     '| --- | --- |',
   );
   for (const t of ref.run_tools) {
-    out.push(`| \`${t.name}\` | ${codeNames(esc(firstSentence(t.description)), names).replace(/\|/g, '\\|')} |`);
+    out.push(`| \`${t.name}\` | ${codeNames(esc(firstSentence(t.description)), names).replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} |`);
   }
   out.push(
     '',

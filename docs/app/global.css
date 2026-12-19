@@ -397,3 +397,10 @@ h1 > .ch-badge {
 .prose ul:has(> li > strong:first-child ~ br) > li > strong:first-child + em {
   margin-inline-start: 0.35rem;
 }
+
+/* Pictures of the product in the page's theme (components/theme-image.tsx):
+   the light picture on a light page, its dark twin on a dark one. */
+.dark [data-theme-image='light'],
+:root:not(.dark) [data-theme-image='dark'] {
+  display: none;
+}

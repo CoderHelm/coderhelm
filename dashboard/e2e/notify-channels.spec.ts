@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockLocal, type LocalDb } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Settings, Your account, Notifications: where notifications reach you.
 // The browser is asked for permission only when the person clicks "Turn on
