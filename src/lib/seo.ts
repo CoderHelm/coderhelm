@@ -7,7 +7,7 @@ const OG_IMAGE = {
   url: `${SITE.url}/og-image.png`,
   width: 1200,
   height: 630,
-  alt: `${SITE.name}: ${pageBySlug("")!.h1} Beside it, a CoderHelm run page with a pull request ready for review.`,
+  alt: `${SITE.name}: ${pageBySlug("")!.h1} Beside it, the ticket FWY-318, Show refunds in the order history, given to CoderHelm.`,
 };
 
 export function pageMetadata(page: Page): Metadata {

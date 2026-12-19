@@ -4,6 +4,9 @@ import path from "node:path";
 import type { Voyage } from "../src/lib/voyages";
 import { breakdownVoyage } from "./voyages-data";
 import { voyage as runningVoyage } from "./voyages-page-data";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // A plan becomes a voyage: the plan page's action (it says what happens,
 // turns it, then opens the breakdown), the plan once it is a voyage, the

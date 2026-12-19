@@ -10,11 +10,10 @@ export function baseOptions(): BaseLayoutProps {
     },
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
     // The same plain links as coderhelm.com's header: Product, Docs (here),
-    // Pricing, Changelog, then Sign in.
+    // Pricing, then Sign in. The changelog is in the docs sidebar.
     links: [
       { text: 'Product', url: SITE.homeUrl, external: true },
       { text: 'Pricing', url: `${SITE.homeUrl}/pricing/`, external: true },
-      { text: 'Changelog', url: '/changelog/' },
       { text: 'Sign in', url: SITE.appUrl, external: true },
     ],
   };
