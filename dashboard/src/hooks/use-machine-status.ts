@@ -5,6 +5,11 @@
 // shared by every caller, at most every 30 seconds, read again when Your
 // machine changes something (MACHINE_CHANGED). No machine, an older server
 // or a read that fails: null, and nothing is shown.
+//
+// Only someone with a machine pays for the read on every page: once any read
+// of /api/local-runs/me (Your machine, Give, Run on) finds a machine, this
+// browser remembers it (HAS_MACHINE) and the menu reads it everywhere; a read
+// that finds none forgets it.
 
 import { useEffect, useState } from "react";
 import { localApi, mainMachine } from "@/lib/local-runs";
@@ -12,6 +17,24 @@ import { machineStatus, personStatus, type MachineStatus } from "@/lib/machine-s
 import type { Me } from "@/lib/local-runs";
 
 export const MACHINE_CHANGED = "coderhelm:machine-changed";
+const HAS_MACHINE = "coderhelm.has-machine";
+
+function remembered(): boolean {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(HAS_MACHINE) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function remember(mine: MyMachines) {
+  try {
+    if (Object.keys(mine.byDevice).length) window.localStorage.setItem(HAS_MACHINE, "1");
+    else window.localStorage.removeItem(HAS_MACHINE);
+  } catch {
+    /* private mode: read on the pages that need it */
+  }
+}
 const FRESH_MS = 30_000;
 
 /** The person's answer and each of their machines' own. */
@@ -32,8 +55,9 @@ export function answersOf(me: Me): MyMachines {
   return { person: personStatus(me, mainMachine(me)), byDevice };
 }
 
-function read(): Promise<MyMachines> {
+function read(always: boolean): Promise<MyMachines> {
   if (cached && Date.now() - cached.at < FRESH_MS) return Promise.resolve(cached.mine);
+  if (!always && !remembered()) return Promise.resolve(NONE);
   if (inflight) return inflight;
   inflight = localApi
     .me()
@@ -41,6 +65,7 @@ function read(): Promise<MyMachines> {
     .catch(() => NONE)
     .then((mine) => {
       cached = { at: Date.now(), mine };
+      remember(mine);
       inflight = null;
       return mine;
     });
@@ -50,19 +75,20 @@ function read(): Promise<MyMachines> {
 /** Your machine read the answers (or changed them): every caller shows them; with none given, the next read goes to the server. */
 export function machineChanged(me?: Me) {
   cached = me === undefined ? null : { at: Date.now(), mine: answersOf(me) };
+  if (cached) remember(cached.mine);
   if (typeof window !== "undefined") window.dispatchEvent(new Event(MACHINE_CHANGED));
 }
 
-/** The person's answer. */
-export function useMachineStatus(key?: unknown): MachineStatus | null {
-  return useMyMachines(key).person;
+/** The person's answer; `always`: read it even before this browser has seen their machine (pages about where work runs). */
+export function useMachineStatus(key?: unknown, always = false): MachineStatus | null {
+  return useMyMachines(key, always).person;
 }
 
-export function useMyMachines(key?: unknown): MyMachines {
+export function useMyMachines(key?: unknown, always = false): MyMachines {
   const [mine, setMine] = useState<MyMachines>(cached?.mine ?? NONE);
   useEffect(() => {
     let live = true;
-    const load = () => read().then((s) => live && setMine(s));
+    const load = () => read(always).then((s) => live && setMine(s));
     void load();
     const onChange = () => void load();
     window.addEventListener(MACHINE_CHANGED, onChange);
@@ -70,6 +96,6 @@ export function useMyMachines(key?: unknown): MyMachines {
       live = false;
       window.removeEventListener(MACHINE_CHANGED, onChange);
     };
-  }, [key]);
+  }, [key, always]);
   return mine;
 }

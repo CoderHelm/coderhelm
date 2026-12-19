@@ -1402,6 +1402,8 @@ test("tests: Run on: my own machine that is online but not ready says why, befor
     (u) => u.pathname === "/api/local-runs/me",
     (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ team: { policy_on: true, paused: false }, settings: { on: true, paused: false, repos: [] }, machines: [mbp], github_linked: true, install_command: "", verdict }) }),
   );
+  // This browser has seen Dana's machine before (Your machine, or a Give).
+  await page.addInitScript(() => window.localStorage.setItem("coderhelm.has-machine", "1"));
   await page.goto("/tests/test?id=t_flaky");
   await page.getByTestId("test-fix-menu").click();
   const mine = page.getByTestId("test-fix-options").getByTestId("test-fix-option-machine:dana-mbp");

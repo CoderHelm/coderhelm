@@ -15,6 +15,7 @@ import { Select } from "../select";
 import { Ico } from "./parts";
 import { machineStatus } from "@/lib/machine-status";
 import { whereLine } from "./machine-status";
+import { machineChanged } from "@/hooks/use-machine-status";
 
 /** `machine:<id>`: one machine of the team, for this run (admins). */
 export type WhereTo = "local" | "cloud" | `machine:${string}`;
@@ -50,7 +51,14 @@ export function whereHint(me: Me, where: WhereTo, repo?: string, policyRepos?: s
 export function useLocalMe(): Me | null {
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
-    localApi.me().then(setMe).catch(() => setMe(null));
+    localApi
+      .me()
+      .then((m) => {
+        setMe(m);
+        // The menu's dot says the same as this sheet, from now on on every page.
+        machineChanged(m);
+      })
+      .catch(() => setMe(null));
   }, []);
   return me;
 }
