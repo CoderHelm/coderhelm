@@ -319,7 +319,7 @@ export function AnswerPanel({
     let live = true;
     localApi
       .me()
-      .then((m) => live && setStanding(!!m.settings?.accept_voyage_items))
+      .then((m) => live && setStanding(m.settings?.accept_voyage_items ?? true))
       .catch(() => live && setStanding(null));
     return () => {
       live = false;
@@ -373,7 +373,7 @@ export function AnswerPanel({
               <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} className={`mt-0.5 h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`} data-testid="answer-always" />
               <span className="min-w-0">
                 Accept items teammates give me from now on
-                <span className="block text-xs text-fg-muted">Off, they run in CoderHelm&rsquo;s cloud until you accept. Change it on Your machine.</span>
+                <span className="block text-xs text-fg-muted">Off, they never run on your machine until you accept. Change it on Your machine.</span>
               </span>
             </label>
           )}

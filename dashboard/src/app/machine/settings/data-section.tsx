@@ -6,7 +6,7 @@
 
 import { Pill } from "@/components/local/parts";
 import { Code, SettingsRow, SettingsSection, Switch } from "@/components/settings";
-import type { DataSide } from "@/lib/local-runs";
+import { offByWords, type DataSide } from "@/lib/local-runs";
 
 export function MachineDataSection({
   team,
@@ -22,8 +22,9 @@ export function MachineDataSection({
   saving: boolean;
   onChange: (on: boolean) => void;
 }) {
-  const sources = !!team?.team_sources;
-  const allowed = !!team?.own_databases;
+  // On unless an admin turned it off: a team that never chose reads on.
+  const sources = team?.team_sources ?? true;
+  const allowed = team?.own_databases ?? true;
   return (
     <SettingsSection id="data" title="Data">
       <SettingsRow
@@ -31,18 +32,18 @@ export function MachineDataSection({
         label="The team's data sources"
         help={
           sources
-            ? `Queries go through CoderHelm with the team's read-only connections. No password reaches this ${machineWord}.`
-            : `Off for your team. When an admin turns it on, queries go through CoderHelm with the team's read-only connections, and no password reaches this ${machineWord}.`
+            ? `Runs query the team's data sources through CoderHelm with read-only connections. No password reaches this ${machineWord}. An admin can turn it off.`
+            : `${offByWords(team?.team_sources_off)}. An admin can turn it back on; queries then go through CoderHelm with read-only connections, and no password reaches this ${machineWord}.`
         }
         testId="machine-data-team"
-        control={() => <Pill tone={sources ? "success" : "muted"} label={sources ? "On, from your team" : "Off, set by your team"} testId="machine-data-team-pill" />}
+        control={() => <Pill tone={sources ? "success" : "muted"} label={sources ? "On" : "Off"} testId="machine-data-team-pill" />}
       />
       <SettingsRow
         layout="toggle"
         label="My own dev database"
         marks={
           <span className="rounded-sm border border-line-strong bg-control px-1.5 text-xs text-fg-secondary" data-testid="machine-data-allowed">
-            {allowed ? "Allowed by your team" : "Not allowed by your team"}
+            {allowed ? "Allowed by your team" : team?.own_databases_off ? `Turned off by ${team.own_databases_off.by || "an admin"}` : "Not allowed by your team"}
           </span>
         }
         help={`Your connection, kept in this ${machineWord}'s keychain. Read only, 200 rows at most. Only row counts and column names go to CoderHelm.`}

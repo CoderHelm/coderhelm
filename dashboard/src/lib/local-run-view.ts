@@ -118,6 +118,10 @@ export interface LocalRunDetail {
   /** Last heard from the machine. */
   heard_at?: string;
   offline_since?: string;
+  /** The team's choice is to wait for the machine (the default): nothing moves to the cloud on a timer. */
+  waits_for_machine?: boolean;
+  /** Why the run waits for the machine, in a few words: "asleep or off", "busy", "paused", "not ready: Your team requires disk encryption." */
+  wait_reason?: string;
   events: LocalEvent[];
   files: { path: string; added: number; removed: number }[];
   commits: number;
@@ -183,7 +187,7 @@ export type PillTone = "live" | "queued" | "waiting" | "danger" | "success" | "m
 export type ActionId =
   | "cloud" | "wait" | "pause" | "local" | "retry" | "stop" | "hand_over" | "two_at_once"
   | "keep_all" | "start" | "open_pr" | "see_review" | "read_plan" | "settings" | "team_rule" | "read_revert" | "new_run" | "tell_why" | "check_again" | "close" | "fix_local" | "fix_cloud"
-  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit" | "take_over" | "give_back" | "accept";
+  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit" | "take_over" | "give_back" | "accept" | "pick_machine";
 
 export interface Action {
   id: ActionId;
@@ -359,21 +363,28 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         progress: null,
         side: { ...base.side, gains: true },
       };
-    case "waiting_machine":
+    case "waiting_machine": {
+      const reason = d.wait_reason || "asleep or off";
+      const timed = !!d.cloud_at;
       return {
         ...base,
         pill: { label: "Waiting", tone: "waiting" },
         here: local,
         outcome: {
-          tone: "waiting", headline: `Waiting for ${mac}`,
-          why: `It has been offline since ${d.offline_since ? clock(d.offline_since) : "a while"}. If it isn't back by ${cloudAt}, CoderHelm's cloud runs this.`,
-          who: `Cloud in ${cloudIn} min`, actions: [{ id: "cloud", label: "Run in cloud now", primary: true }, { id: "wait", label: "Keep waiting" }], extras: [countdown()],
+          tone: "waiting", headline: `Waiting for ${mac}: ${reason}`,
+          why: timed
+            ? `${reason === "asleep or off" && d.offline_since ? `Offline since ${clock(d.offline_since)}. ` : ""}If it isn't back by ${cloudAt}, CoderHelm's cloud runs this.`
+            : `It runs as soon as ${the} can take it. Nothing moves to the cloud on its own; run it in the cloud now or pick another machine.`,
+          who: timed ? `Cloud in ${cloudIn} min` : "Waiting for your machine",
+          actions: [{ id: "cloud", label: "Run in the cloud now", primary: true, icon: "cloud" }, { id: "pick_machine", label: "Pick another machine", icon: "laptop" }],
+          extras: timed ? [countdown()] : [],
         },
         stages: [P(), C("wait", `Waiting for ${the}`), R(), PR()],
         whyHere: `Assigned to ${who}. ${cap(pronoun(who))} ${short} was last seen ${d.heard_at ? ago(d.heard_at) : "a while ago"}.`,
         progress: null,
-        side: { ...base.side, machine: "offline", why: `Assigned to you. Your ${short} was offline, so it waits ${n} min first.` },
+        side: { ...base.side, machine: "offline", why: timed ? `Assigned to you. Your ${short} was offline, so it waits ${n} min first.` : `Assigned to you. It waits for your ${short}.` },
       };
+    }
     case "queued":
       return {
         ...base,
@@ -1378,6 +1389,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     workdir: undefined,
     own_checkout: null,
     fallback_minutes: fallbackMin,
+    waits_for_machine: !!me && me.team.fallback_minutes == null,
     started_at: startedAt,
     minutes,
     tokens_local: tokensLocal,
@@ -1391,6 +1403,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     cloud_at: l.fallback_at || null,
     waited_minutes: waited,
     offline_since: mine?.last_seen,
+    wait_reason: waitReason(mine ?? undefined),
     events,
     files: [],
     commits: ev.filter((e) => e.kind === "plan_task" && e.status === "done").length,
@@ -1474,4 +1487,34 @@ export function servicesLine(u: ServicesUsed): { text: string; tone: "done" | "n
     default:
       return null;
   }
+}
+
+/** The short words for a readiness code in "Waiting for your Mac: not ready: ..." (this file stays free of value imports for the node tests). */
+const NOT_READY: Record<string, string> = {
+  claude_missing: "Claude Code isn't installed",
+  claude_signed_out: "Claude is signed out",
+  claude_plan_not_allowed: "your team doesn't allow this kind of Claude account",
+  claude_too_old: "Claude Code is older than your team needs",
+  claude_too_new: "this Claude Code version has a known issue",
+  sandbox_unavailable: "the Claude sandbox can't start",
+  no_github_link: "link your GitHub account first",
+  repo_no_access: "you can't read the repo on GitHub",
+  toolchain_missing: "a tool the repo needs is missing",
+  disk_low: "less than 5 GB free",
+  disk_not_encrypted: "disk encryption",
+  runner_crashing: "the CoderHelm app keeps stopping",
+  runner_too_old: "the CoderHelm app needs an update",
+  running_as_root: "CoderHelm runs as root",
+  plan_limit: "your Claude plan hit its limit",
+};
+
+/** Why a run waits for this machine, in a few words (the notification says the same). */
+export function waitReason(m: { state?: string; readiness?: string[] } | undefined): string {
+  if (!m) return "asleep or off";
+  if (m.state === "paused") return "paused";
+  const code = (m.readiness ?? [])[0];
+  if (code) return `not ready: ${NOT_READY[code] ?? code.replace(/_/g, " ")}`;
+  if (m.state === "offline") return "asleep or off";
+  if (m.state === "busy") return "busy";
+  return "asleep or off";
 }
