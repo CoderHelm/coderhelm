@@ -24,7 +24,7 @@ const json = (route: Route, body: unknown, status = 200) => route.fulfill({ stat
 function epicRow(id: string, key: string, title: string, status: string, children: number, merged: number, minsAgo: number): VoyageSummary {
   return {
     id, priority: 0, title, state: "breakdown", health: "none", owner: "", owner_name: "", repos: ["acme/web"], tracker_text: `Jira ${key}`,
-    total: children, merged, counts: { ...zero, merged, waiting: children - merged }, needs: [], waits_on: [], forecast_text: "Not started", forecast_sub: "",
+    total: children, merged, done_outside: merged, started: false, counts: { ...zero, merged, waiting: children - merged }, needs: [], waits_on: [], forecast_text: "No forecast yet", forecast_sub: "Forecast once it starts",
     epic: { key, url: `https://acme.atlassian.net/browse/${key}`, status, children, last_synced_at: before(minsAgo), sync: "in_sync", from_jira: true },
   };
 }
@@ -76,7 +76,7 @@ async function mock(page: Page, first: VoyageList) {
     state.asked += 1;
     const tab = new URL(route.request().url()).searchParams.get("tab") ?? "active";
     const l = state.list;
-    return json(route, tab === "planning" ? l : { ...l, voyages: l.voyages.filter((v) => v.state !== "breakdown") });
+    return json(route, tab === "planning" ? l : { ...l, done_recently: [], voyages: l.voyages.filter((v) => v.state !== "breakdown") });
   });
   await page.route((url) => url.hostname === "localhost" && url.pathname === "/api/voyages/v_e511/start", async (route) => {
     state.started += 1;
@@ -123,14 +123,18 @@ test("each epic is a row: key, status, issues, progress, last read and the Jira 
   await expect(rows).toHaveCount(3);
   const first = rows.nth(0);
   await expect(first.getByRole("link", { name: "Saved addresses at checkout" })).toHaveAttribute("href", /^\/voyages\/new\/?\?id=v_e511$/);
-  await expect(first.getByTestId("voyage-epic-mark")).toHaveText("Synced with Jira");
-  await expect(first.getByTestId("voyage-epic")).toContainText("ACME-511");
-  await expect(first.getByTestId("voyage-epic")).toContainText("In Progress");
-  await expect(first.getByTestId("voyage-epic")).toContainText("4 issues");
-  await expect(first.getByTestId("voyage-epic")).toContainText(/synced \d+ min ago|synced just now/);
+  // In step with Jira is the normal case: only a clash or a failing sync gets a mark.
+  await expect(first.getByTestId("voyage-epic-mark")).toHaveCount(0);
+  await expect(first.getByTestId("voyage-epic")).toContainText("Jira ACME-511");
+  await expect(first).toContainText("In Progress");
+  await expect(first).toContainText("4 issues");
+  await expect(first).toContainText(/synced \d+ min ago|synced just now/);
   await expect(first.getByRole("link", { name: /ACME-511/ })).toHaveAttribute("href", "https://acme.atlassian.net/browse/ACME-511");
-  await expect(first).toContainText("1 of 4 merged");
-  await expect(first).toContainText("Runs when someone starts it");
+  // One status, and what Jira already did: never "Not started" beside "1 of 4 merged".
+  await expect(first.getByTestId("voyage-health")).toHaveText("Not started in CoderHelm");
+  await expect(first.getByTestId("voyage-progress")).toHaveText("1 of 4 done in Jira, 3 left");
+  await expect(first.getByTestId("voyage-forecast")).toHaveText("No forecast yet · Forecast once it starts");
+  await expect(first).not.toContainText("merged");
   await expect(rows.nth(2)).toContainText("0 issues");
   await expect(page.getByTestId("epics-note")).toHaveCount(0);
   await expect(page.getByTestId("first-voyage")).toHaveCount(0);

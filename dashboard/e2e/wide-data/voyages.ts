@@ -1,6 +1,6 @@
 import type { Handler } from "./index";
 import { FILE, REPO, TITLE, TOKEN } from "./long";
-import { summaries, TEMPLATES } from "../voyages-data";
+import { CAPACITY, summaries, TEMPLATES } from "../voyages-data";
 import { APPROVAL, DECISIONS, ITEM_DETAILS, ITEMS, REPLAN, voyage } from "../voyages-page-data";
 
 // Voyages (`/api/voyages...`) with long titles, long repository and file names
@@ -41,6 +41,7 @@ export const voyagesData: Handler = ({ method, path }) => {
     return { voyages, done_recently: [], capacity: [], counts: { active: voyages.length, planning: 1, done: 6, archived: 0 }, can_reorder: true };
   }
   if (path === "/api/voyages/templates") return { templates: TEMPLATES.map((t) => ({ ...t, text: `${t.text} ${TOKEN}` })) };
+  if (path === "/api/voyages/capacity") return { capacity: CAPACITY.map((c) => ({ ...c, label: `${c.label} ${TOKEN}`, text: `${c.text} ${FILE}` })) };
   const rest = path.slice("/api/voyages/".length).split("/");
   if (rest[0] !== VOYAGE_WIDE_ID) return undefined;
   if (rest.length === 1) return wideVoyage();
