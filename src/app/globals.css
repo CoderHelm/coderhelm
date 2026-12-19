@@ -129,19 +129,18 @@
   100% { opacity: 0; }
 }
 @keyframes state-show {
-  0%, 99% { opacity: 0; visibility: hidden; }
-  100% { opacity: 1; visibility: visible; }
+  0%, 99% { opacity: 0; }
+  100% { opacity: 1; }
 }
 @keyframes state-hide {
-  0%, 99% { opacity: 1; visibility: visible; }
-  100% { opacity: 0; visibility: hidden; }
+  0%, 99% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 /* With no animation, each sequence shows its final state. */
 .seq .when-waiting,
 .seq .hide-at {
   opacity: 0;
-  visibility: hidden;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -151,16 +150,22 @@
   .ticket-arrive { animation: arrive 0.7s ease-out 0.15s both; }
 
   @supports (animation-timeline: view()) {
-    .seq > * {
-      animation-timeline: view();
-      animation-range: entry 60% cover 50%;
+    .seq {
+      view-timeline-name: --seq;
+    }
+    .seq .when-done,
+    .seq .when-waiting,
+    .seq .show-at,
+    .seq .hide-at {
+      animation-duration: auto;
+      animation-timeline: --seq;
       animation-fill-mode: both;
       animation-timing-function: linear;
     }
-    .seq .when-done { animation-name: task-done; animation-range: entry calc(40% + var(--i) * 12%) cover calc(30% + var(--i) * 6%); }
-    .seq .when-waiting { animation-name: task-wait; animation-range: entry calc(40% + var(--i) * 12%) cover calc(30% + var(--i) * 6%); }
-    .seq .show-at { animation-name: state-show; animation-range: entry calc(40% + var(--i) * 12%) cover calc(30% + var(--i) * 6%); }
-    .seq .hide-at { animation-name: state-hide; animation-range: entry calc(40% + var(--i) * 12%) cover calc(30% + var(--i) * 6%); }
+    .seq .when-done { animation-name: task-done; animation-range: cover calc(15% + var(--i) * 6%) cover calc(16% + var(--i) * 6%); }
+    .seq .when-waiting { animation-name: task-wait; animation-range: cover calc(15% + var(--i) * 6%) cover calc(16% + var(--i) * 6%); }
+    .seq .show-at { animation-name: state-show; animation-range: cover calc(15% + var(--i) * 6%) cover calc(16% + var(--i) * 6%); }
+    .seq .hide-at { animation-name: state-hide; animation-range: cover calc(15% + var(--i) * 6%) cover calc(16% + var(--i) * 6%); }
   }
 }
 

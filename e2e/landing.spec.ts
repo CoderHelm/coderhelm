@@ -112,7 +112,7 @@ test("the sequences show their final state when a visitor asks for less motion",
   expect(moving).toBe(0);
   await expect(page.locator("#merge").getByText("Merged by Dana").first()).toBeVisible();
   await expect(page.locator("#machine").getByText("Done on the Mac")).toBeVisible();
-  await expect(page.locator("#machine .when-waiting").first()).toBeHidden();
+  for (const el of await page.locator("#machine .when-waiting, #merge .hide-at").all()) await expect(el).toHaveCSS("opacity", "0");
   await ctx.close();
 });
 

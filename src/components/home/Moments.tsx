@@ -435,15 +435,13 @@ function MergeMoment() {
           </span>
         </span>
         <span className="grid justify-items-start pl-9 sm:justify-items-end sm:pl-0">
-          {states.map((s, n) => (
-            <span key={s.label} className={`[grid-area:1/1] ${n < states.length - 1 ? "hide-at" : "show-at"}`} style={i(n + 1)}>
-              {n < states.length - 1 ? (
-                <span className="show-at inline-block" style={i(n)}>
-                  <Tag tone={s.tone}>{s.label}</Tag>
-                </span>
-              ) : (
-                <Tag tone={s.tone}>{s.label}</Tag>
-              )}
+          {/* Each state shows at its step and hides at the next: the
+              outer span hides, the inner one shows (one animation each). */}
+          {states.map((st, n) => (
+            <span key={st.label} className={`[grid-area:1/1] ${n < states.length - 1 ? "hide-at" : ""}`} style={i(n + 1)}>
+              <span className={`inline-block ${n > 0 ? "show-at" : ""}`} style={i(n)}>
+                <Tag tone={st.tone}>{st.label}</Tag>
+              </span>
             </span>
           ))}
         </span>
