@@ -11,6 +11,7 @@ import {
   NextExportDeployment,
   NOT_FOUND_PAGE,
   PAGE_CACHE_CONTROL,
+  TEXT_CACHE_CONTROL,
   checkFunctionSize,
   notFoundStatusCode,
   pageRoutes,
@@ -290,7 +291,6 @@ function handler(event) {
     // in their own deployments below.
     new NextExportDeployment(this, "DeploySite", {
       bucket: siteBucket,
-      distribution,
       outDir,
       pageExclude: ["*.md", "llms.txt", "llms-full.txt"],
     });
@@ -303,11 +303,7 @@ function handler(event) {
       include: ["*.md"],
       exclude: ["*"],
       contentType: "text/markdown; charset=utf-8",
-      cacheControl: [
-        s3deploy.CacheControl.setPublic(),
-        s3deploy.CacheControl.maxAge(cdk.Duration.hours(1)),
-        s3deploy.CacheControl.sMaxAge(cdk.Duration.days(1)),
-      ],
+      cacheControl: [s3deploy.CacheControl.fromString(TEXT_CACHE_CONTROL)],
     });
     new s3deploy.BucketDeployment(this, "DeployLlmsTxt", {
       sources: [s3deploy.Source.asset(outDir)],
@@ -315,11 +311,7 @@ function handler(event) {
       include: ["llms.txt", "llms-full.txt"],
       exclude: ["*"],
       contentType: "text/plain; charset=utf-8",
-      cacheControl: [
-        s3deploy.CacheControl.setPublic(),
-        s3deploy.CacheControl.maxAge(cdk.Duration.hours(1)),
-        s3deploy.CacheControl.sMaxAge(cdk.Duration.days(1)),
-      ],
+      cacheControl: [s3deploy.CacheControl.fromString(TEXT_CACHE_CONTROL)],
     });
 
     // Error pages: the shared 403/5xx pages, and the site's own 404 page
@@ -331,6 +323,7 @@ function handler(event) {
       destinationKeyPrefix: "errors",
       exclude: ["404.html"],
       prune: false,
+      cacheControl: [s3deploy.CacheControl.fromString(PAGE_CACHE_CONTROL)],
     });
     new s3deploy.BucketDeployment(this, "DeployNotFoundPage", {
       sources: [s3deploy.Source.asset(outDir)],

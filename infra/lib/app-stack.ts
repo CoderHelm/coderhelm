@@ -237,7 +237,6 @@ function handler(event) {
     // pages that name them (see static-site.ts).
     new NextExportDeployment(this, "DeploySite", {
       bucket: siteBucket,
-      distribution,
       outDir,
     });
 
@@ -251,6 +250,7 @@ function handler(event) {
       destinationKeyPrefix: "errors",
       exclude: ["404.html"],
       prune: false,
+      cacheControl: [s3deploy.CacheControl.fromString(PAGE_CACHE_CONTROL)],
     });
     new s3deploy.BucketDeployment(this, "DeployNotFoundPage", {
       sources: [s3deploy.Source.asset(outDir)],
