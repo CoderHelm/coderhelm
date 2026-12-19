@@ -160,7 +160,7 @@ export function voyage(over: Partial<Voyage> = {}): Voyage {
     sources: [
       { id: "s1", kind: "markdown", name: "saved-addresses-spec.md", status: "read", added_at: at(4, "10:02"), added_by: "Dana Ortiz", requirements: 9, version: 2 },
       { id: "s2", kind: "pdf", name: "address-research.pdf", status: "read", added_at: at(4, "10:03"), added_by: "Dana Ortiz", pages: 14, requirements: 3 },
-      { id: "s3", kind: "figma", name: "Checkout: shipping, saved", status: "read", added_at: at(4, "10:05"), added_by: "Sam Lee", url: "https://www.figma.com/file/Xy7Qp/checkout" },
+      { id: "s3", kind: "figma", name: "Checkout: shipping, saved", status: "read", added_at: at(4, "10:05"), added_by: "Sam Lee", url: "https://www.figma.com/file/example/checkout-design" },
     ],
     requirements: [
       { id: "R1", source_id: "s1", anchor: "§2.1", text: "A signed-in shopper can save more than one address.", covered_by: ["t512", "t513"] },
