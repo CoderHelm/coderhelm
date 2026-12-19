@@ -8,6 +8,7 @@ import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import { Code } from "@/components/settings";
 import { CheckIcon } from "@/components/icons";
 import { runHref } from "@/lib/links";
+import { doneInJira, itemPillLabel, joinParts, progress } from "@/lib/voyage-page";
 import { tokenShort } from "@/lib/token-count";
 import { ItemStatePill, PlusIcon, RunPlaceChip, StateBar, StateLegend, andList } from "../parts";
 import { BurnUp } from "./burnup";
@@ -53,7 +54,10 @@ export function WithCode({ text }: { text: string }) {
 export function ForecastCard({ v, compact = false }: { v: Voyage; compact?: boolean }) {
   const f = v.forecast;
   if (!f) return null;
-  const counts = f.counts ?? { merged: f.merged, running: 0, stuck: 0, needs_answer: 0, waiting: 0, not_started: f.total - f.merged, dropped: 0 };
+  // A voyage brought in from an epic has no forecast until it runs: its
+  // items say how far it is (some may be closed in Jira already).
+  const p = progress(v.items ?? [], f);
+  const counts = p.counts;
   const done = v.state === "done";
   const legendHref = (state: string) => (["running", "stuck", "needs_answer"].includes(state) ? voyagePageHref(v.id, "items", undefined) + `&state=${state}` : undefined);
   const day = compact ? shortDay : longDay;
@@ -61,7 +65,9 @@ export function ForecastCard({ v, compact = false }: { v: Voyage; compact?: bool
     ? `Done ${day(v.done_at)}`
     : f.likely
       ? `Likely done ${day(f.likely)}`
-      : "Not started";
+      : ["running", "paused", "over_budget"].includes(v.state)
+        ? "No forecast yet"
+        : "Not started";
   const sub = done
     ? f.likely
       ? `First forecast ${longDay(f.likely)}.`
@@ -76,15 +82,15 @@ export function ForecastCard({ v, compact = false }: { v: Voyage; compact?: bool
     <div className={`${cardClass} grid gap-x-10 gap-y-4 sm:p-5 ${compact ? "" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]"}`} data-testid="forecast-card">
       <div className="min-w-0">
         <p className="text-xs text-fg-muted text-numeric">
-          {f.merged} of {f.total} merged{f.working_day ? ` · ${compact ? "day" : "working day"} ${f.working_day}` : ""}
+          {p.headline}{f.working_day ? ` · ${compact ? "day" : "working day"} ${f.working_day}` : ""}
         </p>
         <h2 className="mt-1 text-lg font-semibold text-fg-strong" data-testid="forecast-head">{head}</h2>
         {sub && <p className="mt-1 text-sm text-fg-secondary">{sub}</p>}
         <div className="mt-4">
-          <StateBar counts={counts} total={f.total} />
+          <StateBar counts={counts} total={p.total} />
         </div>
         <div className="mt-3">
-          <StateLegend counts={counts} hrefFor={legendHref} />
+          <StateLegend counts={counts} hrefFor={legendHref} mergedWord={p.inJira ? "done" : undefined} />
         </div>
       </div>
       {!compact && <BurnUp forecast={f} />}
@@ -134,9 +140,11 @@ function NeedCard({ v, need, actions }: { v: Voyage; need: NeedsYou; actions: Ne
     const ghost = o.id === "open_run" || o.id === "open";
     if (o.id === "open_run") {
       return (
-        <Link key={o.id} href={runHref(item?.run_id)} className={buttonClass("ghost", "sm")}>
-          {o.label}
-        </Link>
+        item?.run_id ? (
+          <Link key={o.id} href={runHref(item.run_id)} className={buttonClass("ghost", "sm")}>
+            {o.label}
+          </Link>
+        ) : null
       );
     }
     if (o.id === "replan") {
@@ -411,7 +419,7 @@ function itemSub(item: Item, byId: Map<string, Item>): string {
   return item.status_line ?? "";
 }
 
-export function ItemRow({ item, v, byId, select }: { item: Item; v: Voyage; byId: Map<string, Item>; select?: { checked: boolean; onChange: (on: boolean) => void; disabled?: boolean } }) {
+export function ItemRow({ item, v, byId, tab, select }: { item: Item; v: Voyage; byId: Map<string, Item>; tab?: string; select?: { checked: boolean; onChange: (on: boolean) => void; disabled?: boolean } }) {
   const n = unmet(item, byId);
   const sub = itemSub(item, byId);
   return (
@@ -430,19 +438,17 @@ export function ItemRow({ item, v, byId, select }: { item: Item; v: Voyage; byId
       <div className="min-w-0 flex-1 basis-72">
         <p className="text-sm text-fg">
           <span className="mr-2 text-xs text-fg-muted text-numeric">{item.key}</span>
-          <Link href={voyagePageHref(v.id, undefined, item.id)} className={`rounded font-medium underline-offset-4 hover:underline ${focusRing}`}>
+          <Link href={voyagePageHref(v.id, tab, item.id)} className={`rounded font-medium underline-offset-4 hover:underline ${focusRing}`}>
             {item.title}
           </Link>
         </p>
-        <p className="mt-0.5 text-xs text-fg-muted">
-          {item.repo}
-          {sub ? ` · ${sub}` : ""}
-        </p>
+        {joinParts([item.repo, sub]) && <p className="mt-0.5 text-xs text-fg-muted">{joinParts([item.repo, sub])}</p>}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <RunPlaceChip item={item} runner={item.runner} pill />
-        <span className="w-32 text-right max-sm:w-auto">
-          <ItemStatePill state={item.state ?? "not_started"} label={item.state === "waiting" && n ? `Waits on ${n}` : undefined} />
+        {/* Closed in Jira, or worked there by hand: nothing of CoderHelm's runs it. */}
+        {!(doneInJira(item) || item.tracker_in_progress) && <RunPlaceChip item={item} runner={item.runner} pill />}
+        <span className="min-w-32 text-right max-sm:min-w-0">
+          <ItemStatePill state={item.state ?? "not_started"} label={itemPillLabel(item, n)} />
         </span>
       </div>
     </li>

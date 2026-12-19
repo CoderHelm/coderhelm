@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Section } from "@/components/page";
+import { everyoneOn } from "@/lib/voyage-page";
 import { SettingsRow, Switch } from "@/components/settings";
 import { Select } from "@/components/select";
 import { Modal, ModalCancel } from "@/components/modal";
@@ -63,7 +64,9 @@ export function SettingsTab({
   const [trackerOpen, setTrackerOpen] = useState(false);
   useEffect(() => setBudget(String(s.token_budget ?? 0)), [s.token_budget]);
 
-  const set = (patch: Partial<Settings>, what: string) => save({ ...s, ...patch }, what);
+  // One save at a time: a second change made while the first is on its
+  // way would be built on the settings before it and undo it.
+  const set = (patch: Partial<Settings>, what: string) => (busy === "settings" ? Promise.resolve(false) : save({ ...s, ...patch }, what));
   const budgetNumber = Number(budget.replace(/[^\d]/g, ""));
   const saveBudget = async () => {
     if (!Number.isFinite(budgetNumber) || budgetNumber === (s.token_budget ?? 0)) return;
@@ -384,12 +387,7 @@ export function SettingsTab({
 
 /** Everyone working the voyage's items, for "Everyone on the voyage". */
 function peopleOn(v: Voyage): string[] {
-  const ids = new Set<string>([v.owner]);
-  for (const i of v.items ?? []) {
-    if (i.assignee) ids.add(i.assignee);
-    if (i.runner?.user) ids.add(i.runner.user);
-  }
-  return [...ids];
+  return everyoneOn(v);
 }
 
 function SlackRow({ v, editable, set }: { v: Voyage; editable: boolean; set: (p: Partial<Settings>, what: string) => Promise<boolean> }) {
