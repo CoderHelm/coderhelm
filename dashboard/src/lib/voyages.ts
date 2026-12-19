@@ -141,7 +141,7 @@ export interface CreateResult {
   made: Made[];
   /** Not made. */
   not_made: NotMade[];
-  /** "12 items become an epic and 12 stories in ACME, with 14 blocks links." */
+  /** "12 items become an epic and 12 stories in FWY, with 14 blocks links." */
   summary: string;
   /** Voyage. */
   voyage: Voyage;
@@ -613,7 +613,7 @@ export interface Lane {
 export interface LinkTicket {
   /** Item. */
   item: string;
-  /** `ABC-123` or `acme/web#12`. */
+  /** `ABC-123` or `fernway/checkout-web#12`. */
   key: string;
 }
 
@@ -1285,7 +1285,7 @@ export interface TemplateList {
 
 /** The ticket an item is mirrored to. */
 export interface TicketLink {
-  /** `WEB-42` or `acme/web#212`. */
+  /** `WEB-42` or `fernway/checkout-web#212`. */
   key: string;
   /** Linked to an existing ticket (never rewritten without asking) or made. */
   linked?: boolean;
@@ -1317,7 +1317,7 @@ export interface Tracker {
   jira?: boolean;
   /** With `jira`: an existing epic to link instead of making one. */
   jira_epic?: string | null;
-  /** With `jira`: the project key (`ACME`). */
+  /** With `jira`: the project key (`FWY`). */
   jira_project?: string | null;
 }
 

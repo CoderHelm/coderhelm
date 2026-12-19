@@ -11,7 +11,7 @@ bothThemes();
 // A plan becomes a voyage: the plan page's action (it says what happens,
 // turns it, then opens the breakdown), the plan once it is a voyage, the
 // quiet suggestion on a big plan for each signal, and "Made from plan" on the
-// voyage page and the breakdown. Invented team acme, Dana Ortiz and Sam Lee.
+// voyage page and the breakdown. Invented team fernway, Dana Ortiz and Sam Lee.
 
 const ID = "PLAN_ADDR";
 const NOW = "2026-12-15T14:00:00Z";
@@ -22,7 +22,7 @@ const FROM = { plan_id: ID, title: "Saved addresses at checkout", chat_id: "chat
 
 const SUGGESTIONS = {
   tasks: { reason: "Its 9 tasks are more than one run handles well.", signals: ["tasks"] },
-  repos: { reason: "It touches 3 repositories: acme/web, acme/api and acme/docs.", signals: ["repos"] },
+  repos: { reason: "It touches 3 repositories: fernway/checkout-web, fernway/stock-reservations-api and fernway/docs.", signals: ["repos"] },
   estimate: { reason: "Its estimate is 6 to 9 runs and about 3.1M tokens, more than one pull request should carry.", signals: ["estimate"] },
 } as const;
 
@@ -43,7 +43,7 @@ function plan(extra: Record<string, unknown> = {}) {
     plan_id: ID,
     title: "Saved addresses at checkout",
     description: "Signed-in shoppers keep addresses and pick one at checkout.",
-    repo: "acme/web",
+    repo: "fernway/checkout-web",
     destination: "jira",
     status: "draft",
     state: "drafting",
@@ -55,7 +55,7 @@ function plan(extra: Record<string, unknown> = {}) {
     chat_id: "chat_addr",
     tasks: TITLES.map((title, i) => ({
       task_id: `T${i + 1}`, plan_id: ID, title, description: `Do: ${title.toLowerCase()}.`, acceptance_criteria: "- It works for a signed-in shopper",
-      status: "draft", order: i, repo: i === 0 || i === 1 ? "acme/api" : i === 8 ? "acme/docs" : "acme/web", created_at: NOW,
+      status: "draft", order: i, repo: i === 0 || i === 1 ? "fernway/stock-reservations-api" : i === 8 ? "fernway/docs" : "fernway/checkout-web", created_at: NOW,
     })),
     criteria: [],
     needs: [],
@@ -87,9 +87,9 @@ async function mock(page: Page, init: { plan?: Record<string, unknown>; turn?: n
     let body: unknown = null;
     try { body = req.postDataJSON(); } catch { body = null; }
     db.calls.push({ method, path: p, body });
-    if (p === "/api/me") return json(route, { user_id: "u_dana", team_id: "t_acme", github_login: "dana-ortiz", name: "Dana Ortiz", email: "dana@acme.dev", avatar_url: "", role: "admin" });
+    if (p === "/api/me") return json(route, { user_id: "u_dana", team_id: "t_fernway", github_login: "dana-ortiz", name: "Dana Ortiz", email: "dana@fernway.dev", avatar_url: "", role: "admin" });
     if (p === "/api/banners") return json(route, { banners: [] });
-    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
+    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_fernway", org: "fernway", status: "active", current: true }] });
     if (p === `/api/plans/${ID}` && method === "GET") return json(route, db.plan);
     if (p === `/api/plans/${ID}/voyage` && method === "POST") {
       if (db.turn === 409) return json(route, { error: "This plan is already a voyage." }, 409);

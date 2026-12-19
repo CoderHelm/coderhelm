@@ -78,7 +78,7 @@ export function statusSentence(v: Voyage, compact = false): { head: string; sub:
   return { head: "No date yet", sub: `${left === 1 ? "1 item" : `${left} items`} to do. A date shows once a few items are done.` };
 }
 
-/** "Needs you 2 · Running now 3 of 4 · Next up ACME-12 Show refunds API". */
+/** "Needs you 2 · Running now 3 of 4 · Next up FWY-12 Show refunds API". */
 function Facts({ v }: { v: Voyage }) {
   const items = v.items ?? [];
   const needs = new Set((v.needs_you ?? []).map((n) => n.item_id)).size;

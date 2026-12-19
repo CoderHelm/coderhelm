@@ -10,9 +10,9 @@ import type {
   Voyage,
 } from "../src/lib/voyages";
 
-// One voyage, mocked: the invented team acme building "Saved addresses at
-// checkout" in acme/web and acme/api, owned by Dana Ortiz, with Sam Lee taking
-// items by hand and Jira project ACME. The data matches the mockups
+// One voyage, mocked: the invented team fernway building "Saved addresses at
+// checkout" in fernway/checkout-web and fernway/stock-reservations-api, owned by Dana Ortiz, with Sam Lee taking
+// items by hand and Jira project FWY. The data matches the mockups
 // (09 the voyage page, 10 an item's panel, 11 its settings, 14 approve a plan,
 // 16 a stuck item's replan). Times are New York's: the specs set that zone.
 
@@ -25,36 +25,36 @@ const SAM = { kind: "person", label: "Sam Lee", user: "u_sam" };
 
 function item(n: string, key: string, title: string, over: Partial<Item>): Item {
   const [m] = n.split(".");
-  return { id: `t${key.split("-")[1]}`, key, n, milestone_id: `m${m}`, title, repo: "acme/web", state: "not_started", ...over };
+  return { id: `t${key.split("-")[1]}`, key, n, milestone_id: `m${m}`, title, repo: "fernway/checkout-web", state: "not_started", ...over };
 }
 
 export const ITEMS: Item[] = [
-  item("1.1", "ACME-512", "Add the saved_addresses table and model", { repo: "acme/api", state: "merged", runner: CLOUD, status_line: "PR merged", pr_number: 838 }),
-  item("1.2", "ACME-513", "Addresses API: list, add, edit, remove", { repo: "acme/api", state: "merged", runner: MAC, status_line: "PR merged", pr_number: 840 }),
-  item("1.3", "ACME-514", "Check new addresses with the geocoder client", { repo: "acme/api", state: "merged", runner: CLOUD, status_line: "PR merged", pr_number: 841 }),
-  item("2.1", "ACME-515", "Address picker on the shipping step", { state: "merged", runner: MAC, status_line: "PR merged", pr_number: 843 }),
-  item("2.2", "ACME-516", "Save a new address from checkout", { state: "merged", runner: CLOUD, status_line: "PR merged", pr_number: 844 }),
-  item("2.3", "ACME-517", "Preselect the default address", {
+  item("1.1", "FWY-512", "Add the saved_addresses table and model", { repo: "fernway/stock-reservations-api", state: "merged", runner: CLOUD, status_line: "PR merged", pr_number: 838 }),
+  item("1.2", "FWY-513", "Addresses API: list, add, edit, remove", { repo: "fernway/stock-reservations-api", state: "merged", runner: MAC, status_line: "PR merged", pr_number: 840 }),
+  item("1.3", "FWY-514", "Check new addresses with the geocoder client", { repo: "fernway/stock-reservations-api", state: "merged", runner: CLOUD, status_line: "PR merged", pr_number: 841 }),
+  item("2.1", "FWY-515", "Address picker on the shipping step", { state: "merged", runner: MAC, status_line: "PR merged", pr_number: 843 }),
+  item("2.2", "FWY-516", "Save a new address from checkout", { state: "merged", runner: CLOUD, status_line: "PR merged", pr_number: 844 }),
+  item("2.3", "FWY-517", "Preselect the default address", {
     state: "running", runner: MAC, run_where: "assignee", assignee: "Dana Ortiz", assignee_id: "u_dana", status_line: "Task 2 of 4 · 38 min", run_id: "run_517", size: "small",
-    ticket: { key: "ACME-517", tracker: "jira", url: "https://acme.atlassian.net/browse/ACME-517" },
+    ticket: { key: "FWY-517", tracker: "jira", url: "https://fernway.atlassian.net/browse/FWY-517" },
     done_when: [
       { text: "Signed-in shoppers land on the shipping step with their default chosen", met: true, source: "spec §3.2" },
       { text: "No default: nothing is chosen, the form shows", met: true },
-      { text: "Changing the choice quotes again (ACME-518 does the quote)" },
+      { text: "Changing the choice quotes again (FWY-518 does the quote)" },
       { text: "Guests see the form as today" },
     ],
     depends_on: [{ item: "t515" }],
   }),
-  item("2.4", "ACME-518", "Quote shipping and tax again when the address changes", {
+  item("2.4", "FWY-518", "Quote shipping and tax again when the address changes", {
     state: "stuck", runner: CLOUD, status_line: "26 h without progress", run_id: "run_518", failed_checks: 3, size: "medium",
     done_when: [{ text: "Changing the address quotes shipping and tax again", met: false }, { text: "The quote shows before the shopper pays" }],
     depends_on: [{ item: "t515" }],
   }),
-  item("3.1", "ACME-519", "Addresses page in account settings", { state: "merged", runner: SAM, status_line: "PR merged", pr_number: 845 }),
-  item("3.2", "ACME-520", "Edit and remove an address, with undo", { state: "merged", runner: MAC, status_line: "PR merged", pr_number: 846 }),
-  item("3.3", "ACME-521", "Copy addresses from past orders", { repo: "acme/api", state: "needs_answer", runner: CLOUD, status_line: "Waiting for Dana", open_questions: ["q_back"] }),
-  item("3.4", "ACME-522", "End-to-end: check out with a saved address", { state: "waiting", runner: CLOUD, depends_on: [{ item: "t517" }, { item: "t518" }] }),
-  item("3.5", "ACME-523", "Help article for saved addresses", { repo: "docs", state: "not_started", runner: SAM, run_where: "person", assignee: "Sam Lee", assignee_id: "u_sam", depends_on: [{ item: "t522" }],
+  item("3.1", "FWY-519", "Addresses page in account settings", { state: "merged", runner: SAM, status_line: "PR merged", pr_number: 845 }),
+  item("3.2", "FWY-520", "Edit and remove an address, with undo", { state: "merged", runner: MAC, status_line: "PR merged", pr_number: 846 }),
+  item("3.3", "FWY-521", "Copy addresses from past orders", { repo: "fernway/stock-reservations-api", state: "needs_answer", runner: CLOUD, status_line: "Waiting for Dana", open_questions: ["q_back"] }),
+  item("3.4", "FWY-522", "End-to-end: check out with a saved address", { state: "waiting", runner: CLOUD, depends_on: [{ item: "t517" }, { item: "t518" }] }),
+  item("3.5", "FWY-523", "Help article for saved addresses", { repo: "docs", state: "not_started", runner: SAM, run_where: "person", assignee: "Sam Lee", assignee_id: "u_sam", depends_on: [{ item: "t522" }],
     done_when: [{ text: "The help center has an article on saving, editing and the default address" }] }),
 ];
 
@@ -65,21 +65,21 @@ export const MILESTONES: Milestone[] = [
 ];
 
 export const SINCE: Event[] = [
-  { at: at(14, "16:52"), kind: "merged", item_id: "t520", title: "ACME-520 merged", detail: "Edit and remove an address, with undo · PR #846", runner: MAC },
-  { at: at(15, "09:12"), kind: "started", item_id: "t517", title: "ACME-517 started", detail: "Preselect the default address · task 2 of 4", runner: MAC },
-  { at: at(15, "08:40"), kind: "stuck", item_id: "t518", title: "ACME-518 marked stuck", detail: "3rd failed check on a test it doesn’t touch", runner: CLOUD },
+  { at: at(14, "16:52"), kind: "merged", item_id: "t520", title: "FWY-520 merged", detail: "Edit and remove an address, with undo · PR #846", runner: MAC },
+  { at: at(15, "09:12"), kind: "started", item_id: "t517", title: "FWY-517 started", detail: "Preselect the default address · task 2 of 4", runner: MAC },
+  { at: at(15, "08:40"), kind: "stuck", item_id: "t518", title: "FWY-518 marked stuck", detail: "3rd failed check on a test it doesn’t touch", runner: CLOUD },
   { at: at(15, "08:05"), kind: "spec_updated", title: "Spec updated by Dana", detail: "1 new requirement: international postcodes. CoderHelm proposes 1 new item; it waits for your OK.", runner: { kind: "person", label: "Dana Ortiz", user: "u_dana" } },
-  { at: at(15, "08:41"), kind: "forecast_moved", title: "Forecast moved 1 day later", detail: "Was Monday 21 December. ACME-518 is on the longest chain." },
+  { at: at(15, "08:41"), kind: "forecast_moved", title: "Forecast moved 1 day later", detail: "Was Monday 21 December. FWY-518 is on the longest chain." },
 ];
 
 export const DECISIONS: Decision[] = [
-  { id: "d9", at: at(12, "11:20"), by: "u_dana", by_name: "Dana Ortiz", kind: "order_rule", text: "ACME-522 starts after ACME-517 and ACME-518 merge.", affects: ["t522"] },
+  { id: "d9", at: at(12, "11:20"), by: "u_dana", by_name: "Dana Ortiz", kind: "order_rule", text: "FWY-522 starts after FWY-517 and FWY-518 merge.", affects: ["t522"] },
   { id: "d8", at: at(11, "14:02"), by: "u_sam", by_name: "Sam Lee", kind: "answer", text: "Keep the old one-off address form for guests.", affects: ["t517"] },
-  { id: "d7", at: at(10, "16:45"), by: "coderhelm", by_name: "CoderHelm", kind: "split", approved_by: "Dana", text: "Split ACME-515 in two: the re-quote became ACME-518. Its plan passed 600 lines.", affects: ["t515", "t518"] },
+  { id: "d7", at: at(10, "16:45"), by: "coderhelm", by_name: "CoderHelm", kind: "split", approved_by: "Dana", text: "Split FWY-515 in two: the re-quote became FWY-518. Its plan passed 600 lines.", affects: ["t515", "t518"] },
   { id: "d6", at: at(10, "10:05"), by: "u_dana", by_name: "Dana Ortiz", kind: "answer", text: "A saved address belongs to one shopper, not a household.", affects: ["t512"] },
   { id: "d5", at: at(9, "17:30"), by: "u_dana", by_name: "Dana Ortiz", kind: "approval", text: "Approved the plan for milestone 2: one yes for its 4 items.", affects: ["t515", "t516", "t517", "t518"] },
   { id: "d4", at: at(8, "12:00"), by: "u_dana", by_name: "Dana Ortiz", kind: "setting", text: "At most 3 items at once, cloud and laptops together." },
-  { id: "d3", at: at(7, "15:12"), by: "u_dana", by_name: "Dana Ortiz", kind: "tracker", text: "Mirror the voyage to Jira epic ACME-511." },
+  { id: "d3", at: at(7, "15:12"), by: "u_dana", by_name: "Dana Ortiz", kind: "tracker", text: "Mirror the voyage to Jira epic FWY-511." },
   { id: "d2", at: at(7, "15:05"), by: "u_dana", by_name: "Dana Ortiz", kind: "scope", text: "Leave out shipping to more than one address per order." },
   { id: "d1", at: at(7, "14:58"), by: "u_dana", by_name: "Dana Ortiz", kind: "answer", text: "Geocode new addresses with the existing geocoder client, not a new service.", affects: ["t514"] },
 ];
@@ -107,7 +107,7 @@ export function voyage(over: Partial<Voyage> = {}): Voyage {
     health: "on_track",
     created_at: at(4, "10:00"),
     started_at: at(7, "15:15"),
-    repos: ["acme/web", "acme/api"],
+    repos: ["fernway/checkout-web", "fernway/stock-reservations-api"],
     tokens: 2_100_000,
     laptop_tokens: 640_000,
     can: ["edit", "autorun", "abandon"],
@@ -116,7 +116,7 @@ export function voyage(over: Partial<Voyage> = {}): Voyage {
       auto_run: true, run_where: "assignee", parallel: 3, plan_approval: "milestone_first", stop_between_milestones: true,
       token_budget: 4_000_000, count_laptop_tokens: false, pr_mode: "per_item", on_conflict: "split", on_deleted: "remove_and_tell",
       digest_hour: 9, digest_to: [], weekly: true, slack_channel: "#checkout-build", fail_checks: 3, fail_runs: 2,
-      tracker: { jira: true, jira_project: "ACME", jira_epic: "ACME-511" },
+      tracker: { jira: true, jira_project: "FWY", jira_epic: "FWY-511" },
     },
     forecast: {
       basis: "voyage",
@@ -127,20 +127,20 @@ export function voyage(over: Partial<Voyage> = {}): Voyage {
       merged: 7,
       total: 12,
       working_day: 6,
-      moved: "1 day later: ACME-518 is on the longest chain",
+      moved: "1 day later: FWY-518 is on the longest chain",
       counts: { merged: 7, running: 1, stuck: 1, needs_answer: 1, waiting: 1, not_started: 1, dropped: 0 },
-      likely_to_slip: { item_id: "t518", item_key: "ACME-518", title: "Quote shipping and tax again", why: "on the longest chain; its checks failed 3 times on a test it doesn’t touch." },
+      likely_to_slip: { item_id: "t518", item_key: "FWY-518", title: "Quote shipping and tax again", why: "on the longest chain; its checks failed 3 times on a test it doesn’t touch." },
       curve: CURVE,
     },
     needs_you: [
       {
-        kind: "question", item_id: "t521", item_key: "ACME-521", item_title: "Copy addresses from past orders", question_id: "q_back", when: "asked 5 h ago", waits_on: "Dana Ortiz",
+        kind: "question", item_id: "t521", item_key: "FWY-521", item_title: "Copy addresses from past orders", question_id: "q_back", when: "asked 5 h ago", waits_on: "Dana Ortiz",
         title: "How far back should addresses be copied?",
         text: "The spec says “recent orders”, the research PDF says “all”. If nobody answers by Wed 16 Dec 10:00, CoderHelm takes the last 12 months.",
         actions: [{ id: "months_12", label: "The last 12 months" }, { id: "all", label: "All orders" }],
       },
       {
-        kind: "stuck", item_id: "t518", item_key: "ACME-518", item_title: "Quote shipping and tax again", when: "stuck 26 h in the cloud",
+        kind: "stuck", item_id: "t518", item_key: "FWY-518", item_title: "Quote shipping and tax again", when: "stuck 26 h in the cloud",
         title: "Checks fail on `cart_totals.spec.ts`, a test this change doesn’t touch",
         text: "It failed on main twice this week too. CoderHelm reran it 3 times. 2 items wait on this one.",
         actions: [{ id: "fix", label: "Mark the test flaky and go on" }, { id: "person", label: "Give it to Sam" }, { id: "open_run", label: "Open the run" }],
@@ -155,12 +155,12 @@ export function voyage(over: Partial<Voyage> = {}): Voyage {
     milestones: MILESTONES,
     items: ITEMS,
     scope: { at_start: 11, now: 12, changes: ["+1 split on 10 Dec.", "1 proposed from the spec update, waiting for your OK."], proposal_waiting: true },
-    sync: { status: "in_sync", mode: "two_way", children: 12, last_synced_at: ago(3), parent_key: "ACME-511", parent_url: "https://acme.atlassian.net/browse/ACME-511", epic_title: "Saved addresses at checkout", last_change: "Last change from Jira 12 min ago: Sam moved ACME-523 to Sprint 49." },
+    sync: { status: "in_sync", mode: "two_way", children: 12, last_synced_at: ago(3), parent_key: "FWY-511", parent_url: "https://fernway.atlassian.net/browse/FWY-511", epic_title: "Saved addresses at checkout", last_change: "Last change from Jira 12 min ago: Sam moved FWY-523 to Sprint 49." },
     recent_decisions: [DECISIONS[3], DECISIONS[2], DECISIONS[1], DECISIONS[0]],
     sources: [
       { id: "s1", kind: "markdown", name: "saved-addresses-spec.md", status: "read", added_at: at(4, "10:02"), added_by: "Dana Ortiz", requirements: 9, version: 2 },
       { id: "s2", kind: "pdf", name: "address-research.pdf", status: "read", added_at: at(4, "10:03"), added_by: "Dana Ortiz", pages: 14, requirements: 3 },
-      { id: "s3", kind: "figma", name: "Checkout: shipping, saved", status: "read", added_at: at(4, "10:05"), added_by: "Sam Lee", url: "https://www.figma.com/file/acme-checkout" },
+      { id: "s3", kind: "figma", name: "Checkout: shipping, saved", status: "read", added_at: at(4, "10:05"), added_by: "Sam Lee", url: "https://www.figma.com/file/fernway-checkout" },
     ],
     requirements: [
       { id: "R1", source_id: "s1", anchor: "§2.1", text: "A signed-in shopper can save more than one address.", covered_by: ["t512", "t513"] },
@@ -185,20 +185,20 @@ export const ITEM_DETAILS: Record<string, ItemDetail> = {
     actions: [{ id: "open_run", label: "Open the run" }, { id: "send_to_cloud", label: "Send to the cloud" }],
     quotes: [{ text: "When a signed-in shopper reaches shipping, their default address is already selected. They can change it in one tap.", anchor: "saved-addresses-spec.md §3.2 · quoted as written" }],
     touches: [
-      { path: "src/checkout/ShippingStep.tsx", note: "also ACME-518, after this" },
+      { path: "src/checkout/ShippingStep.tsx", note: "also FWY-518, after this" },
       { path: "src/checkout/useDefaultAddress.ts", note: "new" },
       { path: "src/checkout/ShippingStep.test.tsx" },
     ],
     order: [
-      { text: "Starts after ACME-515 merges", met: true, note: "Met Thu 10 Dec" },
-      { text: "ACME-522 starts after this merges", met: false, note: "From the breakdown" },
+      { text: "Starts after FWY-515 merges", met: true, note: "Met Thu 10 Dec" },
+      { text: "FWY-522 starts after this merges", met: false, note: "From the breakdown" },
     ],
     who: "Dana's MacBook",
     who_why: "because Dana is the assignee",
     size_text: "Small · forecast 1 day",
     ticket_status: "In progress",
     plan_text: "Approved with milestone 2, by Dana",
-    branch: "coderhelm/acme-517-default-address",
+    branch: "coderhelm/fwy-517-default-address",
     history: [
       { at: at(15, "09:12"), kind: "started", title: "Started on Dana's MacBook", detail: "task 2 of 4" },
       { at: at(14, "17:40"), kind: "approved", title: "Plan approved with milestone 2", detail: "by Dana" },
@@ -214,17 +214,17 @@ export const ITEM_DETAILS: Record<string, ItemDetail> = {
     now_text: "Stuck in the cloud for 26 h: checks failed 3 times on cart_totals.spec.ts, a test this change doesn’t touch.",
     actions: [{ id: "replan", label: "See the ways on" }, { id: "open_run", label: "Open the run" }],
     quotes: [{ text: "Changing the address quotes shipping and tax again before the shopper pays.", anchor: "saved-addresses-spec.md §3.4 · quoted as written" }],
-    touches: [{ path: "src/checkout/ShippingStep.tsx", note: "also ACME-517, before this" }, { path: "src/checkout/useQuote.ts" }],
+    touches: [{ path: "src/checkout/ShippingStep.tsx", note: "also FWY-517, before this" }, { path: "src/checkout/useQuote.ts" }],
     order: [
-      { text: "Starts after ACME-515 merges", met: true, note: "Met Thu 10 Dec" },
-      { text: "ACME-522 starts after this merges", met: false, note: "From the breakdown" },
+      { text: "Starts after FWY-515 merges", met: true, note: "Met Thu 10 Dec" },
+      { text: "FWY-522 starts after this merges", met: false, note: "From the breakdown" },
     ],
     who: "CoderHelm cloud",
     who_why: "because nobody is assigned",
     size_text: "Medium · forecast 2 days",
     ticket_status: "In progress",
     plan_text: "Approved with milestone 2, by Dana",
-    branch: "coderhelm/acme-518-requote",
+    branch: "coderhelm/fwy-518-requote",
     history: [{ at: at(15, "08:40"), kind: "stuck", title: "Marked stuck", detail: "3rd failed check" }],
   },
   t523: {
@@ -234,11 +234,11 @@ export const ITEM_DETAILS: Record<string, ItemDetail> = {
       { id: "plan", label: "Plan", status: "todo" }, { id: "code", label: "Write", status: "todo" }, { id: "check", label: "Check", status: "todo" },
       { id: "review", label: "Review", status: "todo" }, { id: "merge", label: "Merge", status: "todo" },
     ],
-    now_text: "Sam writes this one by hand. CoderHelm wrote the brief; the voyage tracks Sam’s pull request like any item. It starts after ACME-522 merges.",
+    now_text: "Sam writes this one by hand. CoderHelm wrote the brief; the voyage tracks Sam’s pull request like any item. It starts after FWY-522 merges.",
     actions: [],
     quotes: [{ text: "A short help article explains saving, editing and the default address.", anchor: "saved-addresses-spec.md §6 · quoted as written" }],
     touches: [{ path: "docs/help/saved-addresses.md", note: "new" }],
-    order: [{ text: "Starts after ACME-522 merges", met: false, note: "From the breakdown" }],
+    order: [{ text: "Starts after FWY-522 merges", met: false, note: "From the breakdown" }],
     who: "Sam Lee",
     who_why: "by hand, because Sam took it",
     size_text: "Small · forecast 1 day",
@@ -250,7 +250,7 @@ export const ITEM_DETAILS: Record<string, ItemDetail> = {
 
 export const APPROVAL: PlanToApprove = {
   item_id: "t519",
-  item_key: "ACME-519",
+  item_key: "FWY-519",
   title: "Addresses page in account settings",
   position: "first item of milestone 3",
   covers_text: "Your yes covers the 4 later items in milestone 3 too, as long as their plans keep this shape.",
@@ -268,7 +268,7 @@ export const APPROVAL: PlanToApprove = {
 export const REPLAN: ReplanView = {
   item: ITEMS[6],
   run_id: "run_518",
-  waiting: ["ACME-522", "ACME-523"],
+  waiting: ["FWY-522", "FWY-523"],
   forecast_if_fixed_today: "Tue 22 Dec",
   forecast_change: "No change",
   cost_per_day: "+1 day",
@@ -280,7 +280,7 @@ export const REPLAN: ReplanView = {
     { id: "split", label: "Split it in two", suggested: false, text: "The re-quote hook first (4 files), then the gift card rule. The first half can merge today." },
     { id: "approach", label: "Try again with a different approach", suggested: false, text: "Quote on blur instead of on every change. A new plan, needs your yes." },
     { id: "person", label: "Give it to a person", suggested: false, text: "Sam gets the plan, the branch and what failed. The order waits for Sam’s pull request." },
-    { id: "drop", label: "Drop it from the voyage", suggested: false, text: "ACME-522 loses its rule on it. The spec’s §4 is then not covered." },
+    { id: "drop", label: "Drop it from the voyage", suggested: false, text: "FWY-522 loses its rule on it. The spec’s §4 is then not covered." },
   ],
 };
 
@@ -290,7 +290,7 @@ export const STATES: Record<string, () => Voyage> = {
   at_risk: () =>
     voyage({
       health: "at_risk",
-      forecast: { ...voyage().forecast!, likely: "2026-12-29", p80: "2027-01-06", moved: "5 days later: ACME-518 is stuck on the longest chain" },
+      forecast: { ...voyage().forecast!, likely: "2026-12-29", p80: "2027-01-06", moved: "5 days later: FWY-518 is stuck on the longest chain" },
     }),
   paused: () => voyage({ state: "paused", health_note: "Paused by Dana Ortiz: waiting on the design review." }),
   over_budget: () => voyage({ state: "over_budget", tokens: 4_020_000 }),
@@ -306,7 +306,7 @@ export const STATES: Record<string, () => Voyage> = {
       forecast: { ...voyage().forecast!, merged: 12, counts: { merged: 12, running: 0, stuck: 0, needs_answer: 0, waiting: 0, not_started: 0, dropped: 0 }, likely_to_slip: null },
     }),
   no_autorun: () => voyage({ can: ["edit"], settings: { ...voyage().settings, auto_run: false } }),
-  // Synced with the Jira epic ACME-511 (invented): two-way, a clash Jira
+  // Synced with the Jira epic FWY-511 (invented): two-way, a clash Jira
   // won and one waiting for a person, one-way on an older app, failing on
   // a rate limit, and a Jira voyage not synced with an epic yet.
   epic_synced: () => synced(),
@@ -314,8 +314,8 @@ export const STATES: Record<string, () => Voyage> = {
     synced({
       status: "conflict",
       conflicts: [
-        { id: "c-t519-summary", item_id: "t519", key: "ACME-519", field: "summary", jira: "Addresses page in account settings", coderhelm: "Manage saved addresses", kept: "jira", by: "Sam Lee", at: ago(2) },
-        { id: "c-t517-description", item_id: "t517", key: "ACME-517", field: "description", jira: "Preselect the default address, and the billing one too.", coderhelm: "Preselect the shopper’s default address on the shipping step.", kept: "", by: "Sam Lee", at: ago(4) },
+        { id: "c-t519-summary", item_id: "t519", key: "FWY-519", field: "summary", jira: "Addresses page in account settings", coderhelm: "Manage saved addresses", kept: "jira", by: "Sam Lee", at: ago(2) },
+        { id: "c-t517-description", item_id: "t517", key: "FWY-517", field: "description", jira: "Preselect the default address, and the billing one too.", coderhelm: "Preselect the shopper’s default address on the shipping step.", kept: "", by: "Sam Lee", at: ago(4) },
       ],
     }),
   epic_one_way: () =>
@@ -326,7 +326,7 @@ export const STATES: Record<string, () => Voyage> = {
   epic_failing: () =>
     synced({ status: "failing", last_synced_at: ago(18), reason: "Jira asked CoderHelm to slow down. Nothing was changed; the next read is after 19:20 UTC." }),
   epic_none: () =>
-    voyage({ settings: { ...voyage().settings, tracker: { jira: true, jira_project: "ACME" } }, sync: { status: "off" } }),
+    voyage({ settings: { ...voyage().settings, tracker: { jira: true, jira_project: "FWY" } }, sync: { status: "off" } }),
   // Priya runs the voyage; she gave 2.3 to Dana (waiting for her yes), Sam
   // declined 3.5, and 3.3 has nobody.
   assigning: () => assigned("u_priya"),
@@ -339,19 +339,19 @@ function ago(min: number): string {
   return new Date(Date.now() - min * 60_000).toISOString();
 }
 
-/** The voyage synced with ACME-511, with `over` on its sync state. */
+/** The voyage synced with FWY-511, with `over` on its sync state. */
 function synced(over: Partial<NonNullable<Voyage["sync"]>> = {}): Voyage {
   return voyage({
     sync: {
       status: "in_sync",
       mode: "two_way",
-      parent_key: "ACME-511",
-      parent_url: "https://acme.atlassian.net/browse/ACME-511",
+      parent_key: "FWY-511",
+      parent_url: "https://fernway.atlassian.net/browse/FWY-511",
       epic_title: "Saved addresses at checkout",
       epic_status: "In Progress",
       children: 12,
       last_synced_at: ago(3),
-      last_change: "Last change from Jira: Sam Lee moved ACME-523 to In Progress.",
+      last_change: "Last change from Jira: Sam Lee moved FWY-523 to In Progress.",
       ...over,
     },
   });
@@ -372,10 +372,10 @@ export const PEOPLE = {
 function assigned(viewer: string): Voyage {
   const give = { assigned_by: "Priya Shah", assigned_by_id: "u_priya", assigned_at: at(14, "09:12") };
   const items = ITEMS.map((i): Item => {
-    if (i.key === "ACME-517") return { ...i, state: "waiting", runner: null, run_id: undefined, status_line: "Waits for Dana's yes", assignee: "Dana Ortiz", assignee_id: "u_dana", run_where: "machine", run_where_by: "u_priya", accept: "pending", ...give };
-    if (i.key === "ACME-518") return { ...i, assignee: "Dana Ortiz", assignee_id: "u_dana", run_where: "cloud", accept: "pending", ...give };
-    if (i.key === "ACME-523") return { ...i, assignee: "Sam Lee", assignee_id: "u_sam", run_where: "person", accept: "declined", decline_reason: "Not my area: Ana wrote the help center pages last month.", answered_at: at(14, "11:40"), ...give };
-    if (i.key === "ACME-521" || i.key === "ACME-522") return { ...i, assignee: undefined, assignee_id: undefined };
+    if (i.key === "FWY-517") return { ...i, state: "waiting", runner: null, run_id: undefined, status_line: "Waits for Dana's yes", assignee: "Dana Ortiz", assignee_id: "u_dana", run_where: "machine", run_where_by: "u_priya", accept: "pending", ...give };
+    if (i.key === "FWY-518") return { ...i, assignee: "Dana Ortiz", assignee_id: "u_dana", run_where: "cloud", accept: "pending", ...give };
+    if (i.key === "FWY-523") return { ...i, assignee: "Sam Lee", assignee_id: "u_sam", run_where: "person", accept: "declined", decline_reason: "Not my area: Ana wrote the help center pages last month.", answered_at: at(14, "11:40"), ...give };
+    if (i.key === "FWY-521" || i.key === "FWY-522") return { ...i, assignee: undefined, assignee_id: undefined };
     return i;
   });
   return voyage({
@@ -386,8 +386,8 @@ function assigned(viewer: string): Voyage {
     items,
     needs_you: [
       ...(voyage().needs_you ?? []),
-      { kind: "accept_waiting", item_id: "t517", item_key: "ACME-517", item_title: "Preselect the default address", title: "Dana Ortiz hasn't answered yet", text: "ACME-517 waits for their yes. Nothing of theirs runs until then.", when: "given 1 day ago", actions: [{ id: "run_cloud", label: "Run it in the cloud" }, { id: "reassign", label: "Give it to someone else" }], waits_on: "Priya Shah" },
-      { kind: "declined", item_id: "t523", item_key: "ACME-523", item_title: "Help article for saved addresses", title: "Sam Lee declined Help article for saved addresses", text: "\u201cNot my area: Ana wrote the help center pages last month.\u201d", when: "5 h ago", actions: [{ id: "reassign", label: "Give it to someone else" }, { id: "run_cloud", label: "Run it in the cloud" }], waits_on: "Priya Shah" },
+      { kind: "accept_waiting", item_id: "t517", item_key: "FWY-517", item_title: "Preselect the default address", title: "Dana Ortiz hasn't answered yet", text: "FWY-517 waits for their yes. Nothing of theirs runs until then.", when: "given 1 day ago", actions: [{ id: "run_cloud", label: "Run it in the cloud" }, { id: "reassign", label: "Give it to someone else" }], waits_on: "Priya Shah" },
+      { kind: "declined", item_id: "t523", item_key: "FWY-523", item_title: "Help article for saved addresses", title: "Sam Lee declined Help article for saved addresses", text: "\u201cNot my area: Ana wrote the help center pages last month.\u201d", when: "5 h ago", actions: [{ id: "reassign", label: "Give it to someone else" }, { id: "run_cloud", label: "Run it in the cloud" }], waits_on: "Priya Shah" },
     ],
   });
 }
@@ -414,12 +414,12 @@ export async function mockVoyage(page: Page, state = "on_track", role = "admin")
     db.calls.push({ method, path: p, body });
     if (p === "/api/me") {
       // The voyage's viewer is who is signed in (Priya when she runs it).
-      if (db.voyage.viewer === "u_priya") return json(route, { user_id: "u_priya", team_id: "t_acme", github_login: "priya-shah", name: "Priya Shah", email: "priya@acme.dev", avatar_url: "", role });
-      return json(route, { user_id: "u_dana", team_id: "t_acme", github_login: "dana-ortiz", name: "Dana Ortiz", email: "dana@acme.dev", avatar_url: "", role });
+      if (db.voyage.viewer === "u_priya") return json(route, { user_id: "u_priya", team_id: "t_fernway", github_login: "priya-shah", name: "Priya Shah", email: "priya@fernway.dev", avatar_url: "", role });
+      return json(route, { user_id: "u_dana", team_id: "t_fernway", github_login: "dana-ortiz", name: "Dana Ortiz", email: "dana@fernway.dev", avatar_url: "", role });
     }
     if (p === "/api/usage") return json(route, { month: "2026-12", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
     if (p === "/api/banners") return json(route, { banners: [] });
-    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
+    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_fernway", org: "fernway", status: "active", current: true }] });
     if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true, email_run_complete: false, email_run_failed: true });
     const base = `/api/voyages/${VOYAGE_ID}`;
     if (p === "/api/voyages/people") return json(route, PEOPLE);
@@ -505,14 +505,14 @@ export async function mockVoyage(page: Page, state = "on_track", role = "admin")
     if (p === `${base}/archive`) return json(route, (db.voyage = { ...v, state: "archived" }));
     if (p === `${base}/abandon`) {
       db.voyage = { ...v, state: "abandoned" };
-      return json(route, { voyage: db.voyage, summary: ["Stopped ACME-517 at its next checkpoint.", "Closed 1 open pull request and deleted its branch.", "Left a comment on 5 Jira tickets.", "Removed 9 order rules."] });
+      return json(route, { voyage: db.voyage, summary: ["Stopped FWY-517 at its next checkpoint.", "Closed 1 open pull request and deleted its branch.", "Left a comment on 5 Jira tickets.", "Removed 9 order rules."] });
     }
     if (p === `${base}/epic-sync`) {
       const b = body as { action: string; epic?: string; conflict?: string; keep?: string };
       const sync = v.sync ?? { status: "off" };
       if (b.action === "link") {
-        if (b.epic === "ACME-600") return json(route, { error: "ACME-600 is synced with the voyage \u201cAddress book\u201d. An epic syncs with one voyage: unlink it there first." }, 409);
-        db.voyage = { ...v, settings: { ...v.settings, tracker: { ...v.settings.tracker, jira: true, jira_epic: b.epic } }, sync: { ...synced().sync!, parent_key: b.epic, parent_url: `https://acme.atlassian.net/browse/${b.epic}`, last_synced_at: new Date().toISOString() } };
+        if (b.epic === "FWY-600") return json(route, { error: "FWY-600 is synced with the voyage \u201cAddress book\u201d. An epic syncs with one voyage: unlink it there first." }, 409);
+        db.voyage = { ...v, settings: { ...v.settings, tracker: { ...v.settings.tracker, jira: true, jira_epic: b.epic } }, sync: { ...synced().sync!, parent_key: b.epic, parent_url: `https://fernway.atlassian.net/browse/${b.epic}`, last_synced_at: new Date().toISOString() } };
       } else if (b.action === "unlink") {
         db.voyage = { ...v, settings: { ...v.settings, tracker: { ...v.settings.tracker, jira_epic: undefined } }, sync: { status: "off" } };
       } else if (b.action === "sync_now") {

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { DONE_IN_JIRA, doneInJira, everyoneOn, itemPillLabel, joinParts, progress, runButtons, statusLine } from "../src/lib/voyage-page.ts";
 
 const jiraDone = { state: "merged", pr_number: 0, status_line: DONE_IN_JIRA };
-const ours = { state: "merged", pr_number: 846, pr_url: "https://github.com/acme/web/pull/846" };
+const ours = { state: "merged", pr_number: 846, pr_url: "https://github.com/fernway/checkout-web/pull/846" };
 
 test("an item closed in Jira is told apart only in its detail", () => {
   assert.equal(doneInJira(jiraDone), true);
@@ -49,7 +49,7 @@ test("the header offers Start before the voyage runs, Pause while it runs, Resum
 
 test("lines skip the parts a voyage from Jira doesn't have", () => {
   assert.equal(joinParts(["", "", "0 so far"]), "0 so far");
-  assert.equal(joinParts(["acme/web", "Dana Ortiz", undefined, "2.1M tokens so far"]), "acme/web · Dana Ortiz · 2.1M tokens so far");
+  assert.equal(joinParts(["fernway/checkout-web", "Dana Ortiz", undefined, "2.1M tokens so far"]), "fernway/checkout-web · Dana Ortiz · 2.1M tokens so far");
   assert.equal(joinParts(["", "Medium"]), "Medium");
 });
 

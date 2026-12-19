@@ -4,7 +4,7 @@ import { EMPTY_LIST, mockVoyages } from "./voyages-data";
 import { VOYAGE_ID, mockVoyage } from "./voyages-page-data";
 
 // A voyage's page for coderhelm.com, from the made up data of
-// voyages-page-data.ts (team acme, ACME tickets, Dana Ortiz and Sam Lee),
+// voyages-page-data.ts (team fernway, FWY tickets, Dana Ortiz and Sam Lee),
 // and Voyages with no voyage yet (the docs' first-voyage.png) and New voyage
 // shaped by a template, from voyages-data.ts.
 // Only runs with LANDING_SHOTS_DIR set (see landing-shots-kit.ts); saved

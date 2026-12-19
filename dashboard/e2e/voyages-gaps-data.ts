@@ -3,18 +3,18 @@ import type { EditOp, Item, Voyage } from "../src/lib/voyages";
 import { ITEMS, VOYAGE_ID, mockVoyage, voyage, type VoyageDb } from "./voyages-page-data";
 
 // A running voyage with a scope proposal and a spec_removed risk (invented:
-// team acme, Dana Ortiz, Sam Lee). A spec update proposes two new items and
+// team fernway, Dana Ortiz, Sam Lee). A spec update proposes two new items and
 // no longer asks for the help article, so intake proposes dropping it.
 // Layered on the voyage page's own mock (voyages-page-data.ts): these routes
 // answer the scope choices and breakdown edits; the rest falls through.
 
 const PROPOSED: Item[] = [
   {
-    id: "t524", key: "HELM-24", n: "2.5", milestone_id: "m2", title: "Check international postcodes by country", repo: "acme/api",
+    id: "t524", key: "HELM-24", n: "2.5", milestone_id: "m2", title: "Check international postcodes by country", repo: "fernway/stock-reservations-api",
     state: "draft", origin: "spec_update", depends_on: [{ item: "t514" }], covers: ["R5"], size: "small",
   },
   {
-    id: "t525", key: "HELM-25", n: "3.6", milestone_id: "m3", title: "Show the country beside each saved address", repo: "acme/web",
+    id: "t525", key: "HELM-25", n: "3.6", milestone_id: "m3", title: "Show the country beside each saved address", repo: "fernway/checkout-web",
     state: "draft", origin: "spec_update", depends_on: [{ item: "t519" }], brief: "Each saved address in account settings shows its country, so shoppers abroad can tell them apart.", size: "small",
   },
 ];
@@ -43,11 +43,11 @@ export function proposalVoyage(over: Partial<Voyage> = {}): Voyage {
     risks: [
       {
         kind: "spec_removed", tone: "warn", title: "The spec no longer asks for the help article",
-        text: "The update removed §6. ACME-523 was only for that.", action: { id: JSON.stringify(DROP_ARTICLE), label: "Drop ACME-523" },
+        text: "The update removed §6. FWY-523 was only for that.", action: { id: JSON.stringify(DROP_ARTICLE), label: "Drop FWY-523" },
       },
       {
-        kind: "shared_files", tone: "info", title: "ACME-517 and ACME-518 change the same file",
-        text: "Both change `ShippingStep.tsx`. They never run at the same time; a rule makes the order clear.", action: { id: "add_rule:t517:t518", label: "ACME-517 first, then ACME-518" },
+        kind: "shared_files", tone: "info", title: "FWY-517 and FWY-518 change the same file",
+        text: "Both change `ShippingStep.tsx`. They never run at the same time; a rule makes the order clear.", action: { id: "add_rule:t517:t518", label: "FWY-517 first, then FWY-518" },
       },
     ],
     ...over,

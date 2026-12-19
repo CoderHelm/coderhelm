@@ -211,7 +211,7 @@ export function OrderGraph({
   onAddRule?: (item: string, after: string) => void;
   onRemoveRule?: (item: string, after: string) => void;
   onOpenItem?: (id: string) => void;
-  /** The number or key a node shows: "2.1" in the breakdown, "ACME-517" once made. */
+  /** The number or key a node shows: "2.1" in the breakdown, "FWY-517" once made. */
   labelOf?: (i: Item) => string;
   /** Under the graph: the gate chips. */
   footer?: ReactNode;

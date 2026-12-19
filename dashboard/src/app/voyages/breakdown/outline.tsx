@@ -101,7 +101,7 @@ function ItemRow({
           <button type="button" onClick={onOpen} aria-expanded={open} aria-controls={detailId} className={`flex min-w-0 items-start rounded text-left text-sm font-medium text-fg hover:underline underline-offset-4 ${focusRing}`} data-testid="item-title">
             <span className="[overflow-wrap:anywhere]">{it.title}</span>
           </button>
-          <div className="flex shrink-0 items-center gap-2 text-xs text-fg-muted" data-testid="item-facts">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-muted" data-testid="item-facts">
             {/* Done is done, however it got done: the pill says Done; how is in small words. */}
             {done || it.state === "dropped" ? <ItemStatePill state={it.state ?? "merged"} /> : <ReadinessDot readiness={it.readiness} />}
             {joinParts([done ? (how === "Done" ? "" : how) : it.repo, done ? "" : it.size ? SIZE_LABEL[it.size] : ""])

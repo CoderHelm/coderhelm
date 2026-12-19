@@ -9,7 +9,7 @@ bothThemes();
 // teammate from the People tab and the item panel, choosing how they get
 // done, and sees who still owes a yes and who declined. Dana answers: Accept,
 // or Decline with a reason, in a side panel. Nothing someone else gave runs on
-// a laptop before its owner says yes. Invented team acme; see
+// a laptop before its owner says yes. Invented team fernway; see
 // voyages-page-data.ts.
 
 test.use({ timezoneId: "America/New_York", locale: "en-US" });

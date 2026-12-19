@@ -10,7 +10,7 @@ const sent = (db: VoyageDb, p: string, method = "POST"): Call[] => db.calls.filt
 // (dimmed) while the next one loads, a clear error with Try again, pages of
 // 25 with "Load more" that keeps the place, search on the server, and one
 // honest status for an epic Jira already moved. Sixty invented voyages of
-// team acme. With VOYAGE_SHOTS_DIR set it also takes the shots.
+// team fernway. With VOYAGE_SHOTS_DIR set it also takes the shots.
 
 test.use({ timezoneId: "America/New_York", locale: "en-US" });
 
@@ -29,7 +29,7 @@ function sixty(): VoyageSummary[] {
     const running = n < 6;
     const total = 4 + (n % 9);
     const merged = running ? Math.min(total, 2 + (n % 4)) : n % 3 === 0 ? Math.min(total - 1, 1 + (n % 7)) : 0;
-    const key = `ACME-${500 + n}`;
+    const key = `FWY-${500 + n}`;
     return {
       id: `v_${n}`,
       priority: running ? n + 1 : 0,
@@ -38,18 +38,18 @@ function sixty(): VoyageSummary[] {
       health: running ? (n % 3 === 1 ? "at_risk" : "on_track") : "none",
       owner: running ? `u_${n % 4}` : "",
       owner_name: running ? PEOPLE[n % 4] : "",
-      repos: n % 2 ? ["acme/web"] : ["acme/web", "acme/api"],
+      repos: n % 2 ? ["fernway/checkout-web"] : ["fernway/checkout-web", "fernway/stock-reservations-api"],
       tracker_text: `Jira ${key}`,
       total,
       merged,
       done_outside: running ? 0 : merged,
       started: running,
       counts: { ...zero, merged, running: running ? 1 : 0, waiting: total - merged - (running ? 1 : 0) },
-      needs: running && n === 1 ? ["ACME-521 needs your answer"] : [],
+      needs: running && n === 1 ? ["FWY-521 needs your answer"] : [],
       waits_on: [],
       forecast_text: running ? `Likely ${["Tue 22 Dec", "Wed 23 Dec", "Mon 4 Jan"][n % 3]}` : "No forecast yet",
       forecast_sub: running ? "8 in 10 by Fri 8 Jan" : "Forecast once it starts",
-      epic: { key, url: `https://acme.atlassian.net/browse/${key}`, status: merged ? "In Progress" : "To Do", children: total, last_synced_at: new Date(Date.now() - 4 * 60_000).toISOString(), sync: "in_sync", from_jira: !running },
+      epic: { key, url: `https://fernway.atlassian.net/browse/${key}`, status: merged ? "In Progress" : "To Do", children: total, last_synced_at: new Date(Date.now() - 4 * 60_000).toISOString(), sync: "in_sync", from_jira: !running },
     } as VoyageSummary;
   });
 }
@@ -149,7 +149,7 @@ test("an epic Jira already moved: one status, what Jira did, no forecast before 
   const l = lists();
   await mockVoyages(page, { list: l.active, tabs: { planning: l.planning } });
   await page.goto("/voyages?tab=planning");
-  const row = page.getByTestId("voyage-row").filter({ hasText: "ACME-506" });
+  const row = page.getByTestId("voyage-row").filter({ hasText: "FWY-506" });
   await expect(row.getByTestId("voyage-health")).toHaveText("Not started");
   await expect(row.getByTestId("voyage-progress")).toHaveText("7 of 10 done");
   await expect(row.getByTestId("voyage-forecast")).toHaveText("No forecast yet · Forecast once it starts");

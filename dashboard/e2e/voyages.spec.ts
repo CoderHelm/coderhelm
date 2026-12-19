@@ -40,11 +40,11 @@ test.describe("the list", () => {
     await expect(rows).toHaveCount(4);
     await expect(rows.nth(0)).toContainText("Saved addresses at checkout");
     await expect(rows.nth(0).getByTestId("voyage-health")).toHaveText("On track");
-    await expect(rows.nth(0).getByTestId("voyage-needs")).toContainText("ACME-521 needs your answer · ACME-518 stuck 26 h");
+    await expect(rows.nth(0).getByTestId("voyage-needs")).toContainText("FWY-521 needs your answer · FWY-518 stuck 26 h");
     await expect(rows.nth(0)).toContainText("7 of 12 done");
     await expect(rows.nth(0)).toContainText("Likely Tue 22 Dec");
     await expect(rows.nth(1).getByTestId("voyage-health")).toHaveText("At risk");
-    await expect(rows.nth(1)).toContainText("Waits on Saved addresses: ACME-513 (merged)");
+    await expect(rows.nth(1)).toContainText("Waits on Saved addresses: FWY-513 (merged)");
     await expect(rows.nth(2).getByTestId("voyage-health")).toHaveText("Plan to review");
     await expect(rows.nth(2)).toContainText("No items yet");
     await expect(rows.nth(3).getByTestId("voyage-health")).toHaveText("Paused");
@@ -245,10 +245,10 @@ test.describe("new voyage: the ways in", () => {
     await expect(page).toHaveURL(/\/voyages\/new\/?\?id=v_new/);
     expect(sent(db, "/api/voyages/v_new/sources/upload").map((c) => (c.body as { name: string }).name)).toEqual(["saved-addresses-spec.md", "checkout-research-nov.pdf"]);
     expect(sent(db, "/api/voyages/v_new/sources/up_saved-addresses-spec.md/uploaded").length).toBe(1);
-    await page.getByLabel("A Figma, Google Docs or Confluence link").fill("https://www.figma.com/file/acme-checkout");
+    await page.getByLabel("A Figma, Google Docs or Confluence link").fill("https://www.figma.com/file/fernway-checkout");
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByTestId("source-row")).toHaveCount(3);
-    expect(sent(db, "/api/voyages/v_new/sources")[0].body).toEqual({ url: "https://www.figma.com/file/acme-checkout" });
+    expect(sent(db, "/api/voyages/v_new/sources")[0].body).toEqual({ url: "https://www.figma.com/file/fernway-checkout" });
     await page.getByRole("button", { name: "Remove saved-addresses-spec.md" }).click();
     await expect(page.getByTestId("source-row")).toHaveCount(2);
     expect(sent(db, "/api/voyages/v_new/sources/up_saved-addresses-spec.md", "DELETE").length).toBe(1);
@@ -263,15 +263,15 @@ test.describe("new voyage: the ways in", () => {
     await page.goto("/voyages/new?way=tickets");
     await expect(page.getByTestId("tickets-form")).toContainText("linked, not copied");
     await expect(page.getByTestId("read-tickets")).toBeDisabled();
-    await page.getByTestId("jira-epic").fill("acme-500");
+    await page.getByTestId("jira-epic").fill("fwy-500");
     await page.getByTestId("read-tickets").click();
     await expect(page.getByTestId("reading")).toBeVisible();
-    expect(sent(db, "/api/voyages")[0].body).toMatchObject({ from: { jira_epic: "ACME-500", jira_keys: [] } });
+    expect(sent(db, "/api/voyages")[0].body).toMatchObject({ from: { jira_epic: "FWY-500", jira_keys: [] } });
     expect(sent(db, "/api/voyages/v_tickets/read").length).toBe(1);
     // GitHub issues need a repo and a milestone or issue numbers.
     await page.goto("/voyages/new?way=tickets");
     await page.getByRole("tab", { name: "Import GitHub issues" }).click();
-    await page.getByTestId("github-repo").fill("acme/web");
+    await page.getByTestId("github-repo").fill("fernway/checkout-web");
     await expect(page.getByTestId("read-tickets")).toBeDisabled();
     await page.getByLabel("Or issues").fill("212, 214");
     await expect(page.getByTestId("read-tickets")).toBeEnabled();
@@ -292,7 +292,7 @@ test.describe("reading", () => {
     await expect(steps.nth(4)).toHaveAttribute("data-state", "todo");
     await expect(page.getByTestId("reading")).toContainText("214k tokens");
     await expect(page.getByTestId("found-so-far").locator("li")).toHaveCount(10);
-    await expect(page.getByTestId("found-so-far")).toContainText("acme/api · 3 files");
+    await expect(page.getByTestId("found-so-far")).toContainText("fernway/stock-reservations-api · 3 files");
     await axe(page);
   });
 
@@ -308,12 +308,12 @@ test.describe("reading", () => {
     const db = await mockVoyages(page);
     await page.goto("/voyages/new?id=v_missing");
     await expect(page.getByTestId("repo-missing")).toContainText("Section 5 changes the iOS app");
-    await expect(page.getByRole("link", { name: "Connect acme/ios" })).toHaveAttribute("href", /^\/settings\/integrations\/github\/?$/);
+    await expect(page.getByRole("link", { name: "Connect fernway/ios" })).toHaveAttribute("href", /^\/settings\/integrations\/github\/?$/);
     // The reader keeps drafting meanwhile.
     await expect(page.getByTestId("read-step").filter({ hasText: "Drafting milestones" })).toHaveAttribute("data-state", "now");
     await page.getByRole("button", { name: "Keep them for a person" }).click();
     await expect.poll(() => sent(db, "/api/voyages/v_missing/problems").length).toBe(1);
-    expect(sent(db, "/api/voyages/v_missing/problems")[0].body).toEqual({ choice: "for_a_person", source_id: "acme/ios" });
+    expect(sent(db, "/api/voyages/v_missing/problems")[0].body).toEqual({ choice: "for_a_person", source_id: "fernway/ios" });
     await expect(page.getByTestId("repo-missing")).toHaveCount(0);
     await axe(page);
   });
@@ -482,7 +482,7 @@ test.describe("the breakdown: outline", () => {
     expect(sent(db, "/api/voyages/v_saved/settings", "PUT")[1].body).toMatchObject({ run_where: "cloud" });
     await page.getByTestId("risk-action").click();
     await expect.poll(() => edits(db).length).toBe(1);
-    expect(edits(db)[0]).toEqual({ op: "add_rule", item: "i21", after: "v_search/ACME-488" });
+    expect(edits(db)[0]).toEqual({ op: "add_rule", item: "i21", after: "v_search/FWY-488" });
     await expect(page.getByTestId("risks")).toContainText("Rule added.");
   });
 });
@@ -578,10 +578,10 @@ test.describe("create", () => {
     await expect(page).toHaveURL(/step=create/);
     await expect(page.getByTestId("create-step")).toBeVisible();
     expect(sent(db, "/api/voyages/v_saved/create")[0].body).toEqual({ dry_run: true });
-    await expect(page.getByTestId("page-header")).toContainText("12 items become an epic and 12 stories in ACME, with 14 “blocks” links for the order.");
-    await expect(page.getByTestId("jira-mapping")).toContainText("ACME asks for Team and Component on a story.");
+    await expect(page.getByTestId("page-header")).toContainText("12 items become an epic and 12 stories in FWY, with 14 “blocks” links for the order.");
+    await expect(page.getByTestId("jira-mapping")).toContainText("FWY asks for Team and Component on a story.");
     await expect(page.getByText("Story points can’t be set")).toBeVisible();
-    await expect(page.getByTestId("pre-checks")).toContainText("Dana can create epics in ACME");
+    await expect(page.getByTestId("pre-checks")).toContainText("Dana can create epics in FWY");
     await axe(page);
     await page.getByTestId("create-start").click();
     await expect(page).toHaveURL(/\/voyages\/detail\/?\?id=v_saved/);
@@ -596,9 +596,9 @@ test.describe("create", () => {
     const partial = page.getByTestId("create-partial");
     await expect(partial).toContainText("9 of 12 tickets were made. 3 weren’t.");
     await expect(page.getByTestId("not-made")).toContainText("3.3 Copy addresses from past orders");
-    await expect(page.getByTestId("not-made")).toContainText("Jira said: Component “Jobs” doesn’t exist in ACME.");
-    await expect(page.getByTestId("made")).toContainText("ACME-512 Add the saved_addresses table and model");
-    await expect(page.getByTestId("made")).toContainText("and 6 more, plus the epic ACME-511");
+    await expect(page.getByTestId("not-made")).toContainText("Jira said: Component “Jobs” doesn’t exist in FWY.");
+    await expect(page.getByTestId("made")).toContainText("FWY-512 Add the saved_addresses table and model");
+    await expect(page.getByTestId("made")).toContainText("and 6 more, plus the epic FWY-511");
     await axe(page);
     await partial.getByRole("button", { name: "Try the 3 again" }).click();
     await expect(page).toHaveURL(/\/voyages\/detail\/?\?id=v_saved/);

@@ -134,7 +134,7 @@ export function EpicSettings({ v, editable, act, busy }: { v: Voyage; editable: 
       <p className="text-xs text-fg-muted">Its child issues become this voyage’s items, in rank order with their “blocks” links, and changes on either side follow. An epic syncs with one voyage.</p>
       <div className="flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="epic-key">Epic key</label>
-        <input id="epic-key" className={`${inputClass} w-36`} placeholder="ACME-511" value={key} onChange={(e) => setKey(e.target.value)} disabled={!editable} autoComplete="off" />
+        <input id="epic-key" className={`${inputClass} w-36`} placeholder="FWY-511" value={key} onChange={(e) => setKey(e.target.value)} disabled={!editable} autoComplete="off" />
         <button type="submit" className={buttonClass("primary", "sm")} disabled={!editable || !valid || busy === "epic"} data-testid="epic-link">
           {busy === "epic" ? "Syncing…" : "Sync with the epic"}
         </button>

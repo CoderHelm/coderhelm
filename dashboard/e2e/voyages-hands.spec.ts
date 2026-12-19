@@ -10,7 +10,7 @@ bothThemes();
 // Who answers for a voyage and where its items run, from the voyage page:
 // change the owner, give one item or several selected ones to a teammate,
 // and "Run on" for the voyage and for one item. A change that reaches an
-// item running now says first what happens to its run. Invented team acme;
+// item running now says first what happens to its run. Invented team fernway;
 // see voyages-page-data.ts. VOYAGE_HANDS_SHOTS_DIR pictures each at 1440 and
 // 390, dark and light.
 
@@ -87,10 +87,10 @@ test("a refused owner change says why and keeps the dialog", async ({ page }) =>
 test("give one item from its panel, and several selected from the Items tab", async ({ page }) => {
   const db = await open(page, "assigning", `${PAGE}&tab=items`);
   // Several: select two open items; merged ones can't be picked.
-  await expect(page.locator('[data-testid="item-row"][data-key="ACME-512"]').getByTestId("item-select")).toBeDisabled();
+  await expect(page.locator('[data-testid="item-row"][data-key="FWY-512"]').getByTestId("item-select")).toBeDisabled();
   await expect(page.getByTestId("items-give")).toBeDisabled();
-  await page.locator('[data-testid="item-row"][data-key="ACME-521"]').getByTestId("item-select").check();
-  await page.locator('[data-testid="item-row"][data-key="ACME-522"]').getByTestId("item-select").check();
+  await page.locator('[data-testid="item-row"][data-key="FWY-521"]').getByTestId("item-select").check();
+  await page.locator('[data-testid="item-row"][data-key="FWY-522"]').getByTestId("item-select").check();
   await expect(page.getByTestId("items-selected")).toHaveText("2 selected");
   await page.getByTestId("items-give").click();
   const panel = page.getByTestId("assign-panel");

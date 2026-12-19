@@ -237,7 +237,7 @@ export function RunPlaceChip({ item, runner, pill = false }: { item?: Pick<Item,
   );
 }
 
-/** An item's ticket: "ACME-517" (Jira), "acme/web#212" (GitHub) or its CoderHelm key. Links out when there is one. */
+/** An item's ticket: "FWY-517" (Jira), "fernway/checkout-web#212" (GitHub) or its CoderHelm key. Links out when there is one. */
 export function TrackerChip({ ticket, fallbackKey }: { ticket?: TicketLink | null; fallbackKey?: string }) {
   if (!ticket) {
     return fallbackKey ? <Chip testId="tracker-chip">{fallbackKey}</Chip> : null;

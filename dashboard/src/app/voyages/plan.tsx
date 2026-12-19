@@ -14,8 +14,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import { CheckIcon } from "@/components/icons";
 import { voyagesApi, type EditOp, type Item, type Person, type Voyage } from "@/lib/voyages";
-import { afterText, doneHow, isDone, live, milestoneRank, pillWords, stepNote, steps, suggestOrder, whereWords } from "@/lib/voyage-plan";
-import { GripIcon, ItemStatePill, PersonIcon, RunIcon, SIZE_LABEL, SparkleIcon, runPlace } from "./parts";
+import { afterText, doneHow, isDone, live, milestoneRank, pillWords, stepNote, steps, suggestOrder, whereWords, waitsOn } from "@/lib/voyage-plan";
+import { Chip, GripIcon, ItemStatePill, PersonIcon, RunIcon, SIZE_LABEL, SparkleIcon, runPlace } from "./parts";
 import { VoyageHands } from "./voyage-menu";
 
 // ── People, read once per page ───────────────────────────────────────
@@ -287,6 +287,8 @@ export function PlanRow({
   const label = done ? undefined : pillWords(item, next);
   const facts = [open && item.size ? SIZE_LABEL[item.size] : "", open && item.repo ? item.repo : ""].filter(Boolean);
   const byHandInJira = !!item.tracker_in_progress;
+  // Blocked now: what it waits on that isn't done yet, named on the row.
+  const blockers = open ? waitsOn(item, items) : [];
   return (
     <div className="group/row flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2" data-testid="plan-row" data-key={item.key} data-state={item.state}>
       {grip}
@@ -333,6 +335,14 @@ export function PlanRow({
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 max-sm:w-full">
         {open && <PersonButton item={item} onEdit={actions?.onEdit} />}
         {open && !byHandInJira && <WhereButton item={item} onOpen={actions ? () => actions.onRunOn(item) : undefined} />}
+        {blockers.length > 0 && (
+          <span data-testid="waiting-on" title={blockers.map((b) => `${b.key} ${b.title}`).join(", ")}>
+            <Chip tone="warn">
+              Waiting on {blockers[0].key}
+              {blockers.length > 1 ? ` +${blockers.length - 1}` : ""}
+            </Chip>
+          </span>
+        )}
         <span className="ml-auto inline-flex justify-end sm:ml-1 sm:min-w-24">
           <ItemStatePill state={item.state ?? "not_started"} label={label} />
         </span>

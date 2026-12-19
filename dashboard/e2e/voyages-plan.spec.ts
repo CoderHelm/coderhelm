@@ -7,7 +7,7 @@ import { VOYAGE_ID, mockVoyage, voyage } from "./voyages-page-data";
 // in, and who has each item, where it runs and what it waits on, changed
 // right on the row. Done is done, however an item got done. A small voyage
 // (3 items) and a big one brought in from a Jira epic (60 issues). Invented
-// team acme and Jira project ACME.
+// team fernway and Jira project FWY.
 
 test.use({ timezoneId: "America/New_York", locale: "en-US" });
 
@@ -17,14 +17,14 @@ const PHONE = { width: 390, height: 844 };
 const PAGE = `/voyages/detail?id=${VOYAGE_ID}`;
 const SHOTS = process.env.VOYAGE_SHOTS_DIR;
 const CLOSED = "Closed in Jira";
-const ticket = (key: string): Item["ticket"] => ({ tracker: "jira", key, url: `https://acme.atlassian.net/browse/${key}`, linked: true });
+const ticket = (key: string): Item["ticket"] => ({ tracker: "jira", key, url: `https://fernway.atlassian.net/browse/${key}`, linked: true });
 
 /** Three items: one done by a merge, one in progress, one after it. */
 function small(): Voyage {
   const items: Item[] = [
-    { id: "a", key: "ACME-801", n: "1.1", milestone_id: "m1", order: 1, title: "Show refunds API", repo: "acme/api", size: "medium", state: "merged", pr_number: 212, pr_url: "https://github.com/acme/api/pull/212", ticket: ticket("ACME-801"), assignee: "Dana Ortiz", assignee_id: "u_dana" },
-    { id: "b", key: "ACME-802", n: "1.2", milestone_id: "m1", order: 2, title: "Refund button on the order page", repo: "acme/web", size: "small", state: "running", run_id: "r1", runner: { kind: "cloud", label: "CoderHelm cloud" }, ticket: ticket("ACME-802"), assignee: "Sam Lee", assignee_id: "u_sam", depends_on: [{ item: "a" }] },
-    { id: "c", key: "ACME-803", n: "1.3", milestone_id: "m1", order: 3, title: "Email the shopper when a refund goes out", repo: "acme/api", size: "small", state: "waiting", ticket: ticket("ACME-803"), depends_on: [{ item: "b" }] },
+    { id: "a", key: "FWY-801", n: "1.1", milestone_id: "m1", order: 1, title: "Show refunds API", repo: "fernway/stock-reservations-api", size: "medium", state: "merged", pr_number: 212, pr_url: "https://github.com/fernway/stock-reservations-api/pull/212", ticket: ticket("FWY-801"), assignee: "Dana Ortiz", assignee_id: "u_dana" },
+    { id: "b", key: "FWY-802", n: "1.2", milestone_id: "m1", order: 2, title: "Refund button on the order page", repo: "fernway/checkout-web", size: "small", state: "running", run_id: "r1", runner: { kind: "cloud", label: "CoderHelm cloud" }, ticket: ticket("FWY-802"), assignee: "Sam Lee", assignee_id: "u_sam", depends_on: [{ item: "a" }] },
+    { id: "c", key: "FWY-803", n: "1.3", milestone_id: "m1", order: 3, title: "Email the shopper when a refund goes out", repo: "fernway/stock-reservations-api", size: "small", state: "waiting", ticket: ticket("FWY-803"), depends_on: [{ item: "b" }] },
   ];
   return voyage({
     title: "Refunds from the order page",
@@ -36,18 +36,18 @@ function small(): Voyage {
     risks: [],
     scope: undefined,
     forecast: { ...voyage().forecast!, likely: "2026-12-23", p80: "2026-12-28", merged: 1, total: 3, likely_to_slip: undefined, curve: [] },
-    settings: { ...voyage().settings, parallel: 3, tracker: { jira: true, jira_project: "ACME", jira_epic: "ACME-800" } },
-    sync: { ...voyage().sync!, parent_key: "ACME-800", parent_url: "https://acme.atlassian.net/browse/ACME-800", children: 3, last_change: undefined },
+    settings: { ...voyage().settings, parallel: 3, tracker: { jira: true, jira_project: "FWY", jira_epic: "FWY-800" } },
+    sync: { ...voyage().sync!, parent_key: "FWY-800", parent_url: "https://fernway.atlassian.net/browse/FWY-800", children: 3, last_change: undefined },
   });
 }
 
-const TOPICS = ["Members report", "Bookings report", "Classes report", "Payments report", "Refunds export", "Waitlist export", "Coach schedule", "Locker rentals", "Guest passes", "Front desk view"];
-const FILES = ["api/reports/query.ts", "web/reports/table.tsx", "api/exports/csv.ts", "web/desk/view.tsx"];
+const TOPICS = ["Refunds export", "Gift cards", "Saved addresses", "Order tracking page", "Return labels", "Stock alerts", "Wishlist", "Promo codes", "Receipt emails", "Delivery slots"];
+const FILES = ["api/orders/history.ts", "web/orders/table.tsx", "api/exports/csv.ts", "web/checkout/summary.tsx"];
 
 /** Sixty issues from a Jira epic, not started: 18 closed in Jira, a few in order, files known for some. */
 function big(): Voyage {
   const items: Item[] = Array.from({ length: 60 }, (_, k) => {
-    const key = `ACME-${700 + k}`;
+    const key = `FWY-${700 + k}`;
     const it: Item = {
       id: `j${k}`,
       key,
@@ -55,7 +55,7 @@ function big(): Voyage {
       milestone_id: k < 30 ? "m1" : "m2",
       order: (k % 30) + 1,
       title: `${TOPICS[k % TOPICS.length]}${k >= TOPICS.length ? ` ${Math.floor(k / TOPICS.length) + 1}` : ""}`,
-      repo: k % 4 === 0 ? "" : "acme/desk",
+      repo: k % 4 === 0 ? "" : "fernway/checkout-web",
       size: k % 3 === 0 ? "medium" : "small",
       readiness: "ready",
       state: "waiting",
@@ -70,7 +70,7 @@ function big(): Voyage {
     return it;
   });
   return voyage({
-    title: "Reports for the new front desk",
+    title: "Order history refresh",
     owner: "",
     owner_name: "",
     state: "breakdown",
@@ -79,19 +79,19 @@ function big(): Voyage {
     repos: [],
     tokens: 0,
     laptop_tokens: 0,
-    settings: { ...voyage().settings, auto_run: true, token_budget: 0, slack_channel: undefined, tracker: { jira: true, jira_project: "ACME", jira_epic: "ACME-699" } },
+    settings: { ...voyage().settings, auto_run: true, token_budget: 0, slack_channel: undefined, tracker: { jira: true, jira_project: "FWY", jira_epic: "FWY-699" } },
     forecast: { likely: "", p80: "", basis: "", basis_text: "", merged: 0, total: 0, working_day: 0, curve: [], counts: { merged: 0, running: 0, stuck: 0, needs_answer: 0, waiting: 0, not_started: 0, dropped: 0 } },
     needs_you: [],
     lanes: [],
     since_yesterday: [],
     risks: [],
     milestones: [
-      { id: "m1", n: 1, title: "Reports", state: "not_started", end_check: { kind: "none", detail: "", status: "" } },
-      { id: "m2", n: 2, title: "Front desk", state: "not_started", end_check: { kind: "none", detail: "", status: "" } },
+      { id: "m1", n: 1, title: "Order history", state: "not_started", end_check: { kind: "none", detail: "", status: "" } },
+      { id: "m2", n: 2, title: "Checkout", state: "not_started", end_check: { kind: "none", detail: "", status: "" } },
     ],
     items,
     scope: { at_start: 0, now: 0, changes: [], proposal_waiting: false },
-    sync: { status: "in_sync", mode: "two_way", children: 60, last_synced_at: new Date().toISOString(), parent_key: "ACME-699", parent_url: "https://acme.atlassian.net/browse/ACME-699", epic_title: "Reports for the new front desk", epic_status: "To Do" },
+    sync: { status: "in_sync", mode: "two_way", children: 60, last_synced_at: new Date().toISOString(), parent_key: "FWY-699", parent_url: "https://fernway.atlassian.net/browse/FWY-699", epic_title: "Order history refresh", epic_status: "To Do" },
     recent_decisions: [],
     sources: [],
     requirements: [],
@@ -128,7 +128,7 @@ test("the top says where it stands in a line, and done is done", async ({ page }
   await expect(plan.getByTestId("step-note").first()).toContainText("Can run now");
   await expect(plan.getByTestId("plan-done")).toContainText("1 item");
   await plan.getByTestId("plan-done").getByRole("button").click();
-  const done = plan.locator('[data-testid="plan-row"][data-key="ACME-801"]');
+  const done = plan.locator('[data-testid="plan-row"][data-key="FWY-801"]');
   await expect(done).toContainText("Done");
   await expect(done).toContainText("Merged #212");
   // A done row has no who, where or after; nothing empty or internal anywhere.
@@ -140,17 +140,20 @@ test("the top says where it stands in a line, and done is done", async ({ page }
 
 test("the next item says After what it waits on, plainly", async ({ page }) => {
   await open(page, small());
-  const row = page.locator('[data-testid="plan-row"][data-key="ACME-803"]');
+  const row = page.locator('[data-testid="plan-row"][data-key="FWY-803"]');
   await expect(row.getByTestId("after")).toHaveText("After Refund button on the order page");
+  // Blocked now: the row names what it waits on.
+  await expect(row.getByTestId("waiting-on")).toHaveText("Waiting on FWY-802");
+  await expect(page.locator('[data-testid="plan-row"][data-key="FWY-802"]').getByTestId("waiting-on")).toHaveCount(0);
 });
 
 test("reassign from the row: pick a person or Unassigned, and it says it reaches Jira", async ({ page }) => {
   const db = await open(page, small());
-  const row = page.locator('[data-testid="plan-row"][data-key="ACME-803"]');
+  const row = page.locator('[data-testid="plan-row"][data-key="FWY-803"]');
   await expect(row.getByTestId("assignee")).toHaveText("Unassigned");
   await row.getByTestId("assignee").click();
   const picker = page.getByTestId("person-picker");
-  await expect(picker).toContainText("Also changes the assignee on ACME-803 in Jira.");
+  await expect(picker).toContainText("Also changes the assignee on FWY-803 in Jira.");
   await shoot(page, "reassign-open-1440", false);
   await picker.locator('[data-person="u_sam"]').click();
   await expect(row.getByTestId("assignee")).toHaveText("Sam Lee");
@@ -162,7 +165,7 @@ test("reassign from the row: pick a person or Unassigned, and it says it reaches
 
 test("where it runs is a button that opens Run on", async ({ page }) => {
   await open(page, small());
-  const row = page.locator('[data-testid="plan-row"][data-key="ACME-803"]');
+  const row = page.locator('[data-testid="plan-row"][data-key="FWY-803"]');
   await expect(row.getByTestId("item-where")).toHaveText("Cloud");
   await row.getByTestId("item-where").click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -171,7 +174,7 @@ test("where it runs is a button that opens Run on", async ({ page }) => {
 
 test("set what an item waits on from the row; a loop is refused", async ({ page }) => {
   const db = await open(page, small());
-  const row = page.locator('[data-testid="plan-row"][data-key="ACME-803"]');
+  const row = page.locator('[data-testid="plan-row"][data-key="FWY-803"]');
   await row.getByTestId("after").click();
   const picker = page.getByTestId("after-picker");
   await expect(picker).toContainText("Each one is a “blocks” link in Jira too.");
@@ -195,11 +198,11 @@ test("the big epic: steps, done folded, a suggested order to use in one click, a
   await expect(plan.getByTestId("plan-done")).toContainText("18 items");
   await expect(plan.getByTestId("plan-step").first().getByTestId("step-more")).toHaveText(/Show \d+ more/);
   const s = page.getByTestId("order-suggestion");
-  await expect(s.getByTestId("suggestion-text")).toContainText("Run ACME-723 before ACME-725, because ACME-725 and ACME-723 both change table.tsx.");
+  await expect(s.getByTestId("suggestion-text")).toContainText("Run FWY-723 before FWY-725, because FWY-725 and FWY-723 both change table.tsx.");
   await shoot(page, "plan-big-1440");
   await s.getByTestId("suggestion-use").click();
   await expect.poll(() => edits(db).filter((o) => o.op === "add_rule").length).toBeGreaterThan(1);
-  // The person's rule (ACME-727 after ACME-726) is never reversed or repeated.
+  // The person's rule (FWY-727 after FWY-726) is never reversed or repeated.
   const rules = edits(db).filter((o) => o.op === "add_rule");
   expect(rules.some((r) => r.item === "j26" && r.after === "j27")).toBe(false);
   await expect(page.getByTestId("order-suggestion")).toHaveCount(0);
@@ -225,7 +228,7 @@ test("reorder with the keyboard: the handle and the arrow keys", async ({ page }
   await page.keyboard.press("ArrowUp");
   await expect.poll(() => edits(db).at(-1)).toMatchObject({ op: "move", items: ["c"], milestone: "m1", position: 2 });
   const rows = page.locator("#plan").getByTestId("plan-step").first().getByTestId("plan-row");
-  await expect(rows.first()).toHaveAttribute("data-key", "ACME-803");
+  await expect(rows.first()).toHaveAttribute("data-key", "FWY-803");
 });
 
 test("drag a row onto another to put it first", async ({ page }) => {
@@ -250,7 +253,7 @@ for (const [name, size] of [["1024", LAPTOP], ["390", PHONE]] as const) {
 test("a viewer sees the plan without buttons", async ({ page }) => {
   const v = small();
   await open(page, { ...v, can: [] });
-  const row = page.locator('[data-testid="plan-row"][data-key="ACME-803"]');
+  const row = page.locator('[data-testid="plan-row"][data-key="FWY-803"]');
   await expect(row.getByRole("button")).toHaveCount(0);
   await expect(page.getByTestId("plan-grip")).toHaveCount(0);
 });

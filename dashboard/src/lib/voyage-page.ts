@@ -68,7 +68,7 @@ export function runButtons(state: string, autoRun: boolean, epicClosed = false):
   };
 }
 
-/** "acme/web · Dana Ortiz": the parts that are there, joined. */
+/** "fernway/checkout-web · Dana Ortiz": the parts that are there, joined. */
 export function joinParts(parts: Array<string | undefined | null | false>, sep = " · "): string {
   return parts.filter((p): p is string => typeof p === "string" && p.trim() !== "").join(sep);
 }

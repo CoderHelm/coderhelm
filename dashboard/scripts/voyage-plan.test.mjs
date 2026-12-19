@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { afterText, doneCount, doneHow, isDone, milestoneRank, nextUp, pillWords, stepNote, steps, suggestOrder, waitsOn } from "../src/lib/voyage-plan.ts";
 
-const it = (id, extra = {}) => ({ id, key: `ACME-${id}`, title: `Item ${id}`, state: "not_started", ...extra });
+const it = (id, extra = {}) => ({ id, key: `FWY-${id}`, title: `Item ${id}`, state: "not_started", ...extra });
 
 test("done is done: merged by anyone or closed in Jira, all one count", () => {
   const items = [
@@ -50,7 +50,7 @@ test("an item closed in Jira counts as done for what waits on it", () => {
 test("after text names what it waits on, plainly", () => {
   const items = [it("1", { title: "Show refunds API" }), it("2"), it("3"), it("4"), it("5", { depends_on: [{ item: "1" }] }), it("6", { depends_on: [{ item: "1" }, { item: "2" }, { item: "3" }, { item: "4" }] })];
   assert.equal(afterText(items[4], items), "After Show refunds API");
-  assert.equal(afterText(items[5], items), "After ACME-1, ACME-2 and 2 more");
+  assert.equal(afterText(items[5], items), "After FWY-1, FWY-2 and 2 more");
   assert.equal(afterText(items[5], items.map((i, k) => ({ ...i, n: `1.${k + 1}` })), (i) => i.n), "After 1.1, 1.2 and 2 more");
 });
 
@@ -62,9 +62,9 @@ test("suggestion: items that change the same file go one after the other, the re
     it("4", { order: 4, touches: ["web/c.tsx"] }),
   ];
   const s = suggestOrder(items);
-  assert.deepEqual(s.rules, [{ item: "3", after: "1", why: "ACME-3 and ACME-1 both change refunds.ts" }]);
-  assert.deepEqual(s.together, ["ACME-2", "ACME-4"]);
-  assert.match(s.sentence, /^Run ACME-1 before ACME-3, because ACME-3 and ACME-1 both change refunds\.ts\. ACME-2 and ACME-4 share no files and run together\.$/);
+  assert.deepEqual(s.rules, [{ item: "3", after: "1", why: "FWY-3 and FWY-1 both change refunds.ts" }]);
+  assert.deepEqual(s.together, ["FWY-2", "FWY-4"]);
+  assert.match(s.sentence, /^Run FWY-1 before FWY-3, because FWY-3 and FWY-1 both change refunds\.ts\. FWY-2 and FWY-4 share no files and run together\.$/);
 });
 
 test("a person's own order always wins over a suggestion", () => {
