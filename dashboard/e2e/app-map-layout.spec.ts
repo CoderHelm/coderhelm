@@ -12,62 +12,62 @@ import path from "node:path";
 // desktop or a phone. Every API call is answered here.
 
 const SHOTS_DIR = process.env.E2E_SHOTS_DIR || path.join("test-results", "shots");
-const HARBOR = JSON.parse(fs.readFileSync(path.join(__dirname, "app-map-harbor.json"), "utf8"));
+const FERNWAY = JSON.parse(fs.readFileSync(path.join(__dirname, "app-map-fernway.json"), "utf8"));
 
 type Part = [id: string, label: string, kind: string, summary: string];
 const PARTS: Part[] = [
-  ["web", "Marina website", "ui", "Where boaters find a slip, book it and pay."],
-  ["mobile", "Marina mobile app", "ui", "The phone app for bookings, check-in and gate codes."],
+  ["web", "Fernway website", "ui", "Where shoppers find a product, order it and pay."],
+  ["mobile", "Fernway mobile app", "ui", "The phone app for orders, tracking and return labels."],
   ["webeditor", "Website content editor", "ui", "Where staff write the pages and offers the website shows."],
   ["mobileeditor", "Mobile app content editor", "ui", "Where staff write the screens and notices the mobile app shows."],
-  ["kiosk", "Dock kiosk", "ui", "The screen at the dock office for walk-up bookings."],
-  ["main", "Main server", "service", "Takes every booking, payment and account request."],
-  ["gate", "Gate access service", "service", "Opens the dock gates for boaters with a booking."],
-  ["notify", "Notifications", "service", "Sends booking emails and text messages."],
-  ["search", "Slip search", "service", "Finds open slips by size, dates and price."],
-  ["media", "Image and video helpers", "library", "Resizes photos and makes video previews of each slip."],
-  ["analytics", "Analytics pipelines", "worker", "Counts bookings and visits every night."],
-  ["auth", "Sign-in and accounts", "library", "Boater accounts, passwords and sign-in links."],
+  ["kiosk", "Pickup kiosk", "ui", "The screen at the pickup counter for walk-in orders."],
+  ["main", "Main server", "service", "Takes every order, payment and account request."],
+  ["returns", "Returns service", "service", "Makes return labels for shoppers with an order."],
+  ["notify", "Notifications", "service", "Sends order emails and text messages."],
+  ["search", "Product search", "service", "Finds products by size, colour and price."],
+  ["media", "Image and video helpers", "library", "Resizes photos and makes video previews of each product."],
+  ["analytics", "Analytics pipelines", "worker", "Counts orders and visits every night."],
+  ["auth", "Sign-in and accounts", "library", "Shopper accounts, passwords and sign-in links."],
   ["billing", "Billing", "library", "Charges cards, refunds and monthly invoices."],
-  ["bookings", "Booking rules", "library", "Who may book which slip, and for how long."],
-  ["pricing", "Pricing", "library", "Slip prices by season, size and length of stay."],
-  ["reports", "Staff reports", "worker", "Weekly occupancy and revenue reports for staff."],
-  ["db", "Bookings database", "database", "Slips, boaters, bookings and payments."],
-  ["cache", "Fast lookups", "database", "Open slips and prices, kept close at hand."],
+  ["orders", "Order rules", "library", "Who may order which product, and how many."],
+  ["pricing", "Pricing", "library", "Product prices by season, size and quantity."],
+  ["reports", "Staff reports", "worker", "Weekly sales and stock reports for staff."],
+  ["db", "Orders database", "database", "Products, shoppers, orders and payments."],
+  ["cache", "Fast lookups", "database", "Products and prices, kept close at hand."],
   ["queue", "Job queue", "queue", "Emails, reports and media jobs waiting their turn."],
   ["sanity", "Sanity", "external", "Holds the website's and the app's written content."],
   ["stripe", "Stripe", "external", "Card payments and refunds."],
-  ["mux", "Mux", "external", "Video hosting for slip tours."],
-  ["twilio", "Twilio", "external", "Text messages to boaters."],
+  ["mux", "Mux", "external", "Video hosting for product videos."],
+  ["twilio", "Twilio", "external", "Text messages to shoppers."],
 ];
 const CALLS: [string, string][] = [
-  ["web", "main"], ["mobile", "main"], ["kiosk", "main"], ["web", "search"], ["mobile", "gate"],
+  ["web", "main"], ["mobile", "main"], ["kiosk", "main"], ["web", "search"], ["mobile", "returns"],
   ["webeditor", "sanity"], ["mobileeditor", "sanity"], ["web", "sanity"], ["mobile", "sanity"], ["webeditor", "media"], ["mobileeditor", "media"],
-  ["main", "auth"], ["main", "billing"], ["main", "bookings"], ["main", "pricing"], ["main", "db"], ["main", "queue"], ["main", "cache"], ["main", "notify"],
-  ["search", "cache"], ["search", "pricing"], ["gate", "bookings"], ["gate", "db"], ["notify", "queue"], ["notify", "twilio"],
-  ["billing", "stripe"], ["billing", "db"], ["bookings", "db"], ["media", "mux"], ["media", "queue"], ["analytics", "db"], ["reports", "db"], ["reports", "analytics"],
+  ["main", "auth"], ["main", "billing"], ["main", "orders"], ["main", "pricing"], ["main", "db"], ["main", "queue"], ["main", "cache"], ["main", "notify"],
+  ["search", "cache"], ["search", "pricing"], ["returns", "orders"], ["returns", "db"], ["notify", "queue"], ["notify", "twilio"],
+  ["billing", "stripe"], ["billing", "db"], ["orders", "db"], ["media", "mux"], ["media", "queue"], ["analytics", "db"], ["reports", "db"], ["reports", "analytics"],
 ];
 
 /** A made-up map: one file per part, a line per call between parts. */
-export function marinaMap() {
+export function shopMap() {
   const nodes = PARTS.map(([id, label, kind, summary]) => ({
     id, parent: null, label, kind, summary, details: "", tags: [],
-    paths: kind === "external" ? [] : [`marina/${id}`], packages: kind === "external" ? [id] : [], hosts: [],
-    stats: kind === "external" ? { files: 0, loc: 0, langs: {}, repos: [] } : { files: 160, loc: 9000, langs: { typescript: 9000 }, repos: ["marina"] },
+    paths: kind === "external" ? [] : [`shop/${id}`], packages: kind === "external" ? [id] : [], hosts: [],
+    stats: kind === "external" ? { files: 0, loc: 0, langs: {}, repos: [] } : { files: 160, loc: 9000, langs: { typescript: 9000 }, repos: ["shop"] },
   }));
-  const files = PARTS.filter((p) => p[2] !== "external").map(([id, label]) => ({ p: `marina/${id}/index.ts`, n: id, r: "marina", l: "typescript", loc: 60, name: label, d: `The ${label.toLowerCase()} entry point.` }));
+  const files = PARTS.filter((p) => p[2] !== "external").map(([id, label]) => ({ p: `shop/${id}/index.ts`, n: id, r: "shop", l: "typescript", loc: 60, name: label, d: `The ${label.toLowerCase()} entry point.` }));
   const ext = new Set(PARTS.filter((p) => p[2] === "external").map((p) => p[0]));
-  const links = CALLS.map(([a, b]) => ({ a: `f:marina/${a}/index.ts`, b: ext.has(b) ? `n:${b}` : `f:marina/${b}/index.ts`, k: ext.has(b) ? "import" : "http", w: 3 }));
+  const links = CALLS.map(([a, b]) => ({ a: `f:shop/${a}/index.ts`, b: ext.has(b) ? `n:${b}` : `f:shop/${b}/index.ts`, k: ext.has(b) ? "import" : "http", w: 3 }));
   return {
-    ...HARBOR,
+    ...FERNWAY,
     project: {
-      name: "Marina Booking, Gate Access and Content Digital Platform",
+      name: "Fernway Shop, Returns and Content Digital Platform",
       summary:
-        "Boaters find and book a slip on the website, the phone app or the dock kiosk, pay by card and get a gate code. Staff write the website's and the app's pages in the content editors, see weekly reports, and every booking, payment, message and video goes through the main server and the services around it.",
+        "Shoppers find and order a product on the website, the phone app or the pickup kiosk, pay by card and get a return label when they need one. Staff write the website's and the app's pages in the content editors, see weekly reports, and every order, payment, message and video goes through the main server and the services around it.",
     },
     nodes, files, routes: [], links, flows: [], tour: [], screens: [],
     health: { summary: { high: 0, medium: 0, low: 0 }, issues: [] }, recent: undefined,
-    coderhelm: { repos: { marina: "marina/marina" }, floorplan: "floorplan--v0.11.0" },
+    coderhelm: { repos: { shop: "fernway/shop" }, floorplan: "floorplan--v0.11.0" },
   };
 }
 
@@ -119,7 +119,7 @@ export function largeMadeUpMap() {
   const routes = Array.from({ length: 100 }, (_, i) => ({ m: ["GET", "POST", "PUT"][i % 3], p: `/api/area${i % 20}/item${i}`, f: pick("api", i * 5), l: 10 + i, name: `Endpoint ${i}`, d: "Answers an order request." }));
   const issues = Array.from({ length: 20 }, (_, i) => ({ id: `open-endpoints:${pick("web", i * 11)}`, kind: "open-endpoints", severity: i % 4 ? "medium" : "high", title: "An endpoint anyone can call", detail: "", items: [`f:${pick("web", i * 11)}`], notes: {}, locations: [{ file: pick("web", i * 11), line: 3 }], fix: "" }));
   return {
-    ...HARBOR,
+    ...FERNWAY,
     project: {
       name: "Acme Books Shop, Reading App and Back Office",
       summary: "Acme Books' apps and back office: an online shop and its content editor, a reading app for phones, a store API behind them, nightly sales reports, and cloud hosting set up as code, with card payments and written content from outside services.",
@@ -128,7 +128,7 @@ export function largeMadeUpMap() {
     health: { summary: { high: 5, medium: 15, low: 0 }, issues: issues.map((x) => ({ ...x, source: "floorplan", title: `Floorplan check: ${x.title}` })), checked: [], appWide: [] },
     recent: undefined,
     coderhelm: { repos: Object.fromEntries(repos.map((r) => [r, `acme-books/${r}`])), floorplan: "floorplan--v0.11.0" },
-    meta: { ...HARBOR.meta, repos },
+    meta: { ...FERNWAY.meta, repos },
   };
 }
 
@@ -138,11 +138,11 @@ export function largeMadeUpMap() {
  * viewer alone would draw as one board of a thousand cards.
  */
 export function onePartOfAThousandFiles() {
-  const g = marinaMap();
+  const g = shopMap();
   const files: { p: string; n: string; r: string; l: string; loc: number; name: string; d: string }[] = [];
-  for (let f = 0; f < 50; f++) for (let i = 0; i < 16; i++) files.push({ p: `marina/portal/feature${String(f).padStart(2, "0")}/part${i}.ts`, n: "web", r: "marina", l: "typescript", loc: 40, name: `Feature ${f} part ${i}`, d: "One piece of the customer portal." });
-  for (let i = 0; i < 50; i++) files.push({ p: `marina/portal/__tests__/case${i}.test.ts`, n: "web", r: "marina", l: "typescript", loc: 40, name: `Test ${i}`, d: "A test." });
-  for (let i = 0; i < 150; i++) files.push({ p: `marina/portal/loose${String(i).padStart(3, "0")}.ts`, n: "web", r: "marina", l: "typescript", loc: 40, name: `Loose ${i}`, d: "A helper." });
+  for (let f = 0; f < 50; f++) for (let i = 0; i < 16; i++) files.push({ p: `shop/portal/feature${String(f).padStart(2, "0")}/part${i}.ts`, n: "web", r: "shop", l: "typescript", loc: 40, name: `Feature ${f} part ${i}`, d: "One piece of the customer portal." });
+  for (let i = 0; i < 50; i++) files.push({ p: `shop/portal/__tests__/case${i}.test.ts`, n: "web", r: "shop", l: "typescript", loc: 40, name: `Test ${i}`, d: "A test." });
+  for (let i = 0; i < 150; i++) files.push({ p: `shop/portal/loose${String(i).padStart(3, "0")}.ts`, n: "web", r: "shop", l: "typescript", loc: 40, name: `Loose ${i}`, d: "A helper." });
   const links = [...g.links, ...files.slice(0, 600).map((f, i) => ({ a: `f:${f.p}`, b: `f:${files[(i * 7 + 3) % files.length].p}`, k: "import", w: 1 }))];
   return { ...g, files: [...g.files, ...files], links };
 }
@@ -154,7 +154,7 @@ async function mockApi(page: Page, graph: unknown) {
     const p = new URL(route.request().url()).pathname;
     if (p === "/api/me") return json(route, { user_id: "u_1", team_id: "t_1", github_login: null, email: "person@example.com", avatar_url: "", role: "admin", auth_provider: "email", mfa_enabled: false });
     if (p === "/api/banners") return json(route, { banners: [] });
-    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "marina", status: "active", current: true }] });
+    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "fernway", status: "active", current: true }] });
     if (p === "/api/app-map") return json(route, { status: { state: "ready", updating: false, step: "", note: "", floorplan: "floorplan--v0.11.0", built_at: Math.floor(Date.now() / 1000) - 600, built_repos: 3 }, graph });
     return json(route, {});
   });
@@ -248,7 +248,7 @@ async function shot(page: Page, name: string) {
   await page.getByTestId("app-map-frame").screenshot({ path: path.join(SHOTS_DIR, `${name}.png`) });
 }
 
-async function open(page: Page, graph: unknown = marinaMap()): Promise<Frame> {
+async function open(page: Page, graph: unknown = shopMap()): Promise<Frame> {
   await mockApi(page, graph);
   await page.goto("/app-map");
   const outer = page.getByTestId("app-map-frame").frameLocator("iframe");
@@ -316,7 +316,7 @@ test.describe("App map layout", () => {
   });
 
   for (const size of [{ name: "desktop", width: 1440, height: 1000 }, { name: "laptop", width: 1280, height: 800 }, { name: "phone", width: 390, height: 844 }])
-  for (const map of [{ name: "23-parts", graph: marinaMap }, { name: "large", graph: largeMadeUpMap }]) {
+  for (const map of [{ name: "23-parts", graph: shopMap }, { name: "large", graph: largeMadeUpMap }]) {
     test(`the title and description never sit over the cards (${map.name}, ${size.name})`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height });
       const g = map.graph();

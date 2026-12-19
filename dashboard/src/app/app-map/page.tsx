@@ -484,7 +484,7 @@ function AskBox({ question, setQuestion }: { question: string; setQuestion: (q: 
         <input
           id="app-map-ask-input"
           className={`${inputClass} min-w-0 flex-1 basis-60`}
-          placeholder="Ask about the map, like: what happens when someone books a slip?"
+          placeholder="Ask about the map, like: what happens when someone places an order?"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
         />
