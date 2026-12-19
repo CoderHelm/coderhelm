@@ -112,12 +112,18 @@ Your answer under a finding settles it when the diff and the tests back your rea
 
 ## Reviews after a push
 
-Each new push gets a fresh review of the whole pull request. The reviewer knows what it decided last time and which files changed since. It looks there first, then judges the whole change.
+A pull request has one review running at a time, and a commit is never reviewed twice at once. When pushes, labels or other triggers arrive while a review is running, or within ten minutes of one starting, they fold into one review. That review runs when the ten minutes are up and reads the newest commit.
+
+After a review that asked for changes, the next push is reviewed incrementally. The reviewer reads the files that changed since, plus every file an open finding is on, and checks each earlier finding again. Such a review can ask for changes, but it never approves on its own. When nothing holds the merge, the whole pull request is reviewed in full before the approval is posted, so every approval also covers effects across files.
 
 A commit that was already reviewed keeps its verdict. A push, a label or marking it ready won't review it again. These pushes keep the verdict too:
 
 - A merge or rebase that only brings in the base branch
 - A push after an approval that changes only docs, comments or whitespace
+
+Editing the description doesn't start a review. The next review reads the description as it is then. To have the current commit reviewed again, comment `@coderhelm re-review`.
+
+CoderHelm's own pull requests aren't reviewed while their run is still working on them, because the run reviews and proves its own changes. They get one full review when the run hands the pull request over, when it is marked ready, or when it reaches the merge gate.
 
 ## Turn it on
 
@@ -166,6 +172,7 @@ When the review is done, the check ends as neutral if there are findings. It end
 | --- | --- |
 | `@coderhelm re-review` | Reviews the latest commit again. GitHub's **Re-request review** button does the same. |
 | `@coderhelm <question>` | Answers a question about the change, in the thread. |
+| A reply under one of its findings | Answered briefly in the thread, from the finding and the code around it. The verdict changes only when your reply settles the finding. |
 | `@coderhelm stop auto-merge` | Stops an automatic merge. The stop holds until someone resumes it. |
 | `@coderhelm resume auto-merge` | Turns auto-merge back on. Every check is evaluated again from the start. |
 | `@coderhelm keep open` | The pull request is never marked stale or closed as stale. Its author or anyone with write access can use it. See [Stale pull requests](/getting-started/stale-pull-requests). |
