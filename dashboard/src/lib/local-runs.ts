@@ -581,6 +581,8 @@ export type WhereWhy =
   | "assigned_by_other"
   | "too_many_waiting"
   | "cloud_only_work"
+  /** Something the preview needs couldn't be read just now: the place is a guess. */
+  | "not_checked"
   | "other";
 
 /**
