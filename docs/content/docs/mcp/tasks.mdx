@@ -29,13 +29,13 @@ CoderHelm takes the ticket as **Give to CoderHelm** does on [For you](/getting-s
 
 `list_runs` lists runs, newest first, by status, repository or start time; `get_run` reads one in full: its steps, pull requests, what it waits on, its error and its latest notes, with a link to its page.
 
-Coming with [coderhelm-platform#1240](https://github.com/CoderHelm/coderhelm-platform/pull/1240): `run_progress` follows a run live, with what it did since your last look and every message people sent it with its reply.
+`run_progress` follows a run live, with what it did since your last look and every message people sent it with its reply.
 
 ### Steer a run
 
 > Tell the cart run not to touch the migration and to use the existing date helper instead.
 
-Coming with [coderhelm-platform#1240](https://github.com/CoderHelm/coderhelm-platform/pull/1240): `message_run` tells a run what to do differently in plain words. A working run reads it at its next step and goes on without starting again; a finished run with an open pull request starts a round on it; a run that ended with nothing to work on starts its ticket again with it. A message never changes the run's permissions, rules or checks. `answer_run` answers the questions a run asked, the same as on the run page, and `retry_run` takes `instructions` to retry with words for the run.
+`message_run` tells a run what to do differently in plain words. A working run reads it at its next step and goes on without starting again; a finished run with an open pull request starts a round on it; a run that ended with nothing to work on starts its ticket again with it. A message never changes the run's permissions, rules or checks. `answer_run` answers the questions a run asked, the same as on the run page, and `retry_run` takes `instructions` to retry with words for the run.
 
 ### Retry a run
 
@@ -51,7 +51,7 @@ Coming with [coderhelm-platform#1240](https://github.com/CoderHelm/coderhelm-pla
 
 `where_work_runs` shows where each kind of work runs (tickets assigned to someone, unassigned tickets, security fixes, AWS vulnerabilities, alerts, flaky tests, CI fixes and review rounds, maintenance, voyage items) and the machines whose owners allow team work. `set_where_work_runs` changes one kind; admins only, and a team machine only where its owner allows that kind of work. `run_on` lists where one fix may run, with each machine's status and why one can't be picked. See [Where work runs](/run-on-your-machine#where-work-runs-each-kind-of-work-by-your-team).
 
-Coming with [coderhelm-platform#1243](https://github.com/CoderHelm/coderhelm-platform/pull/1243): `move_run` moves a run the cloud is about to code to your machine or a team machine, until the cloud writes its first change, or a run waiting for a machine to the cloud. The run's Activity says who moved it where.
+`move_run` moves a run the cloud is about to code to your machine or a team machine, until the cloud writes its first change, or a run waiting for a machine to the cloud. The run's Activity says who moved it where.
 
 ## Plans
 

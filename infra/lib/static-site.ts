@@ -4,7 +4,6 @@ import * as cdk from "aws-cdk-lib";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as s3assets from "aws-cdk-lib/aws-s3-assets";
 import * as s3deploy from "aws-cdk-lib/aws-s3-deployment";
-import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as logs from "aws-cdk-lib/aws-logs";
 import * as cr from "aws-cdk-lib/custom-resources";
@@ -37,10 +36,19 @@ export const ASSET_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 /**
  * Pages and their payloads: browsers ask again on every visit (a 304 when
- * nothing changed); CloudFront keeps a copy for five minutes, and each deploy
- * invalidates it.
+ * nothing changed); CloudFront keeps a copy for five minutes. The deploy
+ * workflow invalidates CloudFront after the stacks are up, outside the stacks
+ * (infra/scripts/invalidate.sh), so a new page shows within five minutes
+ * even when that invalidation is slow or fails.
  */
 export const PAGE_CACHE_CONTROL = "public, max-age=0, s-maxage=300, must-revalidate";
+
+/**
+ * Text files that are not pages (markdown twins, llms.txt, schemas): a
+ * browser may keep them for an hour, CloudFront for five minutes, so a deploy
+ * reaches CloudFront without an invalidation too.
+ */
+export const TEXT_CACHE_CONTROL = "public, max-age=3600, s-maxage=300";
 
 /** Where a page request goes when no page has that path. */
 export const NOT_FOUND_PAGE = "/errors/404.html";
@@ -152,7 +160,6 @@ exports.handler = async (event) => {
 
 export interface NextExportDeploymentProps {
   bucket: s3.IBucket;
-  distribution: cloudfront.IDistribution;
   /** The static export directory (`next build` with output: "export"). */
   outDir: string;
   /** More paths the page deployment leaves to other deployments, such as "*.md". */
@@ -161,8 +168,18 @@ export interface NextExportDeploymentProps {
 
 /**
  * Ships a static export in order: /_next/ files first (kept across deploys),
- * then the pages that name them (with a CloudFront invalidation), then the
- * sweep of /_next/ files no build has shipped for RETAIN_DAYS.
+ * then the pages that name them, then the sweep of /_next/ files no build has
+ * shipped for RETAIN_DAYS.
+ *
+ * No deployment here invalidates CloudFront. A BucketDeployment given a
+ * distribution waits for its invalidation inside the stack update, and when
+ * CloudFront is slow to confirm it, the deployment fails, its rollback runs
+ * the same wait and fails too, and the stack is left in
+ * UPDATE_ROLLBACK_FAILED, refusing every deploy until someone continues the
+ * rollback by hand. The deploy workflow invalidates after `cdk deploy`
+ * instead (infra/scripts/invalidate.sh), where a slow invalidation is retried
+ * and never touches a stack, and PAGE_CACHE_CONTROL keeps CloudFront's copy
+ * of a page to five minutes either way.
  */
 export class NextExportDeployment extends Construct {
   readonly assets: s3deploy.BucketDeployment;
@@ -194,8 +211,6 @@ export class NextExportDeployment extends Construct {
       exclude: ["_next/*", "errors/*", ...(props.pageExclude ?? [])],
       prune: true,
       cacheControl: [s3deploy.CacheControl.fromString(PAGE_CACHE_CONTROL)],
-      distribution: props.distribution,
-      distributionPaths: ["/*"],
       memoryLimit: 512,
     });
     this.pages.node.addDependency(this.assets);

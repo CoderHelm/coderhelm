@@ -455,7 +455,7 @@ function System() {
           {data.settings?.digest !== undefined && (
             <SettingsRow
               label="What's new email"
-              help="A short email listing new releases on your channel. Sent only when something new came out. Emails about updates that need you are always sent."
+              help="A short email on what people can now do, written from the release notes. Sent only when something is new. Emails about updates that need you are always sent."
               control={(ids) => (
                 <Select
                   id={ids.inputId}

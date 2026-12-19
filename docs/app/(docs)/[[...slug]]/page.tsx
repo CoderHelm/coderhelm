@@ -6,7 +6,6 @@ import {
   DocsTitle,
   EditOnGitHub,
   MarkdownCopyButton,
-  ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/docs/page';
 import { notFound } from 'next/navigation';
 import { getMDXComponents } from '@/components/mdx';
@@ -33,7 +32,6 @@ export default async function Page(props: Props) {
         <DocsTitle>{page.data.title}</DocsTitle>
         <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
           <MarkdownCopyButton markdownUrl={md} />
-          <ViewOptionsPopover markdownUrl={md} githubUrl={OPENAPI_EDIT_URL} />
         </div>
         <DocsBody>
           <OpenAPIPage {...page.data.getOpenAPIPageProps()} />
@@ -43,6 +41,9 @@ export default async function Page(props: Props) {
     );
   }
 
+  // One quiet Copy page button for people who paste a page into their own
+  // tools. The menu that opened other AI products is gone: it named other
+  // companies and added nothing a link to the page doesn't.
   const MDX = page.data.body;
   const edit = editUrl(page.path, page.data.editUrl);
 
@@ -59,7 +60,6 @@ export default async function Page(props: Props) {
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
       <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
         <MarkdownCopyButton markdownUrl={md} />
-        <ViewOptionsPopover markdownUrl={md} githubUrl={edit} />
       </div>
       <DocsBody>
         <MDX components={getMDXComponents({ a: createRelativeLink(source, page) })} />

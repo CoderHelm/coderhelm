@@ -294,8 +294,10 @@ jobs:
           cache: npm
           cache-dependency-path: infra/package-lock.json
       - run: npm ci
-      # Deploy-safety checks on the synthesized stacks (test/static-site.test.ts).
+      # Deploy-safety checks on the synthesized stacks (test/static-site.test.ts)
+      # and the deploy workflow's scripts (test/deploy-scripts.test.ts).
       - run: npm test
+      - run: shellcheck scripts/*.sh
 
   # Last: CoderHelm's "Customer details guard" check run on the PR's head
   # (customer names, hosts and keys from its own records, never listed

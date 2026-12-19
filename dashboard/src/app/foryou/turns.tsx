@@ -18,7 +18,7 @@ import { headline } from "@/lib/foryou-moves";
 import type { AtWork, Bundle, YourRow } from "@/lib/foryou-turns";
 import { courseHref } from "@/lib/navigator";
 import { changeStart } from "@/lib/start";
-import { Badge, choicesOf, Confirm, hasBadge, MainButton, menuOf, readingTime, Wait, type MoveActions } from "./moves";
+import { Badge, choicesOf, Confirm, FixOn, fixChoice, hasBadge, MainButton, menuOf, readingTime, Wait, type MoveActions } from "./moves";
 import { ago, Inline } from "./parts";
 
 const isExternal = (href: string | null | undefined) => !!href && href.startsWith("http");
@@ -66,6 +66,7 @@ export function YourLine({ row, focused, a }: { row: YourRow; focused: boolean; 
   const { title, detail } = headline(item);
   const ask = (op: ActOp) => (op === "fix" ? a.onAct?.(item, op) : setConfirm(op));
   const extra = row.move.more.length;
+  const fix = a.onAct ? fixChoice(item, more) : null;
   return (
     <li
       data-fy-row=""
@@ -120,7 +121,8 @@ export function YourLine({ row, focused, a }: { row: YourRow; focused: boolean; 
         <div className={ACTIONS}>
           <Wait since={item.since} />
           {main && <MainButton item={item} main={main} primary={false} a={a} />}
-          <MoreMenu compact buttonLabel={`More for ${item.where}`} items={menuOf(item, more, a, ask)} />
+          {fix && <FixOn item={item} label={fix.label} a={a} primary={false} />}
+          <MoreMenu compact buttonLabel={`More for ${item.where}`} items={menuOf(item, more.filter((m) => m !== fix), a, ask)} />
         </div>
       </div>
       {confirm && (

@@ -22,6 +22,7 @@ import { SetupPointer } from "./setup";
 import { TestList, quarantineFacts, testMatches } from "./test-list";
 import { useLoad } from "./use-load";
 import { runHref } from "@/lib/links";
+import { RunOnButton, type RunOnPick } from "@/components/local/run-on";
 
 // A quarantined test is never a dead end: its row says where it stands (the
 // fix pull request, the run that is working, or nothing in flight), why
@@ -194,7 +195,7 @@ export function useQuarantineActions(onChanged: (t: TestCase) => void) {
   const { confirm } = useConfirm();
   const [busy, setBusy] = useState("");
 
-  const run = async (kind: "fix" | "remove", tests: TestCase[]) => {
+  const run = async (kind: "fix" | "remove", tests: TestCase[], pick?: RunOnPick) => {
     const many = tests.length > 1;
     const ok = await confirm(
       kind === "fix"
@@ -219,7 +220,7 @@ export function useQuarantineActions(onChanged: (t: TestCase) => void) {
     let firstError = "";
     for (const t of tests) {
       try {
-        const res = kind === "fix" ? await api.fixTest(t.id) : await api.removeTest(t.id);
+        const res = kind === "fix" ? await api.fixTest(t.id, pick?.where) : await api.removeTest(t.id, pick?.where);
         started += 1;
         onChanged(res.test ?? (kind === "fix" ? { ...t, fix_status: "reproducing" } : t));
       } catch (e) {
@@ -228,8 +229,9 @@ export function useQuarantineActions(onChanged: (t: TestCase) => void) {
     }
     setBusy("");
     const what = kind === "fix" ? "fix" : "removal";
+    const on = pick?.label ? ` on ${pick.label}` : "";
     if (started === tests.length) {
-      toast(many ? `CoderHelm started ${started} ${what}${kind === "fix" ? "es" : "s"}` : kind === "fix" ? "CoderHelm is on it" : "CoderHelm is writing the removal PR");
+      toast(many ? `CoderHelm started ${started} ${what}${kind === "fix" ? "es" : "s"}${on}` : kind === "fix" ? `CoderHelm is on it${on}` : `CoderHelm is writing the removal PR${on}`);
     } else {
       toast(
         many
@@ -241,7 +243,11 @@ export function useQuarantineActions(onChanged: (t: TestCase) => void) {
     return started > 0;
   };
 
-  return { busy, fix: (tests: TestCase[]) => run("fix", tests), remove: (tests: TestCase[]) => run("remove", tests) };
+  return {
+    busy,
+    fix: (tests: TestCase[], pick?: RunOnPick) => run("fix", tests, pick),
+    remove: (tests: TestCase[], pick?: RunOnPick) => run("remove", tests, pick),
+  };
 }
 
 export function QuarantineView({ repo, canEdit, ticketDays = 2 }: { repo: string; canEdit: boolean; ticketDays?: number }) {
@@ -299,8 +305,8 @@ export function QuarantineView({ repo, canEdit, ticketDays = 2 }: { repo: string
       return next;
     });
   const pickAll = (on: boolean) => setPicked(on ? new Set(shown.filter(pickable).map((t) => t.id)) : new Set());
-  const bulk = async (kind: "fix" | "remove") => {
-    const started = await (kind === "fix" ? actions.fix(toFix) : actions.remove(toRemove));
+  const bulk = async (kind: "fix" | "remove", pick?: RunOnPick) => {
+    const started = await (kind === "fix" ? actions.fix(toFix, pick) : actions.remove(toRemove, pick));
     if (started) setPicked(new Set());
   };
 
@@ -360,12 +366,8 @@ export function QuarantineView({ repo, canEdit, ticketDays = 2 }: { repo: string
               </label>
               {chosen.length > 0 && (
                 <span className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => bulk("fix")} disabled={toFix.length === 0 || actions.busy !== ""} className={smallSecondaryButton}>
-                    {actions.busy === "bulk-fix" ? "Starting…" : `Fix selected (${toFix.length})`}
-                  </button>
-                  <button type="button" onClick={() => bulk("remove")} disabled={toRemove.length === 0 || actions.busy !== ""} className={smallSecondaryButton}>
-                    {actions.busy === "bulk-remove" ? "Starting…" : `Remove selected (${toRemove.length})`}
-                  </button>
+                  <RunOnButton kind="flaky_test" repo={repo || undefined} verb={`Fix selected (${toFix.length})`} onRun={(p) => bulk("fix", p)} disabled={toFix.length === 0 || actions.busy !== ""} busy={actions.busy === "bulk-fix"} busyLabel="Starting…" variant="secondary" size="sm" testId="quarantine-bulk-fix" hint={false} />
+                  <RunOnButton kind="flaky_test" repo={repo || undefined} verb={`Remove selected (${toRemove.length})`} onRun={(p) => bulk("remove", p)} disabled={toRemove.length === 0 || actions.busy !== ""} busy={actions.busy === "bulk-remove"} busyLabel="Starting…" variant="secondary" size="sm" testId="quarantine-bulk-remove" hint={false} />
                   <button type="button" onClick={() => setPicked(new Set())} className={linkButton}>Clear</button>
                 </span>
               )}
@@ -391,14 +393,10 @@ export function QuarantineView({ repo, canEdit, ticketDays = 2 }: { repo: string
                   {/* The row's own link says more where the server sends one. */}
                   {!t.quarantine && t.fix_pr_url && <a href={t.fix_pr_url} target="_blank" rel="noreferrer" className={linkButton}>Fix PR</a>}
                   {canEdit && canDo(t, "fix") && (
-                    <button type="button" onClick={() => actions.fix([t])} disabled={actions.busy !== ""} className={smallSecondaryButton}>
-                      {actions.busy === `fix:${t.id}` ? "Starting…" : "Fix this test"}
-                    </button>
+                    <RunOnButton kind="flaky_test" repo={t.repo || repo || undefined} verb="Fix this test" onRun={(p) => actions.fix([t], p)} disabled={actions.busy !== ""} busy={actions.busy === `fix:${t.id}`} busyLabel="Starting…" variant="secondary" size="sm" testId={`quarantine-fix-${t.id}`} hint={false} />
                   )}
                   {canEdit && canDo(t, "remove") && (
-                    <button type="button" onClick={() => actions.remove([t])} disabled={actions.busy !== ""} className={smallSecondaryButton}>
-                      {actions.busy === `remove:${t.id}` ? "Starting…" : "Remove this test"}
-                    </button>
+                    <RunOnButton kind="flaky_test" repo={t.repo || repo || undefined} verb="Remove this test" onRun={(p) => actions.remove([t], p)} disabled={actions.busy !== ""} busy={actions.busy === `remove:${t.id}`} busyLabel="Starting…" variant="secondary" size="sm" testId={`quarantine-remove-${t.id}`} hint={false} />
                   )}
                   {canEdit && (
                     <button type="button" onClick={() => release(t)} disabled={releasing === t.id} className={smallSecondaryButton}>

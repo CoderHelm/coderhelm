@@ -48,7 +48,7 @@ test('a grouped tool the server no longer has fails', () => {
   assert.match(p[0], /list_runs is in the "runs" group but the server has no such tool/);
 });
 
-test('a coming tool that shipped must leave COMING', () => {
+test('a coming tool that shipped must leave COMING', { skip: COMING.length === 0 && 'no tool is coming now' }, () => {
   const ref = fullRef();
   ref.tools.push(tool(COMING[0].name));
   assert.match(referenceProblems(ref).join('\n'), new RegExp(`${COMING[0].name} shipped`));

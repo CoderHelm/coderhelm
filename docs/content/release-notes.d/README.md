@@ -28,6 +28,34 @@ title: Reviews finish in half the time
 - The body is the note. Use `###` for a subheading, never a `## <date>` line.
 - Leave out CI, pins and dependency bumps.
 
+## For the What's new email
+
+Self-hosted installs email their admins a weekly **What's new**, written from
+these notes (each release ships them as `whats-new.json`). Four optional keys
+make a note read well there; without them the email uses the title and the
+first sentence of the note:
+
+```md
+---
+date: 2030-03-04
+title: Reviews finish in half the time
+short: Faster reviews
+area: Code review
+summary: Reviews of large pull requests finish in half the time.
+link: /reviewer/
+---
+```
+
+- `short`: a few words naming the change, for the subject ("Faster reviews,
+  Jira epics in Voyages and 4 more"). At most 60 characters.
+- `area`: what it is about, the email's group (Voyages, Your machine, Runs and
+  planning, Code review, Jira and Navigator, Chat, Notifications, Settings...).
+- `summary`: one sentence on what a person can now do. At most 240 characters.
+- `link`: the page it is on, an app path such as `/voyages/`, or a
+  `https://docs.coderhelm.com/` page.
+- `email: no` leaves a note out of the email: website and docs changes,
+  pictures, icons, and work that is built but switched off.
+
 ## How the page is built
 
 `scripts/import-platform.mjs` reads every file here, newest day first (files of

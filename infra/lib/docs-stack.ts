@@ -13,6 +13,8 @@ import * as CSP from "./docs-csp.json";
 import {
   NextExportDeployment,
   NOT_FOUND_PAGE,
+  PAGE_CACHE_CONTROL,
+  TEXT_CACHE_CONTROL,
   checkFunctionSize,
   notFoundStatusCode,
   pageRoutes,
@@ -243,16 +245,11 @@ function handler(event) {
     const SPECIAL = ["*.md", "llms.txt", "llms-full.txt", "schema/*", "tools/*"];
     new NextExportDeployment(this, "DeploySite", {
       bucket: siteBucket,
-      distribution,
       outDir,
       pageExclude: SPECIAL,
     });
 
-    const textCache = [
-      s3deploy.CacheControl.setPublic(),
-      s3deploy.CacheControl.maxAge(cdk.Duration.hours(1)),
-      s3deploy.CacheControl.sMaxAge(cdk.Duration.days(1)),
-    ];
+    const textCache = [s3deploy.CacheControl.fromString(TEXT_CACHE_CONTROL)];
     const typed = (id: string, include: string[], contentType: string) =>
       new s3deploy.BucketDeployment(this, id, {
         sources: [s3deploy.Source.asset(outDir)],
@@ -277,6 +274,7 @@ function handler(event) {
       destinationKeyPrefix: "errors",
       exclude: ["404.html"],
       prune: false,
+      cacheControl: [s3deploy.CacheControl.fromString(PAGE_CACHE_CONTROL)],
     });
     new s3deploy.BucketDeployment(this, "DeployNotFoundPage", {
       sources: [s3deploy.Source.asset(outDir)],
@@ -284,7 +282,7 @@ function handler(event) {
       include: ["errors/404.html"],
       exclude: ["*"],
       prune: false,
-      cacheControl: [s3deploy.CacheControl.fromString("public, max-age=0, s-maxage=300, must-revalidate")],
+      cacheControl: [s3deploy.CacheControl.fromString(PAGE_CACHE_CONTROL)],
     });
 
     new cdk.CfnOutput(this, "DistributionUrl", { value: `https://${distribution.distributionDomainName}` });

@@ -134,36 +134,7 @@ export const GROUPS = [
  * the pinned platform commit has them. Once it does, the build fails until
  * the entry is removed here: the registry's own words take over.
  */
-export const COMING = [
-  {
-    name: 'run_progress',
-    pr: 1240,
-    title: "Read a run's progress",
-    access: 'read',
-    description: "A run's live progress and conversation: its status and step, what it did since a time (give `after`, the cursor from the last answer, to follow it), and every message people sent it with whether it read each one and its reply.",
-  },
-  {
-    name: 'message_run',
-    pr: 1240,
-    title: 'Send a run a message',
-    access: 'act',
-    description: 'Tells a run what to do differently, in plain words. A working run reads it at its next step and goes on without starting again; a finished run with an open pull request starts a round on that pull request with it; a run that ended with nothing to work on starts its ticket again with it. It never changes the run\'s permissions, rules or checks.',
-  },
-  {
-    name: 'answer_run',
-    pr: 1240,
-    title: "Answer a run's questions",
-    access: 'act',
-    description: 'Answers the questions a run that needs input asked, the same as answering on the run page: the answers are posted on the ticket as yours and the work goes on in a new run that reads them word for word.',
-  },
-  {
-    name: 'move_run',
-    pr: 1243,
-    title: 'Move a run before coding starts',
-    access: 'act',
-    description: "Moves a run CoderHelm's cloud is about to code to a machine, until the cloud writes its first change, or a run waiting for a machine to the cloud. `to` is `mine`, `machine:<id or name>` or `cloud`. The run's Activity says who moved it where.",
-  },
-];
+export const COMING = [];
 
 /** Inputs of tools that are coming, so pages may name them before they ship. */
 export const COMING_INPUTS = ['instructions', 'after', 'answers', 'question_id', 'text', 'to'];
