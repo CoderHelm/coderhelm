@@ -29,7 +29,7 @@ test.describe("Your machine", () => {
     await pickOption(teammates.getByRole("combobox"), "Ask me each time");
     await expect.poll(() => (db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").at(-1)?.body as { accept_voyage_items?: boolean })?.accept_voyage_items).toBe(false);
     await expect(teammates.getByRole("combobox")).toContainText("Ask me each time");
-    await expect(page.getByTestId("choice-teammates-help")).toHaveText("Items others give you run in CoderHelm's cloud until you accept; then they can run on your machine.");
+    await expect(page.getByTestId("choice-teammates-help")).toHaveText("Items others give you never run on your machine until you accept them.");
   });
 
   test("a saved ask each time is kept", async ({ page }) => {
@@ -44,12 +44,12 @@ test.describe("Your machine", () => {
     await expect(page.getByTestId("choice-teammates").getByRole("combobox")).toContainText("Accepted automatically");
   });
 
-  test("the full settings say what off means: the cloud until you accept", async ({ page }) => {
+  test("the full settings say what off means: never on your machine until you accept", async ({ page }) => {
     await mockLocal(page, { me: me() });
     await page.goto("/machine/settings");
     const row = page.getByTestId("setting-teammates");
     await expect(row).toContainText("Accept items teammates give me");
-    await expect(row).toContainText("Off: items others give you run in CoderHelm's cloud until you accept; then they can run on your machine.");
+    await expect(row).toContainText("Off: items others give you never run on your machine until you accept them.");
     await expect(row).not.toContainText("nothing of yours runs");
   });
 });
@@ -72,7 +72,7 @@ test.describe("answering items a teammate gave you", () => {
     const always = panel.getByTestId("answer-always-row");
     await expect(always).toBeVisible();
     await expect(always).toContainText("Accept items teammates give me from now on");
-    await expect(always).toContainText("they run in CoderHelm’s cloud until you accept");
+    await expect(always).toContainText("they never run on your machine until you accept");
     await expect(panel.getByTestId("answer-always")).not.toBeChecked();
     if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/voyage-answer.png` });
     await panel.getByTestId("answer-always").check();

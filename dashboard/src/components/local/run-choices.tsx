@@ -19,7 +19,7 @@ export const TEAMMATE_ITEMS = {
   ask: "Ask me each time",
   auto: "Accepted automatically",
   /** What "ask" means, so nobody reads it as "nothing runs". */
-  askHelp: "Items others give you run in CoderHelm's cloud until you accept; then they can run on your machine.",
+  askHelp: "Items others give you never run on your machine until you accept them.",
   autoHelp: "Items others give you are accepted without asking, and can run on your machine. Your settings here still decide where and when.",
 } as const;
 
