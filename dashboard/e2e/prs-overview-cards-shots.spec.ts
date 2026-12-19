@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { mockOverview } from "./prs-overview-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Screenshots of the overview's headline figure and trend cards, at 1440 and
 // 390 wide: as opened, and with a week, a month and a list opened. Written

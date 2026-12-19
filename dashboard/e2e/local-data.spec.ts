@@ -2,6 +2,9 @@ import { test, expect, type Page } from "@playwright/test";
 import { iso, me, mockLocal, policy, runDetail } from "./local-runs-mock";
 import { EVIDENCE_STATES, PROOF } from "./local-evidence-data";
 import { skipLanding } from "./needs-data";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Data from local runs: the admin's Data part of Settings, Local runs, and
 // the person's Data part of Your machine, Settings. Invented team acme, Dana

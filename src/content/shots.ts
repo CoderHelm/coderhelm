@@ -3,8 +3,13 @@ import type { ShotId } from "./types";
 // Screenshots of the CoderHelm dashboard, taken by its own end to end tests
 // (dashboard/e2e: chat.spec.ts, knowledge.spec.ts, selfhost.spec.ts with
 // E2E_SHOTS_DIR set, and landing-shots.spec.ts with LANDING_SHOTS_DIR set). Every name, team and file in them is made up test data.
-// To refresh one, run that spec with E2E_SHOTS_DIR and convert the picture to
-// WebP at the same size.
+// To refresh one, run that spec with E2E_SHOTS_DIR and SHOTS_FOR_SITE=1 (the
+// light picture, the system font and the invented company Fernway; see
+// dashboard/e2e/theme-shots.ts) and convert the picture to WebP at the same
+// size. The site is light, so every picture here is the light one. Chat is
+// chat-steps-1440 cropped to the conversation; Setup is setup-failing-1440's
+// page column scaled to 872 wide, and its phone the top 700 of
+// setup-failing-390.
 
 type Img = { src: string; width: number; height: number };
 
@@ -42,7 +47,7 @@ export const SHOTS: Record<ShotId, Shot> = {
     phone: { src: "/shots/knowledge-phone.webp", width: 390, height: 844 },
   },
   setup: {
-    alt: "The Setup page of a self hosted CoderHelm: install checks that passed, and one that needs a fix with why it matters and how to fix it.",
+    alt: "The Install checks page of a self hosted CoderHelm: checks that passed, and the ones that need a fix, each with why it matters and how to fix it.",
     desktop: { src: "/shots/setup.webp", width: 872, height: 960 },
     phone: { src: "/shots/setup-phone.webp", width: 390, height: 700 },
   },

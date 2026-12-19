@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { iso, machine, LINUX, me, mockLocal, partShot, policy, progress, runDetail, runLocal } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // The local self-review before upload (the run page's "Local review" panel)
 // and "Use my setup" (the person's per-item switches, the admin's "People's

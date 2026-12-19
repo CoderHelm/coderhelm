@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { me, mockLocal } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Notification settings, from wherever people look for them: the bell's
 // gear, the account menu, its own entry in the Settings menu, search, and

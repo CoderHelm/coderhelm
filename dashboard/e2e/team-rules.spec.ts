@@ -5,6 +5,9 @@ import { openForYou } from "./foryou-data";
 import { mockWideApi } from "./wide-data/index";
 import { RUN_ID } from "./wide-data/ids";
 import { captureArea, prepare, SHOTS_DIR as LANDING } from "./landing-shots-kit";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Rules people state, kept where they say them: a list pasted into Chat is
 // split into rules, each scoped to the repositories it names, and kept with

@@ -1,6 +1,8 @@
 import { llms, loader } from 'fumadocs-core/source';
 import { statusBadgesPlugin } from 'fumadocs-core/source/status-badges';
 import { defineDocs } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
+import { remarkThemeImages } from './theme-images.mjs';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { z } from 'zod';
 import { createElement } from 'react';
@@ -30,6 +32,9 @@ const docs = defineDocs({
   dir: 'content/docs',
   docs: {
     schema: frontmatterSchema,
+    // The default MDX setup, with pictures paired by theme before
+    // remarkImage turns them into imports (lib/theme-images.mjs).
+    mdxOptions: (environment) => applyMdxPreset({ remarkPlugins: (plugins) => [remarkThemeImages, ...plugins] })(environment),
     postprocess: {
       includeProcessedMarkdown: true,
     },
