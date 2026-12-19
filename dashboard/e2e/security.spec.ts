@@ -1413,7 +1413,10 @@ test.describe("Security", () => {
     expect(await web.getByTestId("fix-bump").evaluateAll((els) => els.map((e) => e.getAttribute("data-package")))).toEqual(["next", "ws", "tar", "semver", "lodash"]);
     const tar = web.locator('[data-package="tar"]');
     // Each advisory once, three shown, then how many more.
-    await expect(tar.getByTestId("fix-advisories")).toHaveText(`4 advisories: ${DUP_GHSA}, ${DUP_CVE}, GHSA-3xv7-q2mf-8r4c +1`);
+    await expect(tar.getByTestId("fix-advisories")).toHaveText(`4 advisories: ${DUP_GHSA}, ${DUP_CVE}, GHSA-3xv7-q2mf-8r4c`);
+    await expect(tar.getByTestId("fix-advisories-more")).toHaveText("1 more advisory");
+    await tar.getByTestId("fix-advisories-more").click();
+    await expect(tar.getByTestId("fix-advisories")).toContainText("GHSA-3xv7-q2mf-8r4c, ");
     await expect(tar.getByTestId("verdict-pill")).toHaveAttribute("data-verdict", "not_reachable");
     await expect(tar.getByTestId("verdict-pill")).toHaveText("Present, not reachable");
     await expect(tar.getByTestId("fix-major")).toHaveText("Major");

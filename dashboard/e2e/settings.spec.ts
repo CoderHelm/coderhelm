@@ -293,7 +293,7 @@ test("all three limits: three bars, and a reached cache write limit is the one n
   const side = page.getByTestId("sidebar-token-meter");
   await expect(side.getByRole("progressbar")).toHaveCount(3);
   await expect(side.getByTestId("token-meter-value")).toHaveText(["1.2M / 20M", "30M / 100M", "4M / 4M"]);
-  await expect(page.getByRole("alert").filter({ hasText: "Cache write limit reached" })).toContainText("4M of your 4M cache write limit");
+  await expect(page.getByRole("alert").filter({ hasText: "This month's limit on cache writes is used up" })).toContainText("4M of 4M used.");
   await expect(page.getByRole("region", { name: /Used in/ }).getByText("Limit reached")).toBeVisible();
   await shot(page, "token-limit-three-1280.png");
   await page.setViewportSize({ width: 375, height: 812 });

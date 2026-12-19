@@ -1,6 +1,5 @@
 - alert:
   - paragraph: "/Free plan limit reached: \\d+ of \\d+ runs this month/"
   - paragraph: /New runs wait until Dec \d+ at 7:\d+ PM EST, or start now on Team\./
-  - button "Details"
   - link "See usage":
     - /url: /settings/billing/#usage

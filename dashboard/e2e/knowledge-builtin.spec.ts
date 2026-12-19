@@ -241,7 +241,7 @@ test.describe("built-in knowledge bases", () => {
     await expect(card(page, "logs").getByTestId("builtin-fresh")).toHaveText("Updated 45 min ago");
     // Who reads it, as chips.
     await expect(card(page, "code").getByTestId("builtin-audience-chips")).toContainText("All rolesAI readers");
-    await expect(card(page, "infra").getByTestId("builtin-audience-chips")).toContainText("Owners, Admins +1");
+    await expect(card(page, "infra").getByTestId("builtin-audience-chips")).toContainText("Owners, Admins +1 person");
     // A state only when it matters; no "Built in" on every card.
     await expect(card(page, "team").getByTestId("builtin-state")).toHaveText("Not read yet");
     await expect(card(page, "code").getByTestId("builtin-state")).toHaveCount(0);
@@ -337,7 +337,7 @@ test.describe("built-in knowledge bases", () => {
     await expect(editor.getByTestId("audience-saved")).toBeVisible();
     await expect(editor.getByTestId("builtin-audience")).toHaveText("3 roles");
     await page.keyboard.press("Escape");
-    await expect(card(page, "infra").getByTestId("builtin-audience-chips")).toContainText("Owners, Admins, Members +1AI readers");
+    await expect(card(page, "infra").getByTestId("builtin-audience-chips")).toContainText("Owners, Admins, Members +1 personAI readers");
   });
 
   test("admins switch readers from AI tools in one compact row", async ({ page }) => {

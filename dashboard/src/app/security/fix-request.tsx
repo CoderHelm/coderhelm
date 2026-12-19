@@ -15,6 +15,7 @@ import Link from "next/link";
 import { Drawer } from "@/components/drawer";
 import { Chip } from "@/components/list";
 import { focusRing, linkButton, primaryButton, secondaryButton } from "@/components/ui";
+import { MoreButton } from "@/components/more-button";
 import { AlertCircleIcon, CheckIcon, ChevronRightIcon } from "@/components/icons";
 import {
   VERDICT_LOOK,
@@ -677,7 +678,8 @@ function UnitSection({
 function BumpRow({ b, onRemove, disabled }: { b: PlanBump; onRemove: (b: PlanBump) => void; disabled: boolean }) {
   const ids = uniqueAdvisories(b.advisories);
   const n = ids.length || b.finding_ids.length;
-  const shown = ids.slice(0, 3);
+  const [allIds, setAllIds] = useState(false);
+  const shown = allIds ? ids : ids.slice(0, 3);
   return (
     <li className="flex min-w-0 items-start gap-3 px-3 py-2.5" data-testid="fix-bump" data-package={b.package}>
       <div className="min-w-0 flex-1">
@@ -697,8 +699,8 @@ function BumpRow({ b, onRemove, disabled }: { b: PlanBump; onRemove: (b: PlanBum
           <span className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="fix-advisories" title={ids.join(", ")}>
             {n} advisor{n === 1 ? "y" : "ies"}
             {shown.length > 0 && `: ${shown.join(", ")}`}
-            {ids.length > shown.length && ` +${ids.length - shown.length}`}
           </span>
+          <MoreButton hidden={ids.length - 3} noun="advisory" plural="advisories" open={allIds} onToggle={() => setAllIds((v) => !v)} testId="fix-advisories-more" />
         </div>
       </div>
       <button

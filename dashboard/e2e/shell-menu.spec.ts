@@ -94,15 +94,19 @@ test("the sidebar keeps the three token meters, named, with when they reset", as
   await expect(meter.getByRole("link", { name: /Token usage this month/ })).toHaveAttribute("href", /\/settings\/budget\/?$/);
 });
 
-test("one banner at a time: the reached limit first, said plainly, with the rest waiting", async ({ page }) => {
+test("one banner at a time: the reached limit first, said plainly, with the rest behind a button", async ({ page }) => {
   await mockWideApi(page);
   await page.goto("/");
   const limit = page.getByTestId("token-limit-banner");
-  await expect(limit).toContainText("Cache write limit reached, so new runs are paused");
-  await expect(limit).toContainText("1 more");
+  await expect(limit).toContainText("This month's limit on cache writes is used up, so new runs are paused");
+  // What waits is a button that says what it is, and opens it in place.
+  const more = page.getByRole("button", { name: "1 more notice" });
+  await expect(more).toHaveAttribute("aria-expanded", "false");
   await expect(limit.getByRole("link", { name: "Raise the limit" })).toBeVisible();
   // The site banner waits its turn instead of stacking above the page.
   await expect(page.getByTestId("site-banner")).toHaveCount(0);
+  await more.click();
+  await expect(page.getByTestId("site-banner")).toBeVisible();
   // On the Token limit page the banner doesn't send you to where you already are.
   await page.goto("/settings/budget");
   await expect(page.getByTestId("token-limit-banner").getByRole("link", { name: "Raise the limit" })).toHaveCount(0);
