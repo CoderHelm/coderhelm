@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { CheckIcon, CloudIcon, PauseIcon, WarningIcon, WifiOffIcon } from "../icons";
 import { TONES } from "../list/status";
 import { CopyLine, Ico } from "./parts";
-import type { MachineStatus } from "@/lib/machine-status";
+import { runsTickets, type MachineStatus } from "@/lib/machine-status";
 
 const BOX: Record<MachineStatus["tone"], string> = {
   success: "border-good-line bg-good-soft",
@@ -49,7 +49,8 @@ export function MachineStatusCard({ status: s, action }: { status: MachineStatus
       </span>
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="text-lg font-semibold text-fg-strong [overflow-wrap:anywhere]" data-testid="machine-status-headline">{s.headline}</p>
-        {s.reason && <p className="text-sm text-fg-secondary" data-testid="machine-status-reason">{s.reason}</p>}
+        {/* The headline often says the reason already ("Not running tickets: <reason>."): never twice. */}
+        {s.reason && !said(s.headline, s.reason) && <p className="text-sm text-fg-secondary" data-testid="machine-status-reason">{s.reason}</p>}
         {s.fix && (
           <p className="text-sm text-fg" data-testid="machine-status-fix">
             <span className="font-medium">Fix: </span>
@@ -71,6 +72,11 @@ export function MachineStatusCard({ status: s, action }: { status: MachineStatus
   );
 }
 
+function said(headline: string, reason: string): boolean {
+  const norm = (t: string) => t.toLowerCase().replace(/[.\s]+$/, "").trim();
+  return norm(headline).includes(norm(reason));
+}
+
 /** A dot and "Your Mac: ready", for the menu and the places a ticket's machine is picked. */
 export function MachineStatusDot({ status: s, words = "short", testId }: { status: MachineStatus; words?: "short" | "state" | "none"; testId?: string }) {
   const tone = s.tone === "success" ? "success" : s.tone === "danger" ? "danger" : s.tone === "warning" ? "waiting" : "muted";
@@ -88,7 +94,7 @@ export function WhereItRuns({ status: s, testId }: { status: MachineStatus | nul
   if (!s) return null;
   return (
     <p data-testid={testId ?? "where-it-runs"} data-state={s.state} className="flex min-w-0 items-start gap-1.5 text-xs text-fg-muted">
-      <Ico className="mt-0.5">{s.state === "ready" ? <CheckIcon /> : <CloudIcon />}</Ico>
+      <Ico className="mt-0.5">{runsTickets(s) ? <CheckIcon /> : <CloudIcon />}</Ico>
       <span className="min-w-0">{whereLine(s)}</span>
     </p>
   );
@@ -103,7 +109,7 @@ export function whereLine(s: MachineStatus): string {
     case "offline": return `Waits for your ${w}, then runs in CoderHelm's cloud: your ${w} is offline.${why}`;
     case "paused": return `Runs in CoderHelm's cloud: your ${w} is paused.${why}`;
     case "off": return `Runs in CoderHelm's cloud: runs on your ${w} are off.${why}`;
-    case "couldnt_check": return `Runs in CoderHelm's cloud: CoderHelm couldn't check your ${w}.${why}`;
+    case "couldnt_check": return `Runs on your ${w}: it's ready.${why}`;
     default: return `Runs in CoderHelm's cloud: your ${w} isn't ready.${why}`;
   }
 }

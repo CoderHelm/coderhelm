@@ -4,7 +4,7 @@
 // scripts/machine-status.test.mjs`. Invented data.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { machineStatus, personStatus } from "../src/lib/machine-status.ts";
+import { fromVerdict, machineStatus, personStatus, runsTickets } from "../src/lib/machine-status.ts";
 
 const mac = (over = {}) => ({ device_id: "dev_mac", machine_name: "Dana's MacBook", os: "macos", state: "ready", readiness: [], repos: [], running: [], last_seen: "", ...over });
 const me = (over = {}) => ({ team: { policy_on: true, paused: false }, settings: { on: true, paused: false, repos: [] }, github_linked: true, machines: [], ...over });
@@ -51,9 +51,9 @@ test("an older server: disk encryption says how to turn FileVault on, not coderh
 
 test("an older server: ready says so in the same words as the CLI", () => {
   const s = machineStatus(mac(), me());
-  assert.equal(s.headline, "Ready: tickets run on this Mac");
+  assert.equal(s.headline, "Ready: tickets run on this Mac.");
   assert.equal(s.short, "Your Mac: ready");
-  assert.equal(machineStatus(mac({ os: "linux" }), me()).headline, "Ready: tickets run on this machine");
+  assert.equal(machineStatus(mac({ os: "linux" }), me()).headline, "Ready: tickets run on this machine.");
 });
 
 test("no machine: no answer", () => {
@@ -68,4 +68,19 @@ test("the run page says the viewer's own reason, not 'reported a problem', with 
   assert.deepEqual(w.fix, { label: "See the fix", href: "/machine" });
   // Someone else's machine: no private reason.
   assert.equal(whereWords({ ...p, mine: false }).reason, "Dana's Mac reported a problem");
+});
+
+test("the inbox's verdict alone: Mac or machine from its words, and couldn't check still runs tickets", () => {
+  const v = { state: "couldnt_check", headline: "Ready: tickets run on this Mac, but CoderHelm couldn't check disk encryption.", reason: "", fix: "", fix_command: "" };
+  const s = fromVerdict(v);
+  assert.equal(s.short, "Your Mac: ready, not all checked");
+  assert.ok(runsTickets(s));
+  assert.ok(!runsTickets(fromVerdict({ ...v, state: "paused", headline: "Paused: new tickets run in CoderHelm's cloud." })));
+  assert.equal(fromVerdict({ ...v, state: "offline", headline: "Not running tickets: this machine isn't connected." }).short, "Your machine: offline");
+});
+
+test("an older server's words match the server's: offline, off and not ready", () => {
+  assert.equal(machineStatus(mac({ state: "offline" }), me()).headline, "Not running tickets: this Mac isn't connected.");
+  assert.equal(machineStatus(mac(), me({ settings: { on: false, paused: false, repos: [] } })).fix_command, "coderhelm settings set run-here on");
+  assert.match(machineStatus(mac({ state: "not_ready", readiness: ["claude_signed_out"] }), me()).headline, /^Not running tickets: claude is signed out/i);
 });

@@ -769,6 +769,8 @@ export interface Inbox {
   items: InboxItem[];
   unread: number;
   on: boolean;
+  /** Whether the person's tickets run on their machine now (their readiest one); absent without a machine or from an older server. */
+  verdict?: import("./machine-status").Verdict | null;
 }
 
 // ── Calls ─────────────────────────────────────────────────────────────

@@ -37,7 +37,7 @@ export interface MachineStatus extends Verdict {
 const SHORT: Record<VerdictState, string> = {
   ready: "ready",
   not_ready: "not ready",
-  couldnt_check: "couldn't check",
+  couldnt_check: "ready, not all checked",
   offline: "offline",
   paused: "paused",
   off: "off",
@@ -83,6 +83,16 @@ function fixFor(code: Readiness | undefined, w: string): { fix: string; fix_comm
   }
 }
 
+/** The server's answer alone (the bell's inbox carries the person's): "Mac" when its words say so. */
+export function fromVerdict(v: Verdict): MachineStatus {
+  return finish(v, { os: /\bMac\b/.test(`${v.headline} ${v.reason}`) ? "macos" : "linux" }, false);
+}
+
+/** The machine runs tickets in this state: ready, or ready with a check that didn't answer. */
+export function runsTickets(s: Pick<MachineStatus, "state">): boolean {
+  return s.state === "ready" || s.state === "couldnt_check";
+}
+
 /** One line per readiness reason (the same as readinessLine in lib/local-runs.ts, kept here so Node reads it). */
 function reasonFor(code: Readiness | undefined, w: string): string {
   switch (code) {
@@ -120,16 +130,17 @@ export function machineStatus(m: Machine & { verdict?: Verdict | null }, me?: Pi
   const w = word(m);
   const v = (state: VerdictState, headline: string, reason: string, fix: string, fix_command = ""): MachineStatus =>
     finish({ state, headline, reason, fix, fix_command }, m, true);
-  if (me && !me.team.policy_on) return v("off", "Not running tickets", "Your team runs tickets in CoderHelm's cloud.", "Ask an admin to turn on runs on your own machine.");
-  if (me?.team.paused) return v("paused", "Paused: tickets run in CoderHelm's cloud", `${me.team.paused_by || "An admin"} paused runs on everyone's machines.`, "Nothing to do: it goes on when they resume.");
-  if (me && me.github_linked === false) return v("not_ready", "Not running tickets", "Your GitHub account isn't linked.", "Link your GitHub account in CoderHelm.");
-  if (me && !me.settings.on) return v("off", "Not running tickets", "Run my tickets on my machine is off.", "Turn on Tickets assigned to you, below.");
-  if (m.state === "paused" || me?.settings.paused) return v("paused", "Paused: tickets run in CoderHelm's cloud", `You paused this ${w}.`, "Press Resume, or run coderhelm resume.", "coderhelm resume");
-  if (m.state === "offline") return v("offline", "Not running tickets: this " + w + " is offline", `CoderHelm hasn't heard from this ${w} in the last 2 minutes. It may be asleep, closed or offline.`, `Wake the ${w}. If it's awake, run coderhelm status there.`, "coderhelm status");
+  if (me && !me.team.policy_on) return v("off", "Not running tickets: your team runs tickets in CoderHelm's cloud.", "Your team runs tickets in CoderHelm's cloud.", "Ask an admin to turn on runs on your own machine.");
+  if (me?.team.paused) return v("paused", "Paused: new tickets run in CoderHelm's cloud.", `${me.team.paused_by || "An admin"} paused runs on everyone's machines.`, "Nothing to do: it goes on when they resume.");
+  if (me && me.github_linked === false) return v("not_ready", "Not running tickets: your GitHub account isn't linked.", "Your GitHub account isn't linked.", "Link your GitHub account in CoderHelm.");
+  if (me && !me.settings.on) return v("off", "Not running tickets: Run my tickets here is off.", "Run my tickets on my machine is off.", "Turn on Tickets assigned to you, below.", "coderhelm settings set run-here on");
+  if (m.state === "paused" || me?.settings.paused) return v("paused", "Paused: new tickets run in CoderHelm's cloud.", `You paused this ${w}.`, "Press Resume, or run coderhelm resume.", "coderhelm resume");
+  if (m.state === "offline") return v("offline", `Not running tickets: this ${w} isn't connected.`, `CoderHelm hasn't heard from this ${w} in the last 2 minutes. It may be asleep, closed or offline.`, `Wake the ${w}. If it's awake, run coderhelm status there.`, "coderhelm status");
   if (m.state === "not_ready" || m.readiness.length > 0) {
     const code = m.readiness[0];
     const f = fixFor(code, w);
-    return v("not_ready", "Not running tickets", reasonFor(code, w), f.fix, f.fix_command);
+    const why = reasonFor(code, w);
+    return v("not_ready", `Not running tickets: ${why}`, why, f.fix, f.fix_command);
   }
-  return v("ready", `Ready: tickets run on this ${w}`, "", "", "");
+  return v("ready", `Ready: tickets run on this ${w}.`, "", "", "");
 }

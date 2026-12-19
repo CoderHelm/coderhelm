@@ -20,7 +20,7 @@ function onMac(): boolean {
 export function RunWhere({ runId, placement, done, onChanged }: { runId: string; placement: Placement; done: boolean; onChanged: () => void }) {
   // The viewer's own machine's answer, when it's the one that isn't ready: its reason, not "reported a problem".
   const own = useMachineStatus(undefined, placement.mine && placement.why === "machine_not_ready");
-  const ownReason = placement.mine && own && own.state !== "ready" ? own.reason : undefined;
+  const ownReason = placement.mine && own && own.state !== "ready" && own.state !== "couldnt_check" ? own.reason : undefined;
   const w = useMemo(() => whereWords(placement, { done, viewerOnMac: onMac(), ownReason }), [placement, done, ownReason]);
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);

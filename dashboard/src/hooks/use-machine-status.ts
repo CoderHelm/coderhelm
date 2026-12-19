@@ -13,7 +13,7 @@
 
 import { useEffect, useState } from "react";
 import { localApi, mainMachine } from "@/lib/local-runs";
-import { machineStatus, personStatus, type MachineStatus } from "@/lib/machine-status";
+import { fromVerdict, machineStatus, personStatus, type MachineStatus, type Verdict } from "@/lib/machine-status";
 import type { Me } from "@/lib/local-runs";
 
 export const MACHINE_CHANGED = "coderhelm:machine-changed";
@@ -77,6 +77,23 @@ export function machineChanged(me?: Me) {
   cached = me === undefined ? null : { at: Date.now(), mine: answersOf(me) };
   if (cached) remember(cached.mine);
   if (typeof window !== "undefined") window.dispatchEvent(new Event(MACHINE_CHANGED));
+}
+
+/**
+ * The bell read the inbox: its `verdict` is the person's answer, on every
+ * page, with no read of its own. An inbox without one (an older server, or
+ * no machine) changes nothing.
+ */
+export function inboxVerdict(v: Verdict | null | undefined) {
+  if (!v) return;
+  const mine: MyMachines = { person: fromVerdict(v), byDevice: cached?.mine.byDevice ?? {} };
+  cached = { at: Date.now(), mine };
+  try {
+    window.localStorage.setItem(HAS_MACHINE, "1");
+  } catch {
+    /* private mode */
+  }
+  window.dispatchEvent(new Event(MACHINE_CHANGED));
 }
 
 /** The person's answer; `always`: read it even before this browser has seen their machine (pages about where work runs). */

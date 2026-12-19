@@ -14,7 +14,7 @@ import { buttonClass, focusRing, type ButtonSize, type ButtonVariant } from "../
 import { runOnApi, useRunOn } from "@/lib/run-on-api";
 import { TONES } from "../list/status";
 import { useMyMachines, type MyMachines } from "@/hooks/use-machine-status";
-import type { MachineStatus } from "@/lib/machine-status";
+import { runsTickets, type MachineStatus } from "@/lib/machine-status";
 import { allowWords, buttonWords, defaultHint, deviceOf, groupsOf, initialChoice, labelOf, optionNote, statusDot, whereToSend, type RunOn, type RunOnValue } from "@/lib/run-on";
 
 export interface RunOnPick {
@@ -66,7 +66,7 @@ export function RunOnButton({
   const mine = useMyMachines();
   const chosenDevice = choice ? deviceOf(choice) : null;
   const chosenStatus = chosenDevice ? mine.byDevice[chosenDevice] : undefined;
-  const notReady = chosenStatus && chosenStatus.state !== "ready" ? (
+  const notReady = chosenStatus && !runsTickets(chosenStatus) ? (
     <span className="text-xs text-fg-muted" data-testid={`${testId}-machine-status`}>
       {chosenStatus.short}. {chosenStatus.reason}
     </span>
@@ -186,7 +186,7 @@ function RunOnMenu({
                 // My own machine: its own answer wins over "Online" when it can't run tickets.
                 const dev = o.group === "mine" ? deviceOf(o.value) : null;
                 const own: MachineStatus | undefined = dev ? mine.byDevice[dev] : undefined;
-                const off = own && own.state !== "ready" && own.state !== "offline" && own.state !== "paused" ? own : undefined;
+                const off = own && !runsTickets(own) && own.state !== "offline" && own.state !== "paused" ? own : undefined;
                 const note = off ? `${off.short.replace(/^Your [^:]+: /, "").replace(/^./, (c) => c.toUpperCase())}. ${off.reason}` : optionNote(o);
                 const on = o.value === value;
                 return (

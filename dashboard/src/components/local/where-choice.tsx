@@ -13,7 +13,7 @@ import { machineWords, type MachineChoice } from "@/lib/team-work";
 import { teamWorkApi } from "@/lib/team-work-api";
 import { Select } from "../select";
 import { Ico } from "./parts";
-import { machineStatus } from "@/lib/machine-status";
+import { machineStatus, runsTickets } from "@/lib/machine-status";
 import { whereLine } from "./machine-status";
 import { machineChanged } from "@/hooks/use-machine-status";
 
@@ -44,7 +44,8 @@ export function whereHint(me: Me, where: WhereTo, repo?: string, policyRepos?: s
   // decides (its readiness, offline, paused), not their everyday on/off.
   const s = machineStatus(m, { ...me, settings: { ...me.settings, on: true, paused: false } });
   if (s.state === "offline") return `${m.machine_name} is offline. ${n ? `Runs in CoderHelm's cloud after ${n} minutes.` : "It waits for it to come back."}`;
-  if (s.state !== "ready") return whereLine(s);
+  if (!runsTickets(s)) return whereLine(s);
+  if (s.state === "couldnt_check") return `Runs on ${m.machine_name}: it's ready. ${s.reason}`.trim();
   return `Runs on ${m.machine_name}: it's ready.`;
 }
 
@@ -130,5 +131,5 @@ export function WhereChoice({ me, value, onChange, repo, policyRepos }: { me: Me
 export function defaultWhere(me: Me | null): WhereTo {
   const m = me ? mainMachine(me) : null;
   if (!m || !me) return "cloud";
-  return machineStatus(m, { ...me, settings: { ...me.settings, on: true, paused: false } }).state === "ready" ? "local" : "cloud";
+  return runsTickets(machineStatus(m, { ...me, settings: { ...me.settings, on: true, paused: false } })) ? "local" : "cloud";
 }

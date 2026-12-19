@@ -287,7 +287,6 @@ test("Give to CoderHelm on a paused or not-ready Mac says it runs in the cloud, 
   for (const [m, words] of [
     [machine({ state: "paused" }), "Runs in CoderHelm's cloud: your Mac is paused. You paused this Mac."],
     [machine({ state: "not_ready", readiness: ["disk_not_encrypted"] }), "Runs in CoderHelm's cloud: your Mac isn't ready. Your team requires disk encryption, and this Mac's disk isn't encrypted."],
-    [machine({ verdict: { state: "couldnt_check", headline: "Couldn't check this Mac", reason: "The disk encryption check didn't answer.", fix: "Run coderhelm fix.", fix_command: "coderhelm fix" } }), "Runs in CoderHelm's cloud: CoderHelm couldn't check your Mac. The disk encryption check didn't answer."],
   ] as const) {
     await openForYouLocal(page, [], me({ machines: [m] }));
     await page.getByTestId("fy-ticket").filter({ hasText: "BOOK-112" }).getByTestId("fy-fit").click();

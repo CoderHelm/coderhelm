@@ -1396,7 +1396,7 @@ test("tests: Run on: without a choice the fix sends none", async ({ page }) => {
 test("tests: Run on: my own machine that is online but not ready says why, before it's picked", async ({ page }) => {
   await mockApi(page);
   await mockRunOn(page);
-  const verdict = { state: "not_ready", headline: "Not running tickets", reason: "Claude is signed out for CoderHelm runs.", fix: "Sign Claude in for CoderHelm runs.", fix_command: "coderhelm claude-login" };
+  const verdict = { state: "not_ready", headline: "Not running tickets: Claude is signed out for CoderHelm runs.", reason: "Claude is signed out for CoderHelm runs.", fix: "Sign Claude in for CoderHelm runs.", fix_command: "coderhelm claude-login" };
   const mbp = { device_id: "dana-mbp", machine_name: "MacBook Pro", os: "macos", state: "ready", readiness: [], repos: [], running: [], last_seen: ago(0), verdict };
   await page.route(
     (u) => u.pathname === "/api/local-runs/me",
