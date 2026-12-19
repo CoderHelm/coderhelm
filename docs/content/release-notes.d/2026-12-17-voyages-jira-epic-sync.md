@@ -1,6 +1,10 @@
 ---
 date: 2026-12-17
 title: Voyages sync with a Jira epic, both ways
+short: Voyages synced with a Jira epic
+area: Voyages
+link: /voyages/
+summary: A voyage linked to a Jira epic takes the epic's issues as its items, in rank order, and keeps both sides in step.
 ---
 
 - **Sync a voyage with a Jira epic.** Under a voyage's **Settings**, **Jira epic**: the epic's issues become the voyage's items, in rank order, with their **Blocks** links, assignees, story points and statuses. An epic syncs with one voyage. See [Voyages](https://docs.coderhelm.com/getting-started/voyages/#synced-with-a-jira-epic) ([#1192](https://github.com/CoderHelm/coderhelm-platform/pull/1192), [#706](https://github.com/CoderHelm/coderhelm/pull/706)).

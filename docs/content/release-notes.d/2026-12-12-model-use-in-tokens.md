@@ -1,6 +1,10 @@
 ---
 date: 2026-12-12
 title: Model use is shown in tokens; dollars only on Settings, Budget
+short: Model use in tokens
+area: Settings
+link: /settings/budget/
+summary: Model use is shown in tokens everywhere; dollars only on Settings, Budget.
 ---
 
 - **Tokens everywhere but Budget.** Plans, the review page, a run's log and its team agent asks, the App map's settings, Learning, knowledge sync estimates, the admin page, pause notes and emails now say how many tokens the work used, never what it cost in dollars. **Settings**, then **Budget**, keeps the dollars, and pages that mention spend link there ([#634](https://github.com/CoderHelm/coderhelm/pull/634)).

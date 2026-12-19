@@ -1,6 +1,10 @@
 ---
 date: 2026-12-13
 title: Rules your team states are kept where you say them
+short: Team rules from Chat
+area: Chat
+link: /chat/
+summary: Rules you state in Chat are kept, each set to the repositories it names, in one click.
 ---
 
 - **Say it in Chat.** A standing rule ("from now on, always ...") or a pasted list of rules shows under Chat's answer as separate rules, each set to the repositories it names, and **Keep** saves them in one click. No settings box to copy them into, and no extra model call.
