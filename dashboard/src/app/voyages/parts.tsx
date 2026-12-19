@@ -302,7 +302,7 @@ export function StateBar({ counts, total, className = "h-2" }: { counts: StateCo
 }
 
 /** The bar's legend: "7 merged", "1 needs an answer"; the states that need a look can link. */
-export function StateLegend({ counts, hrefFor }: { counts: StateCounts; hrefFor?: (state: ItemState) => string | undefined }) {
+export function StateLegend({ counts, hrefFor, mergedWord }: { counts: StateCounts; hrefFor?: (state: ItemState) => string | undefined; mergedWord?: string }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm" data-testid="state-legend">
       {COUNT_ORDER.map(({ key, state, word }) => {
@@ -311,7 +311,7 @@ export function StateLegend({ counts, hrefFor }: { counts: StateCounts; hrefFor?
         const dot = <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${ITEM_STATE[state].bar}`} />;
         const text = (
           <>
-            <span className="font-medium text-fg text-numeric">{n}</span> {word(n)}
+            <span className="font-medium text-fg text-numeric">{n}</span> {key === "merged" && mergedWord ? mergedWord : word(n)}
           </>
         );
         const href = hrefFor?.(state);

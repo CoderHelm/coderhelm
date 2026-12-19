@@ -193,7 +193,7 @@ const home: Page = {
     },
     {
       id: "more",
-      heading: "The rest of the board, with the same teammate",
+      heading: "The rest of the week, with the same teammate",
       blocks: [
         {
           type: "cards",

@@ -6,8 +6,8 @@ import {
 import fs from "node:fs";
 import nodePath from "node:path";
 
-/** The App map's made-up harbor map (written by the platform's Floorplan driver test). */
-const APP_MAP = JSON.parse(fs.readFileSync(nodePath.join(__dirname, "..", "app-map-harbor.json"), "utf8"));
+/** The App map's made-up Fernway shop map, in the shape the platform's Floorplan driver writes. */
+const APP_MAP = JSON.parse(fs.readFileSync(nodePath.join(__dirname, "..", "app-map-fernway.json"), "utf8"));
 
 // Runs, plans, templates, releases, analytics, the code graph,
 // infrastructure, memory, system health and the platform admin's pages.
@@ -492,9 +492,9 @@ export const runsData: Handler = ({ method, path, url }) => {
     return { month: stats(1234567), all_time: stats(98765432) };
   }
 
-  // App map: the made-up harbor map, with a long step name.
+  // App map: the made-up Fernway shop map, with a long step name.
   if (path === "/api/app-map") return { status: { state: "ready", updating: true, step: "Describing files and endpoints in every repository the team turned on", note: "", floorplan: "floorplan--v0.11.0" }, graph: APP_MAP };
-  if (path === "/api/app-map/ask") return { answer: "1. The slip page sends the booking.", grounded: true, steps: ["The slip page sends the booking."], graph: null };
+  if (path === "/api/app-map/ask") return { answer: "1. The product page sends the order.", grounded: true, steps: ["The product page sends the order."], graph: null };
 
   // Code graph
   if (path === "/api/graph/repos") return { repos: GRAPH_REPOS };

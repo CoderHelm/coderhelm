@@ -145,7 +145,7 @@ export function linesOf(doc: SourceDoc): string {
   return `${unique.length === 1 && !unique[0].includes("-") ? "Line" : "Lines"} ${unique.join(", ")}`;
 }
 
-/** Where a source sits, in a few words: "harbor-api · Lines 1-17" or "HR handbook · Updated May 1, 2026". */
+/** Where a source sits, in a few words: "fernway-api · Lines 1-17" or "HR handbook · Updated May 1, 2026". */
 export function whereOf(doc: SourceDoc): string {
   const c = doc.parts[0];
   if (c.code) {

@@ -73,37 +73,53 @@ const i = (n: number) => ({ "--i": n }) as CSSProperties;
 
 // ---------------------------------------------------------------- hero
 
-// The ticket as it lands on Wednesday morning, under the day's stops.
+// The ticket as it lands on Wednesday morning, set on a paper panel so it
+// holds its side of the hero, with the line from Priya that starts the day.
 export function HeroTicket() {
   return (
-    <div className={`${card} ticket-arrive w-full p-5 sm:p-6`}>
-      <div className="flex items-center gap-2.5 text-[13px] text-ch-fg-muted">
-        <span aria-hidden="true" className="inline-flex h-4 w-4 items-center justify-center rounded-[4px] bg-ch-good-solid">
-          <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none"><path d="M4 8.5l2.5 2.5L12 5.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </span>
-        <span className="font-mono text-ch-fg-secondary">FWY-318</span>
-        <span>Story</span>
-        <span className="ml-auto">Sprint 24</span>
-      </div>
-      <p className="mt-4 text-[20px] font-semibold leading-snug tracking-[-0.01em] text-ch-fg-strong">Show refunds in the order history</p>
-      <p className="mt-2 text-[15px] leading-relaxed text-ch-fg-muted">Shoppers can&apos;t see refunds on past orders, so they write to support. Show each refund under its order.</p>
-      <div className="mt-5 grid gap-3 border-t border-ch-line pt-4 text-[13px] sm:grid-cols-2">
-        <div className="flex items-center gap-2">
-          <span className="w-16 text-ch-fg-subtle">Reporter</span>
-          <Avatar who="Priya" size="h-6 w-6 text-[11px]" />
-          <span className="text-ch-fg">Priya</span>
+    <div className="ticket-arrive relative rounded-2xl bg-surface-raised p-3 sm:p-5">
+      <div className={`${card} w-full p-5 sm:p-7`}>
+        <div className="flex items-center gap-2.5 text-[13px] text-ch-fg-muted">
+          <span aria-hidden="true" className="inline-flex h-4 w-4 items-center justify-center rounded-[4px] bg-ch-good-solid">
+            <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none"><path d="M4 8.5l2.5 2.5L12 5.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </span>
+          <span className="font-mono text-ch-fg-secondary">FWY-318</span>
+          <span>Story</span>
+          <span className="ml-auto">Sprint 24</span>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="w-16 text-ch-fg-subtle">Assignee</span>
-          <Bot size="h-6 w-6" />
-          <span className="text-ch-fg">CoderHelm</span>
+        <p className="mt-4 text-[22px] font-semibold leading-snug tracking-[-0.015em] text-ch-fg-strong sm:text-[24px]">Show refunds in the order history</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-ch-fg-muted">Shoppers can&apos;t see refunds on past orders, so they write to support.</p>
+        <ul className="mt-4 grid gap-2 text-[14px] text-ch-fg-secondary">
+          {["Each refund shows under its order, with its amount and date", "Amounts show in the order's currency"].map((c) => (
+            <li key={c} className="flex gap-2.5">
+              <Ring className="mt-0.5 h-4 w-4 flex-none text-ch-line-strong" />
+              {c}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-ch-line pt-4 text-[13px]">
+          <span className="flex items-center gap-2">
+            <span className="text-ch-fg-subtle">Reporter</span>
+            <Avatar who="Priya" size="h-6 w-6 text-[11px]" />
+            <span className="text-ch-fg">Priya</span>
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="text-ch-fg-subtle">Assignee</span>
+            <Bot size="h-6 w-6" />
+            <span className="text-ch-fg">CoderHelm</span>
+          </span>
         </div>
       </div>
-      <p className="mt-4 flex items-center gap-2 rounded-lg bg-ch-raised px-3 py-2 text-[13px] text-ch-fg-secondary">
-        <Avatar who="Priya" size="h-5 w-5 text-[10px]" />
-        Priya gave this to CoderHelm
-        <span className="ml-auto font-mono text-[12px] text-ch-fg-subtle">9:12 AM</span>
-      </p>
+      {/* Priya's comment, pinned to the ticket's corner. */}
+      <div className={`${card} relative -mt-3 ml-6 flex gap-3 p-4 sm:ml-12`}>
+        <Avatar who="Priya" />
+        <div className="min-w-0">
+          <p className="text-[13px] text-ch-fg-muted">
+            <span className="font-medium text-ch-fg-strong">Priya</span> <span className="font-mono text-ch-fg-subtle">9:12 AM</span>
+          </p>
+          <p className="mt-1 text-[15px] leading-relaxed text-ch-fg">Giving this one to CoderHelm. Dana, it can run on your Mac.</p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -216,46 +232,86 @@ function PlanMoment() {
 
 // ---------------------------------------------------------------- 3. Dana's Mac
 
-const TASKS = ["Read refunds from the orders API", "Show each amount with Money", "List refunds under each order", "Test a refunded order"];
+const TASKS: { title: string; state: "done" | "now" | "next"; took?: string }[] = [
+  { title: "Read refunds from the orders API", state: "done", took: "4 min" },
+  { title: "Show each amount with Money", state: "now" },
+  { title: "List refunds under each order", state: "next" },
+  { title: "Test a refunded order", state: "next" },
+];
 
+// What Claude Code on the Mac is doing right now, as the run page shows it.
+const LOG: { t: string; text: ReactNode; now?: boolean }[] = [
+  { t: "9:38", text: <>Read <span className="text-ch-fg">money/Money.ts</span></> },
+  { t: "9:39", text: <>Edited <span className="text-ch-fg">orders/RefundRow.tsx</span> <span className="text-ch-good">+18</span> <span className="text-ch-bad">-6</span></> },
+  { t: "9:40", text: <>Ran <span className="text-ch-fg">pnpm test orders</span>: 14 passed</> },
+  { t: "9:41", text: <>Formatting each amount with <span className="text-ch-fg">Money.format()</span></>, now: true },
+];
+
+function Spinner() {
+  return (
+    <svg viewBox="0 0 16 16" className="spin h-4 w-4 text-ch-accent-solid" fill="none" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1.6" />
+      <path d="M8 1.5a6.5 6.5 0 0 1 6.5 6.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// The run caught mid-step: the plan on one side, the Mac's live log on the
+// other, and where it runs and on whose plan.
 function MachineMoment() {
   return (
-    <div className={`${card} seq mx-auto w-full max-w-xl overflow-hidden`}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ch-line px-5 py-4">
-        <svg viewBox="0 0 24 24" className="h-5 w-5 text-ch-fg-muted" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-          <rect x="4" y="5" width="16" height="11" rx="1.5" />
-          <path d="M2 19h20" strokeLinecap="round" />
-        </svg>
-        <span className="text-[15px] font-medium text-ch-fg-strong">Dana&apos;s MacBook</span>
-        <span className="flex items-center gap-1.5 text-[13px] text-ch-good">
-          <span className="h-2 w-2 rounded-full bg-ch-good-solid" aria-hidden="true" />
-          Online
-        </span>
-        <span className="w-full text-[13px] text-ch-fg-muted sm:ml-auto sm:w-auto">Claude Code, on Dana&apos;s plan</span>
+    <div className="relative mx-auto max-w-5xl lg:pb-10">
+      <div className={`${card} overflow-hidden lg:w-[56%]`}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ch-line px-5 py-4">
+          <Bot size="h-6 w-6" />
+          <span className="text-[15px] font-medium text-ch-fg-strong">FWY-318</span>
+          <span className="flex items-center gap-1.5 text-[13px] text-ch-accent">
+            <span className="pulse h-2 w-2 rounded-full bg-ch-accent-solid" aria-hidden="true" />
+            Coding, step 2 of 4
+          </span>
+          <span className="ml-auto font-mono text-[12px] text-ch-fg-subtle">9:41 AM</span>
+        </div>
+        <ol className="px-5 py-2">
+          {TASKS.map((t) => (
+            <li key={t.title} className={`flex items-center gap-3 py-2.5 text-[15px] ${t.state === "next" ? "text-ch-fg-subtle" : "text-ch-fg"}`}>
+              {t.state === "done" ? <Check /> : t.state === "now" ? <Spinner /> : <Ring />}
+              <span className={t.state === "now" ? "font-medium text-ch-fg-strong" : ""}>{t.title}</span>
+              {t.took && <span className="ml-auto font-mono text-[12px] text-ch-fg-subtle">{t.took}</span>}
+              {t.state === "now" && <span className="ml-auto text-[12px] text-ch-accent">now</span>}
+            </li>
+          ))}
+        </ol>
+        <div className="grid gap-2 border-t border-ch-line bg-ch-raised px-5 py-3.5 text-[13px] text-ch-fg-secondary sm:grid-cols-2">
+          <span className="flex items-center gap-2">
+            <svg viewBox="0 0 24 24" className="h-4 w-4 flex-none text-ch-fg-muted" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <rect x="4" y="5" width="16" height="11" rx="1.5" />
+              <path d="M2 19h20" strokeLinecap="round" />
+            </svg>
+            Dana&apos;s MacBook, online
+          </span>
+          <span className="flex items-center gap-2">
+            <Avatar who="Dana" size="h-4 w-4 text-[9px]" />
+            Claude Code on Dana&apos;s plan, 41k tokens
+          </span>
+        </div>
       </div>
-      <ol className="px-5 py-2">
-        {TASKS.map((t, n) => (
-          <li key={t} className="flex items-center gap-3 py-2.5 text-[15px]">
-            <span className="grid h-4 w-4 flex-none">
-              <span className="when-waiting [grid-area:1/1]" style={i(n)}>
-                <Ring />
+      {/* The Mac's live log, laid over the run's right side. */}
+      <div className={`${card} relative -mt-3 ml-6 overflow-hidden sm:ml-16 lg:absolute lg:right-0 lg:top-14 lg:mt-0 lg:w-[50%]`}>
+        <div className="flex items-center gap-2 border-b border-ch-line px-4 py-2.5 text-[12.5px] text-ch-fg-muted">
+          <span>On the Mac, in its own copy of fernway/web</span>
+        </div>
+        <ol className="px-4 py-3 font-mono text-[12.5px] leading-[1.9] text-ch-fg-muted">
+          {LOG.map((l) => (
+            <li key={l.t + String(l.now)} className={`flex gap-3 ${l.now ? "text-ch-fg-secondary" : ""}`}>
+              <span className="w-9 flex-none text-ch-fg-subtle">{l.t}</span>
+              <span className="min-w-0">
+                {l.text}
+                {l.now && <span className="caret ml-1 inline-block h-[1.05em] w-[7px] translate-y-[2px] bg-ch-accent-solid" aria-hidden="true" />}
               </span>
-              <span className="when-done [grid-area:1/1]" style={i(n)}>
-                <Check />
-              </span>
-            </span>
-            <span className="text-ch-fg">{t}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="grid border-t border-ch-line bg-ch-raised px-5 py-3 text-[13px]">
-        <span className="hide-at flex items-center gap-2 text-ch-fg-muted [grid-area:1/1]" style={i(3)}>
-          Working in its own copy of fernway/web
-        </span>
-        <span className="show-at flex items-center gap-2 text-ch-fg-secondary [grid-area:1/1]" style={i(3)}>
-          <Check className="h-4 w-4 text-ch-good-solid" />
-          Done on the Mac. CoderHelm checks it again in a clean copy.
-        </span>
+            </li>
+          ))}
+        </ol>
+        <p className="border-t border-ch-line px-4 py-2.5 text-[12.5px] text-ch-fg-muted">If the Mac sleeps, CoderHelm&apos;s cloud picks it up after 10 minutes.</p>
       </div>
     </div>
   );
@@ -325,7 +381,7 @@ function SteerPanel() {
             <p className="text-[13px] text-ch-fg-muted">
               <span className="font-medium text-ch-fg-strong">CoderHelm</span> <span className="font-mono text-ch-fg-subtle">10:05 AM</span>
             </p>
-            <p className="mt-1.5 text-[16px] leading-relaxed text-ch-fg">Got it. Step 3 now lists every refund. Dana&apos;s Mac picks it up after the step it is on.</p>
+            <p className="mt-1.5 text-[16px] leading-relaxed text-ch-fg">Got it. Step 3 now lists every refund, from the next step on.</p>
             <div className="mt-3 rounded-lg border border-ch-line px-4 py-3 text-[14px]">
               <p className="text-ch-fg-subtle line-through decoration-ch-fg-subtle/60">3. List refunds under each order</p>
               <p className="mt-1 text-ch-fg-strong">
@@ -397,7 +453,7 @@ const STAGES: { at: string; tone: "bad" | "accent" | "good" | "done"; label: str
   { at: "12:58 PM", tone: "good", label: "Approved by Sam", text: "Nothing left to ask for." },
   { at: "1:02 PM", tone: "done", label: "Merged by Dana", text: "Into main. FWY-318 moves to Done." },
 ];
-const BAR = { bad: "bg-ch-bad-solid", accent: "bg-ch-accent-solid", good: "bg-ch-good-solid", done: "bg-ch-done" } as const;
+const DOT = { bad: "bg-ch-bad-solid", accent: "bg-ch-accent-solid", good: "bg-ch-good-solid", done: "bg-ch-done" } as const;
 
 function MergeMoment() {
   const states: { tone: "bad" | "warn" | "good" | "done"; label: string }[] = [
@@ -449,11 +505,12 @@ function MergeMoment() {
       <ol className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
         {STAGES.map((st, n) => (
           <li key={st.at} className="show-at" style={i(n)}>
-            <span aria-hidden="true" className={`block h-1 rounded-full ${BAR[st.tone]}`} />
-            <p className="mt-3 flex items-baseline gap-2">
-              <span className="font-mono text-[12px] text-text-muted">{st.at}</span>
+            <span aria-hidden="true" className={`block h-px ${n === STAGES.length - 1 ? "bg-text-primary" : "bg-ch-line-strong"}`} />
+            <p className="mt-3 font-mono text-[12px] text-text-muted">{st.at}</p>
+            <p className="mt-1 flex items-center gap-2 text-[15px] font-medium text-text-primary">
+              <span aria-hidden="true" className={`h-1.5 w-1.5 flex-none rounded-full ${DOT[st.tone]}`} />
+              {st.label}
             </p>
-            <p className="mt-1 text-[15px] font-medium text-text-primary">{st.label}</p>
             <p className="mt-1 text-[14px] leading-relaxed text-text-secondary">{st.text}</p>
           </li>
         ))}
@@ -465,11 +522,12 @@ function MergeMoment() {
 // ---------------------------------------------------------------- 7. the night
 
 function NightMoment() {
-  const rows: { at: string; body: ReactNode }[] = [
+  const rows: { at: string; ampm: string; body: ReactNode; gap?: string }[] = [
     {
-      at: "2:14 AM",
+      at: "2:14",
+      ampm: "AM",
       body: (
-        <div className={`${card} border-ch-bad-line p-4`}>
+        <div className={`${card} p-4`}>
           <p className="flex flex-wrap items-center gap-2">
             <Tag tone="bad">Alarm</Tag>
             <span className={`${mono} text-ch-fg-secondary`}>refunds-webhook</span>
@@ -479,7 +537,8 @@ function NightMoment() {
       ),
     },
     {
-      at: "2:19 AM",
+      at: "2:19",
+      ampm: "AM",
       body: (
         <div className={`${card} p-4`}>
           <p className="text-[13px] font-medium text-ch-fg-muted">Likely cause</p>
@@ -490,20 +549,25 @@ function NightMoment() {
       ),
     },
     {
-      at: "2:41 AM",
+      at: "2:41",
+      ampm: "AM",
+      gap: "Leo sleeps. The fix waits for him with its reasons.",
       body: (
-        <div className={`${card} flex flex-wrap items-center gap-x-3 gap-y-2 p-4`}>
-          <Bot size="h-6 w-6" />
-          <span className="text-[15px] text-ch-fg-strong">Fix pull request #415</span>
-          <span className="sm:ml-auto">
-            <Tag tone="good">Checks pass</Tag>
-          </span>
-          <span className="w-full text-[14px] text-ch-fg-secondary">Refunds wait 10 seconds again, with a test that times a slow bank.</span>
+        <div className={`${card} p-4`}>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Bot size="h-6 w-6" />
+            <span className="text-[15px] text-ch-fg-strong">Fix pull request #415</span>
+            <span className="sm:ml-auto">
+              <Tag tone="good">Checks pass</Tag>
+            </span>
+          </p>
+          <p className="mt-2 text-[14px] text-ch-fg-secondary">Refunds wait 10 seconds again, with a test.</p>
         </div>
       ),
     },
     {
-      at: "7:30 AM",
+      at: "7:30",
+      ampm: "AM",
       body: (
         <div className={`${card} flex flex-wrap items-center gap-3 p-4`}>
           <span className="flex items-center gap-3">
@@ -517,16 +581,25 @@ function NightMoment() {
       ),
     },
   ];
+  // The hours set large down the left, like a clock read in the dark; the
+  // long quiet stretch before morning is drawn as a dotted gap.
   return (
     <ol className="mx-auto grid max-w-3xl">
-      {rows.map((r, n) => (
-        <li key={r.at} className="grid grid-cols-[4rem_1.5rem_1fr] items-stretch sm:grid-cols-[5rem_2rem_1fr]">
-          <span className="pt-4 text-right font-mono text-[13px] leading-5 text-text-muted">{r.at}</span>
-          <span aria-hidden="true" className="relative flex justify-center">
-            <span className={`absolute w-px bg-ch-line-strong ${n === 0 ? "top-6" : "top-0"} ${n === rows.length - 1 ? "h-6" : "bottom-0"}`} />
-            <span className="relative mt-[1.3rem] h-2.5 w-2.5 rounded-full bg-ch-fg-strong ring-4 ring-surface-raised" />
+      {rows.map((r) => (
+        <li key={r.at} className="grid grid-cols-[4.5rem_1fr] gap-x-5 sm:grid-cols-[7rem_1fr] sm:gap-x-8">
+          <span className="pt-2 text-right font-serif text-[2rem] leading-none tracking-[-0.02em] text-text-primary sm:text-[2.75rem]">
+            {r.at}
+            <span className="ml-1 align-top font-sans text-[11px] tracking-normal text-text-muted">{r.ampm}</span>
           </span>
-          <div className="min-w-0 pb-5">{r.body}</div>
+          <div className="min-w-0 pb-4">{r.body}</div>
+          {r.gap && (
+            <>
+              <span aria-hidden="true" className="flex justify-end pr-6 sm:pr-10">
+                <span className="h-28 border-l-2 border-dotted border-ch-line-strong" />
+              </span>
+              <p className="self-center pb-4 text-[14px] italic text-text-muted">{r.gap}</p>
+            </>
+          )}
         </li>
       ))}
     </ol>

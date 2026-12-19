@@ -5,21 +5,21 @@ import { v2MapNamed } from "./app-map-v2-data";
 import path from "node:path";
 
 // The App map page: Floorplan's viewer (vendor/floorplan, MIT) in a sandboxed
-// frame, fed the map of a made-up harbor app in two repositories (a web app
-// and an API, written by the platform's Floorplan driver test), with
+// frame, fed the map of a made-up Fernway shop in two repositories (a web app
+// and an API, in the shape the platform's Floorplan driver writes), with
 // CoderHelm's Recent work and Health in the map's own fields. Its System
 // cards are named by their repositories, as the platform's copy of a map
 // names them. Every API call is answered here; nothing reaches a real backend.
 
 const SHOTS_DIR = process.env.E2E_SHOTS_DIR || path.join("test-results", "shots");
-const HARBOR = JSON.parse(fs.readFileSync(path.join(__dirname, "app-map-harbor.json"), "utf8"));
+const FERNWAY = JSON.parse(fs.readFileSync(path.join(__dirname, "app-map-fernway.json"), "utf8"));
 
 /** A large made-up map: 30 parts, 3,000 files, 6,000 lines between them. */
 function largeMap() {
-  const nodes = Array.from({ length: 30 }, (_, i) => ({ id: `part${i}`, parent: null, label: `Dock area ${i}`, kind: i % 3 ? "library" : "service", summary: `Looks after berths in area ${i}.`, details: "", tags: [], paths: [`marina/area${i}`], packages: [], hosts: [], stats: { files: 100, loc: 5000, langs: { typescript: 5000 }, repos: ["marina"] } }));
-  const files = Array.from({ length: 3000 }, (_, i) => ({ p: `marina/area${i % 30}/f${i}.ts`, n: `part${i % 30}`, r: "marina", l: "typescript", loc: 50, name: `Berth file ${i}`, d: `Keeps berth ${i}.` }));
+  const nodes = Array.from({ length: 30 }, (_, i) => ({ id: `part${i}`, parent: null, label: `Shop area ${i}`, kind: i % 3 ? "library" : "service", summary: `Looks after products in area ${i}.`, details: "", tags: [], paths: [`shop/area${i}`], packages: [], hosts: [], stats: { files: 100, loc: 5000, langs: { typescript: 5000 }, repos: ["shop"] } }));
+  const files = Array.from({ length: 3000 }, (_, i) => ({ p: `shop/area${i % 30}/f${i}.ts`, n: `part${i % 30}`, r: "shop", l: "typescript", loc: 50, name: `Product file ${i}`, d: `Keeps product ${i}.` }));
   const links = Array.from({ length: 6000 }, (_, i) => ({ a: `f:${files[i % 3000].p}`, b: `f:${files[(i * 7 + 13) % 3000].p}`, k: "import", w: 1 }));
-  return { ...HARBOR, project: { name: "Marina" }, nodes, files, routes: [], links, flows: [], tour: [], screens: [], health: { summary: { high: 0, medium: 0, low: 0 }, issues: [] }, recent: undefined };
+  return { ...FERNWAY, project: { name: "Fernway" }, nodes, files, routes: [], links, flows: [], tour: [], screens: [], health: { summary: { high: 0, medium: 0, low: 0 }, issues: [] }, recent: undefined };
 }
 
 /**
@@ -34,11 +34,11 @@ function siteMapPlaced() {
   const file = (p: string, n: string, name: string) => ({ p, n, r: "site", l: "typescript", loc: 30, name, d: `${name}.` });
   const files = [
     file("site/apps/web/app/page.tsx", "web", "Home page"),
-    file("site/apps/web/app/slips/page.tsx", "web", "Slips page"),
+    file("site/apps/web/app/products/page.tsx", "web", "Products page"),
     file("site/apps/web/app/[...slug]/page.tsx", "web", "Page by slug"),
-    file("site/apps/web/blocks/SlipList.tsx", "web", "Slip list block"),
+    file("site/apps/web/blocks/ProductList.tsx", "web", "Product list block"),
     file("site/apps/web/blocks/Hero.tsx", "web", "Hero block"),
-    file("site/apps/studio/schemas/slip.ts", "studio", "Slip document"),
+    file("site/apps/studio/schemas/product.ts", "studio", "Product document"),
     file("site/apps/studio/schemas/offer.ts", "studio", "Offer document"),
     file("site/apps/studio/tools/import.tsx", "studio", "Import tool"),
   ];
@@ -48,21 +48,21 @@ function siteMapPlaced() {
   const studio = (id: string, name: string, f: string, kind: string) => screen(id, name, `/studio/${id}`, f, "studio", "site / studio", kind);
   const screens = [
     web("screen:home", "Home", "/", "site/apps/web/app/page.tsx"),
-    web("screen:slips", "Slips", "/slips", "site/apps/web/app/slips/page.tsx"),
-    web("screen:slip-list", "Slip list", "/:slug", "site/apps/web/blocks/SlipList.tsx", { dispatcher: "site/apps/web/app/[...slug]/page.tsx", renderer: "SlipList" }),
+    web("screen:products", "Products", "/products", "site/apps/web/app/products/page.tsx"),
+    web("screen:product-list", "Product list", "/:slug", "site/apps/web/blocks/ProductList.tsx", { dispatcher: "site/apps/web/app/[...slug]/page.tsx", renderer: "ProductList" }),
     web("screen:hero", "Hero", "/:slug", "site/apps/web/blocks/Hero.tsx", { dispatcher: "site/apps/web/app/[...slug]/page.tsx", renderer: "Hero" }),
-    studio("doc-slip", "Slip", "site/apps/studio/schemas/slip.ts", "page-kind"),
+    studio("doc-product", "Product", "site/apps/studio/schemas/product.ts", "page-kind"),
     studio("doc-offer", "Offer", "site/apps/studio/schemas/offer.ts", "page-kind"),
     studio("tool-import", "Import", "site/apps/studio/tools/import.tsx", "tool"),
   ];
   return {
-    ...HARBOR,
+    ...FERNWAY,
     project: { name: "Site", summary: "A website and its content studio in one repository." },
-    meta: { ...HARBOR.meta, repos: [{ path: "site", name: "site", branch: "main", head: "a".repeat(40), remote: null }] },
+    meta: { ...FERNWAY.meta, repos: [{ path: "site", name: "site", branch: "main", head: "a".repeat(40), remote: null }] },
     nodes: [card("web", "site / web", "Website", "site/apps/web/**"), card("studio", "site / studio", "Content studio", "site/apps/studio/**")],
     files, routes: [], links: [], flows: [], tour: [], screens,
     health: { summary: { high: 0, medium: 0, low: 0 }, issues: [] }, recent: undefined,
-    coderhelm: { repos: { site: "harbor/site" }, floorplan: "floorplan--v0.11.0" },
+    coderhelm: { repos: { site: "fernway/site" }, floorplan: "floorplan--v0.11.0" },
   };
 }
 
@@ -79,7 +79,7 @@ async function mockApi(page: Page, opts: { building?: boolean; graph?: unknown; 
   const calls: string[] = [];
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   let status: Status = opts.status ?? (opts.building ? BUILDING : READY);
-  const graph = () => (status.state === "ready" ? (opts.graph ?? HARBOR) : null);
+  const graph = () => (status.state === "ready" ? (opts.graph ?? FERNWAY) : null);
   await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
   await page.route((url) => url.hostname === "localhost" && /^\/(api|auth)\//.test(url.pathname), async (route) => {
     const url = new URL(route.request().url());
@@ -87,7 +87,7 @@ async function mockApi(page: Page, opts: { building?: boolean; graph?: unknown; 
     calls.push(`${route.request().method()} ${p}${url.search}`);
     if (p === "/api/me") return json(route, { user_id: "u_1", team_id: "t_1", github_login: null, email: "person@example.com", avatar_url: "", role: opts.role ?? "admin", auth_provider: "email", mfa_enabled: false });
     if (p === "/api/banners") return json(route, { banners: [] });
-    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "harbor", status: "active", current: true }] });
+    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "fernway", status: "active", current: true }] });
     if (p === "/api/app-map/rebuild") {
       if (opts.rebuild === "busy") return json(route, { error: "The map is already being built.", code: "already_building", status: { ...BUILDING, state: status.state === "ready" ? "ready" : "building" } }, 409);
       const hasMap = status.state === "ready";
@@ -131,9 +131,9 @@ test.describe("App map", () => {
     await expect(frame).toHaveAttribute("sandbox", "allow-scripts");
     // The App map page's frame: CoderHelm's levels, journeys and screens, no tour.
     await expect(frame).toHaveAttribute("src", "/app-map/frame.html#ask=host&tour=0&full=1");
-    // The viewer drew the harbor map: its parts are on the board.
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
-    await expect(viewer(page).getByText("Booking service").first()).toBeVisible();
+    // The viewer drew the Fernway map: its parts are on the board.
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Order service").first()).toBeVisible();
     await expect(page.getByTestId("app-map-credit")).toContainText("Floorplan");
     await expect(page.getByTestId("app-map-credit")).toContainText("MIT");
     expect(calls).toContain("GET /api/app-map?recent=1&health=1");
@@ -145,7 +145,7 @@ test.describe("App map", () => {
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(640);
     await page.screenshot({ path: path.join(SHOTS_DIR, "app-map-whole.png"), fullPage: true });
     // Selecting a part opens its details.
-    await viewer(page).getByText("Booking service").first().click();
+    await viewer(page).getByText("Order service").first().click();
     await expect(viewer(page).locator("body")).not.toHaveClass(/no-panel/);
     await page.screenshot({ path: path.join(SHOTS_DIR, "app-map-selected.png"), fullPage: true });
   });
@@ -153,7 +153,7 @@ test.describe("App map", () => {
   test("the frame has its own origin and reaches no network", async ({ page }) => {
     await mockApi(page);
     await page.goto("/app-map");
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     const inner = page.frames().find((f) => f !== page.mainFrame() && f.url().includes("/app-map/frame.html"));
     expect(inner).toBeTruthy();
     const facts = await inner!.evaluate(async () => {
@@ -189,7 +189,7 @@ test.describe("App map", () => {
   test("Recent work and Health toggles ask for CoderHelm's overlays", async ({ page }) => {
     const calls = await mockApi(page);
     await page.goto("/app-map");
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     await page.getByTestId("app-map-recent-toggle").click();
     await expect.poll(() => calls.includes("GET /api/app-map?recent=0&health=1")).toBe(true);
     await page.getByTestId("app-map-health-toggle").click();
@@ -297,7 +297,7 @@ test.describe("App map", () => {
   test("with a map: the map first, when it was built, a small Build again, and the Chat hint", async ({ page }) => {
     const calls = await mockApi(page, { rebuild: "accept" });
     await page.goto("/app-map");
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     await expect(page.getByTestId("app-map-built")).toContainText("Built 3 minutes ago from 12 repositories.");
     await expect(page.getByTestId("app-map-hint")).toHaveText("Questions about how it works? Ask below or in Chat; answers come from this map.");
     await expect(page.getByTestId("app-map-hint").getByRole("link", { name: "Chat" })).toHaveAttribute("href", /^\/chat\/?$/);
@@ -306,14 +306,14 @@ test.describe("App map", () => {
     expect(await top("app-map-frame")).toBeLessThan(await top("app-map-recent-toggle"));
     expect(await top("app-map-frame")).toBeLessThan(await top("app-map-ask"));
     await bothSizes(page, "built", async () => {
-      await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+      await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     });
     await page.setViewportSize({ width: 1280, height: 800 });
     // Building again: the button goes while the update runs, the map stays.
     await page.getByTestId("app-map-rebuild").click();
     await expect(page.getByTestId("app-map-built")).toContainText("Updating since");
     await expect(page.getByTestId("app-map-rebuild")).toHaveCount(0);
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     expect(calls.filter((c) => c === "POST /api/app-map/rebuild")).toHaveLength(1);
     await shot(page, "app-map-updating-desktop");
   });
@@ -330,7 +330,7 @@ test.describe("App map", () => {
   test("a map made before this release is rebuilt with its improvements, the old map shown meanwhile", async ({ page }) => {
     const calls = await mockApi(page, { status: { ...READY, updating: true, step: "Reading the repositories", stage: "reading", last_build: "building", started_at: NOW - 60, reason: "release" } });
     await page.goto("/app-map");
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     await expect(page.getByTestId("app-map-built")).toContainText("Rebuilding with this release's improvements since");
     await expect(page.getByTestId("app-map-built")).toContainText("You're looking at the last map until it's done.");
     await expect(page.getByTestId("app-map-rebuild")).toHaveCount(0);
@@ -374,7 +374,7 @@ test.describe("App map", () => {
     test(`every role that can read the map has App map in the menu (${role})`, async ({ page }) => {
       await mockApi(page, { role });
       await page.goto("/app-map");
-      await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+      await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
       const link = page.getByTestId("main-nav").getByRole("link", { name: "App map", exact: true });
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute("aria-current", "page");
@@ -395,7 +395,7 @@ test.describe("App map", () => {
     await expect(page.getByRole("heading", { name: "App map" })).toBeVisible();
     await page.waitForTimeout(1500);
     const before = await page.evaluate(() => (window as unknown as { __long: number[] }).__long.slice());
-    await expect(viewer(page).getByText("Dock area 0").first()).toBeVisible({ timeout: 60_000 });
+    await expect(viewer(page).getByText("Shop area 0").first()).toBeVisible({ timeout: 60_000 });
     const after = await page.evaluate(() => (window as unknown as { __long: number[] }).__long.slice());
     // With the map on screen, the page still answers a click at once.
     const t0 = Date.now();
@@ -417,7 +417,7 @@ test.describe("App map", () => {
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto("/app-map");
-      await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+      await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
       await expect(viewer(page).locator("html")).toHaveAttribute("data-theme", "dark");
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(sideways).toBeLessThanOrEqual(1);
@@ -432,15 +432,15 @@ test.describe("App map", () => {
 const VIEW_PATH = "/bucket/app-map/t_1/view.json.gz";
 /** The page's copy as the server writes it: the map without Recent work. */
 const VIEW = (() => {
-  const g = JSON.parse(JSON.stringify(HARBOR));
+  const g = JSON.parse(JSON.stringify(FERNWAY));
   delete g.recent;
   return g;
 })();
 const OVERLAYS = {
-  recent: { updatedAt: "2026-11-21T00:00:00Z", source: "coderhelm", tasks: [{ title: "DOCK-42: Stop double bookings", request: "", summary: "Two boaters could book one slip.", status: "completed" }], items: [{ id: "f:harbor-api/src/bookings.js", task: 0, change: "changed", note: "Changed by CoderHelm's run for DOCK-42" }] },
+  recent: { updatedAt: "2026-11-21T00:00:00Z", source: "coderhelm", tasks: [{ title: "FWY-42: Stop double orders", request: "", summary: "Two shoppers could buy the last item.", status: "completed" }], items: [{ id: "f:fernway-api/src/orders.js", task: 0, change: "changed", note: "Changed by CoderHelm's run for FWY-42" }] },
   health: {
-    add: [{ id: "coderhelm:security:f1", kind: "coderhelm-security", severity: "high", title: "CoderHelm security: Prototype pollution in a parser", detail: "Found by CoderHelm.", items: ["f:harbor-api/src/bookings.js"], notes: {}, locations: [{ file: "harbor-api/src/bookings.js", line: 5 }], fix: "", source: "coderhelm", link: "/security/detail?id=f1" }],
-    drop: ["no-auth:harbor-api"],
+    add: [{ id: "coderhelm:security:f1", kind: "coderhelm-security", severity: "high", title: "CoderHelm security: Prototype pollution in a parser", detail: "Found by CoderHelm.", items: ["f:fernway-api/src/orders.js"], notes: {}, locations: [{ file: "fernway-api/src/orders.js", line: 5 }], fix: "", source: "coderhelm", link: "/security/detail?id=f1" }],
+    drop: ["no-auth:fernway-api"],
     summary: { high: 2, medium: 0, low: 0 },
   },
 };
@@ -463,7 +463,7 @@ async function mockBucket(page: Page, opts: { bucket?: "ok" | "unreachable"; han
     calls.push(`${route.request().method()} ${p}${url.search}`);
     if (p === "/api/me") return json(route, { user_id: "u_1", team_id: "t_1", github_login: null, email: "person@example.com", avatar_url: "", role: "admin", auth_provider: "email", mfa_enabled: false });
     if (p === "/api/banners") return json(route, { banners: [] });
-    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "harbor", status: "active", current: true }] });
+    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "fernway", status: "active", current: true }] });
     if (p === "/api/app-map/graph") return json(route, VIEW);
     if (p === "/api/app-map") {
       if (opts.hang?.()) return; // never answers
@@ -490,29 +490,29 @@ test.describe("App map reading", () => {
   test("reads the map from the bucket once and lays CoderHelm's overlays over it", async ({ page }) => {
     const calls = await mockBucket(page);
     await page.goto("/app-map");
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     expect(calls.filter((c) => c.startsWith("BUCKET"))).toEqual([`BUCKET ${VIEW_PATH}?X-Amz-Expires=900&X-Amz-Signature=abc`]);
     expect(calls).toContain("cookie:none");
     expect(calls).not.toContain("GET /api/app-map/graph");
     const g = await shownGraph(page);
-    expect(g.tasks).toEqual(["DOCK-42: Stop double bookings"]);
+    expect(g.tasks).toEqual(["FWY-42: Stop double orders"]);
     expect(g.issues).toContain("coderhelm:security:f1");
-    expect(g.issues).not.toContain("no-auth:harbor-api");
+    expect(g.issues).not.toContain("no-auth:fernway-api");
     expect(g.summary).toEqual({ high: 2, medium: 0, low: 0 });
     // The toggles ask for the overlays again, never the map.
     await page.getByTestId("app-map-recent-toggle").click();
     await expect.poll(() => calls.includes("GET /api/app-map?recent=0&health=1")).toBe(true);
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     expect(calls.filter((c) => c.startsWith("BUCKET"))).toHaveLength(1);
     await expect.poll(async () => (await shownGraph(page).catch(() => null))?.tasks).toEqual([]);
   });
 
   test("a repository the journeys couldn't read is named beside when the map was built, until it can be read", async ({ page }) => {
-    const note = "harbor-etl couldn't be read from GitHub just now, so the journeys through it wait; they are traced once it can be read, and every other journey goes on.";
-    let status: Status = { ...READY, unread: ["harbor/harbor-etl"], journeys_note: note };
+    const note = "fernway-etl couldn't be read from GitHub just now, so the journeys through it wait; they are traced once it can be read, and every other journey goes on.";
+    let status: Status = { ...READY, unread: ["fernway/fernway-etl"], journeys_note: note };
     const calls = await mockBucket(page, { status: () => status });
     await page.goto("/app-map");
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     const built = page.getByTestId("app-map-built");
     await expect(built).toContainText("Built 3 minutes ago from 12 repositories.");
     await expect(page.getByTestId("app-map-journeys-note")).toHaveText(note);
@@ -530,7 +530,7 @@ test.describe("App map reading", () => {
   test("when the bucket can't be reached, the same map comes through the API", async ({ page }) => {
     const calls = await mockBucket(page, { bucket: "unreachable" });
     await page.goto("/app-map");
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     expect(calls).toContain("GET /api/app-map/graph");
   });
 
@@ -549,7 +549,7 @@ test.describe("App map reading", () => {
     await shot(page, "app-map-timed-out");
     hang = false;
     await problem.getByRole("button", { name: "Try again" }).click();
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
   });
 
   // Full screen is the page's own button, above the map and in view without
@@ -561,7 +561,7 @@ test.describe("App map reading", () => {
   test("the page's Full screen button puts the map on the whole screen and back", async ({ page }) => {
     await mockBucket(page);
     await page.goto("/app-map");
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     const button = page.getByTestId("app-map-fullscreen");
     await expect(button).toHaveText("Full screen");
     await expect(button).toBeInViewport();
@@ -591,7 +591,7 @@ test.describe("App map reading", () => {
     });
     await mockBucket(page);
     await page.goto("/app-map");
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     const button = page.getByTestId("app-map-fullscreen");
     const box = page.getByTestId("app-map-frame");
     const size = await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -632,7 +632,7 @@ test.describe("App map reading", () => {
     await page.goto("/app-map");
     const frame = page.getByTestId("app-map-frame").locator("iframe");
     await expect(frame).toHaveAttribute("allow", "fullscreen");
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     // The four-corners button fits the map, and says so.
     await expect(viewer(page).locator("#z-fit")).toHaveAttribute("aria-label", "Fit to screen");
     const button = viewer(page).locator("#ch-fullscreen");
@@ -664,19 +664,19 @@ test.describe("App map reading", () => {
   test("the map's title and description show above the map and follow the viewer, never over the cards", async ({ page }) => {
     await mockBucket(page);
     await page.goto("/app-map");
-    await expect(viewer(page).getByText("Harbor website").first()).toBeVisible();
+    await expect(viewer(page).getByText("Fernway website").first()).toBeVisible();
     const title = page.getByTestId("app-map-title");
     // The map opens on its System level (present.js), named above the map.
     await expect(title).toContainText("System");
-    await expect(title.getByRole("heading")).toHaveText(HARBOR.project.name);
+    await expect(title.getByRole("heading")).toHaveText(FERNWAY.project.name);
     await expect(viewer(page).locator("#context")).toBeHidden();
     // Opening a part: its name and description follow above the map.
     const inner = page.frames().find((f) => f !== page.mainFrame() && f.url().includes("/app-map/frame.html"))!;
     await inner.evaluate(() => {
-      document.getElementById("context")!.innerHTML = '<div class="k">Service</div><h1>harbor-api</h1><p class="cd">Takes every booking.</p>';
+      document.getElementById("context")!.innerHTML = '<div class="k">Service</div><h1>fernway-api</h1><p class="cd">Takes every order.</p>';
     });
-    await expect(title.getByRole("heading")).toHaveText("harbor-api");
-    await expect(title).toContainText("Takes every booking.");
+    await expect(title.getByRole("heading")).toHaveText("fernway-api");
+    await expect(title).toContainText("Takes every order.");
   });
 
   test("System cards are titled by their repositories, with their roles, and journeys read by repository", async ({ page }) => {
@@ -735,7 +735,7 @@ test.describe("App map reading", () => {
     await expect(async () => {
       await web.evaluate((d) => { (d as HTMLDetailsElement).open = true; });
       await page.waitForTimeout(400);
-      for (const name of ["Home", "Slips", "Slip list", "Hero"]) await expect(web.getByText(name, { exact: true }).first()).toBeVisible({ timeout: 500 });
+      for (const name of ["Home", "Products", "Product list", "Hero"]) await expect(web.getByText(name, { exact: true }).first()).toBeVisible({ timeout: 500 });
     }).toPass({ timeout: 15_000 });
     await expect(web.getByText("Offer", { exact: true })).toHaveCount(0);
     fs.mkdirSync(SHOTS_DIR, { recursive: true });
