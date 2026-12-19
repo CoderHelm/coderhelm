@@ -20,6 +20,9 @@ export interface ConsentScope {
   plain?: string;
   /** The built-in bases it opens, by name. */
   opens?: string[];
+  /** The person's role can use it; otherwise it's shown off, with `why`. */
+  allowed?: boolean;
+  why?: string | null;
 }
 
 /** A team lookup the person may give the app or not (`code:read`, `infra:read`...). */
@@ -27,10 +30,13 @@ export interface LookupScope {
   key: string;
   label: string;
   requested: boolean;
-  /** Ticked unless the person unticks it. */
+  /** Ticked unless the person unticks it: every lookup their role can use. */
   default: boolean;
   plain?: string;
   opens?: string[];
+  /** The person's role can use it; otherwise it's shown off, with `why`. */
+  allowed?: boolean;
+  why?: string | null;
 }
 
 export interface ConsentRequest {

@@ -10,6 +10,7 @@
 // snoozes it, D marks it done, G then F comes here from anywhere, ? lists
 // the keys.
 
+import type { RunOnPick } from "@/components/local/run-on";
 import { ForYouBilling } from "@/components/billing/foryou-billing";
 import { RuleProposals } from "@/components/team-rules";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -419,13 +420,13 @@ function ForYouPageBody() {
   const [acting, setActing] = useState<{ key: string; op: ActOp } | null>(null);
   // An older backend has no act route: once it says so, op buttons are not drawn.
   const [actMissing, setActMissing] = useState(false);
-  const act = async (item: NeedItem, op: ActOp) => {
+  const act = async (item: NeedItem, op: ActOp, pick?: RunOnPick) => {
     if (acting) return;
     setActing({ key: item.key, op });
     try {
-      const r = await foryouApi.act(item.key, op);
+      const r = await foryouApi.act(item.key, op, pick?.where);
       const href = r.href;
-      toast(r.effect, "success", href ? { action: { label: "Open", onClick: () => (href.startsWith("http") ? window.open(href, "_blank", "noopener") : window.location.assign(href)) } } : undefined);
+      toast(pick?.label && !r.effect.includes(pick.label) ? `${r.effect} It runs on ${pick.label}.` : r.effect, "success", href ? { action: { label: "Open", onClick: () => (href.startsWith("http") ? window.open(href, "_blank", "noopener") : window.location.assign(href)) } } : undefined);
       forYouChanged();
       void load(true);
     } catch (e) {
@@ -634,7 +635,7 @@ function ForYouPageBody() {
     onSnooze: (item, when) => void mark(item, "snooze", when === "next_week" ? nextMonday() : undefined),
     onDone: (item) => void mark(item, "done"),
     onOpenPlan: setPlanRun,
-    onAct: actMissing ? undefined : (item, op) => void act(item, op),
+    onAct: actMissing ? undefined : (item, op, pick) => void act(item, op, pick),
     acting,
     onGive: (item) => item.ticket && setGive({ keys: [item.ticket], planFirst: data?.sprint.tickets.find((t) => t.key === item.ticket)?.fit?.band === "maybe" }),
     onAnswer: (item) => void openAnswer(item),

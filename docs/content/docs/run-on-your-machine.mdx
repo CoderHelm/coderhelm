@@ -184,6 +184,20 @@ While it plans, the run page shows **Planning on Dana's MacBook in ~/code**, wit
 
 A run on your machine uses your team's models from **Settings**, **AI models**: the planning model for the plan and the coding model for the code, passed to Claude Code by name. To use your own, pick them under **Planning model** and **Coding model** on Your machine, or run `coderhelm settings set plan-model claude-fable-5-1` (or `code-model`; `team` goes back to the team's). If your Claude plan can't use a model (a plan without Opus, or a limit), the run uses the best model your plan has and the run page says so: "Planned with Sonnet 5.5: your Claude plan doesn't include Opus 5.5". Under the run's title it shows which model planned and which coded.
 
+### Run on, from the action
+
+Work that isn't a ticket starts from its own page, and its button says where it runs: **Open fix PR on CoderHelm cloud**, **Fix 5 on Sam's workstation**. The arrow beside the button opens **Run on**, so you choose without going to Settings:
+
+- **CoderHelm cloud.**
+- **My machines**, each by name.
+- **Team machines** whose owners allow that kind of team work.
+
+Each machine shows whether it is online, busy, paused or offline. One that can't be picked says why, for example "Sam hasn't allowed security fixes on Sam's workstation" or "No repo picked for acme/web". Your own machine that is off only because you haven't allowed that kind of team work there has **Allow security fixes here** (or the kind it is) under it: it turns that kind on, the same as **Run team work here** on Your machine, and picks the machine. The choice the team's **Where work runs** row makes is first, labelled **(team default)**; keep it and the row decides as before.
+
+It is on the security findings (one finding, or the selected ones), AWS vulnerabilities (**Open fix PR**), Logs (**Start fix run**), Tests (**Fix this test**, **Remove this test**, and the selected ones in Quarantine) and For you (a red main branch, failing checks on your pull request). After it starts, the page says where it went, and the run page shows the team work line with who routed it.
+
+The same rules decide who may choose: an admin may pick any machine whose owner allows the kind, and anyone may pick their own machine. Everyone else sees the team default only. The server checks the choice again when the work starts. In the API and MCP the same choice is `where` (`cloud` or `machine:<id>`), and `GET /api/local-runs/run-on?kind=security&repo=acme/web` lists the choices the button shows.
+
 ### What the run page shows
 
 ![A run on a person's machine: who does each part where, the plan's tasks ticked off as the machine reports, and what the run can reach](/images/local-runs/run-page.png)
