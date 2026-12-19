@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { ask, iso, machine, me, mockLocal, policy, runDetail, RUN_STATES } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Permission asks: the run page asks the person, Your machine lists what
 // runs can do in each repo. Pictures at 1440 and 390, light and dark, when

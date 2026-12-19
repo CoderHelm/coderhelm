@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockLocal } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // The bell in the top bar: every notification CoderHelm sent about runs on
 // your machine, with the unread count, whatever reached your computer.

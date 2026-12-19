@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { machine, me, mockLocal } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Your machine right after connecting: "Pick the repos this machine runs".
 // The clones the runner found on the machine come ticked, with their

@@ -6,6 +6,7 @@ import { Inline } from "./Md";
 import { Frame } from "./Frames";
 import { PullRequestView } from "./PullRequest";
 import { Shot } from "./Shot";
+import { Moment } from "./home/Moments";
 import Nav from "./Nav";
 import Footer from "./Footer";
 
@@ -98,6 +99,8 @@ function BlockView({ block }: { block: Block }) {
       );
     case "frame":
       return <Frame id={block.id} caption={block.caption} />;
+    case "moment":
+      return <Moment id={block.id} caption={block.caption} />;
     case "shot":
       return <Shot id={block.shot} caption={block.caption} />;
     case "actions":

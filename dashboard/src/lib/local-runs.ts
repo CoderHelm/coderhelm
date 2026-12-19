@@ -155,7 +155,9 @@ export type MachineNoteKind =
   | "privacy_folder"
   | "ssh_passphrase"
   | "commits_unsigned"
-  | "kept_awake";
+  | "kept_awake"
+  /** A check the runner couldn't make: the line says which and why. */
+  | "unchecked";
 
 export interface MachineNote {
   kind: MachineNoteKind;
@@ -631,6 +633,8 @@ export type WhereWhy =
   | "assigned_by_other"
   | "too_many_waiting"
   | "cloud_only_work"
+  /** Something the preview needs couldn't be read just now: the place is a guess. */
+  | "not_checked"
   | "other";
 
 /**

@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "e602b272c13a9e269d92c81b43f28ab6cefc75f4";
+export const OPENAPI_REF = "461f057485cc13d43474540a8ec8d34e0e8f4b20";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -56,7 +56,7 @@ export interface OpenApiFields {
   ErrorBody: "code" | "error" | "scope";
   Event: "at" | "detail" | "item_id" | "kind" | "runner" | "title";
   EventRow: "event" | "failed" | "source";
-  Forecast: "basis" | "basis_text" | "counts" | "curve" | "likely" | "likely_to_slip" | "merged" | "moved" | "p80" | "quiet_text" | "target" | "total" | "working_day";
+  Forecast: "basis" | "basis_text" | "counts" | "curve" | "done_in_jira" | "likely" | "likely_to_slip" | "merged" | "moved" | "p80" | "quiet_text" | "target" | "total" | "working_day";
   FromPlan: "title";
   FromTickets: "github_issues" | "github_milestone" | "github_repo" | "jira_epic" | "jira_keys";
   GivenAnswer: "answer" | "question_id";
@@ -64,7 +64,7 @@ export interface OpenApiFields {
   HandoverLine: "can_move_now" | "item_id" | "label" | "mid_run" | "move_text" | "running_on" | "text";
   HandoverPreview: "can_move_now" | "lines" | "mid_run";
   Health: never;
-  Item: "accept" | "accept_print" | "added_at" | "aliases" | "answered_at" | "areas" | "assigned_at" | "assigned_by" | "assigned_by_id" | "assignee" | "assignee_id" | "brief" | "covers" | "decline_reason" | "depends_on" | "done_when" | "failed_checks" | "failed_runs" | "id" | "key" | "milestone_id" | "n" | "not_in_item" | "open_questions" | "order" | "origin" | "pr_number" | "pr_url" | "readiness" | "repo" | "run_id" | "run_on" | "run_on_label" | "run_where" | "run_where_by" | "runner" | "size" | "size_note" | "state" | "status_line" | "ticket" | "title" | "tokens" | "told_at" | "touches" | "touches_note" | "tracker" | "tracker_in_progress";
+  Item: "accept" | "accept_print" | "added_at" | "aliases" | "answered_at" | "areas" | "assigned_at" | "assigned_by" | "assigned_by_id" | "assignee" | "assignee_id" | "brief" | "covers" | "decline_reason" | "depends_on" | "done_when" | "failed_checks" | "failed_runs" | "id" | "key" | "milestone_id" | "n" | "not_in_item" | "open_questions" | "order" | "origin" | "pr_number" | "pr_url" | "readiness" | "repo" | "run_id" | "run_on" | "run_on_label" | "run_where" | "run_where_by" | "runner" | "size" | "size_note" | "started_at" | "state" | "status_line" | "ticket" | "title" | "tokens" | "told_at" | "touches" | "touches_note" | "tracker" | "tracker_in_progress";
   ItemDetail: "actions" | "branch" | "history" | "item" | "milestone_title" | "now_text" | "order" | "plan_text" | "quotes" | "size_text" | "stages" | "ticket_status" | "touches" | "who" | "who_why";
   ItemPage: "items" | "next_cursor";
   ItemPatch: "assignee" | "brief" | "done_when" | "not_in_item" | "repo" | "size" | "title" | "tracker";
@@ -209,10 +209,10 @@ export interface OpenApiFields {
   SourceRow: "deliveries" | "direction" | "failed" | "failed_series" | "ok" | "p50_ms" | "p95_ms" | "previous_deliveries" | "previous_success_rate" | "series" | "source" | "success_rate";
   Stage: "id" | "label" | "status";
   StartEstimate: "cost_high" | "cost_low" | "per_run_high" | "per_run_low" | "per_run_tokens_high" | "per_run_tokens_low" | "runs_high" | "runs_low" | "sample" | "tasks" | "tokens_high" | "tokens_low";
-  StateCounts: "dropped" | "merged" | "needs_answer" | "not_started" | "running" | "stuck" | "waiting";
+  StateCounts: "done_in_jira" | "dropped" | "merged" | "needs_answer" | "not_started" | "running" | "stuck" | "waiting";
   SwitchTracker: "include_merged" | "tracker";
-  SyncConflict: "at" | "by" | "coderhelm" | "field" | "id" | "item_id" | "jira" | "kept" | "key";
-  SyncState: "children" | "conflicts" | "epic_status" | "epic_title" | "last_change" | "last_synced_at" | "mode" | "parent_key" | "parent_url" | "reason" | "status";
+  SyncConflict: "at" | "by" | "coderhelm" | "coderhelm_text" | "field" | "id" | "item_id" | "jira" | "kept" | "key";
+  SyncState: "children" | "conflicts" | "epic_closed" | "epic_status" | "epic_title" | "last_change" | "last_synced_at" | "mode" | "parent_key" | "parent_url" | "reason" | "status";
   TaskCounts: "draft" | "dropped" | "failed" | "in_review" | "merged" | "needs_you" | "queued" | "working";
   TemplateList: "templates";
   TemplateMilestone: "end_check" | "end_check_detail" | "title";

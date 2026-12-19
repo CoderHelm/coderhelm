@@ -3,6 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { PEOPLE, VOYAGE_ID, mockVoyage, voyage, type VoyageDb } from "./voyages-page-data";
 import { mockVoyages } from "./voyages-data";
 import { mockMySettings, mockRunOn } from "./run-on-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Who answers for a voyage and where its items run, from the voyage page:
 // change the owner, give one item or several selected ones to a teammate,

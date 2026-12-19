@@ -1,5 +1,8 @@
 import { test, type Page } from "@playwright/test";
 import { EMPTY_LIST, breakdownVoyage, mockVoyages, type VoyageDb } from "./voyages-data";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Pictures of the Voyages list and New voyage screens at 1440 and on a
 // phone, from the invented data in voyages-data.ts, to compare with the

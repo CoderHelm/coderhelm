@@ -3,6 +3,9 @@ import { mockForYou } from "./foryou-data";
 import { openCourse } from "./navigator-data";
 import { skipLanding } from "./needs-data";
 import { LINUX, machine, me, mockLocal, openRunState } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Pictures of the local runs screens at 1440, 1280 and on a phone, from the
 // invented data in local-runs-mock.ts, to compare with the design. Only runs

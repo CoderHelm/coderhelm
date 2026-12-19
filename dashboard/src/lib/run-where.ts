@@ -78,6 +78,7 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
     assigned_by_other: p.mine ? "Someone else gave it to CoderHelm for you" : `Someone else gave it to CoderHelm for ${first}`,
     too_many_waiting: `Too many tickets are waiting for ${theirs}`,
     cloud_only_work: "This work always runs in the cloud",
+    not_checked: "CoderHelm couldn't check where it runs just now; it checks again when you come back",
     other: null,
   };
   const reason = REASON[p.why] ?? null;

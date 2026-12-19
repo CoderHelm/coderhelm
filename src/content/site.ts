@@ -112,86 +112,103 @@ export const SITE = {
   year: 2026,
 } as const;
 
-// The home page: a headline, one sentence and two buttons, then one section
-// per thing a team gets. Each section is a heading, at most two short
-// sentences, one link and a screenshot of the real product. Everything else
-// lives on the product pages and in the docs.
+// The home page tells one ticket's day at an invented company, Fernway: a
+// rule taught last week, the plan, the run on a teammate's laptop, a steer
+// from an editor, the review, the merge and an alarm that night. Each section
+// is a heading, at most two short sentences and one link; its picture is drawn
+// in src/components/home/*, keyed by the section's id. The words live here, so
+// the Markdown twin, llms.txt and the page say the same thing.
 const home: Page = {
   slug: "",
   path: "/",
   navLabel: "Home",
-  title: "CoderHelm: your engineering team, faster together",
+  title: "CoderHelm: pull requests your team would have written",
   description:
-    "CoderHelm helps your engineering team ship on GitHub and Jira. It codes tickets, reviews pull requests and fixes alerts, and your team decides what merges.",
-  h1: "Your engineering team, faster together.",
-  lede: "CoderHelm takes tickets to reviewed pull requests, and your team decides what merges.",
+    "CoderHelm takes your Jira and GitHub tickets to reviewed pull requests, written the way your team already works. Your team decides what merges.",
+  h1: "Pull requests your team would have written.",
+  lede: "CoderHelm takes your Jira and GitHub tickets to reviewed pull requests, written the way your team already works.",
   sections: [
     {
-      id: "team",
-      heading: "Everyone starts from what the team knows",
+      id: "rule",
+      heading: "Last Tuesday, Priya taught it one rule",
       blocks: [
-        { type: "p", text: "Rules and memories your team teaches CoderHelm reach every person and every Claude. Nobody explains the codebase twice." },
+        { type: "p", text: "Every run and every teammate's Claude follows it now. Nobody explains it twice." },
         { type: "actions", items: [{ label: "How team rules work", href: `${SITE.docsUrl}/concepts/agents/` }] },
-        { type: "shot", shot: "homeTeamRules", caption: "Team rules for an example team, each with who stated it and where it holds." },
+        { type: "moment", id: "homeRule", caption: "A rule Priya stated in Chat: amounts of money always use the Money type. It holds in two repositories." },
       ],
     },
     {
-      id: "editor",
-      heading: "Work with it from your editor",
+      id: "plan",
+      heading: "At 9:14 it plans the ticket the way Priya would",
       blocks: [
-        { type: "p", text: "Connect Claude Code, Cursor or VS Code to your team's CoderHelm. Start tickets, ask for reviews and add team rules without leaving it." },
-        { type: "actions", items: [{ label: "Connect your editor", href: `${SITE.docsUrl}/mcp/` }] },
-        { type: "shot", shot: "homeMcpConsent", caption: "Claude Code asking to work with CoderHelm: see runs, start them and ask for reviews." },
+        { type: "p", text: "The plan names each file it will change and why. Step two follows her rule." },
+        { type: "actions", items: [{ label: "From ticket to pull request", href: "/pull-requests/" }] },
+        { type: "moment", id: "homePlan", caption: "The plan for FWY-318, Show refunds in the order history: four steps, the second citing Priya's rule." },
       ],
     },
     {
-      id: "on-your-machine",
-      heading: "Tickets coded on your machine, on your Claude plan",
+      id: "machine",
+      heading: "It codes on Dana's Mac, on her own Claude plan",
       blocks: [
-        { type: "p", text: "Your own Claude Code writes the code on your laptop. CoderHelm plans the work, checks it again and opens the pull request." },
+        { type: "p", text: "Her Claude Code works in its own copy of the repository. Keys and live databases never reach the laptop." },
         { type: "actions", items: [{ label: "How runs on your machine work", href: "/run-on-your-machine/" }] },
-        { type: "shot", shot: "homeLocalRun", caption: "A ticket running on a teammate's laptop: the plan, each step and the tokens used." },
+        { type: "moment", id: "homeMachine", caption: "FWY-318 running on Dana's MacBook: four tasks ticking off, and the cloud ready while her Mac sleeps." },
       ],
     },
     {
-      id: "code-review",
-      heading: "Code review that reads the whole change",
+      id: "steer",
+      heading: "At 10:05 Sam steers it from his editor",
       blocks: [
-        { type: "p", text: "CoderHelm reviews every pull request on the repos you choose. It blocks a merge only for a problem it can show." },
+        { type: "p", text: "He never opens the dashboard. The run picks up his note on its next step." },
+        { type: "actions", items: [{ label: "Connect your editor", href: `${SITE.docsUrl}/mcp/` }] },
+        { type: "moment", id: "homeSteer", caption: "Sam asks the run, from his editor, to show partial refunds too. CoderHelm changes step three of the plan." },
+      ],
+    },
+    {
+      id: "review",
+      heading: "At 11:40 the review finds the break the diff hides",
+      blocks: [
+        { type: "p", text: "It reads the whole change and the code that depends on it. It blocks a merge only for a problem it can show." },
         { type: "actions", items: [{ label: "How code review works", href: "/reviewer/" }] },
-        { type: "shot", shot: "homeReviewSession", caption: "A review's page: the verdict in one line, and what holds the merge with the fix." },
+        { type: "moment", id: "homeReview", caption: "A finding that blocks the merge: the email receipt, a file the pull request never touched, would show refunds in cents." },
       ],
     },
     {
-      id: "pull-requests",
-      heading: "Every open pull request, and who it waits on",
+      id: "merge",
+      heading: "By lunch it is green, and Dana merges it",
       blocks: [
-        { type: "p", text: "One page shows what can merge right now. Everything else says who has to act." },
-        { type: "actions", items: [{ label: "See the pull requests page", href: "/open-pull-requests/" }] },
-        { type: "shot", shot: "homePrsOverview", caption: "The pull requests overview: what can merge now, what is stuck and on whom." },
+        { type: "p", text: "It fixed its own failing check and answered Sam's comment. A person still presses merge." },
+        { type: "actions", items: [{ label: "See every open pull request", href: "/open-pull-requests/" }] },
+        { type: "moment", id: "homeMerge", caption: "Pull request #412 goes from a failing check to approved by Sam and ready to merge." },
       ],
     },
     {
-      id: "sprint",
-      heading: "Your sprint in order",
+      id: "night",
+      heading: "At 2:14 at night, refunds start failing",
       blocks: [
-        { type: "p", text: "CoderHelm reads your Jira sprint, pull requests and deploys. It shows what is stuck and the next step." },
-        { type: "actions", items: [{ label: "How sprint planning works", href: "/navigator/" }] },
-        { type: "shot", shot: "homeNavigatorMine", caption: "Your own work in the sprint, with the forecast and each stuck item." },
-      ],
-    },
-    {
-      id: "alerts",
-      heading: "Production alarms become fixes",
-      blocks: [
-        { type: "p", text: "An alarm arrives with its likely cause and a fix pull request. A person approves it before it merges." },
+        { type: "p", text: "CoderHelm reads the alarm, finds the likely cause and opens a fix. Leo approves it over breakfast." },
         { type: "actions", items: [{ label: "How alerts work", href: "/alerts/" }] },
-        { type: "shot", shot: "homeAlertCard", caption: "A production alarm read by CoderHelm, with the likely cause and a fix pull request." },
+        { type: "moment", id: "homeNight", caption: "The night as a timeline: the alarm at 2:14, the likely cause at 2:19, a fix pull request at 2:41, waiting for Leo at 7:30." },
+      ],
+    },
+    {
+      id: "more",
+      heading: "The rest of the board, with the same teammate",
+      blocks: [
+        {
+          type: "cards",
+          items: [
+            { title: "Sprint planning", text: "Your sprint in order, and who each stuck ticket waits on.", href: "/navigator/" },
+            { title: "Security fixes", text: "A vulnerable package becomes a pull request that fixes it.", href: "/security-fixes/" },
+            { title: "Large projects", text: "Work too big for one run, split into milestones people accept.", href: "/voyages/" },
+            { title: "Chat", text: "Questions about your code, answered with the files and lines.", href: "/chat/" },
+          ],
+        },
       ],
     },
     {
       id: "self-host",
-      heading: "Run it in your own AWS account",
+      heading: "Run all of it in your own AWS account",
       blocks: [
         { type: "p", text: "Your code, tickets and model calls stay in your account. You install it from your browser." },
         { type: "actions", items: [{ label: "Read the install guide", href: SITE.installUrl }] },
@@ -201,8 +218,8 @@ const home: Page = {
       id: "start",
       heading: "Try it on your next ticket",
       blocks: [
-        { type: "p", text: "CoderHelm is in open beta. Bring your own Anthropic API key." },
-        { type: "actions", items: [{ label: "Get started", href: SITE.appUrl }] },
+        { type: "p", text: "Made for engineering teams on GitHub and Jira. Bring your own Anthropic API key." },
+        { type: "actions", items: [{ label: "Get started", href: SITE.appUrl }, { label: "See pricing", href: "/pricing/" }] },
       ],
     },
   ],
@@ -211,7 +228,7 @@ const home: Page = {
 const setup: Page = {
   slug: "setup",
   path: "/setup/",
-  navLabel: "Guided setup",
+  navLabel: "Recommended settings",
   title: "Set up every repository in one click, with the reason for each setting",
   description:
     "CoderHelm's Setup reads each repository, recommends a value for every setting with the evidence behind it, keeps the settings you already chose, starts anything that closes or merges as a preview, and can undo any change.",
@@ -559,7 +576,7 @@ const stalePrs: Page = {
 const maintenance: Page = {
   slug: "maintenance",
   path: "/maintenance/",
-  navLabel: "Review and CI fixes",
+  navLabel: "CI and comment fixes",
   title: "AI that fixes failing CI and answers review comments",
   description:
     "CoderHelm stays on the code after the pull request: it answers review comments, fixes failing CI on its pull requests, resolves merge conflicts, checks deploys after merge and writes release notes.",
@@ -622,7 +639,7 @@ const maintenance: Page = {
 const alerts: Page = {
   slug: "alerts",
   path: "/alerts/",
-  navLabel: "Production alerts",
+  navLabel: "Alerts it fixes",
   title: "CloudWatch alarm to pull request",
   description:
     "CoderHelm turns CloudWatch alarms into fix pull requests in the right repository. A person approves each one.",
@@ -1159,7 +1176,7 @@ const security: Page = {
 const knowledge: Page = {
   slug: "knowledge",
   path: "/knowledge/",
-  navLabel: "Knowledge",
+  navLabel: "Knowledge bases",
   title: "Knowledge bases your agents and Chat can search and cite",
   description:
     "Keep pages from Notion, Confluence, Google Drive, Sanity, GitHub, websites and files in sync, import the knowledge base you already have, or connect Amazon Bedrock or any MCP search tool in place. Ask a base on its own page and see which searches used it.",
@@ -1430,7 +1447,7 @@ const selfHost: Page = {
           type: "p",
           text: "The same install checks run in three places: the install guide, the `doctor` command on your machine and the Setup page in the dashboard. Each failing check says what is wrong, why it matters and how to fix it.",
         },
-        { type: "shot", shot: "setup", caption: "The Setup page of a self hosted install. Example data." },
+        { type: "shot", shot: "setup", caption: "Install checks on a self hosted install: what passed, and one that needs a fix with how to fix it. Example data." },
       ],
     },
     {
@@ -2417,14 +2434,15 @@ export function mdPath(page: Page): string {
   return page.slug === "" ? "/index.md" : `/${page.slug}.md`;
 }
 
-// The header: a Product menu, Docs, Pricing and Changelog. The menu lists
-// every product page by its plain name, in five groups.
+// The header: a Product menu, Docs and Pricing. The menu lists every product
+// page by its plain name, grouped by what a team gets. A group's name never
+// repeats a word of its items, so each label adds something.
 export const featureGroups: { title: string; slugs: string[] }[] = [
-  { title: "Build", slugs: ["pull-requests", "run-on-your-machine", "voyages", "navigator"] },
-  { title: "Review", slugs: ["reviewer", "open-pull-requests", "stale-pull-requests", "maintenance"] },
-  { title: "Production", slugs: ["alerts", "security-fixes", "infrastructure-vulnerabilities", "tests"] },
-  { title: "Team knowledge", slugs: ["chat", "knowledge", "data-sources", "skills"] },
-  { title: "Admin", slugs: ["setup", "token-limits", "rewards", "self-host", "security"] },
+  { title: "Takes on the work", slugs: ["pull-requests", "run-on-your-machine", "voyages", "navigator"] },
+  { title: "Gets work merged", slugs: ["reviewer", "open-pull-requests", "stale-pull-requests", "maintenance"] },
+  { title: "Keeps things healthy", slugs: ["alerts", "security-fixes", "infrastructure-vulnerabilities", "tests"] },
+  { title: "Knows your team", slugs: ["chat", "knowledge", "data-sources", "skills", "rewards"] },
+  { title: "For admins", slugs: ["setup", "token-limits", "self-host", "security"] },
 ];
 
 export function featureMenu(): { title: string; pages: Page[] }[] {

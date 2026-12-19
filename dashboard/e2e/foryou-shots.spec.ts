@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { openForYou, pickFromMenu } from "./foryou-data";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Screenshots of For you with the invented bookstore team, at 1440 and 375
 // wide, for the pull request and the docs. Written only when E2E_SHOTS_DIR
