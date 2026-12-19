@@ -168,7 +168,9 @@ export function ListRow({
   const dataAttrs = Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const menuItems = (menu ?? []).filter(Boolean);
   const metaBits = (meta ?? []).filter((m) => m !== null && m !== undefined && m !== false && m !== "");
-  const titleClass = `relative block ${oneLineTitle ? "truncate" : "line-clamp-2 sm:truncate"} rounded text-sm font-medium ${
+  // Beside a row's "⋯" button the title link keeps the 24px a target needs
+  // (WCAG 2.5.8), whatever the font makes of a line.
+  const titleClass = `relative block ${oneLineTitle ? "truncate" : "line-clamp-2 sm:truncate"} ${menuItems.length > 0 ? "min-h-6" : ""} rounded text-sm font-medium ${
     quiet ? "text-fg-muted" : "text-fg"
   } ${href || externalHref ? "hover:underline" : ""} ${focusRing}`;
 
