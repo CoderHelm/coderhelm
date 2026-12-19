@@ -411,11 +411,22 @@ function itemSub(item: Item, byId: Map<string, Item>): string {
   return item.status_line ?? "";
 }
 
-export function ItemRow({ item, v, byId }: { item: Item; v: Voyage; byId: Map<string, Item> }) {
+export function ItemRow({ item, v, byId, select }: { item: Item; v: Voyage; byId: Map<string, Item>; select?: { checked: boolean; onChange: (on: boolean) => void; disabled?: boolean } }) {
   const n = unmet(item, byId);
   const sub = itemSub(item, byId);
   return (
-    <li className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-hover" data-testid="item-row" data-key={item.key} data-state={item.state}>
+    <li className={`flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-hover ${select?.checked ? "bg-hover" : ""}`} data-testid="item-row" data-key={item.key} data-state={item.state}>
+      {select && (
+        <input
+          type="checkbox"
+          checked={select.checked}
+          disabled={select.disabled}
+          onChange={(e) => select.onChange(e.target.checked)}
+          aria-label={`Select ${item.key} ${item.title}`}
+          className={`h-4 w-4 shrink-0 accent-accent-solid disabled:opacity-40 ${focusRing}`}
+          data-testid="item-select"
+        />
+      )}
       <div className="min-w-0 flex-1 basis-72">
         <p className="text-sm text-fg">
           <span className="mr-2 text-xs text-fg-muted text-numeric">{item.key}</span>

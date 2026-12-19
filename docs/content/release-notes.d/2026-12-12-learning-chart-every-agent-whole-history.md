@@ -1,6 +1,9 @@
 ---
 date: 2026-12-12
 title: Learning's chart reaches back to the start and shows every agent
+area: Learning
+link: /learning/
+summary: Learning's chart reaches back to the start and shows every agent.
 ---
 
 - **The whole history.** The share that landed well now goes back 30 days, 90 days, 6 months, 1 year or **All**. Ranges from 6 months read by month. Before the team's first recorded outcome, a point counts what became of CoderHelm's pull requests, and the chart says so.

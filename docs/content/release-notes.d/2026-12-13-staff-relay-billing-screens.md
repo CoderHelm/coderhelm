@@ -1,6 +1,7 @@
 ---
 date: 2026-12-13
 title: Billing screens for staff, support, the relay and self-hosted installs, built and switched off
+email: no
 ---
 
 - **Staff billing tools.** CoderHelm staff see each team's plan beside it on the admin page, and a page per team with its invoices, the events Stripe sent, its relay installs and its tax details. Refunds, cancelling now, coupons, marking a team internal, re-issuing an invoice and tax exemptions each open a dialog that asks why, names the amount on its button, and asks for a fresh sign-in with an authenticator code before any money or plan change. A page lists every self-hosted install that uses CoderHelm's relay and who pays for it.

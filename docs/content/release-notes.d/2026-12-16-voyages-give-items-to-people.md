@@ -1,6 +1,10 @@
 ---
 date: 2026-12-16
 title: Give voyage items to people, and they accept or decline
+short: Give voyage items to people
+area: Voyages
+link: /voyages/
+summary: Whoever runs a voyage can give each item to a teammate, who accepts or declines it.
 ---
 
 - **Give items to people.** Whoever runs a voyage can give each item to a teammate and choose how it gets done: CoderHelm on their machine, CoderHelm in the cloud, or them by hand. Give one item, several, or a whole milestone at once. The list shows each teammate's machine, whether they linked GitHub, and how many open items they already have. See [Give items to people](https://docs.coderhelm.com/getting-started/voyages/#give-items-to-people).

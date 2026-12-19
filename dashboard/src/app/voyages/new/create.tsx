@@ -19,7 +19,7 @@ import { buttonClass, inputClass } from "@/components/ui";
 import { api } from "@/lib/api";
 import { voyagesApi, type CreateRequest, type CreateResult, type Voyage } from "@/lib/voyages";
 import { Chip } from "../parts";
-import { problemText } from "./shared";
+import { BusyButton, problemText } from "./shared";
 
 function Row({ label, help, children }: { label: string; help?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -77,8 +77,11 @@ export function CreateStep({ voyage, onBack }: { voyage: Voyage; onBack: () => v
     };
   }, []);
 
+  // The dry run; Try again runs it once more.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
+    setError(null);
     voyagesApi
       .createVoyageTickets(voyage.id, { dry_run: true })
       .then((r) => {
@@ -90,7 +93,7 @@ export function CreateStep({ voyage, onBack }: { voyage: Voyage; onBack: () => v
     return () => {
       live = false;
     };
-  }, [voyage.id]);
+  }, [voyage.id, attempt]);
 
   const required = (dry?.fields ?? []).filter((f) => f.required);
   const missing = required.filter((f) => !fields[f.id]);
@@ -184,7 +187,14 @@ export function CreateStep({ voyage, onBack }: { voyage: Voyage; onBack: () => v
   if (!dry) {
     return error ? (
       <div className="mt-8">
-        <Callout variant="error" title="The dry run didn't finish"><p>{error}</p></Callout>
+        <Callout
+          variant="error"
+          title="The dry run didn't finish"
+          testId="dry-run-problem"
+          actions={<button type="button" onClick={() => setAttempt((n) => n + 1)} className={buttonClass("secondary", "sm")} data-testid="dry-run-retry">Try again</button>}
+        >
+          <p>{error}</p>
+        </Callout>
       </div>
     ) : (
       <div className="mt-8 space-y-3" aria-busy="true" data-testid="dry-run-loading">
@@ -307,12 +317,12 @@ export function CreateStep({ voyage, onBack }: { voyage: Voyage; onBack: () => v
       <div className="mt-8 flex flex-wrap items-center justify-end gap-2">
         {missing.length > 0 && <p className="mr-auto text-xs text-fg-muted">Pick {missing.map((f) => f.name).join(" and ")} first.</p>}
         <button type="button" onClick={onBack} className={buttonClass("ghost", "md")}>Back</button>
-        <button type="button" disabled={!!busy || blocked || missing.length > 0} onClick={() => send({ start: false }, "create")} className={buttonClass("secondary", "md")} data-testid="create-only">
-          {busy === "create" ? "Creating…" : "Create, don’t start"}
-        </button>
-        <button type="button" disabled={!!busy || blocked || missing.length > 0} onClick={() => send({ start: true }, "start")} className={buttonClass("primary", "md")} data-testid="create-start">
-          {busy === "start" ? "Creating…" : "Create and start"}
-        </button>
+        <BusyButton busy={busy === "create"} busyLabel="Creating" variant="secondary" disabled={!!busy || blocked || missing.length > 0} onClick={() => send({ start: false }, "create")} data-testid="create-only">
+          Create, don’t start
+        </BusyButton>
+        <BusyButton busy={busy === "start"} busyLabel="Creating" disabled={!!busy || blocked || missing.length > 0} onClick={() => send({ start: true }, "start")} data-testid="create-start">
+          Create and start
+        </BusyButton>
       </div>
     </div>
   );

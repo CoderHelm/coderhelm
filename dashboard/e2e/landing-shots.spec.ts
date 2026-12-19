@@ -4,7 +4,7 @@ import path from "node:path";
 import { mockKnowledge, newBackend } from "./knowledge-page-data";
 import { autoDoneRun, mockSetup } from "./setup-mock";
 import { INFRA_FEEDS, INFRA_INSIGHTS, INFRA_RESOURCES, infraOverview } from "./infra-data";
-import { prepare } from "./landing-shots-kit";
+import { prepare, renameCompany } from "./landing-shots-kit";
 
 // The screenshots on coderhelm.com's feature pages (public/shots at the repo
 // root), taken from the same made up data as the other specs. Only runs with
@@ -46,6 +46,7 @@ async function shoot(page: Page, name: string, ready: () => Promise<void>) {
     await page.addStyleTag({ content: "nextjs-portal,[data-testid=toast]{display:none!important}" });
     await plain(page);
     await page.evaluate(() => window.scrollTo(0, 0));
+    await renameCompany(page);
     await page.waitForTimeout(350);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(wide, `${name} at ${s.width} scrolls sideways`).toBeLessThanOrEqual(1);
@@ -57,6 +58,7 @@ async function shootSection(page: Page, name: string, testId: string) {
   for (const s of SIZES) {
     await page.setViewportSize({ width: s.width, height: s.height });
     await plain(page);
+    await renameCompany(page);
     await page.waitForTimeout(250);
     await page.getByTestId(testId).screenshot({ path: path.join(DIR!, `${name}${s.suffix}.png`) });
   }

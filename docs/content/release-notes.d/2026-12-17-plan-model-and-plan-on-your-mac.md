@@ -1,6 +1,10 @@
 ---
 date: 2026-12-17
 title: Planning has its own model, and plans can run on your Mac
+short: Planning on your Mac
+area: Runs and planning
+link: /settings/models/
+summary: Planning has its own model setting, and a run that codes on your Mac can plan there too.
 ---
 
 - **A planning model of its own.** Settings, AI models has **Planning** next to **Writing code**: the model that reads the ticket and the code and writes the plan, in CoderHelm's cloud and on your team's machines. It starts on the best model your key can use (Claude Opus 5.5 today), and any model on the list can be picked, Claude Fable 5.1 included. CoderHelm never moves a plan to a lighter model to save tokens; if your key can't use the one you picked, the run plans on the next best one and says why. The row that used to read "Planning & reviews" now says what it does: **Simple tickets & light steps**.

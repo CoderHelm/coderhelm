@@ -1,6 +1,9 @@
 ---
 date: 2026-12-14
 title: Your machine shows what happens while your laptop is off
+area: Your machine
+link: /machine/
+summary: Choose what happens to your runs while your laptop is off.
 ---
 
 - **When your laptop is off, in one click.** Your machine has a **When your laptop is off** choice for the machine: CoderHelm's cloud after 10 minutes (the default), the cloud right away, or wait for the laptop. It's the same setting as the machine's settings page, and the run page and the page's notes now say it's your choice.
