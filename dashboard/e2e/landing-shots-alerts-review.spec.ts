@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { SHOTS_DIR, capture, prepare } from "./landing-shots-kit";
+import { SHOTS_DIR, capture, prepare, captureArea, topOf, bottomOf } from "./landing-shots-kit";
 
 // Pictures for coderhelm.com: a production alert turned into a fix PR, and
 // the reviewer at work on the team's pull requests. Made up data only (team
@@ -189,6 +189,10 @@ test("alert: a checkout 5xx spike, its cause, and the fix PR waiting for approva
   // The incident's read on top, its two findings (one with the open PR) below.
   await panel.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 60));
   await capture(page, "alert");
+  // The home page's picture: the incident's read and its findings alone,
+  // with the page's own padding, so no filter row is cut at its top.
+  const findings = page.locator('[data-testid^="finding-"]');
+  if (!process.env.LANDING_PHONE) await captureArea(page, "alert-card", panel, await topOf(panel), await bottomOf(findings.last()), 12);
 });
 
 // ── Code review: the reviewer on the team's pull requests ───────────────
