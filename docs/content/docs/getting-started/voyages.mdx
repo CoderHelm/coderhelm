@@ -142,6 +142,14 @@ An item runs on someone's machine only when they gave it to CoderHelm themselves
 
 Choose a person's machine when the work needs what is only there: their own toolchain and caches, services running locally, their company network, or their own Claude plan's tokens instead of the team's. Everything else runs in the cloud just as well, builds and test suites of any length included. When a machine is asleep, its item waits the team's set time, then moves to the cloud; the voyage shows the countdown. Conflict fixes and reruns always run in the cloud.
 
+### Run on: a voyage's place, or one item's
+
+**Run on** picks one place for the voyage's items, or for some of them, with the same menu as a fix's **Run on** button: **CoderHelm cloud**, your own machines by name, and teammates' machines that allow Voyages items. Each machine shows whether it is online, busy, paused or offline, and one that can't be picked says why. Your own machine that only lacks your OK has **Allow Voyages items here**. Without a choice, the team's **Where work runs** row decides, and then the assignee rule above.
+
+Choose it from **More**, then **Run on…** at the top of a voyage, or from a row's menu on the Voyages list. An item's choice wins over the voyage's: open the item and choose **Change where it runs…**, or select several on the **Items** tab and choose **Run on…**; **Use the voyage's choice** puts it back. Only an admin, or the machine's owner, can pick a machine, and the machine's owner has to allow Voyages items there. When the item starts, the machine is checked again: if it is offline, paused, busy past its limit or no longer allowed, the item runs in CoderHelm's cloud and its run page says why. The voyage's page says where its items run beside its owner.
+
+![Run on for a voyage: CoderHelm cloud, your machines and teammates' machines, with why one can't be picked](/images/voyages/run-on.png)
+
 **At most at once** caps how many items run together, the cloud and laptops counted together, under the team's own limits. The **Lanes** on the voyage's page show what each place runs now and next, and say when a free lane has nothing ready.
 
 ## Give items to people
@@ -152,9 +160,13 @@ A voyage is often run by someone who won't write its code, such as a project man
 - **CoderHelm in the cloud**: they own it and review it. Nothing of theirs is used, so it can run before they answer.
 - **Them, by hand**: CoderHelm writes the brief, and they do the work and open the pull request.
 
-Select items in the breakdown and choose **Assign…**, use **Give the milestone to someone**, or open an item and choose **Give to someone**. The list shows each teammate's machine and whether it is online, whether they linked GitHub, and how many open items they already answer for, beside your team's middle. A teammate who hasn't linked GitHub can be given work in the cloud or by hand. People who can only read can't be given work, and only members of your team can. **Nobody** leaves an item with the voyage's owner. The button says what happens: **Send Sam the request**, or **Take it** when you give it to yourself.
+Select items in the breakdown and choose **Assign…**, use **Give the milestone to someone**, open an item and choose **Give to someone**, or select several on a running voyage's **Items** tab and choose **Give to someone…**. From the Voyages list, a row's menu has **Give items to someone**. The list shows each teammate's machine and whether it is online, whether they linked GitHub, and how many open items they already answer for, beside your team's middle. A teammate who hasn't linked GitHub can be given work in the cloud or by hand. People who can only read can't be given work, and only members of your team can. **Nobody** leaves an item with the voyage's owner. The button says what happens: **Send Sam the request**, or **Take it** when you give it to yourself.
 
 ![Giving items to a teammate: who has a machine online, how many items each already has, and how the items get done](/images/voyages/give.png)
+
+**An item that is running now** says what happens to its run before you confirm. The run finishes where it is, and the next round goes to the new person, the way they chose. When the run is on someone's machine and you give the item to the cloud, you can tick **Move it to CoderHelm cloud now** instead: the run on that machine stops at its next step and carries on in the cloud from the same branch.
+
+**The voyage's owner** answers for it: what needs someone and the daily digest go to them, and their own machine counts as theirs for its items. To change it, choose **More**, then **Change owner** on the voyage, or **Change owner** in a row's menu on the Voyages list. The owner, or someone with the **Auto-run voyages** permission, can change it, to anyone on the team who isn't read-only. It is logged in the voyage's decisions and the team's audit log.
 
 **Giving someone else an item is a request.** They get one email for everything you gave them in the voyage, and a row on [For you](/getting-started/for-you). They **accept**, or **decline** with a reason that comes back to you (Too much on now, Not my area, I'm away, or their own words). Their yes is to the item as it stands: if anyone changes the item afterwards, it waits for their yes again. Until they accept, the item runs in CoderHelm's cloud, never on their machine. A teammate who would rather not answer each one can tick **Accept items teammates give me from now on** beside Accept, or set **Items teammates give you** to **Accepted automatically** at the top of [Your machine](/run-on-your-machine); it is off until they choose it, and their machine settings still decide where and when. Giving an item to yourself needs no answer.
 
@@ -240,6 +252,8 @@ Uploads are kept in your team's storage, encrypted, and deleted 30 days after th
 - **Give an item to someone**: anyone who can edit the voyage. Only members of your team who can do more than read can be given items.
 - **Accept or decline an item**: only the person it was given to.
 - **Run an item on someone's machine**: only that person, by choosing it, or by accepting an item someone gave them.
+- **Change the owner**: the owner, or anyone with the **Auto-run voyages** permission.
+- **Run on a machine** (a voyage's or an item's): an admin, or the machine's owner, and only where its owner allows Voyages items.
 
 ## Limits
 
