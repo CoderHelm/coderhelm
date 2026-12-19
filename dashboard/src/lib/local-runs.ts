@@ -145,7 +145,9 @@ export type MachineNoteKind =
   | "privacy_folder"
   | "ssh_passphrase"
   | "commits_unsigned"
-  | "kept_awake";
+  | "kept_awake"
+  /** A check the runner couldn't make: the line says which and why. */
+  | "unchecked";
 
 export interface MachineNote {
   kind: MachineNoteKind;

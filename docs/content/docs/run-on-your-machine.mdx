@@ -340,6 +340,9 @@ Your machine lists what the runner noticed that can stop a run while you're away
 | Your SSH keys need a passphrase and none is loaded in the agent. | Runs clone over HTTPS, so they aren't affected. If your setup pulls over SSH, add the key once: `ssh-add --apple-use-keychain` |
 | You sign your own commits; commits a run makes aren't signed. | Nothing: a run never waits for Touch ID or a signing app. |
 | This Mac stays awake while a run goes, when it's plugged in. | A closed lid still sleeps most Macs; the run picks up when it wakes. |
+| CoderHelm couldn't check free disk space: the disk didn't say. | What the line names (for example, run `claude --version` or `df -h ~` in a terminal). Nothing is held back meanwhile, and CoderHelm checks again within 10 minutes. |
+
+A check that gets no answer (a tool that didn't start, hung, or printed something unreadable) shows as **couldn't check**, with why. It never marks the machine not ready, turns a setting off, or signs the machine out. Only a real answer does that. `coderhelm status` and `coderhelm fix` print the same lines.
 
 The runner only looks: it never opens your keychain, never reads a key, and names a proxy by its host only.
 
