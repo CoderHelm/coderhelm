@@ -9,7 +9,7 @@ const DOCS = "https://docs.coderhelm.com/run-on-your-machine/";
 test("the home page has a section on runs on your machine, on your Claude plan, linking to its page", async ({ page }) => {
   await page.goto("/");
   const s = page.locator("#machine");
-  await expect(s.getByRole("heading", { level: 2 })).toHaveText("It codes on Dana's Mac, on her own Claude plan");
+  await expect(s.getByRole("heading", { level: 2 })).toHaveText("Dana keeps working while her Mac takes the ticket");
   await expect(s.getByRole("link")).toHaveAttribute("href", PAGE);
   await expect(s.locator("figure")).toHaveCount(1);
 });

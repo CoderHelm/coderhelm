@@ -55,7 +55,8 @@ function MaintainFrame() {
     { tone: "ok", who: "coderhelm", text: <>Read the logs, fixed the date format, pushed. All checks green</>, when: "09:26" },
     { tone: "warn", who: "reviewer", text: <>&ldquo;Can we reuse the existing date helper?&rdquo;</>, when: "11:40" },
     { tone: "ok", who: "coderhelm", text: <>Switched to <code className="font-mono text-text-primary">toIsoDate()</code>, replied with what changed</>, when: "11:47" },
-    { tone: "ok", who: "GitHub", text: <>Approved and merged into main</>, when: "13:05" },
+    { tone: "ok", who: "reviewer", text: <>Approved</>, when: "12:58" },
+    { tone: "ok", who: "coderhelm", text: <>Merged into main after the approval and green checks</>, when: "13:05" },
     { tone: "ok", who: "coderhelm", text: <>Deploy checks finished. No new failures since the merge</>, when: "13:31" },
   ];
   return (

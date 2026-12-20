@@ -7,14 +7,14 @@ import { expect, test } from "@playwright/test";
 const widths = [390, 1440];
 
 const SECTIONS = [
-  ["rule", "Last Tuesday, Priya taught it one rule"],
-  ["plan", "At 9:14 it plans the ticket the way Priya would"],
-  ["machine", "It codes on Dana's Mac, on her own Claude plan"],
-  ["steer", "At 10:05 Sam steers it from his editor"],
-  ["review", "At 11:40 the review finds the break the diff hides"],
-  ["merge", "By lunch it is green, and Dana merges it"],
-  ["night", "At 2:14 at night, refunds start failing"],
-  ["more", "The rest of the week, with the same teammate"],
+  ["rule", "Priya teaches it once. Everyone's runs follow it."],
+  ["plan", "At 9:14 Priya gets a plan that already follows her rule"],
+  ["machine", "Dana keeps working while her Mac takes the ticket"],
+  ["steer", "At 10:05 Sam steers it in one line from his editor"],
+  ["review", "At 11:40 the review catches a bug before Sam has to"],
+  ["merge", "By lunch Dana approves it, and CoderHelm merges it"],
+  ["night", "Refunds fail at 2:14 at night. Leo wakes up to a fix."],
+  ["more", "The rest of the team's week"],
   ["self-host", "Run all of it in your own AWS account"],
   ["start", "Try it on your next ticket"],
 ];
@@ -25,7 +25,7 @@ for (const width of widths) {
 
     test("shows each section in order with no sideways scroll", async ({ page }) => {
       await page.goto("/");
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pull requests your team would have written.");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your engineering team, faster together.");
       await expect(page.locator("main h2")).toHaveText(SECTIONS.map(([, h]) => h));
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(sideways).toBeLessThanOrEqual(0);
@@ -110,7 +110,7 @@ test("the sequences show their final state when a visitor asks for less motion",
   await page.goto("/");
   const moving = await page.evaluate(() => document.getAnimations().length);
   expect(moving).toBe(0);
-  await expect(page.locator("#merge").getByText("Merged by Dana").first()).toBeVisible();
+  await expect(page.locator("#merge").getByText("Merged by CoderHelm").first()).toBeVisible();
   await expect(page.locator("#machine").getByText("Coding, step 2 of 4")).toBeVisible();
   for (const el of await page.locator("#merge .hide-at").all()) await expect(el).toHaveCSS("opacity", "0");
   await ctx.close();
@@ -208,7 +208,7 @@ test("the link preview shows the platform headline", async ({ page, request }) =
   await page.goto("/");
   const meta = (key: string) => page.locator(`meta[property="${key}"], meta[name="${key}"]`).first().getAttribute("content");
   for (const key of ["og:image:alt", "twitter:image:alt"]) {
-    expect(await meta(key), key).toContain("Pull requests your team would have written.");
+    expect(await meta(key), key).toContain("Your engineering team, faster together.");
   }
   expect(await meta("og:image:width")).toBe("1200");
   expect(await meta("og:image:height")).toBe("630");
