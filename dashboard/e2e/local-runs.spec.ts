@@ -501,16 +501,16 @@ test("about this Mac: what can stop a run, the ones that can stop it first; noth
   await expect(page.getByTestId("machine-notes")).toHaveCount(0);
 });
 
-test("machine settings: keep awake and lower priority are on by default and save", async ({ page }) => {
+test("machine settings: keep awake is on and lower priority off by default, and both save", async ({ page }) => {
   const db = await mockLocal(page);
   await page.goto("/machine/settings?id=dev_mac");
   const awake = page.getByTestId("setting-keep-awake").getByRole("switch");
   const low = page.getByTestId("setting-low-priority").getByRole("switch");
   await expect(page.getByTestId("setting-keep-awake")).toContainText("Keep this Mac awake while a run is going");
   await expect(awake).toHaveAttribute("aria-checked", "true");
-  await expect(low).toHaveAttribute("aria-checked", "true");
+  await expect(low).toHaveAttribute("aria-checked", "false");
   await awake.click();
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").map((c) => (c.body as { keep_awake?: boolean }).keep_awake)).toEqual([false]);
   await low.click();
-  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").map((c) => (c.body as { low_priority?: boolean }).low_priority).at(-1)).toBe(false);
+  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").map((c) => (c.body as { low_priority?: boolean }).low_priority).at(-1)).toBe(true);
 });

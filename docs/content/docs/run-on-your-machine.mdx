@@ -370,7 +370,7 @@ A run saves its work to CoderHelm every 10 minutes, and again when the machine w
 ![Your machine's settings: Keep this Mac awake while a run is going and Run Claude at lower priority, both on, under Pause on battery](/images/local-runs/sharing-the-machine.png)
 
 - **Keep this Mac awake while a run is going** is on by default, while plugged in. A closed lid still sleeps most MacBooks. The run picks up when it wakes. On Linux it holds off idle sleep.
-- **Run Claude at lower priority** is on by default. Your apps get the processor first, so your editor stays fast. A run may take longer.
+- **Run Claude at lower priority** is off by default: the runner and its runs go at normal priority, so checks and runs finish quickly even on a busy Mac. Turn it on and runs start a step behind your apps, so your editor stays fast and a run may take longer. Either way the runner never uses macOS's background priority.
 - A run works on its own copy and branch. Your checkout is never touched.
 - If free disk drops under 1 GB, the run saves its work and the ticket goes on in the cloud.
 
