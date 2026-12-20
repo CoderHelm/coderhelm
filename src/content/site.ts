@@ -40,7 +40,7 @@ export const SITE = {
     "Knowledge sources: Notion, Confluence, Google Drive, Sanity, GitHub, websites and uploaded files, kept in sync. Import the knowledge base you already have: an S3 bucket, a Bedrock knowledge base's documents, or a Notion or Confluence export. Or connect it in place, searched live with nothing copied: an Amazon Bedrock knowledge base in your AWS account, or any search tool your team runs through its MCP server.",
     "API: a public REST API with team API keys, described at https://docs.coderhelm.com/openapi.json. Outbound webhooks tell your systems what CoderHelm did, signed the Standard Webhooks way and retried for about a day.",
     "Logs: reads the CloudWatch log groups you choose through a read only role every six hours, lists what it finds, and can open a fix pull request for new findings on its own.",
-    "Works with: GitHub (GitHub App), Jira (Forge app), Microsoft Teams, AWS (CloudWatch alarms through SNS, CloudWatch Logs, PostgreSQL, Redshift), GraphQL APIs, Playwright, JUnit and Cucumber reports, and 17 MCP servers.",
+    "Works with: GitHub (GitHub App), Jira (Forge app), Microsoft Teams, Slack, AWS (CloudWatch alarms through SNS, CloudWatch Logs, PostgreSQL, Redshift), GraphQL APIs, Playwright, JUnit and Cucumber reports, and 18 MCP servers.",
     "Starts a run when: a GitHub issue is assigned to CoderHelm, gets the `coderhelm` label, or gets a `/coderhelm` or `@coderhelm` comment; a Jira ticket is assigned to CoderHelm or gets the `coderhelm` label.",
     "Code review: reviews every pull request on the repositories where an admin turns it on, or only the ones labelled `ch-review`.",
     "Setup: the first item in the dashboard's left menu. Do it for me reads each repository and turns on a recommended value for every setting, labelled detected, inferred or default with its evidence. It keeps settings someone already chose, starts anything that closes or merges as a preview, and any change or a whole run can be undone. New recommendations from a release never turn themselves on.",
@@ -122,85 +122,85 @@ const home: Page = {
   slug: "",
   path: "/",
   navLabel: "Home",
-  title: "CoderHelm: pull requests your team would have written",
+  title: "CoderHelm: your engineering team, faster together",
   description:
-    "CoderHelm takes your Jira and GitHub tickets to reviewed pull requests, written the way your team already works. Your team decides what merges.",
-  h1: "Pull requests your team would have written.",
-  lede: "CoderHelm takes your Jira and GitHub tickets to reviewed pull requests, written the way your team already works.",
+    "CoderHelm takes the Jira and GitHub tickets your engineers hand it to reviewed pull requests, the way your team already works. Your engineers decide what merges.",
+  h1: "Your engineering team, faster together.",
+  lede: "Your engineers stay in charge. CoderHelm takes the tickets they hand it to reviewed pull requests, the way your team already works.",
   sections: [
     {
       id: "rule",
-      heading: "Last Tuesday, Priya taught it one rule",
+      heading: "Priya teaches it once. Everyone's runs follow it.",
       blocks: [
-        { type: "p", text: "Every run and every teammate's Claude follows it now. Nobody explains it twice." },
+        { type: "p", text: "Every run follows it in both repositories, and each teammate's Claude can read it." },
         { type: "actions", items: [{ label: "How team rules work", href: `${SITE.docsUrl}/concepts/agents/` }] },
-        { type: "moment", id: "homeRule", caption: "A rule Priya stated in Chat: amounts of money always use the Money type. It holds in two repositories." },
+        { type: "moment", id: "homeRule", caption: "Priya's rule from Chat: anything that touches payments or refunds ships behind a feature flag." },
       ],
     },
     {
       id: "plan",
-      heading: "At 9:14 it plans the ticket the way Priya would",
+      heading: "At 9:14 Priya gets a plan that already follows her rule",
       blocks: [
-        { type: "p", text: "The plan names each file it will change and why. Step two follows her rule." },
+        { type: "p", text: "It names each file it will change and why. Step two puts refunds behind a flag, as she asked." },
         { type: "actions", items: [{ label: "From ticket to pull request", href: "/pull-requests/" }] },
-        { type: "moment", id: "homePlan", caption: "The plan for FWY-318, Show refunds in the order history: four steps, the second citing Priya's rule." },
+        { type: "moment", id: "homePlan", caption: "The plan for FWY-318 at 9:14: four steps, the second putting refunds behind a feature flag." },
       ],
     },
     {
       id: "machine",
-      heading: "It codes on Dana's Mac, on her own Claude plan",
+      heading: "Dana keeps working while her Mac takes the ticket",
       blocks: [
-        { type: "p", text: "Her Claude Code works in its own copy of the repository. Keys and live databases never reach the laptop." },
+        { type: "p", text: "Claude Code runs on her Mac, on her own plan, in its own copy of the repository. Keys and live databases never reach the laptop." },
         { type: "actions", items: [{ label: "How runs on your machine work", href: "/run-on-your-machine/" }] },
-        { type: "moment", id: "homeMachine", caption: "FWY-318 running on Dana's MacBook: four tasks ticking off, and the cloud ready while her Mac sleeps." },
+        { type: "moment", id: "homeMachine", caption: "Dana's MacBook runs FWY-318 on her Claude plan while she works on something else." },
       ],
     },
     {
       id: "steer",
-      heading: "At 10:05 Sam steers it from his editor",
+      heading: "At 10:05 Sam steers it in one line from his editor",
       blocks: [
-        { type: "p", text: "He never opens the dashboard. The run picks up his note on its next step." },
+        { type: "p", text: "No meeting and no dashboard. The run picks up his note on its next step." },
         { type: "actions", items: [{ label: "Connect your editor", href: `${SITE.docsUrl}/mcp/` }] },
-        { type: "moment", id: "homeSteer", caption: "Sam asks the run, from his editor, to show partial refunds too. CoderHelm changes step three of the plan." },
+        { type: "moment", id: "homeSteer", caption: "Sam asks the run, in one line from his editor, to show partial refunds too." },
       ],
     },
     {
       id: "review",
-      heading: "At 11:40 the review finds the break the diff hides",
+      heading: "At 11:40 the review catches a bug before Sam has to",
       blocks: [
-        { type: "p", text: "It reads the whole change and the code that depends on it. It blocks a merge only for a problem it can show." },
+        { type: "p", text: "It reads the change and the code that depends on it, so Sam reviews a change that already works. It blocks a merge only for a problem it can show." },
         { type: "actions", items: [{ label: "How code review works", href: "/reviewer/" }] },
-        { type: "moment", id: "homeReview", caption: "A finding that blocks the merge: the email receipt, a file the pull request never touched, would show refunds in cents." },
+        { type: "moment", id: "homeReview", caption: "A finding that blocks the merge: the refund email, outside the pull request, skips the flag." },
       ],
     },
     {
       id: "merge",
-      heading: "By lunch it is green, and Dana merges it",
+      heading: "By lunch Dana approves it, and CoderHelm merges it",
       blocks: [
-        { type: "p", text: "It fixed its own failing check and answered Sam's comment. A person still presses merge." },
+        { type: "p", text: "The failing check is fixed and Sam's comment answered, so Dana reads it and approves. With auto merge and deploy checks on, CoderHelm merges and watches the deploy." },
         { type: "actions", items: [{ label: "See every open pull request", href: "/open-pull-requests/" }] },
-        { type: "moment", id: "homeMerge", caption: "Pull request #412 goes from a failing check to approved by Sam and ready to merge." },
+        { type: "moment", id: "homeMerge", caption: "Pull request #412: a check fixed, Sam's comment answered, Dana's approval, then CoderHelm merges." },
       ],
     },
     {
       id: "night",
-      heading: "At 2:14 at night, refunds start failing",
+      heading: "Refunds fail at 2:14 at night. Leo wakes up to a fix.",
       blocks: [
-        { type: "p", text: "CoderHelm reads the alarm, finds the likely cause and opens a fix. Leo approves it over breakfast." },
+        { type: "p", text: "While Leo sleeps, CoderHelm finds the likely cause and opens a fix with its reasons. He approves it over breakfast." },
         { type: "actions", items: [{ label: "How alerts work", href: "/alerts/" }] },
-        { type: "moment", id: "homeNight", caption: "The night as a timeline: the alarm at 2:14, the likely cause at 2:19, a fix pull request at 2:41, waiting for Leo at 7:30." },
+        { type: "moment", id: "homeNight", caption: "Leo's night: the alarm at 2:14, the likely cause at 2:19, a fix at 2:41, approved at 7:30." },
       ],
     },
     {
       id: "more",
-      heading: "The rest of the week, with the same teammate",
+      heading: "The rest of the team's week",
       blocks: [
         {
           type: "cards",
           items: [
-            { title: "Sprint planning", text: "Your sprint in order, and who each stuck ticket waits on.", href: "/navigator/" },
+            { title: "Sprint planning", text: "Your sprint in order, and why each stuck ticket stopped.", href: "/navigator/" },
             { title: "Security fixes", text: "A vulnerable package becomes a pull request that fixes it.", href: "/security-fixes/" },
-            { title: "Large projects", text: "Work too big for one run, split into milestones people accept.", href: "/voyages/" },
+            { title: "Large projects", text: "Work too big for one run, split into milestones you review before anything runs.", href: "/voyages/" },
             { title: "Chat", text: "Questions about your code, answered with the files and lines.", href: "/chat/" },
           ],
         },
@@ -210,7 +210,7 @@ const home: Page = {
       id: "self-host",
       heading: "Run all of it in your own AWS account",
       blocks: [
-        { type: "p", text: "Your code, tickets and model calls stay in your account. You install it from your browser." },
+        { type: "p", text: "Your code, runs and logs stay in your AWS account, and with Amazon Bedrock your model calls do too." },
         { type: "actions", items: [{ label: "Read the install guide", href: SITE.installUrl }] },
       ],
     },
@@ -218,7 +218,7 @@ const home: Page = {
       id: "start",
       heading: "Try it on your next ticket",
       blocks: [
-        { type: "p", text: "Made for engineering teams on GitHub and Jira. Bring your own Anthropic API key." },
+        { type: "p", text: "Made for engineering teams on GitHub and Jira. Your engineers choose the work and decide what merges." },
         { type: "actions", items: [{ label: "Get started", href: SITE.appUrl }, { label: "See pricing", href: "/pricing/" }] },
       ],
     },
@@ -244,7 +244,7 @@ const setup: Page = {
         {
           type: "steps",
           items: [
-            { title: "Pick the repositories", text: "Open Setup, the first item in the left menu, and pick the repositories. The token estimate shows before anything starts, and a run that doesn't fit what is left of your monthly limits can't start." },
+            { title: "Pick the repositories", text: "Open Setup, at the foot of the left menu beside Settings, and pick the repositories. The token estimate shows before anything starts, and a run that doesn't fit what is left of your monthly limits can't start." },
             { title: "It reads each one", text: "Every setting gets a recommendation with where it came from and the evidence beside it, with a link to the file when there is one. Reading changes nothing." },
             { title: "It turns them on", text: "Do it for me applies the recommendations at once. Or choose Review each setting to see every value first and pick Use, Keep or Edit for each." },
           ],
@@ -274,7 +274,7 @@ const setup: Page = {
         {
           type: "cards",
           items: [
-            { title: "Keeps your settings", text: "Keep my settings is on by default: a setting someone already chose stays as it is. Switching it off reads Replace mine with recommended, and the page warns you before you start." },
+            { title: "Keeps your settings", text: "Keep what someone chose is on by default: a setting someone already chose stays as it is. Switching it off reads Replace mine with recommended, and the page warns you before you start." },
             { title: "Previews for anything that closes or merges", text: "Closing stale pull requests starts in Preview only, and auto merge stays off until you pick it yourself. Each shows what it would have done over the last 14 days. Switch on makes it real in one click." },
             { title: "Undo one setting or a whole run", text: "On the results, Undo next to a change puts that one setting back, and Undo this run puts back everything the run changed. A setting someone changed again since is left as it is and listed." },
             { title: "Custom stays custom", text: "A setting changed by hand after Setup applied it is marked Custom, and later runs leave it alone unless you choose to replace it." },
@@ -311,7 +311,7 @@ const setup: Page = {
         {
           type: "faq",
           items: [
-            { q: "Will it overwrite settings we already chose?", a: "No, not unless you ask it to. Keep my settings is on by default, and when you switch it off the page lists each value it would replace and asks before it applies." },
+            { q: "Will it overwrite settings we already chose?", a: "No, not unless you ask it to. Keep what someone chose is on by default, and when you switch it off the page lists each value it would replace and asks before it applies." },
             { q: "Can it turn on auto merge on its own?", a: "No. Auto merge is only recommended where branch protection requires checks, and no choice turns it on for you, not even Use recommended everywhere. It stays off until you pick it." },
             { q: "Who can run it?", a: "Admins, and anyone whose [custom role](https://docs.coderhelm.com/concepts/roles/) may run Setup. Each change also needs the permission its own settings page needs; a setting you can't change is marked with the permission it needs and stays as it is." },
             { q: "Does it cost tokens?", a: "Reading uses tokens from your team's monthly budget. The estimate shows before it starts, and next to what it has used while it reads." },
@@ -445,7 +445,7 @@ const reviewer: Page = {
             { title: "Runs the right CI", text: "Adds the labels your CI listens for, such as which end to end suites to run or a staging deploy, based on what the pull request changes. It uses the labels your repository already describes." },
             { title: "Holds the line on tests", text: "Sends back pull requests that change behavior without new or updated tests, and says what to test and where." },
             { title: "Release tags", text: "Tags a release after merges, grouping merges that land close together (within 15 minutes by default)." },
-            { title: "Deploy check", text: "With auto merge on, it waits for the deploy checks after the merge and reports only failures that are new. It never rolls back a shared branch." },
+            { title: "Deploy check", text: "With auto merge and the deploy check on, it follows the deploy of the merge and of the release tag, reports only failures that are new, and when its own merged change breaks the deploy it opens a revert pull request for your team to approve. It never rolls back a shared branch by itself." },
             { title: "Learns from your team", text: "Rate a review and add a note. Later reviews on that repository follow the feedback, on top of AGENTS.md and your review instructions." },
             { title: "Closes stale pull requests", text: "Off by default. After 7 days with no activity from a person it adds a stale label and warns; 7 days later, if nothing happened, it closes the pull request and says how to reopen. Its own comments and bots never count, and it starts in Preview only, which lists what it would mark and close.", href: "/stale-pull-requests/" },
           ],
@@ -594,7 +594,7 @@ const maintenance: Page = {
           type: "cards",
           items: [
             { title: "Answers review comments", text: "Request changes or ask a question on its pull request. It replies, pushes the fix and says what changed." },
-            { title: "Fixes failing CI", text: "When a check fails on its pull request, it reads the logs, fixes the cause and pushes again. It stops when the same failure repeats, and caps automatic pushes at eight. When only [quarantined tests](/tests/) failed, it treats the run as passing instead." },
+            { title: "Fixes failing CI", text: "When a check fails on its pull request, it reads the logs, fixes the cause and pushes again. It stops when the same failure repeats twice, and caps automatic pushes at eight, or sixteen while each push still changes what fails. When only [quarantined tests](/tests/) failed, it treats the run as passing instead." },
             { title: "Keeps the branch current", text: "Resolves merge conflicts with the base branch before it works on feedback, so a pull request does not go stale while it waits." },
             { title: "Tells your failures from its own", text: "When an end to end test fails for a reason the pull request did not cause, it runs it once more and says so, with the evidence." },
             { title: "One pull request for the work", text: "When its own open pull request already covers a ticket, the run continues in it and says what it carried over. A person's pull request is never touched." },
@@ -611,7 +611,7 @@ const maintenance: Page = {
         {
           type: "cards",
           items: [
-            { title: "Checks the deploy", text: "With auto merge on, it waits until the deploy checks finish and reports only failures that are new compared with before the merge. It never rolls back a shared branch." },
+            { title: "Checks the deploy", text: "With auto merge and the deploy check on, it follows the deploy of the merge and of the release tag, reports only failures that are new compared with before the merge, and when its own merged change breaks the deploy it opens a revert pull request for your team to approve. It never rolls back a shared branch by itself." },
             { title: "Turns alerts into fixes", text: "Production alarms routed to CoderHelm become analyzed pull requests in the right repository.", href: "/alerts/" },
             { title: "Fixes what's reachable", text: "Advisories your code actually reaches get a fix pull request and a deadline. The rest wait for a weekly batch instead of flooding you with pull requests.", href: "/security-fixes/" },
             { title: "Keeps tests healthy", text: "Flaky tests stop blocking builds, broken ones are never hidden, and fix pull requests come with proof.", href: "/tests/" },
@@ -669,7 +669,7 @@ const alerts: Page = {
       blocks: [
         {
           type: "p",
-          text: "When an alarm returns to OK, CoderHelm matches the recovery to the alert that raised it and posts a linked resolved card in Microsoft Teams, so the channel shows what is still open. Alerts no rule takes are posted to Teams only.",
+          text: "When an alarm returns to OK, CoderHelm matches the recovery to the alert that raised it and posts a linked resolved card in Microsoft Teams or Slack, so the channel shows what is still open. Alerts no rule takes are only posted to your Teams or Slack channel.",
         },
       ],
     },
@@ -745,7 +745,7 @@ const securityFixes: Page = {
             ["Reachable", "Your code calls the vulnerable part of the package."],
             ["Present, not reachable", "The package is loaded, but nothing calls the vulnerable part."],
             ["Not loaded", "Development or test only."],
-            ["Unknown", "The evidence is missing. Treated as reachable when the service faces the internet."],
+            ["Unknown", "The evidence is missing. Ranked one tier below reachable until the check settles; only the exploited list or a high chance of exploitation raises it."],
           ],
         },
         { type: "p", text: "A verdict never closes an alert on its own. Not reachable lowers the tier; only a person dismisses a finding, with a reason that is kept, and that also dismisses the Dependabot alert when the GitHub App may change alerts." },
@@ -759,9 +759,9 @@ const securityFixes: Page = {
           type: "table",
           head: ["Tier", "When", "What happens", "Due"],
           rows: [
-            ["P0", "On CISA's exploited list, critical and reachable, or a malicious package", "Pull request at once, card posted", "3 days, or the exploited list's date"],
+            ["P0", "On CISA's exploited list and loaded at runtime, critical and reachable, or a malicious package", "Pull request at once, card posted", "3 days, or the exploited list's date"],
             ["P1", "High and reachable, or likely to be exploited soon", "Pull request within the hour, card posted", "7 days"],
-            ["P2", "Medium and reachable, or high but not reachable", "Pull requests once a day, grouped", "30 days"],
+            ["P2", "Medium and reachable, or not reachable but critical, on the exploited list or likely to be exploited", "Pull requests once a day, grouped", "30 days"],
             ["P3", "Development only, not loaded, or low", "One grouped pull request a week", "90 days"],
           ],
         },
@@ -1040,7 +1040,7 @@ const skills: Page = {
       blocks: [
         {
           type: "p",
-          text: "Connect any of 17 MCP servers and CoderHelm can use them while it plans and implements: Figma, Sentry, Linear, Notion, Vercel, Stripe, PostHog, GitLab, Neon, Turso, Snyk, LaunchDarkly, MongoDB Atlas, Grafana, Redis, Upstash and Sanity. Credentials are stored encrypted with AWS KMS.",
+          text: "Connect any of 18 MCP servers and CoderHelm can use them while it plans and implements: Figma, Sentry, Linear, Notion, Vercel, Stripe, PostHog, GitLab, Neon, Turso, Snyk, LaunchDarkly, MongoDB Atlas, Grafana, Redis, Upstash, Sanity and Atlassian for Jira and Confluence. Credentials are stored encrypted with AWS KMS.",
         },
         {
           type: "p",
@@ -1095,7 +1095,7 @@ const security: Page = {
             "CoderHelm reads your repositories through its GitHub App, only the ones you install it on, and only with the permissions you grant",
             "Your build, lint and tests run in a separate sandbox that holds no credentials; the copy of the source it uses is deleted within one day",
             "CoderHelm keeps no copies of your repositories. It keeps what you need to see its work: each run's log (with likely secrets masked), its pull requests and reviews, Chat, memories, and a code graph and app map of names, paths and references, not whole files",
-            "Every change goes on a `coderhelm/` branch and arrives as a pull request; a pull request CoderHelm wrote never merges without a person's approval",
+            "Every change goes on a `coderhelm/` branch and arrives as a pull request. A person approves each pull request CoderHelm wrote; with auto merge on, CoderHelm then merges the exact commit it reviewed once every check passes",
             "Your content is never used to train AI models",
           ],
         },
@@ -1107,7 +1107,7 @@ const security: Page = {
       blocks: [
         {
           type: "p",
-          text: "Model calls go to your own provider under your own account: an Anthropic API key on CoderHelm cloud, or Amazon Bedrock in your AWS account when you self-host. CoderHelm doesn't pay for or resell model use. A hosted team's key is encrypted with AWS KMS and sealed again with a key tied to the team, and only its last four characters are ever shown.",
+          text: "Model calls go to your own provider under your own account: an Anthropic API key on CoderHelm cloud; when you self-host, each team's Anthropic API key or Amazon Bedrock in your AWS account. CoderHelm doesn't pay for or resell model use. A hosted team's key is sealed with AWS KMS under its own team's encryption context, so it opens only for that team, and only its last four characters are ever shown.",
         },
       ],
     },
@@ -1394,7 +1394,7 @@ const selfHost: Page = {
     "Run all of CoderHelm in your own AWS account. You install it from your browser in one stack.",
   h1: "Self-host",
   lede:
-    "Your code, runs, logs and model calls stay in your AWS account. You install it from your browser, and it checks itself after that.",
+    "Your code, runs and logs stay in your AWS account, and with Amazon Bedrock your model calls do too. You install it from your browser, and it checks itself after that.",
   heroCta: { label: "Open the install guide", href: SITE.installUrl },
   sections: [
     {
@@ -1405,8 +1405,8 @@ const selfHost: Page = {
           type: "steps",
           items: [
             { title: "AWS", text: "Enter your email and pick a region. One click opens AWS on a quick create page with every value filled in. CoderHelm deploys inside your account as one CloudFormation stack in about 20 minutes, with live progress in the guide." },
-            { title: "GitHub and models", text: "Create your own GitHub App in one click; its keys go straight to your install. Your install then checks that Claude answers on Amazon Bedrock and opens the right page if access is missing." },
-            { title: "Domain and the rest", text: "Keep the AWS address or add your own domain: in Route 53 it is set up for you, anywhere else you copy two DNS records and the guide checks them live. Then pick from the optional setup list." },
+            { title: "GitHub and models", text: "Create your own GitHub App in one click; its keys go straight to your install. Your install then checks that Claude answers, on Amazon Bedrock or with an Anthropic API key, and opens the right page if access is missing." },
+            { title: "Domain and the rest", text: "Keep the AWS address or add your own domain at any DNS provider, Route 53 included: you add two DNS records and the guide checks them live. Then pick from the optional setup list." },
           ],
         },
         {
@@ -1534,7 +1534,7 @@ const navigatorPage: Page = {
             "Work blocked by other stuck work.",
           ],
         },
-        { type: "shot", shot: "homeNavigator", caption: "The board and the forecast for an example team: two stuck items with the next step on each, suggestions with the files they rest on, and the board by stage." },
+        { type: "shot", shot: "homeNavigator", caption: "The forecast for an example team, the decisions waiting on a person with the next step on each, and what to start next." },
       ],
     },
     {
@@ -1550,7 +1550,7 @@ const navigatorPage: Page = {
           head: ["Rule", "What it holds"],
           rows: [
             ["Start after a ticket merges, is on staging or is in production", "The ticket's run does not start until then, and starts by itself when the rule is met."],
-            ["Deploy after a ticket is on staging or in production", "The ticket's pull request is not merged until then."],
+            ["Deploy after a ticket is on staging or in production", "CoderHelm holds the ticket's pull request and merges it by itself once the rule is met."],
             ["After the sprint is out", "The ticket waits until all sprint work is deployed."],
             ["Run alongside", "Both can start now. Navigator checks they do not touch the same files."],
           ],
@@ -1559,7 +1559,7 @@ const navigatorPage: Page = {
           type: "p",
           text: "Rules come from a person on the page, in Chat or through an AI tool, from a Jira Blocks link, from the waits a plan or a run already had, and from CoderHelm's suggestions, which hold only after a person accepts them. A start rule is written to Jira as a Blocks link when your Jira account is linked.",
         },
-        { type: "shot", shot: "homeNavigatorOrder", caption: "The order of work for an example team: the tickets as waves, what can start now and what starts after what, with a form to add a rule." },
+        { type: "shot", shot: "homeNavigatorOrder", caption: "The order of work for an example team: the tickets as waves, what can start now and what starts after what." },
         {
           type: "p",
           text: "To give a ticket to CoderHelm after another one, say so when you give it: CoderHelm asks whether to start now or after another ticket merges, is on staging or is in production. It saves the rule and gives the ticket in one step, waits, and starts by itself. Until then the ticket says what it waits for, with Start now, Change and Cancel.",
@@ -1653,7 +1653,7 @@ const voyagesPage: Page = {
           type: "p",
           text: "The draft is milestones, each ending with a check, and items, each about one pull request or one piece of work for a person. Every item says what done means and where that came from in your sources, the files it touches, what it leaves out, its size, what it waits on and where it runs.",
         },
-        { type: "shot", shot: "homeVoyageBreakdown", caption: "Reviewing the breakdown of an example voyage: three milestones, one item open with what done means and the files it touches, and the size, the questions, the tickets and where items run beside it." },
+        { type: "shot", shot: "homeVoyageBreakdown", caption: "Reviewing the breakdown of an example voyage: the milestones, one item open with what done means and the files it touches, and the size and open questions beside it." },
         {
           type: "p",
           text: "Edit anything: split, merge, move, change the order, or select items and Ask CoderHelm to change it. Order shows the work as a graph of what starts after what, and Spec coverage shows each requirement with the items that cover it, so nothing in the spec is quietly left out. Nothing is made in Jira or GitHub, and nothing runs, until you press Create, don’t start or Create and start.",
@@ -1754,7 +1754,7 @@ const voyagesPage: Page = {
           items: [
             { q: "How is a voyage different from Navigator?", a: "Navigator is the view of your sprint. A voyage holds one outcome that crosses sprints, such as a feature across two repositories. When a voyage's items are Jira tickets, they show in Navigator like any other ticket." },
             { q: "Do I need Jira?", a: "No. A voyage's tickets can live in Jira, GitHub Issues, both or neither, and you can switch later without deleting anything." },
-            { q: "Who can do what?", a: "Anyone who can start runs can start a voyage. Starting each item by itself when its order is met needs the Auto-run voyages permission, which admins and owners have. Only the person an item was given to can accept or decline it." },
+            { q: "Who can do what?", a: "Anyone who can create and run plans can start a voyage. Starting each item by itself when its order is met needs the Auto-run voyages permission, which admins and owners have. Only the person an item was given to can accept or decline it." },
           ],
         },
         {
@@ -1804,7 +1804,7 @@ const openPullRequests: Page = {
       blocks: [
         {
           type: "p",
-          text: "The overview starts with one sentence: how many pull requests can be merged right now and how many are stuck. Below it, every open pull request is in one group, the biggest lever first: ready to merge, an answer CoderHelm needs, then has conflicts, checks failing, changes asked for and waiting for a review. Each group says why, names its pull requests with who has to act and how long they have waited, and what to do. Ready to merge always says who approved it, or that nobody did. The groups add up to every open pull request, and each one opens the list at exactly those.",
+          text: "The overview starts with one sentence: how many pull requests can be merged right now and how many are stuck. Below it, every open pull request is in one group, the biggest lever first: ready to merge, an answer CoderHelm needs, then has conflicts, checks failing, changes asked for and waiting for a review, the biggest of these first, then what is moving on its own and drafts. Each group says why, names its pull requests with who has to act and how long they have waited, and what to do. Ready to merge always says who approved it, or that nobody did. The groups add up to every open pull request, and each one opens the list at exactly those.",
         },
         { type: "shot", shot: "homePrsAging", caption: "How long the open pull requests of an example team have been open: one row per group, one mark each in its group's shape, and how long most take to merge here." },
       ],
@@ -1826,7 +1826,7 @@ const openPullRequests: Page = {
       blocks: [
         {
           type: "p",
-          text: "A pull request nobody has worked on for a month is forgotten: they are folded into one line with a way to look through them, or to close old ones together with the [stale pull requests](/stale-pull-requests/) clean-up. Bot pushes, labels and CI don't count as work, so a pull request only bots touch can't look fresh. Above the trends sits one number: pull requests merged and kept a week, not reverted or fixed within 21 days, against the 4 weeks before, with how much of it CoderHelm wrote. Then Insights: what changed in how pull requests move over the last 30 days, the reason behind it and what would help, such as a repository whose wait for a first review grew from 2 hours to 18 when a regular first reviewer stepped back, each with the pull requests behind it. Insights stay quiet when nothing stands out. Each leads with its figure against the one before and a small chart of the last 8 weeks. The merge rate, merge speed and open count follow under Trends. A team can turn on a weekly summary and private nudges to whoever holds the turn.",
+          text: "A pull request nobody has worked on for a month is forgotten: they are folded into one line with a way to look through them, or to close old ones together with the [stale pull requests](/stale-pull-requests/) clean-up. Bot pushes, labels and CI don't count as work, so a pull request only bots touch can't look fresh. Above the trends sits one number: pull requests merged and kept a week, not reverted or fixed within 21 days, averaged over the last 4 settled weeks and compared with the 4 weeks before them, with how much of it CoderHelm wrote. Then Insights: what changed in how pull requests move over the last 30 days, the reason behind it and what would help, such as a repository whose wait for a first review grew from 2 hours to 18 when a regular first reviewer stepped back, each with the pull requests behind it. Insights stay quiet when nothing stands out. Each leads with its figure against the one before and a small chart of the last 8 weeks. The merge rate, merge speed and open count follow under Trends. A team can turn on a weekly summary and private nudges to whoever holds the turn.",
         },
         { type: "shot", shot: "homePrsKept", caption: "Merged and kept for an example team: the number a week, CoderHelm's share, each week stacked, and what was reverted or fixed." },
         {
@@ -1903,7 +1903,7 @@ const rewards: Page = {
       blocks: [
         {
           type: "p",
-          text: "A random tenth of credited results is read again by a separate Claude model in a clean context. It is never the model that did the work, and it sees only the change, the finding and what people and CI did. CI and people's later actions outrank it. Admins get a weekly sample by email. If the credit and the outcomes drift apart beyond the tolerance, every budget returns to its base and admins are emailed until an admin lifts the hold.",
+          text: "A random tenth of credited results is read again by a separate Claude model in a clean context. It is never the model that did the work, and it sees only the change, the finding and what people and CI did. CI and people's later actions outrank it. In a week when an outcome goes against a credit, admins get a sample by email. If the credit and the outcomes drift apart beyond the tolerance, every budget returns to its base and admins get one email. The hold lifts when the two agree again, or sooner when an admin lifts it from the board.",
         },
       ],
     },
@@ -1921,7 +1921,7 @@ const rewards: Page = {
       id: "learning",
       heading: "Is it getting better?",
       blocks: [
-        { type: "shot", shot: "homeLearning", caption: "The Learning overview for an example team: the share of its work the team kept against the period before, a card per agent with a verdict, and the share by week with the weeks CoderHelm changed how it works." },
+        { type: "shot", shot: "homeLearning", caption: "The Learning overview for an example team: the share of its work the team kept against the period before, and a card per agent with a verdict." },
         {
           type: "p",
           text: "Open Learning. The headline says what share of CoderHelm's work your team kept in the period (a review comment acted on, a pull request merged and still in place) against the period before. Each agent gets a card with Better, Worse, No clear change or Too early to say, said only with enough outcomes on both sides. A weekly chart, by agent or by repository, marks the weeks CoderHelm changed how it works. Below it: what it learned from your team with links to the pull requests that taught it, what each agent is trying, with the model named, how much of the work was kept and the tokens it used against the standard way, and when a verdict is likely, and what the work cost. The period goes back as far as outcomes are kept.",
@@ -1932,7 +1932,7 @@ const rewards: Page = {
       id: "board",
       heading: "The strategy board",
       blocks: [
-        { type: "shot", shot: "homeStrategies", caption: "The Strategies and earned budget board for an example team: each strategy with its budget, how much of its work was kept, the tokens a result used, and why it moved." },
+        { type: "shot", shot: "homeStrategies", caption: "The Strategies and earned budget board for an example team: each strategy with its budget, the model it runs on, how much of its work was kept and the tokens a result used." },
         {
           type: "p",
           text: "Open Learning, then Details and settings, then Strategies and budgets. Every agent's strategies are listed with their budget factor, the model they run on, how much of their work was kept, the tokens a result used, settled and provisional results and a sentence on why they moved. Admins can retire or bring back a strategy, set the independent check's daily budget in tokens or turn it off, turn the two attempts off, and turn on second readings, which compare the reviewer's experiments on the same pull requests within a daily token cap. The same page shows the check's results.",
@@ -2319,7 +2319,7 @@ const runOnYourMachine: Page = {
             ["CoderHelm's cloud right away", "The ticket never waits for this machine."],
           ],
         },
-        { type: "shot", shot: "homeLocalMachine", caption: "Your machine: what runs now, what waits, recent runs, the repos that are ready and what happens while the laptop is off. Example data." },
+        { type: "shot", shot: "homeLocalMachine", caption: "Your machine: what runs on this Mac, what to do when it is asleep or off, and what runs now. Example data." },
         {
           type: "p",
           text: "Pause sends new tickets to the cloud until you resume. If a machine stops reporting in the middle of a run, the cloud carries on from the last work it sent, and nothing is lost.",
@@ -2355,7 +2355,7 @@ const runOnYourMachine: Page = {
             "It reaches only package registries, GitHub for reading and the hosts your team adds. It can't read your SSH, AWS or `.env` files.",
             "It can't push to GitHub. Your machine sends the change to CoderHelm, which checks it again before it pushes.",
             "It loads none of your own Claude setup unless you turn an item on under Use my setup, and never your hooks, your Claude settings or the repo's.",
-            "Your machine sends CoderHelm short progress notes and the change itself, never Claude's own words. Claude sessions are never saved.",
+            "Your machine sends CoderHelm short progress notes and the change itself, never Claude's own words. Claude sessions are not saved on your machine unless your team chooses to keep them, and then for a week at most.",
           ],
         },
         {

@@ -90,7 +90,7 @@ export function HeroTicket() {
         <p className="mt-4 text-[22px] font-semibold leading-snug tracking-[-0.015em] text-ch-fg-strong sm:text-[24px]">Show refunds in the order history</p>
         <p className="mt-2 text-[15px] leading-relaxed text-ch-fg-muted">Shoppers can&apos;t see refunds on past orders, so they write to support.</p>
         <ul className="mt-4 grid gap-2 text-[14px] text-ch-fg-secondary">
-          {["Each refund shows under its order, with its amount and date", "Amounts show in the order's currency"].map((c) => (
+          {["Each refund shows under its order, with its amount and date", "Newest refund first"].map((c) => (
             <li key={c} className="flex gap-2.5">
               <Ring className="mt-0.5 h-4 w-4 flex-none text-ch-line-strong" />
               {c}
@@ -117,7 +117,7 @@ export function HeroTicket() {
           <p className="text-[13px] text-ch-fg-muted">
             <span className="font-medium text-ch-fg-strong">Priya</span> <span className="font-mono text-ch-fg-subtle">9:12 AM</span>
           </p>
-          <p className="mt-1 text-[15px] leading-relaxed text-ch-fg">Giving this one to CoderHelm. Dana, it can run on your Mac.</p>
+          <p className="mt-1 text-[15px] leading-relaxed text-ch-fg">Giving this one to CoderHelm, on Dana&apos;s Mac.</p>
         </div>
       </div>
     </div>
@@ -166,7 +166,7 @@ function RuleMoment() {
           &ldquo;
         </span>
         <p className="relative text-balance font-serif text-[2.1rem] font-medium leading-[1.1] tracking-[-0.02em] text-text-primary sm:text-[3.25rem] lg:text-[4.25rem]">
-          Money is always the Money type. Never a float, and never cents in a plain number.
+          Anything that touches payments or refunds ships behind a feature flag.
         </p>
       </blockquote>
       <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 text-[14px] text-text-secondary">
@@ -187,9 +187,9 @@ function RuleMoment() {
 
 const PLAN: { title: string; file: string; why: string; rule?: boolean }[] = [
   { title: "Read refunds from the orders API", file: "api/src/orders/refunds.ts", why: "The endpoint exists. The web app never calls it." },
-  { title: "Show each amount with Money", file: "web/src/orders/RefundRow.tsx", why: "Amounts keep the order's currency.", rule: true },
+  { title: "Put refunds behind a feature flag", file: "web/src/flags.ts", why: "Off until Priya turns it on, as her rule asks.", rule: true },
   { title: "List refunds under each order", file: "web/src/orders/OrderHistory.tsx", why: "Under the order total, newest first." },
-  { title: "Test a refunded order", file: "web/e2e/order-history.spec.ts", why: "Fails on main, passes with this change." },
+  { title: "Test a refunded order", file: "web/e2e/order-history.spec.ts", why: "With the flag on and with it off." },
 ];
 
 function PlanMoment() {
@@ -199,7 +199,7 @@ function PlanMoment() {
       <div className={`${card} absolute left-0 top-0 z-10 flex max-w-[19rem] items-start gap-2.5 p-3 sm:-rotate-[1.5deg]`}>
         <Avatar who="Priya" size="h-6 w-6 text-[11px]" />
         <p className="text-[13px] leading-snug text-ch-fg-secondary">
-          <span className="font-medium text-ch-fg-strong">Team rule</span> from Priya: money is always the Money type.
+          <span className="font-medium text-ch-fg-strong">Team rule</span> from Priya: payments and refunds ship behind a feature flag.
         </p>
       </div>
       <div className={`${card} overflow-hidden`}>
@@ -216,11 +216,6 @@ function PlanMoment() {
                 <p className="text-[15px] font-medium text-ch-fg-strong">{s.title}</p>
                 <p className={`mt-1 truncate ${mono} text-ch-fg-muted`}>{s.file}</p>
                 <p className="mt-1.5 text-[14px] text-ch-fg-secondary">{s.why}</p>
-                {s.rule && (
-                  <p className="mt-2.5">
-                    <Tag tone="done">Follows Priya&apos;s rule</Tag>
-                  </p>
-                )}
               </div>
             </li>
           ))}
@@ -234,17 +229,17 @@ function PlanMoment() {
 
 const TASKS: { title: string; state: "done" | "now" | "next"; took?: string }[] = [
   { title: "Read refunds from the orders API", state: "done", took: "4 min" },
-  { title: "Show each amount with Money", state: "now" },
+  { title: "Put refunds behind a feature flag", state: "now" },
   { title: "List refunds under each order", state: "next" },
   { title: "Test a refunded order", state: "next" },
 ];
 
 // What Claude Code on the Mac is doing right now, as the run page shows it.
 const LOG: { t: string; text: ReactNode; now?: boolean }[] = [
-  { t: "9:38", text: <>Read <span className="text-ch-fg">money/Money.ts</span></> },
-  { t: "9:39", text: <>Edited <span className="text-ch-fg">orders/RefundRow.tsx</span> <span className="text-ch-good">+18</span> <span className="text-ch-bad">-6</span></> },
+  { t: "9:38", text: <>Read <span className="text-ch-fg">src/flags.ts</span></> },
+  { t: "9:39", text: <>Added <span className="text-ch-fg">refund-history</span>, off by default <span className="text-ch-good">+4</span></> },
   { t: "9:40", text: <>Ran <span className="text-ch-fg">pnpm test orders</span>: 14 passed</> },
-  { t: "9:41", text: <>Formatting each amount with <span className="text-ch-fg">Money.format()</span></>, now: true },
+  { t: "9:41", text: <>Showing <span className="text-ch-fg">RefundRow</span> only when the flag is on</>, now: true },
 ];
 
 function Spinner() {
@@ -311,7 +306,7 @@ function MachineMoment() {
             </li>
           ))}
         </ol>
-        <p className="border-t border-ch-line px-4 py-2.5 text-[12.5px] text-ch-fg-muted">If the Mac sleeps, CoderHelm&apos;s cloud picks it up after 10 minutes.</p>
+        <p className="border-t border-ch-line px-4 py-2.5 text-[12.5px] text-ch-fg-muted">The run saves its work every 10 minutes. If the Mac sleeps, it goes on when the Mac wakes.</p>
       </div>
     </div>
   );
@@ -381,14 +376,7 @@ function SteerPanel() {
             <p className="text-[13px] text-ch-fg-muted">
               <span className="font-medium text-ch-fg-strong">CoderHelm</span> <span className="font-mono text-ch-fg-subtle">10:05 AM</span>
             </p>
-            <p className="mt-1.5 text-[16px] leading-relaxed text-ch-fg">Got it. Step 3 now lists every refund, from the next step on.</p>
-            <div className="mt-3 rounded-lg border border-ch-line px-4 py-3 text-[14px]">
-              <p className="text-ch-fg-subtle line-through decoration-ch-fg-subtle/60">3. List refunds under each order</p>
-              <p className="mt-1 text-ch-fg-strong">
-                <span className="mr-1.5 rounded bg-ch-good-soft px-1.5 py-px text-[12px] font-medium text-ch-good">Changed</span>
-                3. List each refund, full or partial, with its date
-              </p>
-            </div>
+            <p className="mt-1.5 text-[16px] leading-relaxed text-ch-fg">Got it. From the next step on, I list each refund, full or partial, with its date.</p>
           </div>
         </div>
       </div>
@@ -412,7 +400,7 @@ function ReviewMoment() {
       <div className={`${card} overflow-hidden lg:w-[58%]`}>
         <div className="flex items-center gap-2 border-b border-ch-line bg-ch-raised px-4 py-2.5">
           <span className={`${mono} text-ch-fg-secondary`}>api/src/orders/refunds.ts</span>
-          <span className="ml-auto text-[12px] text-ch-fg-subtle">in this pull request</span>
+          <span className="ml-auto text-[12px] text-ch-fg-subtle">in the fernway/api pull request</span>
         </div>
         <pre className="overflow-x-auto py-3 font-mono text-[12px] leading-[1.75] sm:text-[13px]">
           {DIFF.map(([k, line], n) => (
@@ -432,12 +420,12 @@ function ReviewMoment() {
         </div>
         <div className="px-5 py-4">
           <p className={`${mono} text-ch-fg-muted`}>api/src/emails/refund-receipt.ts:42</p>
-          <p className="mt-2 text-[16px] font-medium leading-snug text-ch-fg-strong">A partial refund&apos;s receipt would show only the first refund.</p>
+          <p className="mt-2 text-[16px] font-medium leading-snug text-ch-fg-strong">The refund email skips the feature flag.</p>
           <p className="mt-2 text-[14px] leading-relaxed text-ch-fg-secondary">
-            <span className="font-medium text-ch-fg-strong">Why:</span> an order can now have several refunds, and the receipt still reads <code className="font-mono text-[13px]">getRefunds(id)[0]</code>. This file is not in the pull request.
+            <span className="font-medium text-ch-fg-strong">Why:</span> the email lists whatever <code className="font-mono text-[13px]">getRefunds(id)</code> returns, and that is now every refund. This file is not in the pull request, so the flag never reaches it.
           </p>
           <p className="mt-2 text-[14px] leading-relaxed text-ch-fg-secondary">
-            <span className="font-medium text-ch-fg-strong">Fix:</span> send one receipt line per refund.
+            <span className="font-medium text-ch-fg-strong">Fix:</span> check <code className="font-mono text-[13px]">refund-history</code> here too, as Priya&apos;s rule asks.
           </p>
         </div>
       </div>
@@ -450,17 +438,17 @@ function ReviewMoment() {
 const STAGES: { at: string; tone: "bad" | "accent" | "good" | "done"; label: string; text: string }[] = [
   { at: "12:10 PM", tone: "bad", label: "Lint failed", text: "CoderHelm pushed a fix. Every check passes." },
   { at: "12:40 PM", tone: "accent", label: "Sam's comment", text: "Answered on RefundRow.tsx, with a commit." },
-  { at: "12:58 PM", tone: "good", label: "Approved by Sam", text: "Nothing left to ask for." },
-  { at: "1:02 PM", tone: "done", label: "Merged by Dana", text: "Into main. FWY-318 moves to Done." },
+  { at: "12:58 PM", tone: "good", label: "Approved by Dana", text: "Every CoderHelm pull request needs a person's approval." },
+  { at: "1:02 PM", tone: "done", label: "Merged by CoderHelm", text: "Into main, then it watches the deploy." },
 ];
 const DOT = { bad: "bg-ch-bad-solid", accent: "bg-ch-accent-solid", good: "bg-ch-good-solid", done: "bg-ch-done" } as const;
 
 function MergeMoment() {
   const states: { tone: "bad" | "warn" | "good" | "done"; label: string }[] = [
     { tone: "bad", label: "Check failed" },
-    { tone: "warn", label: "Waiting on Sam" },
-    { tone: "good", label: "Ready to merge" },
-    { tone: "done", label: "Merged by Dana" },
+    { tone: "warn", label: "Waiting on Dana" },
+    { tone: "good", label: "Approved by Dana" },
+    { tone: "done", label: "Merged" },
   ];
   return (
     <div className="seq mx-auto max-w-4xl">
@@ -486,8 +474,8 @@ function MergeMoment() {
             ))}
           </span>
           <span className="hidden items-center gap-1.5 sm:flex">
-            <Avatar who="Sam" size="h-5 w-5 text-[10px]" />
-            Sam
+            <Avatar who="Dana" size="h-5 w-5 text-[10px]" />
+            Dana
           </span>
         </span>
         <span className="grid justify-items-start pl-9 sm:justify-items-end sm:pl-0">
@@ -551,7 +539,7 @@ function NightMoment() {
     {
       at: "2:41",
       ampm: "AM",
-      gap: "Leo sleeps. The fix waits for him with its reasons.",
+      gap: "Leo is asleep. The fix waits for him, with the cause written down.",
       body: (
         <div className={`${card} p-4`}>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-2">

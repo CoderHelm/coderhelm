@@ -5,7 +5,7 @@ import { pageJsonLd, jsonLdString } from "@/lib/seo";
 import { Inline } from "./Md";
 import { Frame } from "./Frames";
 import { PullRequestView } from "./PullRequest";
-import { Shot } from "./Shot";
+import { Shot, shotWidth } from "./Shot";
 import { Moment } from "./home/Moments";
 import Nav from "./Nav";
 import Footer from "./Footer";
@@ -143,7 +143,11 @@ export function SectionView({ section }: { section: Section }) {
   // A picture beside short text reads better side by side on wide screens.
   // Only one picture fits beside the text: a section with more is drawn in
   // order, so none is left out.
-  const split = section.blocks.filter(isPicture).length === 1 && section.blocks.every((b) => isPicture(b) || ["p", "list", "actions", "note"].includes(b.type));
+  // A screenshot goes beside the text only when it is small enough to keep
+  // its text at the same size as every other picture (Shot.tsx); a wider one
+  // goes under the text at its own width.
+  const fits = (b: Block) => b.type === "frame" || (b.type === "shot" && shotWidth(b.shot) <= 600);
+  const split = section.blocks.filter(isPicture).length === 1 && fits(frame!) && section.blocks.every((b) => isPicture(b) || ["p", "list", "actions", "note"].includes(b.type));
   const text = section.blocks.filter((b) => !split || !isPicture(b));
   const heading = (
     <>
