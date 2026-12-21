@@ -80,7 +80,9 @@ const DEFAULTS: ReviewerConfig = {
   trigger: "label",
   killed: false,
   instructions: "",
-  auto_merge: false,
+  // CoderHelm's defaults (the server's `review_config::FOLLOWS_DEFAULT`):
+  // a value nobody chose follows them.
+  auto_merge: true,
   merge_method: "squash",
   require_human_approval: true,
   auto_tag: false,
@@ -105,7 +107,7 @@ const DEFAULTS: ReviewerConfig = {
   deploy_label: "",
   deploy_workflows: "",
   health_log_groups: [],
-  reminders_enabled: false,
+  reminders_enabled: true,
   reminder_cooldown_hours: 4,
   channels: draftFrom(undefined),
 };
@@ -170,10 +172,10 @@ const SECTION_KEYS: Record<SectionId, Key[]> = {
 
 /** What the backend refuses with a bare 400, said before saving. */
 function configProblem(cfg: ReviewerConfig): string | null {
-  if (!draftValid(cfg.channels, cfg.webhooks, cfg.reminders_enabled)) {
-    return cfg.reminders_enabled && !cfg.channels.teams.on && !cfg.channels.slack.on
-      ? "Choose where reminders post: Microsoft Teams, Slack or both."
-      : "Check the reminder webhook addresses: a Teams Workflows address or a Slack incoming webhook (https://hooks.slack.com/services/…).";
+  // Reminders may be on with no channel: they post nothing until one is
+  // connected, and the section says so.
+  if (!draftValid(cfg.channels, cfg.webhooks, false)) {
+    return "Check the reminder webhook addresses: a Teams Workflows address or a Slack incoming webhook (https://hooks.slack.com/services/…).";
   }
   const email = cfg.release_notes_email_webhook_url.trim();
   if (email && !email.startsWith("https://")) return "The automation webhook URL for release notes must start with https://.";
@@ -212,7 +214,9 @@ function summaryLines(cfg: ReviewerConfig): string[] {
   if (cfg.auto_labels) lines.push("Adds the CI labels each pull request needs.");
   if (cfg.auto_merge) {
     const method = MERGE_METHODS.find((m) => m.value === cfg.merge_method)?.label.toLowerCase() ?? cfg.merge_method;
-    lines.push(`Merges approved pull requests (${method}) ${cfg.require_human_approval ? "once a person has also approved" : "on its own approval alone"}.`);
+    lines.push(
+      `Merges its own pull requests (${method}) once the branch's rules are met${cfg.require_human_approval ? "; people's pull requests also wait for a person's approval" : ""}.`,
+    );
   } else {
     lines.push("Leaves merging to people.");
   }
@@ -227,8 +231,12 @@ function summaryLines(cfg: ReviewerConfig): string[] {
     lines.push(`Writes release notes for each tag (${where.join(", ")}).`);
   }
   if (cfg.reminders_enabled) {
-    const where = channelsSummary(cfg.webhooks) || "chat";
-    lines.push(`Reminds waiting reviewers in ${where}, at most every ${cfg.reminder_cooldown_hours} hours.`);
+    const where = channelsSummary(cfg.webhooks);
+    lines.push(
+      where
+        ? `Reminds waiting reviewers in ${where}, at most every ${cfg.reminder_cooldown_hours} hours.`
+        : "Reminds waiting reviewers once a Slack or Teams channel is connected for this repo.",
+    );
   }
   return lines;
 }
@@ -748,10 +756,10 @@ function ReviewerConfigPage() {
               )}
 
               {view === "merge" && (
-              <SettingsSection id="merge" title="Auto-merge" description="Lets the reviewer merge after it approves. It only merges the exact commit it reviewed; a later push blocks the merge.">
+              <SettingsSection id="merge" title="Auto-merge" description="On by default. CoderHelm merges its own pull request once the repo's own rules are met: the approvals the branch requires and every check green. It never bypasses branch protection or required reviews; when the repo needs a person's approval, it waits for it. It only merges the exact commit it reviewed; a later push blocks the merge.">
                 <SettingsRow
                   label="Auto-merge on approve"
-                  help="Merges once the review approves and all CI has passed."
+                  help="Merges once the review approves, the branch's required approvals are in and every check has passed."
                   {...marks("auto_merge")}
                   layout="toggle"
                   control={({ labelId, helpId, inputId }) => <Switch id={inputId} checked={cfg.auto_merge} onChange={(v) => set("auto_merge", v)} labelledBy={labelId} describedBy={helpId} />}
@@ -780,8 +788,8 @@ function ReviewerConfigPage() {
                   )}
                 </SettingsRow>
                 <SettingsRow
-                  label="Also require a person's approval"
-                  help="If off, the reviewer's approval alone can merge."
+                  label="Also require a person's approval on people's pull requests"
+                  help="A person's pull request also waits for an approval from a person. CoderHelm's own pull requests follow the branch's rules: they wait for a person exactly when the branch requires a review."
                   recommended
                   {...marks("require_human_approval")}
                   layout="toggle"
@@ -1058,7 +1066,11 @@ function ReviewerConfigPage() {
               <SettingsSection id="reminders" title="Review reminders">
                 <SettingsRow
                   label="Remind reviewers in Microsoft Teams or Slack"
-                  help="About every 20 minutes, posts open pull requests still waiting on their requested reviewers."
+                  help={
+                    cfg.webhooks && channelsSummary(cfg.webhooks)
+                      ? "About every 20 minutes, posts open pull requests still waiting on their requested reviewers."
+                      : "On by default. About every 20 minutes, posts open pull requests still waiting on their requested reviewers, once a Slack or Teams channel is connected below. With none connected, nothing is posted."
+                  }
                   {...marks("reminders_enabled")}
                   layout="toggle"
                   control={({ labelId, helpId, inputId }) => <Switch id={inputId} checked={cfg.reminders_enabled} onChange={(v) => set("reminders_enabled", v)} labelledBy={labelId} describedBy={helpId} />}

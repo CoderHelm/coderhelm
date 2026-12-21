@@ -914,9 +914,8 @@ test("a reminder webhook on the wrong host is caught before saving, and Slack wo
   await page.goto("/reviewer/config?repo=your-team%2Fweb&section=reminders");
   await page.getByRole("switch", { name: /Remind reviewers in Microsoft Teams or Slack/ }).click();
   const picker = page.getByTestId("reminders-channels");
-  // On with nowhere to post is caught.
-  await page.getByRole("button", { name: "Save settings" }).click();
-  await expect(page.getByText("Choose where reminders post: Microsoft Teams, Slack or both.")).toBeVisible();
+  // On with nowhere to post is allowed: nothing posts until a channel is connected, and the row says so.
+  await expect(page.getByText(/With none connected, nothing is posted/)).toBeVisible();
   await picker.getByRole("checkbox", { name: "Microsoft Teams" }).check();
   await picker.getByRole("textbox", { name: "Microsoft Teams webhook address" }).fill("https://example.com/hook");
   await page.getByRole("button", { name: "Save settings" }).click();
@@ -1002,7 +1001,9 @@ test("saving sends the same settings body as before, with every edit in it", asy
   await expect(page.getByText("Unsaved", { exact: true }).first()).toBeVisible();
   await expect(nav.getByRole("link", { name: /^Tests/ }).getByLabel("unsaved")).toBeVisible();
   await nav.getByRole("link", { name: /^Reviews/ }).click();
-  await expect(page.getByTestId("reviewer-summary")).toContainText("Merges approved pull requests (rebase) once a person has also approved.");
+  await expect(page.getByTestId("reviewer-summary")).toContainText(
+    "Merges its own pull requests (rebase) once the branch's rules are met; people's pull requests also wait for a person's approval.",
+  );
   await shot(page, "audit-reviewer-config-editing");
 
   await save.click();
