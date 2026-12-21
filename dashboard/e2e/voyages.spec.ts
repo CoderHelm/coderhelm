@@ -506,47 +506,45 @@ test.describe("the breakdown: order", () => {
     await axe(page);
   });
 
-  test("drag from one item to another to add a rule; click a line to remove it", async ({ page }) => {
+  test("drag one card onto another to add a rule; untick it under After… to remove it", async ({ page }) => {
     const db = await mockVoyages(page);
     await page.goto("/voyages/new?id=v_saved&tab=order");
     await expect(page.getByTestId("order-edge")).toHaveCount(14);
-    // Drag 1.3 onto 3.3: 3.3 starts after 1.3.
+    // Drag 1.3 onto 3.3: 3.3 waits for 1.3.
     const from = await node(page, "1.3").boundingBox();
     const to = await node(page, "3.3").boundingBox();
-    await page.mouse.move(from!.x + 40, from!.y + 30);
+    await page.mouse.move(from!.x + 40, from!.y + 20);
     await page.mouse.down();
     await page.mouse.move(from!.x + 80, from!.y + 40, { steps: 4 });
-    await page.mouse.move(to!.x + 50, to!.y + 30, { steps: 8 });
+    await page.mouse.move(to!.x + 50, to!.y + 20, { steps: 8 });
+    await expect(page.getByTestId("drag-line")).toBeVisible();
     await page.mouse.up();
     await expect.poll(() => edits(db).length).toBe(1);
     expect(edits(db)[0]).toEqual({ op: "add_rule", item: "i33", after: "i13" });
     await expect(page.getByTestId("order-edge")).toHaveCount(15);
-    // Click a line: the rule goes.
-    await page.getByRole("button", { name: "Remove the rule: 1.3 starts after 1.1" }).dispatchEvent("click");
+    // Untick 1.1 under 1.3's After…: the rule goes.
+    await node(page, "1.3").getByTestId("after").click();
+    await page.locator('[data-testid="after-option"][data-item="i11"]').click();
     await expect.poll(() => edits(db).length).toBe(2);
     expect(edits(db)[1]).toEqual({ op: "remove_rule", item: "i13", after: "i11" });
-    await expect(page.getByTestId("order-edge")).toHaveCount(14);
   });
 
-  test("the keyboard way: pick one item, then the one that starts after it; a loop is refused, with why", async ({ page }) => {
+  test("the keyboard way: After… on a card; a loop is refused, with why", async ({ page }) => {
     const db = await mockVoyages(page);
     await page.goto("/voyages/new?id=v_saved&tab=order");
-    await node(page, "1.3").focus();
+    await node(page, "3.4").getByTestId("after").focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByTestId("graph-picked")).toContainText("1.3 picked");
-    await node(page, "3.4").focus();
-    await page.keyboard.press("Enter");
+    await page.getByRole("textbox", { name: "Find an item" }).fill("geocoder");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Space");
     await expect.poll(() => edits(db).length).toBe(1);
     expect(edits(db)[0]).toEqual({ op: "add_rule", item: "i34", after: "i13" });
+    await page.keyboard.press("Escape");
     // 2.1 after 2.4 would close a loop: 2.4 already waits on 2.1.
-    await node(page, "2.4").click();
-    await node(page, "2.1").click();
+    await node(page, "2.1").getByTestId("after").click();
+    await page.locator('[data-testid="after-option"][data-item="i24"]').click();
     await expect(page.getByTestId("refused")).toContainText("That closes a loop: 2.1, 2.4");
     await expect(page.getByTestId("order-edge")).toHaveCount(15);
-    // Escape lets go of a picked item.
-    await node(page, "1.1").click();
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("graph-picked")).toHaveCount(0);
   });
 });
 
