@@ -144,8 +144,9 @@ function endStep(i: TimelineInput): Omit<TimelineStep, "key" | "notes"> | null {
  * a running run's last step is the one running.
  */
 export function runTimeline(i: TimelineInput): TimelineStep[] {
-  const history = (i.pass_history ?? []).filter((e) => e && e.pass);
-  const running = i.status === "running";
+  const history = withFirstStep(i);
+  // The first step said for a started run with no step recorded yet runs now.
+  const running = i.status === "running" || (i.status === "pending" && !(i.pass_history ?? []).some((e) => e && e.pass));
   const end = endStep(i);
   const prAt = history.findIndex((e) => e.pass === "pr");
   const steps: TimelineStep[] = history.map((e, n) => {
@@ -188,11 +189,27 @@ export function runTimeline(i: TimelineInput): TimelineStep[] {
   return steps;
 }
 
+/** Statuses of a run that has started: its first step is reading the ticket, whatever the history says yet. */
+const STARTED = ["running", "pending"];
+
+/**
+ * The steps the run went through. A run that has started but recorded no
+ * step yet is reading its ticket (the first step, as the top of the page
+ * says), never "starting".
+ */
+function withFirstStep(i: Pick<TimelineInput, "status" | "current_pass" | "pass_history" | "created_at">): { pass: string; started_at: string }[] {
+  const history = (i.pass_history ?? []).filter((e) => e && e.pass);
+  if (history.length > 0 || !STARTED.includes(i.status)) return history;
+  return [{ pass: i.current_pass || "triage", started_at: i.created_at ?? "" }];
+}
+
 /** What the run still has ahead while it works, in a few words; empty when nothing is. */
 export function stillToCome(i: { status: string; current_pass?: string | null; pass_history?: { pass: string }[] | null; hasPr: boolean }): string[] {
   if (!["running", "pending", "queued"].includes(i.status)) return [];
   if (i.hasPr) return [];
-  const reached = Math.max(PASSES.indexOf(i.current_pass ?? ""), ...(i.pass_history ?? []).map((e) => PASSES.indexOf(e.pass)));
+  // A started run is on its first step at least: reading the ticket is never still to come.
+  const first = STARTED.includes(i.status) ? 0 : -1;
+  const reached = Math.max(first, PASSES.indexOf(i.current_pass ?? ""), ...(i.pass_history ?? []).map((e) => PASSES.indexOf(e.pass)));
   return PASSES.slice(reached + 1).map((p) => UPCOMING[p]).filter(Boolean);
 }
 
