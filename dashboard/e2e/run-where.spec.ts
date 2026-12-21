@@ -121,18 +121,26 @@ test.describe("where the run codes", () => {
   const readingRun = runDetail({ status: "running", repo: "/", current_pass: "triage", pass_history: [{ pass: "triage" }] });
   const readingPlace = (over: Record<string, unknown> = {}) => ({ stage: "reading", executor: "cloud", why: "other", mine: true, person_name: "Dana Ortiz", can_local: false, can_cloud: false, ...over });
 
-  test("a run reading its ticket, its repo not picked yet, says no place at all", async ({ page }) => {
-    await open(page, notLocal(readingPlace()), { run: readingRun });
+  test("a Jira run reading its ticket, its repo not picked yet, names no place and no machine", async ({ page }) => {
+    await open(page, notLocal(readingPlace({ choosing_repo: true })), { run: readingRun });
     const where = page.getByTestId("run-where");
     await expect(where).toHaveAttribute("data-stage", "reading");
     await expect(where).toHaveAttribute("data-place", "none");
     await expect(page.getByTestId("run-where-line")).toHaveText("Reading the ticket");
-    await expect(page.getByTestId("run-where-reason")).toHaveCount(0);
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/Choosing a repository/);
     await expect(page.getByTestId("run-where-move")).toHaveCount(0);
-    await expect(where).not.toContainText(/cloud/i);
+    await expect(where).not.toContainText(/cloud|Mac/i);
     // A Jira run's "/" is no repo: it is still being chosen.
     await expect(page.getByText("Choosing a repository…")).toBeVisible();
     await shot(page, "where-reading-pending");
+  });
+
+  test("a run reading its ticket with its repo picked but no ready machine says no place", async ({ page }) => {
+    await open(page, notLocal(readingPlace()), { run: { ...readingRun, repo: "fernway/shop" } });
+    await expect(page.getByTestId("run-where")).toHaveAttribute("data-place", "none");
+    await expect(page.getByTestId("run-where-line")).toHaveText("Reading the ticket");
+    await expect(page.getByTestId("run-where-reason")).toHaveCount(0);
+    await expect(page.getByTestId("run-where")).not.toContainText(/cloud/i);
   });
 
   test("a run reading its ticket names the assignee's ready Mac that takes it next", async ({ page }) => {

@@ -39,9 +39,10 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   // says that, and the machine next only when the server names a ready one.
   if (p.stage === "reading" && !opts.done) {
     const who = p.mine ? named : theirs;
-    const next = p.next ? `${cap(who)} ${p.next.plans ? "takes the plan and code next" : "codes it after the plan"}` : null;
-    const action: WhereWords["action"] = p.can_cloud && p.next ? { to: "cloud", label: "Run it in the cloud instead" } : p.can_local ? { to: "local", label: `Run it on my ${dev}` } : null;
-    return { place: p.next ? "local" : "none", line: "Reading the ticket", reason: next, fix: null, action, pick: null };
+    // No repo yet: no machine can be ready for it, so none is named.
+    const next = p.choosing_repo ? "Choosing a repository" : p.next ? `${cap(who)} ${p.next.plans ? "takes the plan and code next" : "codes it after the plan"}` : null;
+    const action: WhereWords["action"] = p.choosing_repo ? null : p.can_cloud && p.next ? { to: "cloud", label: "Run it in the cloud instead" } : p.can_local ? { to: "local", label: `Run it on my ${dev}` } : null;
+    return { place: p.next && !p.choosing_repo ? "local" : "none", line: "Reading the ticket", reason: next, fix: null, action, pick: null };
   }
 
   // A move to a machine on its way: said until the machine has it, or the

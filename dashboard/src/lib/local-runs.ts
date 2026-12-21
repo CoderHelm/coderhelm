@@ -673,6 +673,8 @@ export interface Placement {
   moving?: { label: string; by_name: string } | null;
   /** While it reads the ticket: the machine next (`machine_name`, `person_name`, `mine`), when the router would send it to one that is ready now; `plans`: that machine writes the plan too. Absent: not known yet. */
   next?: { plans: boolean } | null;
+  /** While it reads the ticket: its repo isn't picked yet, so no machine can be named. */
+  choosing_repo?: boolean;
 }
 
 /** `GET /api/runs/{id}/local`, read once: the local side (null for a run local runs never touched) and where it codes. */

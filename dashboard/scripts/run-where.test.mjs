@@ -82,6 +82,13 @@ test("a run reading its ticket with nothing known says no place at all", () => {
   assert.doesNotMatch(JSON.stringify(w), /cloud/i);
 });
 
+test("a Jira ticket with no repo yet says it is choosing one, and names no machine", () => {
+  // Even a stray machine field names nothing: no machine is ready for a repo nobody chose.
+  const w = whereWords({ ...reading, choosing_repo: true, machine_os: "macos", machine_name: "Dana's MacBook", next: { plans: true }, can_cloud: true, can_local: true });
+  assert.deepEqual(w, { place: "none", line: "Reading the ticket", reason: "Choosing a repository", fix: null, action: null, pick: null });
+  assert.doesNotMatch(JSON.stringify(w), /cloud|Mac/i);
+});
+
 test("a ready Mac next is named, with the plan when it writes it too", () => {
   const mac = { ...reading, executor: "local", why: "machine_ready", machine_os: "macos", machine_name: "Dana's MacBook", can_cloud: true };
   assert.deepEqual(whereWords({ ...mac, next: { plans: true } }), {
