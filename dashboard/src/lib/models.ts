@@ -18,8 +18,10 @@ export interface ModelInfo {
 
 export const MODELS: ModelInfo[] = [
   { id: "claude-fable-5-1", name: "Claude Fable 5.1", blurb: "Most capable, and the slowest and most expensive" },
-  { id: "claude-opus-5-5", name: "Claude Opus 5.5", blurb: "Strongest at writing and changing code" },
-  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", blurb: "Fast and smart, good for reading and planning" },
+  { id: "claude-opus-5-6", name: "Claude Opus 5.6", blurb: "Strongest at writing and changing code" },
+  { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", blurb: "Fast and smart, good for reading and planning" },
+  { id: "claude-opus-5-5", name: "Claude Opus 5.5", blurb: "The Opus before 5.6, at the same price" },
+  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", blurb: "The Sonnet before 5.6, at the same price" },
   { id: "claude-haiku-4-5", name: "Claude Haiku 4.5", blurb: "Fastest and cheapest, for light work" },
   { id: "claude-opus-4-8", name: "Claude Opus 4.8", blurb: "Older model", legacy: true },
   { id: "claude-opus-4-7", name: "Claude Opus 4.7", blurb: "Older model", legacy: true },
@@ -45,19 +47,19 @@ export const MODEL_ROLES: ModelRole[] = [
     key: "plan_model",
     label: "Planning",
     does: "Reads the ticket and the code and plans the change, in CoderHelm's cloud and on your team's Macs.",
-    recommended: "claude-opus-5-5",
+    recommended: "claude-opus-5-6",
   },
   {
     key: "heavy_model",
     label: "Writing code",
     does: "Makes the code changes and fixes them until checks pass.",
-    recommended: "claude-opus-5-5",
+    recommended: "claude-opus-5-6",
   },
   {
     key: "primary_model",
     label: "Simple tickets & light steps",
     does: "Writes the code for simple tickets, and does summaries, formatting and other light steps.",
-    recommended: "claude-sonnet-5-5",
+    recommended: "claude-sonnet-5-6",
   },
 ];
 

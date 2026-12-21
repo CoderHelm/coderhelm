@@ -27,7 +27,7 @@ const AGENT: Record<string, string> = {
 };
 const agentName = (a: string) => AGENT[a] ?? a.replace(/_/g, " ");
 
-/** A model id as people say it: claude-sonnet-5-5 is "Sonnet 5.5" (the same rule as the gateway's `models::model_name`). */
+/** A model id as people say it: claude-sonnet-5-6 is "Sonnet 5.6" (the same rule as the gateway's `models::model_name`). */
 export function modelName(id: string): string {
   const m = /^claude-([a-z]+)((?:-\d{1,2})+)(?:-\d{8})?$/.exec(id);
   if (!m) return id;
