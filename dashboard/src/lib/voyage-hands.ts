@@ -61,5 +61,6 @@ export function itemRunOnWords(i: { run_on?: string; run_on_label?: string }, s:
 
 /** The people a voyage can go to: members who can be given work, the owner now marked. */
 export function ownerChoices<P extends { id: string; can_be_given: boolean }>(people: P[], ownerId: string): (P & { current: boolean })[] {
-  return people.filter((p) => p.can_be_given).map((p) => ({ ...p, current: p.id === ownerId }));
+  // A row with no id can't be picked, and an empty owner marks nobody.
+  return people.filter((p) => p.can_be_given && !!p.id).map((p) => ({ ...p, current: !!ownerId && p.id === ownerId }));
 }
