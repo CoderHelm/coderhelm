@@ -756,7 +756,7 @@ Watch, steer and take over runs from a terminal on a machine with CoderHelm inst
 | Command | What it does |
 | --- | --- |
 | `coderhelm attach [run]` | Follows a run live and talks to it: each line you type goes to the run. With no run named, pick one with the arrow keys. Ctrl-C leaves and the run goes on. |
-| `coderhelm watch` | Every run on this machine, live, until you press Ctrl-C. |
+| `coderhelm watch` | Every run on this machine, live. On a terminal, pick a run with the arrow keys (or j and k): Enter follows it live and lets you talk to it, `s` tells it something, `t` takes it over, `y` starts a ticket waiting for your yes, `l` shows its log, `o` opens its page, `m` moves it, `q` leaves. |
 | `coderhelm logs ACME-412 -f` | One run's log, by ticket key or run id, followed while it runs. It never shows your prompts. `--no-follow` prints and stops. `--full` shows Claude's raw stream. |
 | `coderhelm runs` | What runs here, what waits for your yes, what ran lately and your team's runs, with links. `--json` for scripts. |
 
@@ -826,7 +826,7 @@ To control the machine:
 | `coderhelm pause` / `coderhelm resume` | Pause sends new tickets to the cloud until you resume. |
 | `coderhelm start ACME-412` | Says yes to a ticket waiting for you, with **Ask before each start** on. |
 | `coderhelm diagnose` | Builds a problem report and shows it in full. It sends it only if you say yes. `--save-only` keeps it on the machine. |
-| `coderhelm update` | Applies a verified update now. During a run it waits. `--rollback` goes back one version. |
+| `coderhelm update` | Applies a verified update now, always to the installed runner (the one the background service runs), whichever `coderhelm` you typed. Any other copy of the runner on your PATH becomes a link to it. During a run it waits. `--rollback` goes back one version. |
 | `coderhelm safe acme/web NODE_ENV` | Marks a setting that looks like production as safe for that repo here. `coderhelm safe` lists them. `--remove` takes one back. |
 
 ## For admins
@@ -911,7 +911,7 @@ Other commands, beyond the two tables in [Your runs in a terminal](#your-runs-in
 | `coderhelm notifications` | Whether macOS shows CoderHelm's notifications. `test` sends one. `fix` asks macOS or opens System Settings, then waits. |
 | `coderhelm notify test` | Shows one notification of each kind. |
 | `coderhelm claude-login` | Signs Claude in for runs, or switches the account they use. |
-| `coderhelm uninstall` | Disconnects this machine and deletes its repo copies, CoderHelm's Claude folder and the runner. |
+| `coderhelm uninstall` | Disconnects this machine and deletes its repo copies, CoderHelm's Claude folder and the runner. CoderHelm marks the machine removed at once and its runs go to the cloud. If CoderHelm can't be reached then, a machine not heard from in 7 days is treated as gone on its own. |
 
 The settings `coderhelm settings set` takes:
 
