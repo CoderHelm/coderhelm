@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "461f057485cc13d43474540a8ec8d34e0e8f4b20";
+export const OPENAPI_REF = "03bbfe1904258e19c3af093ae45d1615111d277a";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -146,7 +146,7 @@ export interface OpenApiFields {
   RotateBody: "overlap_hours";
   RotatedSecret: "previous_secret_expires_at" | "secret";
   RoundIncomplete: "at" | "can_resume" | "files" | "kind" | "number" | "pushed" | "reason" | "summary" | "wip_branch";
-  Run: "answers" | "answers_url" | "applied_standards" | "branch" | "branches" | "cache_read_tokens" | "cache_write_tokens" | "checks" | "close_reason" | "closed_at" | "closed_by" | "closed_from" | "codegen_env_missing" | "continued_run_id" | "cost_usd" | "covered_by" | "created_at" | "current_pass" | "draft_hold" | "duration_s" | "error" | "exploration" | "files_modified" | "fix_location" | "github_wait" | "lesson" | "mcp_servers" | "merge_standing" | "models" | "no_change" | "outside_change_report" | "own_review" | "pass_history" | "plan_where" | "policy_approval" | "policy_note" | "pr_number" | "pr_numbers" | "pr_review" | "pr_review_comments" | "pr_url" | "pr_urls" | "preview" | "progress_notes" | "prs" | "questions" | "questions_url" | "repo" | "round_incomplete" | "run_id" | "sign_in_prompts" | "status" | "stop_kind" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "tooling_failure" | "traceability" | "trigger" | "updated_at" | "waiting_line" | "waiting_on";
+  Run: "answers" | "answers_url" | "applied_standards" | "branch" | "branches" | "cache_read_tokens" | "cache_write_tokens" | "checks" | "close_reason" | "closed_at" | "closed_by" | "closed_from" | "codegen_env_missing" | "continued_run_id" | "cost_usd" | "covered_by" | "created_at" | "current_pass" | "draft_hold" | "duration_s" | "error" | "exploration" | "files_modified" | "fix_location" | "github_wait" | "lesson" | "mcp_servers" | "merge_standing" | "models" | "no_change" | "outside_change_report" | "own_review" | "pass_history" | "plan_where" | "policy_approval" | "policy_note" | "pr_number" | "pr_numbers" | "pr_review" | "pr_review_comments" | "pr_url" | "pr_urls" | "preview" | "progress_notes" | "prs" | "questions" | "questions_url" | "repo" | "round_incomplete" | "run_id" | "sign_in_prompts" | "status" | "stop_kind" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "tooling_failure" | "traceability" | "trigger" | "ui_proof" | "updated_at" | "waiting_line" | "waiting_on";
   RunActionResult: "status";
   RunAnswer: "answer" | "answered_at" | "author" | "question" | "question_id";
   RunAwsGrant: "account" | "button" | "path" | "reads";
@@ -182,6 +182,12 @@ export interface OpenApiFields {
   RunTraceProof: "by" | "detail" | "state";
   RunTraceRow: "code" | "criterion" | "page" | "proof" | "source" | "tests";
   RunTrigger: "by" | "kind" | "label" | "ref" | "ref_url";
+  RunUiProof: "base_ref" | "base_side" | "conclusion" | "criteria" | "head" | "head_side" | "required" | "screen" | "title" | "unverified" | "why";
+  RunUiProofAssertion: "desktop" | "error" | "passed" | "phone" | "says";
+  RunUiProofCriterion: "base" | "criterion" | "head" | "page" | "steps" | "verdict" | "verdict_text";
+  RunUiProofGap: "what" | "why";
+  RunUiProofLeg: "assertions" | "console_errors" | "failed_requests" | "gif" | "ran" | "secs" | "trace" | "video" | "why";
+  RunUiProofSide: "how" | "label" | "why";
   RunWaitingOn: "action" | "detail" | "pause" | "since" | "url";
   RunWhere: never;
   Runner: "kind" | "label" | "presence" | "user";

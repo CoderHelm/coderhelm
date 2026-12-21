@@ -1,0 +1,58 @@
+---
+title: UI proof
+description: How CoderHelm clicks through each acceptance criterion in a real browser on the pull request and on its base, what it puts on the pull request, and how it keeps private data out of every frame.
+---
+
+When a pull request changes something a person sees, CoderHelm doesn't stop at loading the changed page. For each acceptance criterion it runs a short scenario in a real browser, on the pull request's head and on its base, and shows both: what the page did before the change and what it does now. You see the proof on the pull request without opening the preview yourself.
+
+## What runs
+
+- **One scenario per criterion.** A model reads the ticket's acceptance criteria (or the plan's criteria map) and the diff, and writes 3 to 12 steps per criterion: open a page, click, type, choose, then check what a person sees. Elements are found the way a person finds them, by their role and name, their label, their text or their placeholder. No CSS selectors, no scripts.
+- **CoderHelm's own driver runs it.** The model never drives the browser. The steps are data, checked before they run, and every address is a path on the site under test, so a scenario can't send the browser anywhere else. The browser is CoderHelm's own pinned Playwright and Chromium, never one your repository installs.
+- **The head and the base.** The head runs on the pull request's preview. Without one, CoderHelm starts your app in its sandbox from the package's own `dev`, `start` or `preview` script and reads the port from the line the server prints when it is ready. Without that either, it reads your CI's end-to-end job. The base runs on staging (from **Tests** settings or your end-to-end setup), else on the base branch's own preview, else from the base branch started in the sandbox.
+- **What it records.** For every assertion: the result, a frame at 1280 and at 390 wide. For every scenario and side: a video, a GIF of the decisive moment, a Playwright trace, console errors and failed requests.
+
+It runs once for each new head, after the preview is settled, and again on every push.
+
+### Budgets
+
+- At most 6 scenarios per head.
+- 90 seconds per scenario on each side.
+- 6 minutes for all scenarios together.
+
+Whatever a budget cuts is named on the pull request and on the run page. A cut step is never counted as passed.
+
+### Network
+
+The preview's host and the base's host are added to the sandbox's allowed hosts for that one run only, along with the package registry and the browser download. Your team's list of allowed hosts doesn't change. If your preview needs a sign-in, the access you saved in **Preview access** is sent to the preview's own host only (see [Pull request previews](/concepts/previews)).
+
+## On the pull request
+
+- **The UI proof block** in the description, rebuilt on every push. Each criterion shows its verdict, a before and after table of the deciding frames, and one GIF of the deciding moment. The images are kept on a private ref in your repository, so only people who can read the repository can open them.
+- **The CoderHelm UI proof check** on the head. It is neutral by default and only reports. It always lists what wasn't verified and why: a side that couldn't be reached, a criterion the browser can't show, a budget that ran out, a frame that was dropped.
+
+| Verdict | What it means |
+|---|---|
+| **Shown** | Fails on the base, passes on the pull request: the change shows. |
+| **True before too** | Passes on both: the scenario doesn't show a difference. |
+| **Passes on the head** | Passes on the pull request; the base couldn't be checked. |
+| **Fails on the head** | The change doesn't do it yet. CoderHelm takes it back with the head's frames and fixes it. |
+| **Not verified** | The head couldn't run it, with the reason. |
+
+### Make the proof required
+
+Open **Settings**, then **Repositories**, choose the repository and open **Preview access**. Turn on **UI proof required**. The check then fails when any criterion isn't shown passing on the head, so a branch rule can require it. It is off by default.
+
+## On the run page
+
+The run page has a **UI proof** panel. Each criterion shows the base's and the head's frames side by side, the GIF, the video player, and a link to download each side's trace. Open **Every frame** to see each assertion at desktop and phone width. A trace opens in Playwright's trace viewer (`npx playwright show-trace trace.zip`).
+
+## Private data stays out
+
+Before any frame, video or trace leaves the sandbox:
+
+- **Masks.** Password fields, anything marked `data-private`, and fields named after your hidden fields (the list in **Data sources**, such as `email` or `phone`) are painted over on the page itself, so they are hidden in the video too.
+- **A text check on every frame.** Each frame, and frames sampled from each video and GIF, is read as text. A frame that shows a secret CoderHelm holds for the repository, an email address, or a phone number is dropped, and the check names it. Email addresses on example domains such as `example.com` or `.test` are allowed, so use those in test data.
+- **Traces.** A trace that holds a secret or a value typed into a masked field is dropped and named. A scenario that types a password keeps its frames and video, without its trace.
+
+Mark anything else private on your pages with `data-private` to have it painted over.
