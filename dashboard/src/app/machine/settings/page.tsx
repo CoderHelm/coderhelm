@@ -28,6 +28,7 @@ import { OwnMcpSection } from "./own-mcp-section";
 import { OwnSetupSection } from "./own-setup-section";
 import { ProjectSection } from "./project-section";
 import { PlanSection } from "./plan-section";
+import { AppProofSection } from "./app-proof-section";
 import { TeamWorkSection } from "./team-work-section";
 import { foundOnMachine } from "@/components/local/first-run";
 
@@ -272,6 +273,8 @@ function Inner() {
           saving={saving}
           onSave={(next, what) => void save(next, what)}
         />
+
+        <AppProofSection machine={machine} machineWord={verb} />
 
         <MachineServicesSection
           machine={machine}

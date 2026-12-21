@@ -1205,6 +1205,84 @@ test("a run whose change touches no screen shows no UI proof panel, and media th
   await expect(page.getByTestId("ui-proof-gif")).toHaveCount(0);
 });
 
+// An app's proof: a desktop window, or a Mac that lacks the tools.
+const leg = (over: Record<string, unknown> = {}) => ({ ran: true, why: "", assertions: [], video: "", gif: "", trace: "", console_errors: [], failed_requests: [], secs: 4, ...over });
+const frame = (says: string, passed: boolean | null, desktop = "", phone = "", error = "") => ({ says, passed, error, desktop, phone, desktop_full: "", phone_full: "" });
+const DESKTOP_PROOF = {
+  head: "abc1234def56",
+  base_ref: "main",
+  screen: true,
+  why: "",
+  head_side: { how: "desktop_app", label: "the desktop app's own window (Electron)", why: "" },
+  base_side: { how: "desktop_app", label: "the desktop app's own window (Electron)", why: "" },
+  criteria: [
+    {
+      criterion: "The cart shows one total line, with shipping included",
+      page: "/",
+      verdict: "shown",
+      verdict_text: "Shown: fails on `main`, passes on this pull request.",
+      steps: ["Open `/`", "Click the button \"Add Trail mug\"", "Expect: The mug is in the cart", "Click the button \"Add Canvas tote\"", "Expect: The total includes shipping", "Expect: There is no second total line"],
+      head: leg({
+        assertions: [frame("The mug is in the cart", true, `${UI_MEDIA}/s0/head/a0.png?raw=true`), frame("The total includes shipping", true, `${UI_MEDIA}/s0/head/a1.png?raw=true`), frame("There is no second total line", true, `${UI_MEDIA}/s0/head/a2.png?raw=true`)],
+        video: `${UI_MEDIA}/s0/head/video.mp4?raw=true`,
+      }),
+      base: leg({
+        assertions: [frame("The mug is in the cart", true, `${UI_MEDIA}/s0/base/a0.png?raw=true`), frame("The total includes shipping", false, `${UI_MEDIA}/s0/base/a1-failed.png?raw=true`, "", "locator.waitFor: Timeout 10000ms exceeded."), frame("There is no second total line", null, "", "", "an earlier step failed")],
+        video: `${UI_MEDIA}/s0/base/video.mp4?raw=true`,
+      }),
+    },
+  ],
+  unverified: [
+    { what: "redaction", why: "the trace of \"The cart shows one total line, with shipping included\" on the head: a phone number showed" },
+    { what: "redaction", why: "the trace of \"The cart shows one total line, with shipping included\" on the base: a phone number showed" },
+  ],
+  title: "1 of 1 criterion passes on the head, 1 shown failing on the base",
+  conclusion: "neutral",
+  required: false,
+};
+const NEEDS_MAC = "this Mac doesn't have Xcode, an iOS simulator runtime, Maestro for the iOS proof";
+const IOS_PROOF = {
+  ...DESKTOP_PROOF,
+  head_side: { how: "none", label: "not reached", why: NEEDS_MAC },
+  base_side: { how: "none", label: "not reached", why: NEEDS_MAC },
+  criteria: [
+    { ...DESKTOP_PROOF.criteria[0], verdict: "unverified", verdict_text: `Not verified: ${NEEDS_MAC}.`, steps: [], head: leg({ ran: false, why: NEEDS_MAC }), base: leg({ ran: false, why: NEEDS_MAC }) },
+  ],
+  unverified: [{ what: "\"The cart shows one total line, with shipping included\"", why: NEEDS_MAC }],
+  title: "1 criterion not verified",
+};
+
+test("a desktop app's proof shows its window's frames at one width, labelled as the desktop app", async ({ page }) => {
+  const errors = watchConsole(page);
+  await mockApi(page, { run: baseRun({ merge_standing: STANDING.needs_person_approval, checks: GREEN_CHECKS, preview: null, ui_proof: DESKTOP_PROOF }) });
+  await stubUiMedia(page);
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  const panel = page.getByTestId("run-ui-proof");
+  await expect(panel.getByTestId("ui-proof-title")).toContainText("the head on the desktop app's own window (Electron)");
+  // One width: an app's frames are its own size, no desktop or phone toggle.
+  await expect(panel.getByTestId("ui-proof-width")).toHaveCount(0);
+  const cart = panel.getByTestId("ui-proof-criterion").first();
+  await expect(cart).toHaveAttribute("data-verdict", "shown");
+  await expect(cart.getByText("Before: main on the desktop app's own window (Electron)")).toBeVisible();
+  const frames = cart.locator('[data-testid="ui-proof-side"] [data-testid="ui-proof-frame"]');
+  await expect(frames.nth(0)).toHaveAttribute("src", `${UI_MEDIA}/s0/base/a1-failed.png?raw=true`);
+  await expect(frames.nth(1)).toHaveAttribute("src", `${UI_MEDIA}/s0/head/a2.png?raw=true`);
+  await expect(panel.getByTestId("ui-proof-move-to-mac")).toHaveCount(0);
+  await panelShots(page, "run-ui-proof-desktop-app");
+  expect(errors).toEqual([]);
+});
+
+test("an app a Mac couldn't prove says what it lacks and offers a Mac that's ready", async ({ page }) => {
+  const backend = await mockApi(page, { run: baseRun({ merge_standing: STANDING.needs_person_approval, checks: GREEN_CHECKS, preview: null, ui_proof: IOS_PROOF }) });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  const open = page.getByTestId("ui-proof-unverified");
+  await expect(open).toContainText("this Mac doesn't have Xcode");
+  await expect(page.getByTestId("ui-proof-title")).toContainText("the head wasn't run");
+  await expect(page.getByTestId("ui-proof-move-to-mac")).toHaveText("Move this run to a Mac that's ready");
+  await panelShots(page, "run-ui-proof-needs-mac");
+  void backend;
+});
+
 // The pictures for a person's review of the panel: E2E_FINAL_SHOTS names the folder.
 test.describe("UI proof pictures", () => {
   test.skip(!process.env.E2E_FINAL_SHOTS, "only when pictures are asked for");

@@ -1,0 +1,86 @@
+---
+title: UI proof for mobile and desktop apps
+description: How CoderHelm shows each acceptance criterion working in an Expo, React Native, Flutter, iOS, Android or Electron app, on your Mac or in the cloud, and what it needs to turn on.
+---
+
+[UI proof](/concepts/ui-proof) clicks through each acceptance criterion on the pull request and on its base, and shows before and after pictures. Apps get the same proof, in the same **UI proof** block on the pull request, the same **CoderHelm UI proof** check and the same panel on the run page. The pictures are at the device's own size, and the run page has a short video of each side.
+
+Simulators need a Mac, so where the proof runs depends on where the run codes.
+
+## On your Mac
+
+When a run codes on your Mac (see [Runs on your machine](/local-runs)), the CoderHelm app runs the proof itself, outside Claude's sandbox. Claude writes one short scenario per criterion; it never drives the simulator.
+
+1. **Both sides.** The change is the run's own copy. The base is a second copy at the base commit, removed afterwards.
+2. **Built with your repository's own tools.** CoderHelm reads what the app is from the repository and builds it the way you would.
+3. **A new device for each proof.** iOS: a new simulator, deleted afterwards. Android: a new emulator kept in the run's own folder, deleted afterwards. Your own simulators and emulators are never started, changed or deleted.
+4. **Clicked through with Maestro.** Each scenario taps, types and checks what a person sees, found by its label or text. A picture is taken after each check, and the screen is recorded.
+5. **Private data is painted over on your Mac** before anything leaves it (see below).
+
+It costs nothing extra: it runs on your Mac with your own Claude.
+
+### Expo
+
+Expo apps are the most tested path.
+
+- **Found from the repository:** `expo` in `package.json`, the app's bundle id, package name and link scheme in `app.json`, and an `eas.json` build profile for the simulator.
+- **Built once, then reused.** CoderHelm makes a debug build with `npx expo run:ios` or `npx expo run:android`. When `eas.json` has a simulator build profile and your Mac has the EAS CLI, it uses `eas build --local` with that profile instead. The build is kept for the files that change the native app (`package.json`, the lockfile, `app.json`, `eas.json`, the `ios` and `android` folders, config plugins). When a change only touches JavaScript, the kept build is installed again and only the JavaScript is reloaded, so the base and the head usually share one build.
+- **Your JavaScript from Metro.** For each side CoderHelm starts Metro on that side's code. An app with `expo-dev-client` is opened on Metro's bundle by its development link; scenarios that start on a screen other than the first open it by the app's link scheme (`fernway://cart`).
+
+### React Native, Flutter, iOS and Android projects
+
+- **React Native:** `react-native run-ios` or `run-android` with Metro, the same reuse as Expo.
+- **Flutter:** `flutter build ios --simulator` or `flutter build apk --debug`.
+- **Xcode projects** (SwiftUI, UIKit): `xcodebuild` for the simulator, with the project's own scheme.
+- **Gradle Android apps** (Kotlin, Java, Compose): `./gradlew assembleDebug`.
+
+Floorplan's app map knows each app's screens, so the scenarios open the screens the change touches.
+
+### Desktop apps
+
+- **Electron** (found from `electron`, `electron-builder` or Electron Forge in `package.json`): the app's own Electron opens its window from the package's `main` entry, and CoderHelm's pinned Playwright clicks through each scenario there, on the change and on the base, with a picture after each check, a video and a Playwright trace. Its `build` script runs first when it has one. The app keeps its data in the proof's own folder, never in yours, and never asks the keychain. On the pull request and the run page it reads as **the desktop app's own window**.
+- **Other macOS apps** are shown as "not verified" for now.
+
+## What your Mac needs
+
+**Your Mac** shows four checks, each with what it is for and the command to install what is missing:
+
+| Check | For |
+|---|---|
+| **Xcode and an iOS simulator** | iOS apps. Install Xcode from the App Store and open it once. Add a simulator with `xcodebuild -downloadPlatform iOS`. The Command Line Tools alone aren't enough. |
+| **Android emulator** | Android apps. Android Studio, or the command line tools with `platform-tools`, `emulator` and one system image, and Java 17 or newer. |
+| **Maestro** | Tapping through each scenario. `curl -fsSL "https://get.maestro.mobile.dev" \| bash` |
+| **EAS CLI** | Optional, for Expo apps with a simulator build profile. `npm i -g eas-cli` |
+
+A ticket for an app goes to one of your Macs that can prove it, when one is ready. Otherwise your usual Mac takes it and codes it, and the proof says what that Mac is missing. CoderHelm never installs these tools for you.
+
+## In the cloud
+
+Electron apps run in the cloud too: CoderHelm's sandbox is Linux, so the app's window opens there under a virtual display, with the same steps, pictures, video, trace and text check as on a Mac.
+
+Cloud runs have no simulators. For mobile apps CoderHelm uses the first of these that your repository has, and says which on the pull request:
+
+1. **The app's web version.** An Expo or React Native app with `react-native-web` and a web script (`expo start --web`) is clicked through by the web driver. It is labelled plainly as **the web version of the app, not the native app**.
+2. **Your screenshot tests.** When the change updates pictures your screenshot tests keep (Roborazzi, Paparazzi, Flutter golden tests, snapshot folders), CoderHelm shows each picture at the base and at the head.
+3. **Your mobile CI job.** A GitHub Actions workflow that runs Maestro, the Android emulator runner, Detox, or iOS simulator tests on a macOS runner, or an EAS Workflow with a Maestro job. CoderHelm reads its result on the pull request's head and links its recordings. EAS Workflows run on Expo's servers, so their recordings show once your EAS project is connected.
+4. **Otherwise, not verified.** The check names each path it looked for and didn't find, for example: "no web build, no screenshot tests, no mobile CI job and AWS Device Farm is off; needs a Mac with Xcode or the Android tools, or the team's mobile CI". The run page offers to move the run to a Mac that's ready.
+
+## Private data stays out
+
+Before any picture or video leaves your Mac:
+
+- **Every picture is read** with macOS's own text recognition. A line that shows a secret CoderHelm holds for the run, an email address or a phone number is painted over, and the picture is read again. A picture that still shows it is dropped and named on the check. Email addresses on example domains such as `example.com` are allowed, so use those in test data.
+- **Every video is read** one frame a second. A video with such a frame is dropped whole and named.
+- **Nothing unread leaves.** A picture that couldn't be read is dropped.
+- **Password fields** are hidden by iOS and Android themselves; in Electron apps, password fields and anything marked `data-private` are painted over as on the web.
+
+The pictures are kept on the same private ref in your repository as web UI proof, so only people who can read the repository can open them.
+
+## Planned: AWS Device Farm and shared hosts
+
+CoderHelm installs run in your team's own AWS account, so the next cloud path uses it. It will be off by default, with the cost shown before you turn it on.
+
+- **AWS Device Farm, Android first.** The cloud run builds the `.apk` in its sandbox (Expo: `eas build --local -p android`, or `expo prebuild` and Gradle), uploads it to Device Farm, and runs each scenario as an Appium test on a real device. The video and pictures come back in the same proof, through the same redaction. iOS on real devices needs an `.ipa` signed by your team, so it is offered only when your repository or CI already makes one. Device Farm is metered by the device minute; **Settings** will hold a budget per run and per month, and a run that would pass it stops and says so.
+- **Shared hosts, only if teams ask.** An AWS Graviton bare metal host can run arm64 Android emulators for every run of the team, and an EC2 Mac host (rented for at least 24 hours, two macOS virtual machines each) can run iOS simulators. These are designed, not built.
+
+Until then, the "not verified" line says when Device Farm is off.

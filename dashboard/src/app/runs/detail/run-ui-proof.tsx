@@ -217,9 +217,28 @@ const WIDTHS: { value: Width; label: string }[] = [
   { value: "phone", label: "Phone" },
 ];
 
-export function RunUiProofPanel({ proof }: { proof: RunUiProof | null | undefined }) {
-  const [width, setWidth] = useState<Width>("desktop");
+/** The sides an app ran on: a simulator, an emulator, or its own desktop window. */
+const NATIVE = new Set(["simulator", "emulator", "desktop_app"]);
+
+/** Which widths the frames come in: an app's are its own size, one width. */
+export function widthsOf(proof: RunUiProof): Width[] {
+  const all = proof.criteria.flatMap((c) => [...c.head.assertions, ...c.base.assertions]);
+  const has = (w: Width) => all.some((a) => !!safe(w === "phone" ? a.phone : a.desktop));
+  if (NATIVE.has(proof.head_side.how) || NATIVE.has(proof.base_side.how)) return has("phone") ? ["phone"] : ["desktop"];
+  return ["desktop", "phone"];
+}
+
+/** A "not verified" line that a Mac with the tools would settle. */
+export function needsMac(proof: RunUiProof): boolean {
+  return proof.unverified.some((g) => /needs a Mac with Xcode|this Mac doesn't have/.test(g.why)) || /needs a Mac with Xcode/.test(proof.why);
+}
+
+export function RunUiProofPanel({ proof, onMoveToMac }: { proof: RunUiProof | null | undefined; onMoveToMac?: () => Promise<void> }) {
+  const [chosen, setWidth] = useState<Width>("desktop");
+  const [move, setMove] = useState<{ busy: boolean; error: string }>({ busy: false, error: "" });
   if (!proof || !proof.screen) return null;
+  const widths = widthsOf(proof);
+  const width: Width = widths.includes(chosen) ? chosen : widths[0];
   const check = CHECK[proof.conclusion] ?? CHECK.neutral;
   const baseName = proof.base_ref || "base";
   const baseTitle = `Before: ${baseName} on ${proof.base_side.label}`;
@@ -236,11 +255,11 @@ export function RunUiProofPanel({ proof }: { proof: RunUiProof | null | undefine
       <p className="text-sm text-fg" data-testid="ui-proof-title">
         {proof.title}.{" "}
         <span className="text-fg-muted">
-          On <span className="text-data">{proof.head.slice(0, 7)}</span>: the head on {proof.head_side.label},{" "}
+          On <span className="text-data">{proof.head.slice(0, 7)}</span>: {proof.head_side.how === "none" ? "the head wasn't run" : `the head on ${proof.head_side.label}`},{" "}
           {proof.base_side.how === "none" ? "no base" : `${baseName} on ${proof.base_side.label}`}.
         </span>
       </p>
-      {anyFrames && (
+      {anyFrames && widths.length > 1 && (
         <div role="group" aria-label="Frame width" className="inline-flex rounded-md border border-line bg-surface p-0.5" data-testid="ui-proof-width">
           {WIDTHS.map((w) => (
             <button
@@ -263,7 +282,27 @@ export function RunUiProofPanel({ proof }: { proof: RunUiProof | null | undefine
         </ol>
       )}
       <div className="rounded-lg border border-line bg-surface px-4 py-3" data-testid="ui-proof-unverified">
-        <p className="text-sm font-medium text-fg">Not verified</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium text-fg">Not verified</p>
+          {onMoveToMac && needsMac(proof) && (
+            <button
+              type="button"
+              disabled={move.busy}
+              onClick={() => {
+                setMove({ busy: true, error: "" });
+                onMoveToMac().then(
+                  () => setMove({ busy: false, error: "" }),
+                  (e: unknown) => setMove({ busy: false, error: e instanceof Error ? e.message : "It couldn't be moved." }),
+                );
+              }}
+              className={`text-sm font-medium text-info underline-offset-2 hover:underline disabled:opacity-60 ${focusRing}`}
+              data-testid="ui-proof-move-to-mac"
+            >
+              {move.busy ? "Moving…" : "Move this run to a Mac that's ready"}
+            </button>
+          )}
+        </div>
+        {move.error && <p className="mt-1 text-sm text-bad" role="alert">{move.error}</p>}
         {proof.unverified.length === 0 ? (
           <p className="mt-1 text-sm text-fg-muted">Nothing: every criterion ran on both sides with every frame kept.</p>
         ) : (

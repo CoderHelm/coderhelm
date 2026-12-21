@@ -92,6 +92,20 @@ export interface Machine {
   verdict?: import("./machine-status").Verdict | null;
   /** The folders macOS guards that hold a picked clone, and whether the runner may read them (checked on the machine; null: not checked yet). */
   folder_access?: FolderAccess[];
+  /** What UI proof of mobile and desktop apps needs on this machine, as the runner found it. Absent from an older runner. */
+  app_proof?: AppProofCheck[];
+}
+
+/** One thing app proof needs ("Xcode and an iOS simulator"), with what to run when it's missing. */
+export interface AppProofCheck {
+  /** `ios`, `android`, `maestro` or `eas`. */
+  key: string;
+  name: string;
+  ok: boolean;
+  /** The versions found, or what is missing. */
+  detail: string;
+  fix?: string;
+  for_what: string;
 }
 
 /** A folder macOS guards (Documents, Desktop, Downloads) and whether the runner may read it. */

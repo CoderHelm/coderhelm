@@ -33,6 +33,7 @@ import { useJiraSite } from "@/lib/use-jira-site";
 import { HelpLink } from "@/components/support";
 import { Tabs } from "@/components/tabs";
 import { localRunView, type RunFacts } from "@/lib/local-run-view";
+import { localApi } from "@/lib/local-runs";
 import { LocalOutcome, LocalOverview, LocalStatus, LocalTimeline, TeamWorkLine, useLocalRun } from "./local-run";
 import { RunPlanLine } from "./run-plan";
 import { StatTile } from "@/components/stat-tile";
@@ -1379,7 +1380,10 @@ function RunDetailInner() {
           bottom={
             <>
               <RunPreviewPanel preview={run.preview} />
-          <RunUiProofPanel proof={run.ui_proof} />
+          <RunUiProofPanel
+            proof={run.ui_proof}
+            onMoveToMac={() => localApi.where(runId, "local").then(() => { void reloadLocal(); })}
+          />
               <RuleProposals runId={runId} title="Rules from the review of this run" />
               <RunOutputs runId={runId} status={run.status} focus={searchParams.get("output")} />
             </>
@@ -1486,7 +1490,10 @@ function RunDetailInner() {
             </div>
           </div>
           <RunPreviewPanel preview={run.preview} />
-          <RunUiProofPanel proof={run.ui_proof} />
+          <RunUiProofPanel
+            proof={run.ui_proof}
+            onMoveToMac={() => localApi.where(runId, "local").then(() => { void reloadLocal(); })}
+          />
           <RuleProposals runId={runId} title="Rules from the review of this run" />
           <RunOutputs runId={runId} status={run.status} focus={searchParams.get("output")} />
         </div>
