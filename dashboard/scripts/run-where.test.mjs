@@ -4,7 +4,7 @@
 // move while it is on its way. `node --test scripts/run-where.test.mjs`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { machineChoices, whereWords } from "../src/lib/run-where.ts";
+import { machineChoices, repoChosen, whereWords } from "../src/lib/run-where.ts";
 
 const cloudBeforeCoding = {
   stage: "decided",
@@ -62,4 +62,59 @@ test("the machine list is Run on's machines, mine first, never the cloud", () =>
   );
   assert.deepEqual(machineChoices({ ...r, can_choose: false }), []);
   assert.deepEqual(machineChoices(null), []);
+});
+
+// The first step (reading the ticket, picking a Jira ticket's repo) runs on
+// CoderHelm's servers whatever comes next: never said as "the cloud".
+const reading = {
+  stage: "reading",
+  executor: "cloud",
+  why: "other",
+  mine: true,
+  person_name: "Dana Ortiz",
+  can_local: false,
+  can_cloud: false,
+};
+
+test("a run reading its ticket with nothing known says no place at all", () => {
+  const w = whereWords(reading, { viewerOnMac: true });
+  assert.deepEqual(w, { place: "none", line: "Reading the ticket", reason: null, fix: null, action: null, pick: null });
+  assert.doesNotMatch(JSON.stringify(w), /cloud/i);
+});
+
+test("a ready Mac next is named, with the plan when it writes it too", () => {
+  const mac = { ...reading, executor: "local", why: "machine_ready", machine_os: "macos", machine_name: "Dana's MacBook", can_cloud: true };
+  assert.deepEqual(whereWords({ ...mac, next: { plans: true } }), {
+    place: "local",
+    line: "Reading the ticket",
+    reason: "Your Mac (Dana's MacBook) takes the plan and code next",
+    fix: null,
+    action: { to: "cloud", label: "Run it in the cloud instead" },
+    pick: null,
+  });
+  assert.equal(whereWords({ ...mac, next: { plans: false } }).reason, "Your Mac (Dana's MacBook) codes it after the plan");
+  // Someone else's: by their name, never their machine's.
+  const sams = whereWords({ ...mac, mine: false, person_name: "Sam Lee", machine_name: "", next: { plans: true } });
+  assert.equal(sams.reason, "Sam's Mac takes the plan and code next");
+});
+
+test("the assignee's own choice stays open while it reads, without saying a place", () => {
+  const w = whereWords({ ...reading, can_local: true }, { viewerOnMac: true });
+  assert.equal(w.place, "none");
+  assert.equal(w.reason, null);
+  assert.deepEqual(w.action, { to: "local", label: "Run it on my Mac" });
+});
+
+test("once decided, the place is said as before", () => {
+  const w = whereWords({ ...reading, stage: "decided", why: "switched_off" });
+  assert.equal(w.place, "cloud");
+  assert.equal(w.line, "Runs in CoderHelm's cloud");
+});
+
+test("a Jira run's repo is not chosen until it is named in full", () => {
+  assert.equal(repoChosen("fernway/shop"), true);
+  assert.equal(repoChosen("/"), false);
+  assert.equal(repoChosen(""), false);
+  assert.equal(repoChosen(undefined), false);
+  assert.equal(repoChosen("fernway/"), false);
 });

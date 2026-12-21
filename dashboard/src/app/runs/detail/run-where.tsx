@@ -5,7 +5,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ChevronDownIcon, CloudIcon, LaptopIcon } from "@/components/icons";
+import { BookIcon, ChevronDownIcon, CloudIcon, LaptopIcon } from "@/components/icons";
 import { Ico } from "@/components/local/parts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
 import { useToast } from "@/components/toast";
@@ -59,7 +59,7 @@ export function RunWhere({ runId, repo, placement, done, onChanged }: { runId: s
       data-why={placement.why}
     >
       <p className="flex min-w-0 items-start gap-2 text-sm">
-        <Ico size="mt-1 h-3.5 w-3.5" className="text-fg-muted">{w.place === "local" ? <LaptopIcon /> : <CloudIcon />}</Ico>
+        <Ico size="mt-1 h-3.5 w-3.5" className="text-fg-muted">{w.place === "local" ? <LaptopIcon /> : w.place === "none" ? <BookIcon /> : <CloudIcon />}</Ico>
         <span className="min-w-0 [overflow-wrap:anywhere]">
           <span className="font-medium text-fg" data-testid="run-where-line">{w.line}</span>
           {w.reason && (

@@ -63,7 +63,7 @@ export function useLocalRun(runId: string, facts: RunFacts | null, active: boole
   useEffect(() => {
     // A run still planning is read again too: where it codes can change
     // before the hand-off (a machine wakes, a repo is picked).
-    if ((!detail && placement?.stage !== "after_plan") || !active) return;
+    if ((!detail && placement?.stage !== "after_plan" && placement?.stage !== "reading") || !active) return;
     const t = setInterval(() => void load(), POLL_MS);
     return () => clearInterval(t);
   }, [detail, placement?.stage, active, load]);

@@ -7,7 +7,7 @@ import { iso, mockLocal, runDetail, runLocal, type LocalDb } from "./local-runs-
 // widths.
 
 const DIR = process.env.RUN_WHERE_SHOTS_DIR;
-const SIZES = { desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } } as const;
+const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } } as const;
 
 const MAC = { machine_os: "macos", machine_name: "Dana's MacBook", person_name: "Dana Ortiz" };
 
@@ -114,6 +114,59 @@ test.describe("where the run codes", () => {
     await expect(page.getByTestId("run-where-line")).toHaveText("Stopped before coding; it would have run in CoderHelm's cloud");
     await expect(page.getByTestId("run-where-reason")).toHaveText(/The ticket isn't assigned to you/);
     await shot(page, "where-stopped-at-plan");
+  });
+
+  // The first step runs on CoderHelm's servers whatever comes next: until
+  // the hand-off decides, the page never says "the cloud".
+  const readingRun = runDetail({ status: "running", repo: "/", current_pass: "triage", pass_history: [{ pass: "triage" }] });
+  const readingPlace = (over: Record<string, unknown> = {}) => ({ stage: "reading", executor: "cloud", why: "other", mine: true, person_name: "Dana Ortiz", can_local: false, can_cloud: false, ...over });
+
+  test("a run reading its ticket, its repo not picked yet, says no place at all", async ({ page }) => {
+    await open(page, notLocal(readingPlace()), { run: readingRun });
+    const where = page.getByTestId("run-where");
+    await expect(where).toHaveAttribute("data-stage", "reading");
+    await expect(where).toHaveAttribute("data-place", "none");
+    await expect(page.getByTestId("run-where-line")).toHaveText("Reading the ticket");
+    await expect(page.getByTestId("run-where-reason")).toHaveCount(0);
+    await expect(page.getByTestId("run-where-move")).toHaveCount(0);
+    await expect(where).not.toContainText(/cloud/i);
+    // A Jira run's "/" is no repo: it is still being chosen.
+    await expect(page.getByText("Choosing a repository…")).toBeVisible();
+    await shot(page, "where-reading-pending");
+  });
+
+  test("a run reading its ticket names the assignee's ready Mac that takes it next", async ({ page }) => {
+    const db = await open(page, notLocal(readingPlace({ executor: "local", why: "machine_ready", ...MAC, can_cloud: true, next: { plans: true } })), {
+      run: { ...readingRun, repo: "fernway/shop" },
+    });
+    await expect(page.getByTestId("run-where")).toHaveAttribute("data-place", "local");
+    await expect(page.getByTestId("run-where-line")).toHaveText("Reading the ticket");
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/Your Mac \(Dana's MacBook\) takes the plan and code next/);
+    await shot(page, "where-reading-your-mac");
+    // The plan step starts and the hand-off decides: the real place, as before.
+    db.local = notLocal(placement({ stage: "decided", executor: "cloud", why: "chose_cloud", chosen_by_viewer: true }));
+    await page.getByTestId("run-where-move").click();
+    await expect(page.getByTestId("run-where")).toHaveAttribute("data-stage", "decided");
+    await expect(page.getByTestId("run-where-line")).toHaveText("Runs in CoderHelm's cloud");
+    expect(db.calls.find((c) => c.method === "POST" && c.path.endsWith("/local/where"))?.body).toEqual({ where: "cloud" });
+  });
+
+  test("someone else's ready Mac is named by its person", async ({ page }) => {
+    await open(page, notLocal(readingPlace({ executor: "local", why: "machine_ready", mine: false, person_name: "Sam Lee", machine_os: "macos", next: { plans: false } })), {
+      run: { ...readingRun, repo: "fernway/shop" },
+    });
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/Sam's Mac codes it after the plan/);
+    await expect(page.getByTestId("run-where-move")).toHaveCount(0);
+  });
+
+  test("once the hand-off decided, the run says its real place", async ({ page }) => {
+    await open(page, notLocal(placement({ stage: "decided", why: "switched_off" })), {
+      run: runDetail({ status: "running", repo: "fernway/shop", current_pass: "implement", pass_history: [{ pass: "triage" }, { pass: "plan" }, { pass: "implement" }] }),
+    });
+    await expect(page.getByTestId("run-where")).toHaveAttribute("data-place", "cloud");
+    await expect(page.getByTestId("run-where-line")).toHaveText("Runs in CoderHelm's cloud");
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/"Run my tickets on my machine" is off/);
+    await shot(page, "where-decided-cloud");
   });
 
   test("an older server's 404 shows no line, and nothing else breaks", async ({ page }) => {

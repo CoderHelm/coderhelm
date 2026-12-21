@@ -643,7 +643,8 @@ export type WhereWhy =
  * were now; `decided`: routed (or it never codes on a machine).
  */
 export interface Placement {
-  stage: "after_plan" | "decided";
+  /** `reading`: the run's first step (reading the ticket, picking a Jira ticket's repo), before anything about its plan or code is decided. */
+  stage: "reading" | "after_plan" | "decided";
   executor: Executor;
   why: WhereWhy;
   person_name?: string;
@@ -670,6 +671,8 @@ export interface Placement {
   kind?: string;
   /** A move to a machine asked and on its way. */
   moving?: { label: string; by_name: string } | null;
+  /** While it reads the ticket: the machine next (`machine_name`, `person_name`, `mine`), when the router would send it to one that is ready now; `plans`: that machine writes the plan too. Absent: not known yet. */
+  next?: { plans: boolean } | null;
 }
 
 /** `GET /api/runs/{id}/local`, read once: the local side (null for a run local runs never touched) and where it codes. */
