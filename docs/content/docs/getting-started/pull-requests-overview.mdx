@@ -33,7 +33,7 @@ Every open pull request is in exactly one place. CoderHelm works it out once, an
 | **Waiting for a review** | A review is required and hasn't happened, or the pull request changed since the last one. "Nobody was asked" says when no reviewer was asked yet. | The reviewer, or the author to ask one |
 | **Changes asked for** | A reviewer asked for changes, or a conversation that must be settled is still open. | The author |
 | **Checks failing** | A check that has to pass is failing. | The author. On CoderHelm's own pull request, comment `@coderhelm fix ci`. |
-| **Has conflicts** | The branch it merges into moved on, and the changes clash. | The author. On CoderHelm's own pull request, comment `@coderhelm fix conflicts`. |
+| **Has conflicts** | The branch it merges into moved on, and the changes clash. | The author. On CoderHelm's own pull request, CoderHelm merges the base in itself; when it refused a merge (both sides changed the same lines and it can't tell which should stand), the pull request says a person resolves it and why, and tells that person once. |
 | **Waiting on another pull request** | Another pull request has to merge first. | Whoever holds that one |
 | **Checks running** | Checks are still running. | Nobody yet |
 | **CoderHelm is working on it** | CoderHelm is changing or reviewing it right now. | CoderHelm |
