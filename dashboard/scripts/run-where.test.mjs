@@ -125,3 +125,39 @@ test("a Jira run's repo is not chosen until it is named in full", () => {
   assert.equal(repoChosen(undefined), false);
   assert.equal(repoChosen("fernway/"), false);
 });
+
+// A run across several repositories.
+const several = ["fernway/storefront", "fernway/orders-api"];
+
+test("a Jira ticket naming several repositories chooses repositories", () => {
+  const w = whereWords({ stage: "reading", executor: "cloud", why: "other", mine: true, can_local: false, can_cloud: false, choosing_repo: true, repos: several });
+  assert.equal(w.line, "Reading the ticket");
+  assert.equal(w.reason, "Choosing repositories");
+  assert.equal(w.place, "none");
+  const one = whereWords({ stage: "reading", executor: "cloud", why: "other", mine: true, can_local: false, can_cloud: false, choosing_repo: true });
+  assert.equal(one.reason, "Choosing a repository");
+});
+
+test("the Mac next for several repositories names them", () => {
+  const p = { stage: "reading", executor: "local", why: "machine_ready", mine: true, machine_os: "macos", can_local: false, can_cloud: true, next: { plans: true }, repos: several };
+  const w = whereWords(p, { viewerOnMac: true });
+  assert.equal(w.reason, "Your Mac takes the plan and code for storefront and orders-api next");
+  assert.equal(w.place, "local");
+  const later = whereWords({ ...p, next: { plans: false } }, { viewerOnMac: true });
+  assert.equal(later.reason, "Your Mac codes storefront and orders-api after the plan");
+});
+
+test("the repository the Mac isn't ready for is named, and the run is in the cloud", () => {
+  const base = { stage: "decided", executor: "cloud", mine: true, machine_os: "macos", can_local: false, can_cloud: false, repos: several, blocked_repo: "fernway/orders-api" };
+  assert.equal(whereWords({ ...base, why: "repo_not_picked" }).reason, "orders-api isn't picked on your Mac");
+  assert.equal(whereWords({ ...base, why: "machine_not_ready" }).reason, "Your Mac isn't ready for orders-api");
+  assert.equal(whereWords({ ...base, why: "no_repo_access" }).reason, "Your GitHub access can't read orders-api");
+  assert.equal(whereWords({ ...base, why: "repo_not_picked" }).line, "Runs in CoderHelm's cloud");
+  assert.deepEqual(whereWords({ ...base, why: "repo_not_picked" }).fix, { label: "Open settings", href: "/machine/settings" });
+});
+
+test("a run on the Mac across several repositories says one copy each", () => {
+  const w = whereWords({ stage: "decided", executor: "local", why: "machine_ready", mine: true, machine_os: "macos", can_local: false, can_cloud: false, repos: [...several, "fernway/ledger"] });
+  assert.equal(w.line, "Running on your Mac");
+  assert.equal(w.reason, "One copy each of storefront, orders-api and ledger");
+});

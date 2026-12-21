@@ -35,12 +35,22 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   const place: "local" | "cloud" = p.executor === "local" ? "local" : "cloud";
   const named = p.machine_name ? (p.mine ? `your ${dev} (${p.machine_name})` : p.machine_name) : theirs;
 
+  // A run across several repositories names them ("storefront and orders-api").
+  const several = (p.repos ?? []).length > 1 ? repoNames(p.repos ?? []) : null;
+
   // The first step runs on CoderHelm's servers whatever comes next: it
   // says that, and the machine next only when the server names a ready one.
   if (p.stage === "reading" && !opts.done) {
     const who = p.mine ? named : theirs;
     // No repo yet: no machine can be ready for it, so none is named.
-    const next = p.choosing_repo ? "Choosing a repository" : p.next ? `${cap(who)} ${p.next.plans ? "takes the plan and code next" : "codes it after the plan"}` : null;
+    const choosing = several ? "Choosing repositories" : "Choosing a repository";
+    const next = p.choosing_repo
+      ? choosing
+      : p.next
+        ? several
+          ? `${cap(who)} ${p.next.plans ? `takes the plan and code for ${several} next` : `codes ${several} after the plan`}`
+          : `${cap(who)} ${p.next.plans ? "takes the plan and code next" : "codes it after the plan"}`
+        : null;
     const action: WhereWords["action"] = p.choosing_repo ? null : p.can_cloud && p.next ? { to: "cloud", label: "Run it in the cloud instead" } : p.can_local ? { to: "local", label: `Run it on my ${dev}` } : null;
     return { place: p.next && !p.choosing_repo ? "local" : "none", line: "Reading the ticket", reason: next, fix: null, action, pick: null };
   }
@@ -92,7 +102,17 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
     not_checked: "CoderHelm couldn't check where it runs just now; it checks again when you come back",
     other: null,
   };
-  const reason = REASON[p.why] ?? null;
+  // Across several repositories, the one the machine isn't ready for is named.
+  const blocked = p.blocked_repo ? shortRepo(p.blocked_repo) : null;
+  const BLOCKED: Partial<Record<WhereWhy, string>> = blocked
+    ? {
+        repo_not_picked: `${blocked} isn't picked on ${theirs}`,
+        machine_not_ready: `${cap(theirs)} isn't ready for ${blocked}`,
+        no_repo_access: `${cap(their)} GitHub access can't read ${blocked}`,
+        team_cloud_repo: `Your team runs ${blocked} in the cloud`,
+      }
+    : {};
+  const reason = BLOCKED[p.why] ?? REASON[p.why] ?? (several && place === "local" ? `One copy each of ${several}` : null);
 
   let fix: WhereWords["fix"] = null;
   if (p.why === "jira_not_linked" && p.viewer_jira_unlinked) fix = { label: "Connect", href: "/foryou" };
@@ -115,6 +135,18 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   const pick = !opts.done && p.can_move && p.kind ? { kind: p.kind } : null;
 
   return { place, line, reason, fix, action, pick };
+}
+
+/** A repository's own name, without its owner. */
+export function shortRepo(repo: string): string {
+  return repo.split("/").pop() || repo;
+}
+
+/** The repositories a run works in, by name: "storefront and orders-api", "a, b and c". */
+export function repoNames(repos: string[]): string {
+  const n = repos.map(shortRepo);
+  if (n.length <= 1) return n[0] ?? "";
+  return `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`;
 }
 
 /** A repo named in full: a Jira ticket's run is "/" until its first step picks one. */
