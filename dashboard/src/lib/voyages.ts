@@ -193,16 +193,20 @@ export type Accept = "none" | "pending" | "accepted" | "declined";
 export interface Person {
   /** User id. */
   id: string;
-  /** Name. */
+  /** Name: their name, else their email, else their GitHub login. */
   name: string;
+  /** Their email, when their record has one. */
+  email?: string;
+  /** Their GitHub login, when they linked GitHub. */
+  login?: string;
   /** GitHub is linked: CoderHelm can run on their machine. */
   github_linked: boolean;
   /** Their machine in words ("Dana's MacBook"), empty without one. */
   machine?: string;
   /** The machine is online now. */
   machine_online: boolean;
-  /** Open voyage items they answer for, across running voyages. */
-  open: number;
+  /** Open voyage items they answer for, across running voyages; left out when the team's voyages couldn't be read. */
+  open?: number;
   /** They accept voyage items others give them without being asked. */
   accepts_without_asking: boolean;
   /** Can be given work (members and up; viewers only read). */

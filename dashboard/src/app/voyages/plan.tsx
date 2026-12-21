@@ -15,6 +15,7 @@ import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import { CheckIcon } from "@/components/icons";
 import { voyagesApi, type EditOp, type Item, type Person, type Voyage } from "@/lib/voyages";
 import { afterText, doneHow, isDone, live, milestoneRank, pillWords, stepNote, steps, suggestOrder, whereWords, waitsOn } from "@/lib/voyage-plan";
+import { currentPersonId, openWords, personLabel, personMatches } from "@/lib/voyage-people";
 import { Chip, GripIcon, ItemStatePill, PersonIcon, RunIcon, SIZE_LABEL, SparkleIcon, runPlace } from "./parts";
 import { VoyageHands } from "./voyage-menu";
 
@@ -58,7 +59,8 @@ export function PersonButton({ item, onEdit, disabled }: { item: Item; onEdit?: 
   const [open, setOpen] = useState(false);
   const [find, setFind] = useState("");
   const { people, error } = usePeople(open);
-  const name = item.assignee?.trim() || "";
+  // A member given the item before their record had a name still has it.
+  const name = item.assignee?.trim() || (item.assignee_id ? "A teammate without a name" : "");
   const label = name || "Unassigned";
   if (!onEdit) {
     return (
@@ -68,14 +70,15 @@ export function PersonButton({ item, onEdit, disabled }: { item: Item; onEdit?: 
       </span>
     );
   }
-  const q = find.trim().toLowerCase();
-  const shown = (people ?? []).filter((p) => p.can_be_given && (!q || p.name.toLowerCase().includes(q)));
-  const pick = async (to: string | null, who: string) => {
+  const shown = (people ?? []).filter((p) => p.can_be_given && !!p.id && personMatches(p, find));
+  // One tick at most: the member the item names, or "Unassigned" when nobody has it.
+  const current = currentPersonId(people, item);
+  const pick = async (to: string | null) => {
     setOpen(false);
     setFind("");
-    if ((to ?? "") === (item.assignee_id ?? "") && (to || !name)) return;
+    // The same person again (or nobody again) saves nothing.
+    if (to ? to === current : !name && !item.assignee_id) return;
     await onEdit([{ op: "assign", items: [item.id], to }]);
-    void who;
   };
   const ticket = item.ticket?.tracker === "jira" ? "Jira" : item.ticket?.tracker === "github" ? "GitHub" : "";
   return (
@@ -90,7 +93,7 @@ export function PersonButton({ item, onEdit, disabled }: { item: Item; onEdit?: 
         <input autoFocus value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a teammate" aria-label="Find a teammate" className={inputClass} data-testid="person-find" />
         <ul className="mt-2 space-y-0.5" role="listbox" aria-label="Assign to">
           <li>
-            <button type="button" role="option" aria-selected={!name} onClick={() => void pick(null, "")} className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-control ${focusRing}`} data-testid="person-option" data-person="">
+            <button type="button" role="option" aria-selected={!name} onClick={() => void pick(null)} className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-control ${focusRing}`} data-testid="person-option" data-person="">
               <Avatar />
               <span className="flex-1 text-fg">Unassigned</span>
               {!name && <CheckMarkSmall />}
@@ -98,18 +101,21 @@ export function PersonButton({ item, onEdit, disabled }: { item: Item; onEdit?: 
           </li>
           {!people && !error && <li className="px-2 py-1.5 text-xs text-fg-muted">Reading the team…</li>}
           {error && <li className="px-2 py-1.5 text-xs text-bad">The team couldn&rsquo;t be read. Close and try again.</li>}
+          {people && !error && !shown.length && <li className="px-2 py-1.5 text-xs text-fg-muted">{find.trim() ? "Nobody on the team matches." : "Nobody else on the team can be given work."}</li>}
           {shown.map((p) => {
-            const on = p.id === item.assignee_id || (!item.assignee_id && p.name.trim().toLowerCase() === name.toLowerCase());
+            const on = p.id === current;
+            const label = personLabel(p);
+            const load = openWords(p);
             return (
               <li key={p.id}>
-                <button type="button" role="option" aria-selected={on} onClick={() => void pick(p.id, p.name)} className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-control ${focusRing}`} data-testid="person-option" data-person={p.id}>
-                  <Avatar name={p.name} />
+                <button type="button" role="option" aria-selected={on} onClick={() => void pick(p.id)} className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-control ${focusRing}`} data-testid="person-option" data-person={p.id}>
+                  <Avatar name={label} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-fg">
-                      {p.name}
+                    <span className="block truncate text-fg" data-testid="person-name">
+                      {label}
                       {p.you ? " (you)" : ""}
                     </span>
-                    <span className="block text-xs text-fg-muted">{p.open === 1 ? "1 open item" : `${p.open} open items`}</span>
+                    {load && <span className="block text-xs text-fg-muted" data-testid="person-load">{load}</span>}
                   </span>
                   {on && <CheckMarkSmall />}
                 </button>

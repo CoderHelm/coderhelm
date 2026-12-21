@@ -357,8 +357,14 @@ function synced(over: Partial<NonNullable<Voyage["sync"]>> = {}): Voyage {
   });
 }
 
+/** What `GET /api/voyages/people` answers here (a spec may swap in its own team). */
+export interface PeopleAnswer {
+  middle: number;
+  people: { id: string; name: string; email?: string; login?: string; github_linked: boolean; machine?: string; machine_online: boolean; open?: number; accepts_without_asking: boolean; can_be_given: boolean; note?: string; you: boolean }[];
+}
+
 /** The people the assign picker lists. */
-export const PEOPLE = {
+export const PEOPLE: PeopleAnswer = {
   middle: 1,
   people: [
     { id: "u_ana", name: "Ana Ruiz", github_linked: true, machine: "Ana's Mac mini", machine_online: false, open: 0, accepts_without_asking: false, can_be_given: true, you: false },
@@ -397,6 +403,8 @@ export interface VoyageDb {
   calls: { method: string; path: string; body: unknown }[];
   /** Answer every write with this status and message (a refusal). */
   refuse?: { status: number; message: string };
+  /** The team the people pickers list; PEOPLE when not set. */
+  people?: PeopleAnswer;
 }
 
 /** Answers every API call the voyage pages make. `db` is live: a spec changes it to change the next answer. */
@@ -422,7 +430,7 @@ export async function mockVoyage(page: Page, state = "on_track", role = "admin")
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_fernway", org: "fernway", status: "active", current: true }] });
     if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true, email_run_complete: false, email_run_failed: true });
     const base = `/api/voyages/${VOYAGE_ID}`;
-    if (p === "/api/voyages/people") return json(route, PEOPLE);
+    if (p === "/api/voyages/people") return json(route, db.people ?? PEOPLE);
     if (!p.startsWith("/api/voyages/")) return json(route, { error: "not found" }, 404);
     if (method !== "GET" && db.refuse) return json(route, { error: db.refuse.message }, db.refuse.status);
     const v = db.voyage;
@@ -439,10 +447,10 @@ export async function mockVoyage(page: Page, state = "on_track", role = "admin")
       const ops = (body as { ops: { op: string; items: string[]; to?: string | null; how?: Item["run_where"] }[] }).ops;
       let items = v.items ?? [];
       for (const op of ops.filter((o) => o.op === "assign")) {
-        const who = PEOPLE.people.find((x) => x.id === op.to);
+        const who = (db.people ?? PEOPLE).people.find((x) => x.id === op.to);
         items = items.map((i) =>
           op.items.includes(i.id)
-            ? { ...i, assignee: who?.name, assignee_id: who?.id, run_where: op.how ?? i.run_where, assigned_by: "Priya Shah", assigned_by_id: v.viewer, accept: who && who.id !== v.viewer ? "pending" : "none", decline_reason: undefined }
+            ? { ...i, assignee: who ? who.name || who.email || who.login : undefined, assignee_id: who?.id, run_where: op.how ?? i.run_where, assigned_by: "Priya Shah", assigned_by_id: v.viewer, accept: who && who.id !== v.viewer ? "pending" : "none", decline_reason: undefined }
             : i,
         );
       }
@@ -524,7 +532,7 @@ export async function mockVoyage(page: Page, state = "on_track", role = "admin")
       return json(route, db.voyage);
     }
     if (p === `${base}/owner` && method === "PUT") {
-      const who = PEOPLE.people.find((x) => x.id === (body as { to: string }).to);
+      const who = (db.people ?? PEOPLE).people.find((x) => x.id === (body as { to: string }).to);
       if (!who) return json(route, { error: "That person isn't on this team." }, 400);
       return json(route, (db.voyage = { ...v, owner: who.id, owner_name: who.name }));
     }
@@ -543,7 +551,7 @@ export async function mockVoyage(page: Page, state = "on_track", role = "admin")
     if (p === `${base}/handover` && method === "POST") {
       // What a change does to runs going now, as the gateway says it.
       const b = body as { items: string[]; to?: string | null; how?: string | null; where?: string | null };
-      const who = PEOPLE.people.find((x) => x.id === b.to);
+      const who = (db.people ?? PEOPLE).people.find((x) => x.id === b.to);
       const cloud = b.where === "cloud" || b.how === "cloud";
       const next = b.where ? (b.where === "cloud" ? "CoderHelm cloud" : b.where === "default" ? "the voyage's choice" : "Sam's Mac Studio") : who ? `${who.name}, ${b.how === "cloud" ? "CoderHelm in the cloud" : b.how === "person" ? `${who.name.split(" ")[0]} by hand` : `CoderHelm on ${who.name.split(" ")[0]}'s machine`}` : "nobody yet";
       const lines = (v.items ?? [])
