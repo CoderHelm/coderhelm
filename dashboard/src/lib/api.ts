@@ -3513,10 +3513,14 @@ export interface RunUiProofAssertion {
   passed: boolean | null;
   /** Why it failed or wasn't run. */
   error: string;
-  /** The frame at 1280 wide, an https address; empty when none was kept. */
+  /** The frame at 1280 wide, cut to what the assertion is about (an https address); empty when none was kept. */
   desktop: string;
   /** The frame at 390 wide; empty when none was kept. */
   phone: string;
+  /** The whole viewport at 1280 wide, the frame's context. */
+  desktop_full: string;
+  /** The whole viewport at 390 wide. */
+  phone_full: string;
 }
 
 /** One UI proof scenario on one side (head or base). */

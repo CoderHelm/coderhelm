@@ -2,17 +2,22 @@
 
 // The UI proof of the run's pull request head: each acceptance criterion
 // clicked through in a real browser on the head and on the base, by
-// CoderHelm's own driver. Per criterion its verdict, the decisive frames of
-// both sides, the video and GIF, the trace to download, and every frame at
-// desktop and phone width; then what wasn't verified and why, always. The
-// media live on CoderHelm's private screenshots ref in the repository, so
-// they open only for people who can read it.
+// CoderHelm's own driver. Each criterion shows its verdict and the base's
+// and the head's deciding frames side by side, cut to what the assertion is
+// about (desktop or phone width), each opening the whole page. The GIF, the
+// videos, the traces, the scenario's steps and every frame are one click
+// away. What wasn't verified is always said. The media live on CoderHelm's
+// private screenshots ref in the repository, so they open only for people
+// who can read it.
 
+import { useState } from "react";
 import type { RunUiProof, RunUiProofAssertion, RunUiProofCriterion, RunUiProofLeg } from "@/lib/api";
 import { SectionHeading } from "@/components/page";
 import { Chip, type Tone } from "@/components/list";
 import { Disclosure } from "@/components/disclosure";
 import { focusRing } from "@/components/ui";
+
+type Width = "desktop" | "phone";
 
 /** Only an https address is followed or shown. */
 const safe = (u: string) => (u.startsWith("https://") ? u : "");
@@ -42,44 +47,44 @@ function decisive(leg: RunUiProofLeg): RunUiProofAssertion | undefined {
   return leg.assertions.find((a) => a.passed === false) ?? leg.assertions[leg.assertions.length - 1];
 }
 
-function Frame({ src, alt, phone }: { src: string; alt: string; phone?: boolean }) {
-  const url = safe(src);
-  if (!url) return null;
+/** One frame, cut to its assertion, opening the whole page. */
+function Frame({ a, width, alt }: { a: RunUiProofAssertion; width: Width; alt: string }) {
+  const src = safe(width === "phone" ? a.phone : a.desktop);
+  const full = safe(width === "phone" ? a.phone_full : a.desktop_full) || src;
+  if (!src) return null;
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`block rounded-md border border-line ${phone ? "shrink-0" : "min-w-0 max-w-md flex-1 basis-48"} ${focusRing}`}
-    >
+    <a href={full} target="_blank" rel="noopener noreferrer" className={`block rounded-md border border-line bg-canvas ${focusRing}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a frame kept in the repository on GitHub, shown as it is */}
       <img
-        src={url}
+        src={src}
         alt={alt}
         loading="lazy"
-        className={phone ? "h-auto w-24 rounded-md sm:w-28" : "h-auto w-full rounded-md"}
+        className={width === "phone" ? "mx-auto h-auto w-full max-w-xs rounded-md" : "h-auto w-full rounded-md"}
         data-testid="ui-proof-frame"
-        data-width={phone ? "phone" : "desktop"}
+        data-width={width}
       />
+      <span className="sr-only"> (opens the whole page)</span>
     </a>
   );
 }
 
-/** One side's decisive frames, or why there are none. */
-function SideFrames({ title, leg, criterion }: { title: string; leg: RunUiProofLeg; criterion: string }) {
+/** One side's deciding frame, or why there is none. */
+function SideFrame({ title, leg, width, criterion }: { title: string; leg: RunUiProofLeg; width: Width; criterion: string }) {
   const a = decisive(leg);
   return (
     <figure className="min-w-0 space-y-2" data-testid="ui-proof-side">
       <figcaption className="text-xs font-medium text-fg-secondary">{title}</figcaption>
       {!leg.ran ? (
         <p className="text-sm text-fg-muted">Not run{leg.why ? `: ${leg.why.replace(/\.$/, "")}` : ""}.</p>
-      ) : a && (safe(a.desktop) || safe(a.phone)) ? (
-        <div className="flex items-start gap-3">
-          <Frame src={a.desktop} alt={`${title}: ${a.says} (${criterion}), desktop width`} />
-          <Frame src={a.phone} alt={`${title}: ${a.says} (${criterion}), phone width`} phone />
-        </div>
+      ) : a && safe(width === "phone" ? a.phone : a.desktop) ? (
+        <>
+          <Frame a={a} width={width} alt={`${title}: ${a.says} (${criterion})`} />
+          <p className="text-xs text-fg-muted">
+            {a.says}: <span className={result(a).className}>{result(a).word}</span>
+          </p>
+        </>
       ) : (
-        <p className="text-sm text-fg-muted">No frame was kept.</p>
+        <p className="text-sm text-fg-muted">No frame was kept at this width.</p>
       )}
     </figure>
   );
@@ -117,7 +122,7 @@ function Media({ leg, side }: { leg: RunUiProofLeg; side: string }) {
   );
 }
 
-function AllFrames({ c }: { c: RunUiProofCriterion }) {
+function AllFrames({ c, width }: { c: RunUiProofCriterion; width: Width }) {
   const rows = c.head.assertions.map((a, i) => ({ head: a, base: c.base.assertions[i] }));
   if (rows.length === 0) return null;
   return (
@@ -135,11 +140,9 @@ function AllFrames({ c }: { c: RunUiProofCriterion }) {
               ) : null}
             </p>
             {head.error && <p className="text-xs text-fg-muted [overflow-wrap:anywhere]">{head.error}</p>}
-            <div className="flex flex-wrap items-start gap-3">
-              <Frame src={head.desktop} alt={`Head: ${head.says}, desktop width`} />
-              <Frame src={head.phone} alt={`Head: ${head.says}, phone width`} phone />
-              {base && <Frame src={base.desktop} alt={`Base: ${base.says}, desktop width`} />}
-              {base && <Frame src={base.phone} alt={`Base: ${base.says}, phone width`} phone />}
+            <div className="grid gap-3 md:grid-cols-2">
+              {base ? <Frame a={base} width={width} alt={`Base: ${base.says}`} /> : <span />}
+              <Frame a={head} width={width} alt={`Head: ${head.says}`} />
             </div>
           </li>
         ))}
@@ -148,9 +151,10 @@ function AllFrames({ c }: { c: RunUiProofCriterion }) {
   );
 }
 
-function Criterion({ c, i, baseTitle, headTitle }: { c: RunUiProofCriterion; i: number; baseTitle: string; headTitle: string }) {
+function Criterion({ c, i, width, baseTitle, headTitle }: { c: RunUiProofCriterion; i: number; width: Width; baseTitle: string; headTitle: string }) {
   const v = VERDICT[c.verdict] ?? { label: c.verdict, tone: "neutral" as Tone };
   const gif = safe(c.head.gif);
+  const hasMedia = !!(gif || safe(c.head.video) || safe(c.head.trace) || safe(c.base.video) || safe(c.base.trace));
   const errors = [...c.head.console_errors, ...c.head.failed_requests];
   return (
     <li className="space-y-3 rounded-lg border border-line bg-surface p-4" data-testid="ui-proof-criterion" data-verdict={c.verdict}>
@@ -164,52 +168,62 @@ function Criterion({ c, i, baseTitle, headTitle }: { c: RunUiProofCriterion; i: 
       <p className="text-sm text-fg-muted">{c.verdict_text.replace(/`/g, "")}</p>
       {(c.head.ran || c.base.ran) && (
         <div className="grid gap-4 md:grid-cols-2">
-          <SideFrames title={baseTitle} leg={c.base} criterion={c.criterion} />
-          <SideFrames title={headTitle} leg={c.head} criterion={c.criterion} />
+          <SideFrame title={baseTitle} leg={c.base} width={width} criterion={c.criterion} />
+          <SideFrame title={headTitle} leg={c.head} width={width} criterion={c.criterion} />
         </div>
       )}
-      {gif && (
-        <figure className="space-y-1">
-          <figcaption className="text-xs font-medium text-fg-secondary">The decisive moment on the head</figcaption>
-          {/* eslint-disable-next-line @next/next/no-img-element -- a GIF kept in the repository on GitHub */}
-          <img src={gif} alt={`The decisive moment: ${c.criterion}`} loading="lazy" className="h-auto w-full max-w-xl rounded-md border border-line" data-testid="ui-proof-gif" />
-        </figure>
-      )}
-      {(safe(c.head.video) || safe(c.head.trace) || safe(c.base.video) || safe(c.base.trace)) && (
-        <Disclosure summary="Videos and traces">
-          <Media leg={c.head} side="head" />
-          <Media leg={c.base} side="base" />
-        </Disclosure>
-      )}
-      {c.steps.length > 0 && (
-        <Disclosure summary={`The scenario, ${c.steps.length} steps`}>
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-secondary">
-            {c.steps.map((s, k) => (
-              <li key={k} className="[overflow-wrap:anywhere]">{s}</li>
-            ))}
-          </ol>
-        </Disclosure>
-      )}
-      <AllFrames c={c} />
-      {errors.length > 0 && (
-        <Disclosure summary={`What the browser reported on the head, ${errors.length}`}>
-          <ul className="space-y-1 text-data text-fg-secondary">
-            {errors.map((e, k) => (
-              <li key={k} className="[overflow-wrap:anywhere]">{e}</li>
-            ))}
-          </ul>
-        </Disclosure>
+      {(hasMedia || c.steps.length > 0 || c.head.assertions.length > 0 || errors.length > 0) && (
+        <div className="space-y-2">
+          {hasMedia && (
+            <Disclosure summary="The decisive moment, videos and traces">
+              {gif && (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a GIF kept in the repository on GitHub */}
+                  <img src={gif} alt={`The decisive moment: ${c.criterion}`} loading="lazy" className="h-auto w-full max-w-xl rounded-md border border-line" data-testid="ui-proof-gif" />
+                </>
+              )}
+              <Media leg={c.head} side="head" />
+              <Media leg={c.base} side="base" />
+            </Disclosure>
+          )}
+          {c.steps.length > 0 && (
+            <Disclosure summary={`The scenario, ${c.steps.length} steps`}>
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-secondary">
+                {c.steps.map((s, k) => (
+                  <li key={k} className="[overflow-wrap:anywhere]">{s.replace(/`/g, "")}</li>
+                ))}
+              </ol>
+            </Disclosure>
+          )}
+          <AllFrames c={c} width={width} />
+          {errors.length > 0 && (
+            <Disclosure summary={`What the browser reported on the head, ${errors.length}`}>
+              <ul className="space-y-1 text-data text-fg-secondary">
+                {errors.map((e, k) => (
+                  <li key={k} className="[overflow-wrap:anywhere]">{e}</li>
+                ))}
+              </ul>
+            </Disclosure>
+          )}
+        </div>
       )}
     </li>
   );
 }
 
+const WIDTHS: { value: Width; label: string }[] = [
+  { value: "desktop", label: "Desktop" },
+  { value: "phone", label: "Phone" },
+];
+
 export function RunUiProofPanel({ proof }: { proof: RunUiProof | null | undefined }) {
+  const [width, setWidth] = useState<Width>("desktop");
   if (!proof || !proof.screen) return null;
   const check = CHECK[proof.conclusion] ?? CHECK.neutral;
-  const base = proof.base_ref ? `\`${proof.base_ref}\`` : "the base";
-  const baseTitle = `Before: ${proof.base_ref || "base"} on ${proof.base_side.label}`;
+  const baseName = proof.base_ref || "base";
+  const baseTitle = `Before: ${baseName} on ${proof.base_side.label}`;
   const headTitle = `After: this pull request on ${proof.head_side.label}`;
+  const anyFrames = proof.criteria.some((c) => c.head.ran || c.base.ran);
   return (
     <section aria-labelledby="ui-proof-heading" className="space-y-3" data-testid="run-ui-proof" data-conclusion={proof.conclusion}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -222,13 +236,28 @@ export function RunUiProofPanel({ proof }: { proof: RunUiProof | null | undefine
         {proof.title}.{" "}
         <span className="text-fg-muted">
           On <span className="text-data">{proof.head.slice(0, 7)}</span>: the head on {proof.head_side.label},{" "}
-          {proof.base_side.how === "none" ? "no base" : `${base.replace(/`/g, "")} on ${proof.base_side.label}`}.
+          {proof.base_side.how === "none" ? "no base" : `${baseName} on ${proof.base_side.label}`}.
         </span>
       </p>
+      {anyFrames && (
+        <div role="group" aria-label="Frame width" className="inline-flex rounded-md border border-line bg-surface p-0.5" data-testid="ui-proof-width">
+          {WIDTHS.map((w) => (
+            <button
+              key={w.value}
+              type="button"
+              aria-pressed={width === w.value}
+              onClick={() => setWidth(w.value)}
+              className={`min-h-8 rounded px-3 text-xs font-medium max-md:min-h-11 ${width === w.value ? "bg-hover text-fg" : "text-fg-muted hover:text-fg"} ${focusRing}`}
+            >
+              {w.label}
+            </button>
+          ))}
+        </div>
+      )}
       {proof.criteria.length > 0 && (
         <ol className="space-y-3">
           {proof.criteria.map((c, i) => (
-            <Criterion key={`${i}-${c.criterion}`} c={c} i={i} baseTitle={baseTitle} headTitle={headTitle} />
+            <Criterion key={`${i}-${c.criterion}`} c={c} i={i} width={width} baseTitle={baseTitle} headTitle={headTitle} />
           ))}
         </ol>
       )}

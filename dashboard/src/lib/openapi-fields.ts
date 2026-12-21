@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "03bbfe1904258e19c3af093ae45d1615111d277a";
+export const OPENAPI_REF = "10768361b9604b73c3cb369cad1d1ed9e23cbf48";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -183,7 +183,7 @@ export interface OpenApiFields {
   RunTraceRow: "code" | "criterion" | "page" | "proof" | "source" | "tests";
   RunTrigger: "by" | "kind" | "label" | "ref" | "ref_url";
   RunUiProof: "base_ref" | "base_side" | "conclusion" | "criteria" | "head" | "head_side" | "required" | "screen" | "title" | "unverified" | "why";
-  RunUiProofAssertion: "desktop" | "error" | "passed" | "phone" | "says";
+  RunUiProofAssertion: "desktop" | "desktop_full" | "error" | "passed" | "phone" | "phone_full" | "says";
   RunUiProofCriterion: "base" | "criterion" | "head" | "page" | "steps" | "verdict" | "verdict_text";
   RunUiProofGap: "what" | "why";
   RunUiProofLeg: "assertions" | "console_errors" | "failed_requests" | "gif" | "ran" | "secs" | "trace" | "video" | "why";
