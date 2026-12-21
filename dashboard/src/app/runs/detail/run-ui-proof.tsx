@@ -85,7 +85,7 @@ function SideFrame({ title, leg, width, criterion }: { title: string; leg: RunUi
           </p>
         </>
       ) : (
-        <p className="rounded-md border border-dashed border-line px-3 py-6 text-center text-sm text-fg-muted" data-testid="ui-proof-hidden">
+        <p className="rounded-md border border-line bg-canvas px-3 py-6 text-center text-sm text-fg-muted" data-testid="ui-proof-hidden">
           {hidden || "No picture was taken at this width."}
         </p>
       )}
