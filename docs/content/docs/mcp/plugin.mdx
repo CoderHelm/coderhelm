@@ -1,0 +1,115 @@
+---
+title: The Claude Code plugin
+description: CoderHelm's plugin for Claude Code, with the team MCP server, skills for the work you do every day, read-only helpers, optional hints and run updates, and the runner for your own machine.
+---
+
+The plugin is CoderHelm's server for Claude Code with what makes it quicker to use: skills that call the right tools in the right order, two read-only helpers, optional hints and run updates, and the runner that runs your tickets on your own machine ([Run on your machine](/run-on-your-machine)). Add the marketplace once, then install the plugin:
+
+```text
+/plugin marketplace add CoderHelm/coderhelm
+/plugin install coderhelm@coderhelm
+```
+
+Then run `/mcp`, choose CoderHelm and sign in ([Sign in](/mcp/setup/#sign-in)). The plugin reaches CoderHelm's cloud at the fixed address `https://api.coderhelm.com/mcp`, so the same plugin also works in Claude on the web and in Cowork, which load its skills and its server.
+
+## Skills
+
+Each skill is a short set of steps for Claude that calls CoderHelm's tools in the right order and asks you before anything changes. Type it, or describe what you want: Claude picks a skill when it fits, except the ones that change something for your team (`handoff`, `ci`, `sprint`, `takeover`, `rule`, `voyage`, `runner`), which run only when you type them.
+
+| Skill | What it does |
+| --- | --- |
+| `/coderhelm:next` | What to do first, from your For you page, then helps you do it. |
+| `/coderhelm:ticket` | Reads a ticket in full with how CoderHelm would do it, and writes the plan to `.coderhelm/plan.md`. |
+| `/coderhelm:plan` | Says why a ticket isn't ready for work, plans it with you from the ticket and the code, and after your yes attaches the plan to the ticket in CoderHelm. Navigator shows it, and the ticket's run starts from it. |
+| `/coderhelm:implement` | Reads why the plan is shaped the way it is and what your team learned (`get_plan`, `recall`), then works the plan, checking what a change reaches before it changes shared code, and follows your team's rules. |
+| `/coderhelm:review` | Asks CoderHelm's reviewer to review a pull request now. |
+| `/coderhelm:review --here` | Your own Claude reviews a pull request in your session, with your team's rules, the reviewer's lessons, CoderHelm's own findings and what the change reaches. You choose whether to post the findings as your own review comments, and whether to send your notes to CoderHelm so its reviewer learns what people catch. |
+| `/coderhelm:ci` | Reproduces a pull request's failed check in your session, the way the CI job runs it: the failing step and tests, the tool versions the job uses next to yours, the services it needs and what can't run on a laptop. With your yes it runs the command, helps fix it, runs it again, and offers to send the before and after to the run as proof. |
+| `/coderhelm:sprint` | Drafts the next sprint from the backlog, Navigator's order rules and plans, takes your changes in plain words, shows every change and where it goes, and saves them all with one yes. Undo all on Navigator puts them back. |
+| `/coderhelm:handoff` | Hands the ticket to CoderHelm, which plans it, codes it and opens the pull request. You choose where it runs: your machine, CoderHelm's cloud, or the assignee's own choice. |
+| `/coderhelm:takeover` | Takes one of your runs over to finish it yourself: pulls its branch, writes its plan and the reasons behind it to `.coderhelm/plan.md`, and ends CoderHelm's round at its next checkpoint. |
+| `/coderhelm:rule` | Keeps a rule you state for every CoderHelm agent, from the next run. |
+| `/coderhelm:map` | Used by Claude by itself when it touches shared code: what a file or endpoint reaches across your repositories. |
+| `/coderhelm:runner` | `install` sets your machine up to run your tickets ([Run on your machine](/run-on-your-machine)); `status` says what it runs now. |
+| `/coderhelm:runs` | The runs on this machine with their progress, minutes, tokens and run page links, and one run's log when you name its ticket ([Your runs in a terminal](/run-on-your-machine#your-runs-in-a-terminal)). It reads only the runner on this machine. |
+| `/coderhelm:voyage` | `new <idea>` starts a [voyage](/getting-started/voyages) from an idea in a sentence, and `new spec.md` from a file on your machine; either way it asks its questions in the terminal; `from-plan <plan>` turns a plan you have into one; `status` says where your voyages stand; `approve` approves a plan waiting for you. |
+
+The helpers `coderhelm-planner` and `coderhelm-explainer` read your code, CoderHelm's maps, your team's knowledge and what it learned, and never change a file.
+
+## Reproducing a failed check
+
+`/coderhelm:ci 1287` reads the pull request's failed check at its head and shows how to run it the way the job does, next to what your machine has:
+
+```text
+test (node 22) · step Run unit tests · ubuntu-latest
+Failing: web/src/cart/SaveForLater.test.tsx > restores the gift note
+
+To run it here the way the job does:
+  Node 22.11.0 from .nvmrc      you have 22.11.0
+  pnpm 9.12                     you have 9.12.3
+  Postgres 16 service           docker compose up postgres, from this repo
+  secrets                       none needed for this step
+```
+
+You approve each command, as in any session. Steps that need a secret, the GitHub token or a cloud sign-in are never run on a laptop; they are listed, and the fix comes from the log. If the pull request changed its own workflow and nobody with write access approved it yet, its steps aren't run here.
+
+The proof you send is a note for people: it is shown as reported by Claude in your session, never as a pass. Only CI on the pull request turns a check green. If CoderHelm is already working on the same pull request on your machine or in the cloud, the skill offers to watch it or take it over instead, so two writers never change one pull request.
+
+## Taking a run over
+
+`/coderhelm:takeover` is for a run on your machine that you would rather finish yourself. The run's round stops at its next checkpoint: the runner is refused from then on and stops, and nothing it already pushed is lost. The run waits on you, saying you took over. Push your work to the same branch; when you want CoderHelm to carry on, press **Retry** on the run's page (or ask Claude, which calls `retry_run`). Only the person a run is assigned to can take it over.
+
+## Hints and run updates
+
+Each of these is off until you turn it on in `/plugin`, under the plugin's options. Each is a short script that reads only what is listed, never reaches the network, and never blocks anything.
+
+| Option | What it does | What it reads |
+| --- | --- | --- |
+| **Session hint** | When a session starts on a branch named for a ticket, one line names the ticket and whether a plan is in `.coderhelm/plan.md`. | The branch name and that file. |
+| **Push hint** | Before a `git push`, one line saying `/coderhelm:review` asks the reviewer. | The command Claude is about to run. |
+| **Hand back hint** | When Claude stops on a ticket branch with commits you haven't pushed, one line offering `/coderhelm:handoff`, once for each new commit. It never keeps Claude going. | The branch and its commits. |
+| **Run updates in this session** | While a session is open in a repository, one line when one of your runs of that repository starts on this machine, moves to another plan task, or ends. | The CoderHelm runner on this machine, through `coderhelm status --follow --json`. Not shown in `claude -p`. |
+
+To keep run updates working, one more script always runs when a session starts: it writes the option down in the plugin's own data folder, because run updates can't read plugin options themselves.
+
+## For a whole team
+
+Commit this to a repository's `.claude/settings.json` so everyone who opens it in Claude Code is offered the plugin. `autoUpdate: true` keeps everyone on the newest release: Claude Code doesn't update plugins from other marketplaces by itself.
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "coderhelm": {
+      "source": { "source": "github", "repo": "CoderHelm/coderhelm" },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": { "coderhelm@coderhelm": true }
+}
+```
+
+Admins can put the same entry in managed settings for everyone in the organization.
+
+Teams that try new skills first can use the `coderhelm-beta` marketplace instead. Its plugin follows CoderHelm's `beta` branch:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "coderhelm-beta": {
+      "source": { "source": "github", "repo": "CoderHelm/coderhelm", "path": "plugins/beta/.claude-plugin/marketplace.json" },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": { "coderhelm@coderhelm-beta": true }
+}
+```
+
+## On a self-hosted install
+
+Set the plugin's **Self-hosted CoderHelm MCP address** to `https://<your CoderHelm address>/mcp` when you enable the plugin, or later in `/plugin`, under the plugin's options. It adds a second server, `coderhelm-selfhosted`, beside the cloud one; sign in to it in `/mcp`. It works in Claude Code only: Claude on the web and Cowork use the fixed cloud address. Left empty, the second server shows as not configured and is never reached.
+
+If you belong to more than one CoderHelm team, set **Team** to the one the skills should use, and connect to that team when you sign in.
+
+## Other coding tools
+
+The same skills and the same CoderHelm address are published for other tools that read plugins: `plugin.json` and `mcp.json` (Agent Plugins), `.codex-plugin/`, `.cursor-plugin/` and `gemini-extension.json`, all in `plugins/coderhelm`. Hints, helpers and run updates are for Claude Code.

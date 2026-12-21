@@ -1,0 +1,108 @@
+---
+title: Set it up
+description: Add CoderHelm's MCP server to Claude Code, Claude, Cursor, VS Code or any MCP app, sign in once, and choose on the consent page what the app may do.
+---
+
+You need a CoderHelm account in the team you want to work with, and an AI app that supports remote MCP servers. There is no key or client ID to copy: the app finds how to sign in by itself, and you sign in with your CoderHelm account in your browser.
+
+The address is `https://api.coderhelm.com/mcp` on CoderHelm's cloud, or `https://<your CoderHelm address>/mcp` on a self-hosted install. It is also on the **AI tools** page in CoderHelm (beside **Knowledge**), with a one step setup for each app.
+
+## Claude Code
+
+The quickest way is the plugin. It adds the server and the skills, and the runner for [your own machine](/run-on-your-machine):
+
+```text
+/plugin marketplace add CoderHelm/coderhelm
+/plugin install coderhelm@coderhelm
+```
+
+Then run `/mcp`, choose CoderHelm and sign in. See [The Claude Code plugin](/mcp/plugin/) for its skills, options and how to roll it out to a whole team.
+
+To add only the server, without the plugin:
+
+```bash
+claude mcp add --transport http coderhelm https://api.coderhelm.com/mcp
+```
+
+Then run `/mcp` in Claude Code and choose CoderHelm to sign in. The tools are the same either way; the plugin adds skills that call them in the right order.
+
+## Claude
+
+1. In Claude, open **Settings**, then **Connectors**, and choose **Add custom connector**.
+2. Name it CoderHelm and paste the address.
+3. Choose **Connect**. A CoderHelm page opens in your browser.
+
+The plugin's skills also load in Claude on the web and in Cowork when you install the plugin there.
+
+## Cursor
+
+Add CoderHelm to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
+
+```json
+{
+  "mcpServers": {
+    "coderhelm": { "url": "https://api.coderhelm.com/mcp" }
+  }
+}
+```
+
+Cursor shows CoderHelm under **Settings**, **MCP**. Choose **Connect** to sign in.
+
+## VS Code
+
+Add CoderHelm to `.vscode/mcp.json`, or run **MCP: Add Server** from the command palette and choose HTTP:
+
+```json
+{
+  "servers": {
+    "coderhelm": { "type": "http", "url": "https://api.coderhelm.com/mcp" }
+  }
+}
+```
+
+VS Code asks you to sign in the first time a chat uses CoderHelm.
+
+## Other apps
+
+Any app that supports remote MCP servers over Streamable HTTP with OAuth sign-in works. ChatGPT's connectors and deep research use the address with `?tools=search` (`https://api.coderhelm.com/mcp?tools=search`), which offers only `search` and `fetch`, in the shape they expect.
+
+On a self-hosted install, use your own address in each of these instead of `https://api.coderhelm.com/mcp`.
+
+## Sign in
+
+When you connect, the app opens a CoderHelm page in your browser. Sign in if you aren't already, then check two things before you allow it:
+
+- **Which app is asking.** The app chooses its own name, so check the address it will send you back to (for Claude, `claude.ai`). If you didn't just add CoderHelm to an app, choose **Don't allow**.
+- **What it may do.** Each choice is one scope, in plain words.
+
+| Choice on the page | Scope | What it lets the app do | Ticked at first |
+| --- | --- | --- | --- |
+| See your team's runs and reviews | `runs:read` | Every tool that reads: runs, reviews, For you, Navigator, voyages, plans, rules | Always included |
+| Start and retry runs, and ask for reviews | `runs:write` | Every tool that acts: give and start work, steer runs, plan, review, voyages, rules | When the app asks for it and your role can act |
+| Code | `code:read` | Code search, files, the code graph, history and the App map | Yes |
+| Work | `work:read` | Find tickets, pull requests, runs, reviews and plans | Yes |
+| Infrastructure | `infra:read` | Your AWS resources, where each is defined, and pending updates | Only when you tick it |
+| Logs | `logs:read` | Alerts and problems found in the logs | Only when you tick it |
+| Security | `security:read` | Security findings, CVEs, fixes and quarantined tests | Only when you tick it |
+| Knowledge | `knowledge:read` | Search the knowledge bases you can read, as Chat does | When the app asks for it |
+| Data sources | `data:read` | Query your team's data sources, read only | Only when you tick it |
+
+Everything your role allows starts ticked, whatever the app asked for, and anything your role can't use is shown off with why. You can still untick whatever you don't want the app to have. A tick never gives the app more than your role: every call is checked against it.
+
+What each scope reaches, and the role each tool needs: [Permissions and safety](/mcp/permissions/).
+
+### More than one team
+
+The app gets access for the team you are signed in to. To connect it to another team, switch teams in CoderHelm first, then connect again. In the Claude Code plugin, set **Team** in the plugin's options to the team the skills should use.
+
+### Readers without an account
+
+An admin can turn on **Let people connect AI tools as readers** on the **Knowledge** page. Then someone in the team's GitHub organization who has no CoderHelm account chooses **Continue with GitHub** on the consent page and connects as a reader: they read only the bases open to readers, change nothing, and take no seat. Code follows each person's own GitHub access.
+
+## Check that it works
+
+Ask the app something only CoderHelm knows, such as "What should I do first in CoderHelm?" or "List my team's runs from today". The answer links back to the dashboard. If the app says it has no CoderHelm tools, or a tool is refused, see [Troubleshooting](/mcp/troubleshooting/).
+
+## Remove an app
+
+**AI tools** (under Knowledge, or **Your AI tools** in the account menu) lists the apps you connected. **Remove** stops an app at once, everywhere it's signed in. Admins see and remove everyone's.
