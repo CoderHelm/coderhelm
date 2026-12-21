@@ -378,9 +378,9 @@ A run saves its work to CoderHelm every 10 minutes, and again when the machine w
 
 ### About this Mac
 
-Your machine lists what could stop a run while you're away, and what to do. A dot marks the ones that can:
+Your machine lists what the runner noticed about the machine, and what to do. What can stop a run while you're away comes first, under its own heading and marked with a dot; the rest is under **Good to know**:
 
-![About this Mac: an HTTPS proxy CoderHelm wasn't given, marked first, then the company certificate authority, Claude's sign-in in the keychain, unsigned run commits and keeping the Mac awake](/images/local-runs/about-this-mac.png)
+![About this Mac: what can stop a run while you're away (an HTTPS proxy CoderHelm wasn't given, a keychain question macOS may ask), then good to know (the company certificate authority, pushed commits signed and Verified, keeping the Mac awake)](/images/local-runs/about-this-mac.png)
 
 | What it says | What to do |
 | --- | --- |
@@ -388,10 +388,10 @@ Your machine lists what could stop a run while you're away, and what to do. A do
 | Runs trust your organization's own certificate authority. | If a run can't reach a registry, check the CA file: `coderhelm setup --ca <file>` |
 | This Mac is managed by your organization. | If CoderHelm stops after a restart, ask IT to allow its background item. |
 | CoderHelm's background item isn't running. | Turn it on in System Settings, General, Login Items, or run `coderhelm setup`. |
-| Claude's sign-in for runs is in your login keychain. | If macOS asks whether claude may use it, choose **Always Allow**. Otherwise a run waits, then stops at the stall limit. |
+| macOS may ask whether claude can use your login keychain, where Claude's sign-in for runs is kept. | Choose **Always Allow**. A run waits for that answer; after your team's stall time without one (15 minutes by default) it stops and CoderHelm's cloud carries on. |
 | Runs read files from your Documents folder, which macOS guards. | Choose **Allow** when macOS asks, or keep the repo outside Documents, Desktop and Downloads. |
 | Your SSH keys need a passphrase and none is loaded in the agent. | Runs clone over HTTPS, so they're fine. If your setup pulls over SSH, run `ssh-add --apple-use-keychain` once. |
-| You sign your own commits; commits a run makes aren't signed. | Nothing. A run never waits for Touch ID or a signing app. |
+| Commits CoderHelm pushes are signed and show Verified on GitHub. | Nothing. Runs never use your own signing key, so 1Password, Touch ID or your signing app never holds one up. |
 | This Mac stays awake while a run goes, when it's plugged in. | A closed lid still sleeps most Macs; the run picks up when it wakes. |
 | CoderHelm couldn't check free disk space: the disk didn't say. | What the line names (for example, run `claude --version` or `df -h ~` in a terminal). Nothing is held back meanwhile, and CoderHelm checks again within 10 minutes. |
 
