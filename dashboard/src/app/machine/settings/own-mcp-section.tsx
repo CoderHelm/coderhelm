@@ -1,18 +1,28 @@
 "use client";
 
-// "Use my MCP servers" on one machine's settings: the MCP servers the person
-// set up in Claude Code, each on or off for runs on this machine, with why.
-// On by default for the common, safe ones; off for servers that can write to
-// live systems. Tools marked read only run; every other tool asks first.
+// "Use my MCP servers" on one machine's settings, in three groups: the
+// connectors of the person's Claude account (claude.ai), the MCP servers they
+// set up in Claude Code on this machine, and the servers a repository brings in
+// its .mcp.json. Each is on or off for runs on this machine, with why. On by
+// default for connectors and the common, safe servers; off for servers that can
+// write to live systems. Tools marked read only run; every other tool asks first.
 // The runner reports names and tool annotations only: commands, URLs,
 // headers and keys stay on the machine.
 
 import { Callout } from "@/components/callout";
+import { SectionHeading } from "@/components/page";
 import { SettingsRow, Switch } from "@/components/settings";
 import { Code } from "@/components/settings/code";
 import { linkButton } from "@/components/ui";
 import type { LocalRunsPolicy, Machine, PersonSettings } from "@/lib/local-runs";
-import { decide, OWN_MCP_DEFAULT, serversByName, teamRefuses, toolsWord, transportWord, whereWord, type McpChoice } from "@/lib/own-mcp";
+import { decide, groupOf, groupTitle, MCP_GROUPS, OWN_MCP_DEFAULT, serversByName, shownName, teamRefuses, toolsWord, transportWord, whereWord, type McpChoice, type McpGroup, type OwnMcpPolicy, type OwnServer } from "@/lib/own-mcp";
+
+/** What each group is, in a line. */
+function groupNote(g: McpGroup, verb: string): string {
+  if (g === "account") return `Connectors you added at claude.ai. Runs get them while Claude on this ${verb} is signed in with that account.`;
+  if (g === "repo") return "Servers a repository lists in its .mcp.json. One you haven't used in Claude Code here stays off until you turn it on.";
+  return `Servers in your Claude Code settings on this ${verb}.`;
+}
 
 export function OwnMcpSection({
   machine,
@@ -46,7 +56,7 @@ export function OwnMcpSection({
         Use my MCP servers
       </h2>
       <p className="mt-1 max-w-prose text-sm text-fg-muted">
-        Runs on this {verb} can use the MCP servers you set up in Claude Code. Tools marked read only run; every other tool asks you first.
+        Runs on this {verb} can use the connectors on your Claude account and the MCP servers you set up in Claude Code. Tools marked read only run; every other tool asks you first.
       </p>
       <div className="mt-3 min-w-0 divide-y divide-line rounded-lg border border-line bg-surface">
         {!team.on ? (
@@ -61,10 +71,51 @@ export function OwnMcpSection({
           </p>
         ) : servers.length === 0 ? (
           <p className="px-4 py-4 text-sm text-fg-muted" data-testid="own-mcp-empty">
-            No MCP servers in your Claude Code settings on this {verb}. Add one with <Code>claude mcp add</Code> and it shows here within 10 minutes.
+            No connectors on your Claude account and no MCP servers in your Claude Code settings on this {verb}. Add a connector at claude.ai, or a server with <Code>claude mcp add</Code>, and it shows here within 10 minutes.
           </p>
         ) : (
-          servers.map((srv) => {
+          MCP_GROUPS.map((g) => <McpGroupRows key={g} group={g} servers={servers.filter((x) => groupOf(x) === g)} verb={verb} choices={choices} team={team} saving={saving} choose={choose} />)
+        )}
+        <p className="px-4 py-3 text-xs text-fg-muted" data-testid="own-mcp-never">
+          Each server runs with your own settings and sign-ins on this {verb}; its keys and addresses never reach CoderHelm. A run that used one says so on its page and in the pull request, since the cloud and the reviewer can&rsquo;t call it. The same switches in a terminal: <Code>coderhelm settings mcp</Code>.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function McpGroupRows({
+  group,
+  servers,
+  verb,
+  choices,
+  team,
+  saving,
+  choose,
+}: {
+  group: McpGroup;
+  servers: OwnServer[];
+  verb: string;
+  choices: McpChoice[];
+  team: OwnMcpPolicy;
+  saving: boolean;
+  choose: (server: string, on: boolean | null) => void;
+}) {
+  return (
+    <div className="min-w-0" data-testid="own-mcp-group" data-group={group}>
+      <div className="border-b border-line bg-canvas px-4 py-2.5">
+        <SectionHeading level={3} count={servers.length || undefined}>
+          {groupTitle(group, verb)}
+        </SectionHeading>
+        <p className="mt-0.5 max-w-prose text-xs text-fg-muted">{groupNote(group, verb)}</p>
+      </div>
+      {servers.length === 0 ? (
+        <p className="px-4 py-3 text-sm text-fg-secondary" data-testid="own-mcp-group-empty">
+          None.
+        </p>
+      ) : (
+        <div className="divide-y divide-line">
+          {servers.map((srv) => {
             const d = decide(srv, choices, team);
             const refused = teamRefuses(team, srv.name);
             const differs = d.chosen && d.on !== srv.default_on;
@@ -72,9 +123,9 @@ export function OwnMcpSection({
               <SettingsRow
                 key={srv.name}
                 layout="toggle"
-                label={srv.name}
+                label={shownName(srv)}
                 testId="own-mcp-server"
-                help={`${whereWord(srv)} · ${transportWord(srv.transport, verb)} · ${toolsWord(srv)}`}
+                help={srv.scope === "account" ? `${whereWord(srv)} · ${toolsWord(srv)}` : `${whereWord(srv)} · ${transportWord(srv.transport, verb)} · ${toolsWord(srv)}`}
                 control={(ids) => (
                   <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={d.on} disabled={!!refused || saving} onChange={(v) => choose(srv.name, v)} />
                 )}
@@ -92,12 +143,9 @@ export function OwnMcpSection({
                 </p>
               </SettingsRow>
             );
-          })
-        )}
-        <p className="px-4 py-3 text-xs text-fg-muted" data-testid="own-mcp-never">
-          Each server runs with your own settings and sign-ins on this {verb}; its keys and addresses never reach CoderHelm. A run that used one says so on its page and in the pull request, since the cloud and the reviewer can&rsquo;t call it. The same switches in a terminal: <Code>coderhelm settings mcp</Code>.
-        </p>
-      </div>
-    </section>
+          })}
+        </div>
+      )}
+    </div>
   );
 }

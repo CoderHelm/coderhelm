@@ -15,12 +15,19 @@ const SHOTS = process.env.MCP_SHOTS_DIR;
 const OWN_MCP = {
   servers: [
     { name: "aws-readonly", scope: "user", transport: "stdio", listed: true, default_on: true, why: "all 4 tools are marked read only", tools: ["describe_stacks", "get_rest_apis", "get_findings", "list_standards"].map((name) => ({ name, read_only: true })) },
-    { name: "design-tokens", scope: "project", repo: "acme/web", transport: "stdio", listed: true, default_on: true, why: "you use it in this repo; a tool not marked read only asks you first", tools: [{ name: "find_token", read_only: true }, { name: "rename_token" }] },
     { name: "tracker", scope: "user", transport: "http", listed: false, default_on: true, why: "a tool not marked read only asks you first", tools: [] },
     { name: "orders-db", scope: "local", repo: "acme/web", transport: "stdio", listed: true, default_on: false, why: "it looks like a database that can change live data (execute_sql)", tools: [{ name: "list_tables", read_only: true }, { name: "execute_sql" }] },
     { name: "deploy-admin", scope: "user", transport: "stdio", listed: true, default_on: false, why: "its tool delete_service is marked destructive", tools: [{ name: "list_services", read_only: true }, { name: "delete_service", destructive: true }] },
+    { name: "design-tokens", scope: "project", repo: "acme/web", transport: "stdio", listed: true, default_on: true, why: "you use it in this repo; a tool not marked read only asks you first", tools: [{ name: "find_token", read_only: true }, { name: "rename_token" }] },
   ],
 };
+
+// Connectors on the person's Claude account (claude.ai), as the runner reports them.
+const ACCOUNT = [
+  { name: "claude_ai_Notion", label: "Notion", scope: "account", transport: "http", listed: false, default_on: true, why: "connected on claude.ai", tools: [] },
+  { name: "claude_ai_Google_Drive", label: "Google Drive", scope: "account", transport: "http", listed: false, default_on: true, why: "connected on claude.ai", tools: [] },
+  { name: "claude_ai_Linear", label: "Linear", scope: "account", transport: "http", listed: false, default_on: false, why: "not connected on claude.ai yet; connect it there", tools: [] },
+];
 
 async function shot(page: Page, name: string, el?: string) {
   if (!SHOTS) return;
@@ -62,12 +69,21 @@ test.describe("Use my MCP servers, for the person", () => {
     await expect(rows.nth(0)).toContainText("Your Claude settings · runs on this Mac · all 4 tools run without asking");
     await expect(rows.nth(0).getByTestId("own-mcp-why")).toHaveText("On: all 4 tools are marked read only.");
     await expect(rows.nth(0).getByRole("switch")).toBeChecked();
-    await expect(rows.nth(1)).toContainText("acme/web's .mcp.json");
-    await expect(rows.nth(1)).toContainText("1 of 2 tools run without asking; the others ask you first");
-    await expect(rows.nth(2)).toContainText("remote · each tool asks you first");
-    await expect(rows.nth(3).getByRole("switch")).not.toBeChecked();
-    await expect(rows.nth(3).getByTestId("own-mcp-why")).toHaveText("Off: it looks like a database that can change live data (execute_sql).");
-    await expect(rows.nth(4).getByTestId("own-mcp-why")).toHaveText("Off: its tool delete_service is marked destructive.");
+    // Grouped: this Mac's own first, then the repository's.
+    await expect(rows.nth(4)).toContainText("acme/web's .mcp.json");
+    await expect(rows.nth(4)).toContainText("1 of 2 tools run without asking; the others ask you first");
+    await expect(rows.nth(1)).toContainText("remote · each tool asks you first");
+    await expect(rows.nth(2).getByRole("switch")).not.toBeChecked();
+    await expect(rows.nth(2).getByTestId("own-mcp-why")).toHaveText("Off: it looks like a database that can change live data (execute_sql).");
+    await expect(rows.nth(3).getByTestId("own-mcp-why")).toHaveText("Off: its tool delete_service is marked destructive.");
+    const groups = section.getByTestId("own-mcp-group");
+    await expect(groups).toHaveCount(3);
+    await expect(groups.nth(0)).toContainText("From your Claude account");
+    await expect(groups.nth(0).getByTestId("own-mcp-group-empty")).toHaveText("None.");
+    await expect(groups.nth(1)).toContainText("On this Mac");
+    await expect(groups.nth(1).getByTestId("own-mcp-server")).toHaveCount(4);
+    await expect(groups.nth(2)).toContainText("From this repository");
+    await expect(groups.nth(2).getByTestId("own-mcp-server")).toHaveCount(1);
     // Nothing secret is on the page: no commands, addresses or keys.
     await expect(section).not.toContainText("http");
     await expect(page.getByTestId("own-mcp-never")).toContainText("its keys and addresses never reach CoderHelm");
@@ -78,10 +94,10 @@ test.describe("Use my MCP servers, for the person", () => {
   test("a switch saves this machine's choice, and Back to the default clears it", async ({ page }) => {
     const db = await openMine(page);
     const rows = page.getByTestId("own-mcp-server");
-    await rows.nth(3).getByRole("switch").click();
+    await rows.nth(2).getByRole("switch").click();
     await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "orders-db", on: true }] });
-    await expect(rows.nth(3).getByTestId("own-mcp-why")).toContainText("On: you turned it on.");
-    await rows.nth(3).getByRole("button", { name: "Back to the default (off)" }).click();
+    await expect(rows.nth(2).getByTestId("own-mcp-why")).toContainText("On: you turned it on.");
+    await rows.nth(2).getByRole("button", { name: "Back to the default (off)" }).click();
     await expect.poll(() => lastSettings(db)?.mcp).toEqual({});
     await rows.nth(0).getByRole("switch").click();
     await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "aws-readonly", on: false }] });
@@ -101,6 +117,31 @@ test.describe("Use my MCP servers, for the person", () => {
     await expect(page.getByTestId("own-mcp-server")).toHaveCount(0);
   });
 
+  test("connectors from the Claude account come first, by their own names, and a switch saves the tool name", async ({ page }) => {
+    // The common case: connectors on claude.ai and nothing set up on the Mac.
+    const db = await openMine(page, { ownMcp: { servers: ACCOUNT } });
+    const section = page.getByTestId("own-mcp");
+    const groups = section.getByTestId("own-mcp-group");
+    await expect(groups.nth(0)).toContainText("From your Claude account");
+    await expect(groups.nth(0)).toContainText("Connectors you added at claude.ai");
+    await expect(groups.nth(1).getByTestId("own-mcp-group-empty")).toHaveText("None.");
+    await expect(groups.nth(2).getByTestId("own-mcp-group-empty")).toHaveText("None.");
+    const rows = groups.nth(0).getByTestId("own-mcp-server");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toContainText("Notion");
+    await expect(rows.nth(0)).toContainText("Your Claude account · each tool asks you first");
+    await expect(rows.nth(0).getByRole("switch")).toBeChecked();
+    await expect(rows.nth(1)).toContainText("Google Drive");
+    await expect(rows.nth(2).getByRole("switch")).not.toBeChecked();
+    await expect(rows.nth(2).getByTestId("own-mcp-why")).toHaveText("Off: not connected on claude.ai yet; connect it there.");
+    // The server names Claude Code gives the tools never show, nor the old jargon.
+    await expect(section).not.toContainText("claude_ai_");
+    await expect(section).not.toContainText("not approved");
+    await shot(page, "use-my-mcp-connectors", "own-mcp");
+    await rows.nth(1).getByRole("switch").click();
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "claude_ai_Google_Drive", on: false }] });
+  });
+
   test("a machine that hasn't reported yet", async ({ page }) => {
     await openMine(page, { ownMcp: null });
     await expect(page.getByTestId("own-mcp-waiting")).toBeVisible();
@@ -109,6 +150,7 @@ test.describe("Use my MCP servers, for the person", () => {
   test("a machine with no MCP servers", async ({ page }) => {
     await openMine(page, { ownMcp: { servers: [] } });
     await expect(page.getByTestId("own-mcp-empty")).toContainText("claude mcp add");
+    await expect(page.getByTestId("own-mcp-empty")).toContainText("Add a connector at claude.ai");
   });
 });
 
