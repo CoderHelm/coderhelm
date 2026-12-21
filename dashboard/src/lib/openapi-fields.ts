@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "b701fadc07453151548bf62a8015b573ef36b4ce";
+export const OPENAPI_REF = "eefde24b10a5fd1541cd2cf02a6b8d869c332777";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -100,7 +100,7 @@ export interface OpenApiFields {
   OwnerChange: "to";
   PassState: "lines" | "pass" | "status";
   People: "middle" | "people";
-  Person: "accepts_without_asking" | "can_be_given" | "github_linked" | "id" | "machine" | "machine_online" | "name" | "note" | "open" | "you";
+  Person: "accepts_without_asking" | "can_be_given" | "email" | "github_linked" | "id" | "login" | "machine" | "machine_online" | "name" | "note" | "open" | "you";
   Plan: "attempts" | "chat_id" | "cost_usd" | "counts" | "created_at" | "criteria_count" | "criteria_met" | "description" | "destination" | "executed_at" | "executed_by" | "last_activity_at" | "mcp_servers" | "needs_count" | "plan_id" | "repo" | "run_tokens" | "state" | "status" | "success_criteria" | "summary" | "task_count" | "title" | "tokens_in" | "tokens_out" | "updated_at";
   PlanApproval: never;
   PlanDestination: never;

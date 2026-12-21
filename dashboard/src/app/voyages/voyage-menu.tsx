@@ -13,6 +13,7 @@ import { RunOnSelect } from "@/components/local/run-on";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { voyagesApi, type EditOp, type HandoverPreview, type Item, type Person, type Voyage, type VoyageSummary } from "@/lib/voyages";
+import { firstName, openWords, personLabel } from "@/lib/voyage-people";
 import { isMidRun, itemRunOnWords, openItems, ownerChoices, rowMenuEntries, runOnValueOf, voyageRunOnWords, whereOf, type HandsWhat } from "@/lib/voyage-hands";
 import { AssignPanel, HandoverNote } from "./assign";
 
@@ -91,7 +92,7 @@ function OwnerDialog({ v, onClose, onDone }: { v: Voyage; onClose: () => void; o
       .catch(() => setError("The team's people couldn't be read. Try again."));
   }, []);
   const choices = useMemo(() => ownerChoices(people ?? [], v.owner), [people, v.owner]);
-  const pick = choices.find((p) => p.id === to);
+  const pick = (to && choices.find((p) => p.id === to)) || undefined;
   const submit = async () => {
     if (!pick || pick.current) return;
     setBusy(true);
@@ -99,7 +100,7 @@ function OwnerDialog({ v, onClose, onDone }: { v: Voyage; onClose: () => void; o
     try {
       const next = await voyagesApi.changeVoyageOwner(v.id, { to });
       onDone(next);
-      toast(`${pick.name} owns ${v.title} now.`);
+      toast(`${personLabel(pick)} owns ${v.title} now.`);
       onClose();
     } catch (e) {
       setError(errorText(e, "The owner wasn't changed. Try again."));
@@ -122,7 +123,7 @@ function OwnerDialog({ v, onClose, onDone }: { v: Voyage; onClose: () => void; o
         <>
           <ModalCancel />
           <button type="submit" disabled={busy || !pick || pick.current} className={buttonClass("primary", "md")} data-testid="owner-submit">
-            {busy ? "Saving…" : pick && !pick.current ? `Make ${pick.name.split(" ")[0]} the owner` : "Pick someone"}
+            {busy ? "Saving…" : pick && !pick.current ? `Make ${firstName(pick)} the owner` : "Pick someone"}
           </button>
         </>
       }
@@ -134,8 +135,8 @@ function OwnerDialog({ v, onClose, onDone }: { v: Voyage; onClose: () => void; o
           <label key={p.id} className={`flex items-center gap-3 rounded-md border px-3 py-2 ${to === p.id ? "border-accent-line bg-accent-soft" : "border-line"} hover:bg-hover`} data-testid="owner-person" data-person={p.id}>
             <input type="radio" name="owner" value={p.id} checked={to === p.id} onChange={() => setTo(p.id)} className={`h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`} />
             <span className="min-w-0 flex-1">
-              <span className="block text-sm text-fg">{p.name}{p.you ? " (you)" : ""}</span>
-              <span className="block text-xs text-fg-muted">{p.current ? "Owns it now" : `${p.open} open ${p.open === 1 ? "item" : "items"}`}</span>
+              <span className="block text-sm text-fg" data-testid="owner-person-name">{personLabel(p)}{p.you ? " (you)" : ""}</span>
+              {(p.current || openWords(p)) && <span className="block text-xs text-fg-muted">{p.current ? "Owns it now" : openWords(p)}</span>}
             </span>
           </label>
         ))}

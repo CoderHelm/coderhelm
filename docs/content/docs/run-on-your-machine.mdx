@@ -247,6 +247,8 @@ It works the other way too. A run still waiting for your machine goes to the clo
 
 The top of the run page says where the code gets written, and why. A reason reads like "This repo isn't picked on your Mac". Until the plan is done, you can pick **Run it in the cloud instead**. The assignee can also pick **Run it on my Mac instead**.
 
+A run's first step, reading the ticket and its comments and picking the repo, always happens on CoderHelm's servers, before anything is decided about where the plan and the code go. While it does, the top of the run page says **Reading the ticket**, and "Choosing a repository" while a Jira ticket's repo isn't picked: no machine is named before its repo is known. Once the repo is picked and your Mac is ready for it, it adds "Your Mac takes the plan and code next" (or "Your Mac codes it after the plan" when CoderHelm writes the plan), or the assignee's name for someone else's Mac. Otherwise it names no place yet; the place shows once the plan starts.
+
 The plan is written on your machine or in the cloud. The code is written on your machine. The second check and the pull request are always CoderHelm's. **Why here** gives the reason in one line.
 
 While the run works, the plan's tasks tick off as your machine reports. You answer Claude's questions on the run page, from any device.
@@ -611,27 +613,40 @@ The local review is advice. It never approves or blocks. CoderHelm's reviewer st
 
 ## Use my MCP servers
 
-Runs can use the MCP servers you set up in Claude Code. A ticket that needs your read-only cloud, docs or design server gets it. **Use my MCP servers**, in the machine's settings, lists each one as on or off, and why.
+Runs can use the connectors on your Claude account and the MCP servers you set up in Claude Code. A ticket that needs your docs, tracker or read-only cloud server gets it. **Use my MCP servers**, in the machine's settings, lists each one as on or off, and why, in three groups:
 
-![Use my MCP servers: each server with where it is set up, which of its tools run without asking, and why it is on or off](/images/local-runs/use-my-mcp.png)
+- **From your Claude account:** the connectors you added at claude.ai, such as Notion or Google Drive. Runs get them while the runs' Claude is signed in with that account (setup's Claude sign-in). They aren't on your Mac, so `claude mcp list` is the only place the runner reads them, and CoderHelm gets only their names.
+- **On this Mac:** servers in your Claude Code settings, for every project or for one repo's folder, and servers from plugins you turned on.
+- **From this repository:** servers a repo lists in its `.mcp.json`.
 
-The runner finds your user servers, servers local to a repo's folder, and `.mcp.json` servers you approved. CoderHelm gets only names, where they're set up, tool names and read-only marks. Commands, addresses, headers and keys stay on your machine.
+![Use my MCP servers in three groups: Notion and Google Drive on from your Claude account, Linear off until it is connected on claude.ai, and none on this Mac or from the repository](/images/local-runs/use-my-mcp.png)
 
-- **On by default:** servers whose tools are all read only, and approved `.mcp.json` servers. Also servers named as read only, such as `aws-readonly`. Any other server is on too, because its tools ask first.
-- **Off by default:** servers with a destructive tool. Also servers that seem to change live systems, like databases, payments, email or chat. Also servers with production settings, unapproved project servers, and remote servers that sign in through Claude Code.
+CoderHelm gets only names, where they're set up, tool names and read-only marks. Commands, addresses, headers and keys stay on your machine.
+
+- **On by default:** connected connectors from your Claude account. Servers whose tools are all read only, and `.mcp.json` servers you use in Claude Code. Also servers named as read only, such as `aws-readonly`. Any other server is on too, because its tools ask first.
+- **Off by default:** connectors not connected on claude.ai yet. Servers with a destructive tool. Also servers that seem to change live systems, like databases, payments, email or chat. Also servers with production settings, and remote servers that sign in through Claude Code.
+- **A repo's server you haven't used here** is listed as "came with the repo": turn it on and runs use it. Turning it on in CoderHelm is all a run needs; your own Claude Code isn't changed.
 
 Turn a server on or off with its switch, or in a terminal:
 
 ```bash
 $ coderhelm settings mcp
-  aws-readonly   on   your Claude settings, all 4 tools are marked read only
-  orders-db      off  your Claude settings for acme/web, it looks like a database that can change live data (execute_sql)
+From your Claude account
+  claude_ai_Notion  on   Notion, connected on claude.ai
+
+On this machine
+  aws-readonly      on   your Claude settings, all 4 tools are marked read only
+  orders-db         off  your Claude settings for acme/web, it looks like a database that can change live data (execute_sql)
+
+From this repository
+  none
 $ coderhelm settings mcp on orders-db
+$ coderhelm settings mcp off claude_ai_Notion
 ```
 
-`coderhelm settings mcp reset <server>` restores the default.
+`coderhelm settings mcp reset <server>` restores the default. A connector goes by the name Claude Code gives its tools: `claude_ai_` and its name, spaces as `_`.
 
-In a run, tools marked read only just run. **Every other tool asks you first**, like a command. A server's settings are hidden from what the run sends. Production settings stop the run. The run page says what was used. The reviewer and cloud rounds learn they can't call your servers.
+In a run, tools marked read only just run. **Every other tool asks you first**, like a command. A connector's tools always ask first, since CoderHelm can't see which of them only read; **Always in this repo** stops the asking for one tool. Plan rounds don't use connectors. A server's settings are hidden from what the run sends. Production settings stop the run. The run page says what was used. The reviewer and cloud rounds learn they can't call your servers.
 
 Your team can turn this off, or allow only named servers, under **People's own MCP servers**.
 
@@ -734,13 +749,40 @@ Then choose Colima as the engine. Your team can require such an engine, or Docke
 
 ## Your runs in a terminal
 
-Follow runs in a terminal on their machine. These commands read only the local runner:
+Watch, steer and take over runs from a terminal on a machine with CoderHelm installed. **Your machine** lists these commands under **From your terminal**, grouped the same way, each with a copy button. A run's own page, while it works on a machine, shows **Follow or steer it from your terminal** with the commands filled in for that run: `coderhelm attach`, `coderhelm say` and, on your own run, `coderhelm takeover`. On a teammate's run it shows only what works from your machine, attach and say, and nothing when CoderHelm isn't installed on one of yours.
 
-| Command | What it shows |
+**Watch**
+
+| Command | What it does |
 | --- | --- |
-| `coderhelm runs` | What runs now, what waits for your yes, and what ran lately, with links. `--json` for scripts. |
-| `coderhelm logs ACME-412` | One run's log, by ticket key or run id, followed while it runs. `-f` keeps following. It never shows your prompts. `--no-follow` prints and stops. `--full` shows Claude's raw stream. |
-| `coderhelm watch` | Every run here, live, until you press Ctrl-C. |
+| `coderhelm attach [run]` | Follows a run live and talks to it: each line you type goes to the run. With no run named, pick one with the arrow keys. Ctrl-C leaves and the run goes on. |
+| `coderhelm watch` | Every run on this machine, live. On a terminal, pick a run with the arrow keys (or j and k): Enter follows it live and lets you talk to it, `s` tells it something, `t` takes it over, `y` starts a ticket waiting for your yes, `l` shows its log, `o` opens its page, `m` moves it, `q` leaves. |
+| `coderhelm logs ACME-412 -f` | One run's log, by ticket key or run id, followed while it runs. It never shows your prompts. `--no-follow` prints and stops. `--full` shows Claude's raw stream. |
+| `coderhelm runs` | What runs here, what waits for your yes, what ran lately and your team's runs, with links. `--json` for scripts. |
+
+**Steer**
+
+| Command | What it does |
+| --- | --- |
+| `coderhelm say <run> "..."` | Tells a run what to do differently. It reads the message at its next step and changes course without starting over. |
+| `coderhelm move ACME-412 --to cloud` | Moves a run before its coding starts: `--to here`, `mine`, `cloud` or a machine's name. |
+| `coderhelm start ACME-412 --from-here` | Starts it from your branch and your uncommitted changes here. |
+
+**Take over**
+
+| Command | What it does |
+| --- | --- |
+| `coderhelm takeover ACME-412` | The run's copy opens on this machine and Claude resumes there, for you to carry on. |
+| `coderhelm giveback ACME-412` | Your changes go back, committed or not, and CoderHelm goes on. |
+
+**Answer asks**
+
+| Command | What it does |
+| --- | --- |
+| `coderhelm asks` | What runs are asking you to allow. |
+| `coderhelm allow <ask> once` | Answers one: `once`, `always` or `deny`. |
+
+The rest, `status`, `pause`, `resume`, `update` and `diagnose`, sit under **More commands** on Your machine. [Steer a run](/concepts/steer-a-run) says more about messages, and [Take a run over](#take-a-run-over-and-give-it-back) about taking over.
 
 ```text title="coderhelm runs, then coderhelm logs ACME-412"
 $ coderhelm runs
@@ -784,7 +826,7 @@ To control the machine:
 | `coderhelm pause` / `coderhelm resume` | Pause sends new tickets to the cloud until you resume. |
 | `coderhelm start ACME-412` | Says yes to a ticket waiting for you, with **Ask before each start** on. |
 | `coderhelm diagnose` | Builds a problem report and shows it in full. It sends it only if you say yes. `--save-only` keeps it on the machine. |
-| `coderhelm update` | Applies a verified update now. During a run it waits. `--rollback` goes back one version. |
+| `coderhelm update` | Applies a verified update now, always to the installed runner (the one the background service runs), whichever `coderhelm` you typed. Any other copy of the runner on your PATH becomes a link to it. During a run it waits. `--rollback` goes back one version. |
 | `coderhelm safe acme/web NODE_ENV` | Marks a setting that looks like production as safe for that repo here. `coderhelm safe` lists them. `--remove` takes one back. |
 
 ## For admins
@@ -869,7 +911,7 @@ Other commands, beyond the two tables in [Your runs in a terminal](#your-runs-in
 | `coderhelm notifications` | Whether macOS shows CoderHelm's notifications. `test` sends one. `fix` asks macOS or opens System Settings, then waits. |
 | `coderhelm notify test` | Shows one notification of each kind. |
 | `coderhelm claude-login` | Signs Claude in for runs, or switches the account they use. |
-| `coderhelm uninstall` | Disconnects this machine and deletes its repo copies, CoderHelm's Claude folder and the runner. |
+| `coderhelm uninstall` | Disconnects this machine and deletes its repo copies, CoderHelm's Claude folder and the runner. CoderHelm marks the machine removed at once and its runs go to the cloud. If CoderHelm can't be reached then, a machine not heard from in 7 days is treated as gone on its own. |
 
 The settings `coderhelm settings set` takes:
 

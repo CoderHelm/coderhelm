@@ -2,14 +2,16 @@
 // The gateway's types (coderhelm-platform, services/runner-api/src/own_mcp.rs)
 // and the words Your machine, the admin settings and the run page show.
 //
-// The runner finds the servers where Claude Code keeps them (user, project and
-// local scope) and reports names, scopes, transports and tool annotations
-// only: never a command, URL, header or environment value. Each server has a
+// The runner finds the servers where Claude Code keeps them (user, project,
+// local and plugin scope) and the connectors of the Claude account runs sign in
+// with (account scope: claude.ai connectors, which aren't in any file on the
+// machine). It reports names, scopes, transports and tool annotations only:
+// never a command, URL, header or environment value. Each server has a
 // default with a reason; the person can turn any one on or off; the team can
 // turn the whole thing off or allow only named servers. Tools marked read only
 // run; every other tool asks the person first.
 
-export type McpScope = "user" | "project" | "local";
+export type McpScope = "user" | "project" | "local" | "plugin" | "account";
 export type McpTransport = "stdio" | "http" | "sse";
 
 export interface McpTool {
@@ -30,7 +32,32 @@ export interface OwnServer {
   listed?: boolean;
   default_on: boolean;
   why: string;
+  /** A connector's name on claude.ai ("Google Drive"); `name` is how its tools are called. */
+  label?: string;
 }
+
+/** The name to show: a connector's own name, else the server's. */
+export function shownName(s: OwnServer): string {
+  return s.label || s.name;
+}
+
+export type McpGroup = "account" | "machine" | "repo";
+
+/** Which group a list puts a server in (mirrors `McpScope::group`). */
+export function groupOf(s: OwnServer): McpGroup {
+  if (s.scope === "account") return "account";
+  if (s.scope === "project") return "repo";
+  return "machine";
+}
+
+/** "From your Claude account", "On this Mac", "From this repository". */
+export function groupTitle(g: McpGroup, machineWord = "machine"): string {
+  if (g === "account") return "From your Claude account";
+  if (g === "repo") return "From this repository";
+  return `On this ${machineWord}`;
+}
+
+export const MCP_GROUPS: McpGroup[] = ["account", "machine", "repo"];
 
 export interface OwnMcpInventory {
   servers: OwnServer[];
@@ -79,8 +106,10 @@ export function decide(s: OwnServer, choices: McpChoice[], p: OwnMcpPolicy): { o
 
 /** "Your Claude settings", "acme/web's .mcp.json", "Your Claude settings for acme/web". */
 export function whereWord(s: OwnServer): string {
+  if (s.scope === "account") return "Your Claude account";
   if (s.scope === "project") return `${s.repo}'s .mcp.json`;
   if (s.scope === "local") return `Your Claude settings for ${s.repo}`;
+  if (s.scope === "plugin") return "A plugin in your Claude settings";
   return "Your Claude settings";
 }
 
@@ -91,6 +120,7 @@ export function transportWord(t: McpTransport, machineWord = "machine"): string 
 
 /** "2 of 5 tools run without asking". */
 export function toolsWord(s: OwnServer): string {
+  if (s.scope === "account") return "each tool asks you first";
   if (!s.listed) return s.transport === "stdio" ? "its tools are listed at its next check" : "each tool asks you first";
   const free = s.tools.filter((t) => t.read_only && !t.destructive).length;
   const n = s.tools.length;
@@ -109,8 +139,18 @@ export function serversByName(inv: OwnMcpInventory | null | undefined): OwnServe
 
 /** The run page's line: "Used your aws-readonly MCP: 3 calls". */
 export function usedLine(server: string, calls: number): string {
-  if (calls === 0) return `Your ${server} MCP was on; not called`;
-  return `Used your ${server} MCP: ${calls === 1 ? "1 call" : `${calls} calls`}`;
+  const words = serverWords(server);
+  if (calls === 0) return `Your ${words} was on; not called`;
+  return `Used your ${words}: ${calls === 1 ? "1 call" : `${calls} calls`}`;
+}
+
+/** How Claude Code names a claude.ai connector's server in tool names. */
+export const CONNECTOR_PREFIX = "claude_ai_";
+
+/** "aws-readonly MCP", or "Google Drive connector" for a claude.ai connector (mirrors `own_mcp::used_line`). */
+export function serverWords(server: string): string {
+  if (server.startsWith(CONNECTOR_PREFIX) && server.length > CONNECTOR_PREFIX.length) return `${server.slice(CONNECTOR_PREFIX.length).replace(/_/g, " ")} connector`;
+  return `${server} MCP`;
 }
 
 export function serverNameOk(n: string): boolean {

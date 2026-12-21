@@ -12,7 +12,7 @@ import { ChevronRightIcon } from "@/components/icons";
 import { Skeleton } from "@/components/skeleton";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { useToast } from "@/components/toast";
-import { SETUP_CHANGED, countsWords, plural, scopeWords, setupApi, shortRepo, type FeatureCounts, type FeatureState, type RepoFeature, type RepoView } from "@/lib/setup";
+import { SETUP_CHANGED, countsWords, plural, scopeWords, setupApi, shortRepo, type FeatureCounts, type FeatureState, type RepoFeature, type RepoView, yoursTitle } from "@/lib/setup";
 import { EvidenceList } from "./parts";
 
 const STATE_LOOK: Record<FeatureState, { label: string; tone: Tone }> = {
@@ -130,7 +130,7 @@ function FeatureList({ view, admin, pending, onSwitchOn }: { view: RepoView; adm
               )}
             </>
           ) : (
-            "Setup hasn't read this repo yet, so these reasons come from CoderHelm's own defaults."
+            "Setup reads this repo by itself shortly after it's connected; until then these reasons come from CoderHelm's own defaults."
           )}
         </p>
       </div>
@@ -188,7 +188,7 @@ function FeatureRow({ f, admin, pending, onSwitchOn, teamCount }: { f: RepoFeatu
             )}
             {f.mark === "yours" && (
               <span data-testid="feature-mark" data-mark="yours" className="inline-flex">
-                <Chip tone="info" title="Someone chose differently from what Setup recommends. Setup leaves it alone unless you choose otherwise.">Yours</Chip>
+                <Chip tone="info" title={yoursTitle(f)}>Yours</Chip>
               </span>
             )}
             {allTeam && <span className="text-xs text-fg-muted">{scopeWords("team", teamCount)}</span>}

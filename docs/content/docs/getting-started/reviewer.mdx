@@ -189,10 +189,10 @@ When the review is done, the check ends as neutral if there are findings. It end
 | Reviews | On or off, when labelled or every pull request, trigger label, what to focus on |
 | Tests | Run tests to check the change; a failing run requests changes. Require tests: a missing test for a behavior change in the diff may hold the merge, and CoderHelm writes tests for its own changes. Without it, a missing test is a Suggestion |
 | CI labels | Labels it may add, labels that must go together, guidance |
-| Auto-merge | Merge when it approves, merge method, deploy labels, also require a person's approval |
+| Auto-merge | On by default: merge once the branch's rules are met, merge method, deploy labels, also require a person's approval on people's pull requests |
 | Tags and health check | Tag after merge, tag style and prefix, batch window, health check after merge |
 | Release notes | The GitHub release, always. A Confluence page and an automation webhook, if you add them. A writing guide |
-| Review reminders | Remind people in Slack or Teams |
+| Review reminders | On by default: remind people in Slack or Teams, once a channel is connected |
 | Stale pull requests | Set on the **Stale PRs** tab under **Code review**. See [Stale pull requests](/getting-started/stale-pull-requests) |
 
 ## Which model writes reviews
@@ -209,7 +209,9 @@ To go back, set `review_model_route` to `measured_light`, the default. A save th
 
 ## Auto-merge is careful
 
-With auto-merge on, CoderHelm merges only the exact commit it reviewed and approved. It merges only after CI passes. A new push means a new review. If anyone stops auto-merge, it stays stopped until a person turns it back on.
+Auto-merge is on by default. CoderHelm merges its own pull request once the repository's own rules are met: the approvals the branch requires and every check green. It never bypasses branch protection or required reviews; when the repository needs a person's approval, it waits for it, and a person's request for changes always holds it. People's pull requests also wait for a person's approval (**Also require a person's approval on people's pull requests**, on by default).
+
+CoderHelm merges only the exact commit it reviewed and approved. It merges only after CI passes. A new push means a new review. If anyone stops auto-merge, it stays stopped until a person turns it back on. Turning auto-merge off for a repository is kept as that person's choice, with who and when.
 
 The **Waiting** list on the **Reviewer** page shows the pull requests auto-merge is waiting on. Each one shows what it needs next. A pull request leaves the list once it is merged or closed, by anyone or a merge queue. Done shows who merged it.
 

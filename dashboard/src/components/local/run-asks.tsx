@@ -14,7 +14,7 @@ import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { UndoIcon, XIcon } from "@/components/icons";
 import { SectionHeading } from "@/components/page";
 import { localApi, type AllowedCommand, type AllowedDomain, type Ask, type Machine, type Me } from "@/lib/local-runs";
-import type { AllowedTool } from "@/lib/own-mcp";
+import { serverWords, type AllowedTool } from "@/lib/own-mcp";
 import { firstWordRefusal, groupByTool, inEveryRepo, LEFT_OUT_WORDS, planSuggestions, teamAllowsOnly, whyAllowed, type LeftOutWhy, type PersonalCommand } from "@/lib/run-rules";
 import { breakParts, oneOrg, repoName } from "@/lib/repo-names";
 import { Code } from "@/components/settings/code";
@@ -27,7 +27,7 @@ function askLine(a: Ask): { verb: string; what: string } {
     const head = a.subject.split(" ")[0] ?? a.subject;
     const [server, tool] = head.split("/");
     const args = a.subject.slice(head.length).trim();
-    return { verb: `Claude wants to use ${tool ?? head} from your ${server ?? ""} MCP`, what: args || head };
+    return { verb: `Claude wants to use ${tool ?? head} from your ${serverWords(server ?? "")}`, what: args || head };
   }
   return { verb: a.learned ? "Claude couldn't reach" : "Claude wants to reach", what: a.subject };
 }

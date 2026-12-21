@@ -28,11 +28,13 @@ import { holdNeedsPerson, waitingLine } from "@/lib/waiting-line";
 import { RunAnswered, RunQuestions } from "./run-questions";
 import { AsksHistory, WaitingOnYou, blockingCount, useRunApprovals } from "./agent-asks";
 import { RunWhere } from "./run-where";
+import { repoChosen } from "@/lib/run-where";
 import { WorkUsedLine } from "@/components/work-used";
 import { useJiraSite } from "@/lib/use-jira-site";
 import { HelpLink } from "@/components/support";
 import { Tabs } from "@/components/tabs";
 import { localRunView, type RunFacts } from "@/lib/local-run-view";
+import { RunTerminal } from "@/components/local/run-terminal";
 import { LocalOutcome, LocalOverview, LocalStatus, LocalTimeline, TeamWorkLine, useLocalRun } from "./local-run";
 import { RunPlanLine } from "./run-plan";
 import { StatTile } from "@/components/stat-tile";
@@ -1264,7 +1266,7 @@ function RunDetailInner() {
         }
         lead={
           <span className="[overflow-wrap:anywhere]">
-            {run.repo || "Choosing a repository…"}
+            {repoChosen(run.repo) ? run.repo : "Choosing a repository…"}
             {run.trigger ? (
               <>
                 {" · "}
@@ -1314,7 +1316,7 @@ function RunDetailInner() {
       {/* Where it codes. A run on a machine has its own panel saying so (the
           header's machine chip, its headline and "Why here"): not twice. */}
       {placement && !(localDetail && placement.executor === "local") && (
-        <RunWhere runId={run.run_id} repo={run.repo || undefined} placement={placement} done={!asksAreCurrent} onChanged={() => void reloadLocal()} />
+        <RunWhere runId={run.run_id} repo={repoChosen(run.repo) ? run.repo : undefined} placement={placement} done={!asksAreCurrent} onChanged={() => void reloadLocal()} />
       )}
 
       {topLine && (
@@ -1360,6 +1362,7 @@ function RunDetailInner() {
             question={run.status === "needs_input" && !!run.questions?.length ? <RunQuestions run={run} canAnswer={canAct} limitTitle={limitTitle} onAnswered={() => { void fetchRun(); void reloadLocal(); }} /> : undefined}
           />
         ) : outcome}
+        {localDetail && <RunTerminal detail={localDetail} me={localMe} canAct={canAct} />}
       </div>
 
       <Tabs

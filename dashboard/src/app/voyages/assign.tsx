@@ -12,6 +12,7 @@ import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import { CloudIcon, LaptopIcon } from "@/components/icons";
 import { voyagesApi, type Accept, type EditOp, type HandoverPreview, type Item, type Person, type RunWhere, type Voyage } from "@/lib/voyages";
 import { localApi } from "@/lib/local-runs";
+import { currentPersonId, firstName, openWords, personLabel, personMatches } from "@/lib/voyage-people";
 import { Chip, PersonIcon, RunPlaceChip } from "./parts";
 
 const first = (name?: string) => (name || "").trim().split(/\s+/)[0] || "They";
@@ -133,7 +134,7 @@ export function AssignPanel({
     setFind("");
     setError(null);
     const firstItem = items[0];
-    setWho(firstItem?.assignee_id ?? "");
+    setWho("");
     const w = firstItem?.run_where;
     setHow(w === "machine" || w === "assignee" ? "machine" : w === "person" ? "person" : "cloud");
     voyagesApi
@@ -141,13 +142,10 @@ export function AssignPanel({
       .then((p) => {
         setPeople(p.people);
         setMiddle(p.middle);
-        // An assignee from Jira is a name, not a member id: start from the
-        // member of that name, never from "nobody".
-        const name = firstItem?.assignee?.trim().toLowerCase();
-        if (!firstItem?.assignee_id && name) {
-          const m = p.people.find((x) => x.name.trim().toLowerCase() === name);
-          if (m) setWho(m.id);
-        }
+        // Start from who has it now: the member with its id, or for an
+        // assignee from Jira (a name, not a member id) the member of that
+        // name. Nobody else is picked, and never more than one.
+        setWho(firstItem ? currentPersonId(p.people, firstItem) ?? "" : "");
       })
       .catch(() => setError("The team's people couldn't be read. Try again."));
     // Read again when it opens or the items change, not on each render of
@@ -155,12 +153,11 @@ export function AssignPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, itemsKey]);
 
-  const person = people?.find((p) => p.id === who) ?? null;
+  const person = (who && people?.find((p) => p.id === who)) || null;
   const shown = useMemo(() => {
-    const q = find.trim().toLowerCase();
-    return (people ?? []).filter((p) => !q || p.name.toLowerCase().includes(q));
+    return (people ?? []).filter((p) => !!p.id && personMatches(p, find));
   }, [people, find]);
-  const machineOff = person && !person.github_linked ? `${first(person.name)} hasn’t linked GitHub yet` : undefined;
+  const machineOff = person && !person.github_linked ? `${firstName(person)} hasn’t linked GitHub yet` : undefined;
   useEffect(() => {
     if (machineOff && how === "machine") setHow("cloud");
   }, [machineOff, how]);
@@ -183,10 +180,11 @@ export function AssignPanel({
     };
   }, [open, voyageId, runningKey, who, how]);
 
-  const name = person ? first(person.name) : "They";
+  const name = person ? firstName(person) : "They";
   const others = person && !person.you;
   const nums = items.map((i) => i.n).join(", ");
-  const after = person ? person.open + items.filter((i) => i.assignee_id !== person.id).length : 0;
+  // Their load after this, only when the server counted it.
+  const after = person && typeof person.open === "number" ? person.open + items.filter((i) => i.assignee_id !== person.id).length : null;
   const submit = async () => {
     setBusy(true);
     const move = moveNow && !!preview?.can_move_now && how === "cloud";
@@ -227,9 +225,9 @@ export function AssignPanel({
               <label key={p.id} className={`flex items-center gap-3 rounded-md border px-3 py-2 ${who === p.id ? "border-accent-line bg-accent-soft" : "border-line"} ${p.can_be_given ? "hover:bg-hover" : "opacity-60"}`} data-testid="assign-person" data-person={p.id}>
                 <input type="radio" name="assign-who" value={p.id} checked={who === p.id} disabled={!p.can_be_given} onChange={() => setWho(p.id)} className={`h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm text-fg">{p.name}{p.you ? " (you)" : ""}</span>
+                  <span className="block text-sm text-fg" data-testid="assign-person-name">{personLabel(p)}{p.you ? " (you)" : ""}</span>
                   <span className="block text-xs text-fg-muted">
-                    {[p.machine ? `${p.machine}${p.machine_online ? " · online" : ""}` : "", `${p.open} open`, p.note].filter(Boolean).join(" · ")}
+                    {[p.machine ? `${p.machine}${p.machine_online ? " · online" : ""}` : "", openWords(p), p.note].filter(Boolean).join(" · ")}
                   </span>
                 </span>
               </label>
@@ -273,7 +271,7 @@ export function AssignPanel({
         <HandoverNote preview={preview} moveNow={moveNow && how === "cloud"} onMoveNow={setMoveNow} />
         {person && others && (
           <p className="text-sm text-fg-muted" data-testid="assign-load">
-            {name} would answer for {after} open {after === 1 ? "item" : "items"}; the team’s middle is {middle}.{person.accepts_without_asking ? ` ${name} accepts items others give without being asked.` : ` ${name} gets one request for ${items.length === 1 ? "it" : "all of them"}.`}
+            {after !== null ? `${name} would answer for ${after} open ${after === 1 ? "item" : "items"}; the team’s middle is ${middle}.` : ""}{person.accepts_without_asking ? ` ${name} accepts items others give without being asked.` : ` ${name} gets one request for ${items.length === 1 ? "it" : "all of them"}.`}
           </p>
         )}
       </div>
