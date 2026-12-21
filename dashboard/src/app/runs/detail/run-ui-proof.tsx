@@ -84,7 +84,7 @@ function SideFrame({ title, leg, width, criterion }: { title: string; leg: RunUi
           </p>
         </>
       ) : (
-        <p className="text-sm text-fg-muted">No frame was kept at this width.</p>
+        <p className="text-sm text-fg-muted">No frame was kept at this width: the redaction dropped it or it wasn&apos;t taken. Not verified, below, says which.</p>
       )}
     </figure>
   );
@@ -100,6 +100,7 @@ function Media({ leg, side }: { leg: RunUiProofLeg; side: string }) {
         <video
           controls
           preload="metadata"
+          poster={safe(decisive(leg)?.desktop_full ?? "") || undefined}
           src={video}
           className="w-full max-w-xl rounded-md border border-line bg-canvas"
           aria-label={`Video of the scenario on the ${side}`}
@@ -140,7 +141,7 @@ function AllFrames({ c, width }: { c: RunUiProofCriterion; width: Width }) {
               ) : null}
             </p>
             {head.error && <p className="text-xs text-fg-muted [overflow-wrap:anywhere]">{head.error}</p>}
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid items-start gap-3 md:grid-cols-2">
               {base ? <Frame a={base} width={width} alt={`Base: ${base.says}`} /> : <span />}
               <Frame a={head} width={width} alt={`Head: ${head.says}`} />
             </div>
@@ -167,7 +168,7 @@ function Criterion({ c, i, width, baseTitle, headTitle }: { c: RunUiProofCriteri
       </div>
       <p className="text-sm text-fg-muted">{c.verdict_text.replace(/`/g, "")}</p>
       {(c.head.ran || c.base.ran) && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid items-start gap-4 md:grid-cols-2">
           <SideFrame title={baseTitle} leg={c.base} width={width} criterion={c.criterion} />
           <SideFrame title={headTitle} leg={c.head} width={width} criterion={c.criterion} />
         </div>

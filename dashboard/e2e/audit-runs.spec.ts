@@ -1204,3 +1204,64 @@ test("a run whose change touches no screen shows no UI proof panel, and media th
   await expect(page.getByTestId("ui-proof-video")).toHaveCount(1);
   await expect(page.getByTestId("ui-proof-gif")).toHaveCount(0);
 });
+
+// The pictures for a person's review of the panel: E2E_FINAL_SHOTS names the folder.
+test.describe("UI proof pictures", () => {
+  test.skip(!process.env.E2E_FINAL_SHOTS, "only when pictures are asked for");
+  const dir = process.env.E2E_FINAL_SHOTS ?? "";
+
+  async function open(page: Page, proof: Record<string, unknown>) {
+    await mockApi(page, { run: baseRun({ merge_standing: STANDING.needs_person_approval, checks: GREEN_CHECKS, preview: null, ui_proof: proof }) });
+    await stubUiMedia(page);
+    await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+    await expect(page.getByTestId("run-ui-proof")).toBeVisible();
+  }
+
+  async function panel(page: Page, file: string, width: number) {
+    const el = page.getByTestId("run-ui-proof");
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(300);
+    const box = await el.boundingBox();
+    await page.setViewportSize({ width, height: Math.ceil((box?.y ?? 0) + (box?.height ?? 0) + 120) });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(600);
+    await el.screenshot({ path: path.join(dir, file) });
+  }
+
+  const one = (c: Record<string, unknown>, unverified: { what: string; why: string }[], title: string) => ({ ...UI_PROOF, criteria: [c], unverified, title });
+
+  test("the panel, its open criterion, and each state", async ({ page }) => {
+    await open(page, UI_PROOF);
+    await panel(page, "run-panel-1440.png", 1440);
+    await panel(page, "run-panel-390.png", 390);
+    const cart = page.getByTestId("ui-proof-criterion").nth(0);
+    for (const t of ["The decisive moment, videos and traces", "The scenario, 4 steps", "Every frame, 3 assertions"]) await cart.getByText(t).click();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(300);
+    const box = await cart.boundingBox();
+    await page.setViewportSize({ width: 1440, height: Math.ceil((box?.y ?? 0) + (box?.height ?? 0) + 120) });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(800);
+    await cart.screenshot({ path: path.join(dir, "run-panel-expanded-1440.png") });
+
+    // Passes on the head, failed on the base.
+    await open(page, one(UI_PROOF.criteria[0], [], "1 of 1 criteria pass on the head, 1 shown failing on the base"));
+    await panel(page, "state-shown-1440.png", 1440);
+    // Fails on the head: the head still shows two total lines.
+    const failing = {
+      ...UI_PROOF.criteria[0],
+      verdict: "fails",
+      verdict_text: "Fails on this pull request: \"The cart shows one total line\" failed: it is still visible. CoderHelm is fixing it.",
+      head: uiLeg(0, "base", [uiAssert(0, "base", 0, "The cart opens", true), uiAssert(0, "base", 1, "The total shows", true), uiAssert(0, "base", 2, "The cart shows one total line", false, "it is still visible")]),
+    };
+    await open(page, one(failing, [], "0 of 1 criteria pass on the head, 1 failing"));
+    await panel(page, "state-failing-1440.png", 1440);
+    // Not verified.
+    await open(page, one(UI_PROOF.criteria[2], [UI_PROOF.unverified[0]], "0 of 1 criteria pass on the head, 1 not verified"));
+    await panel(page, "state-not-verified-1440.png", 1440);
+    // The redaction dropped the head's frame: an email address showed.
+    const dropped = { ...UI_PROOF.criteria[0], head: { ...UI_PROOF.criteria[0].head, gif: "", video: "", assertions: UI_PROOF.criteria[0].head.assertions.map((a, i) => (i === 2 ? { ...a, desktop: "", desktop_full: "" } : a)) } };
+    await open(page, one(dropped, [{ what: "redaction", why: "the desktop frame of \"The cart shows one total line\" (\"The cart shows one total line\" on the head): an email address showed after masking" }, { what: "redaction", why: "the video of \"The cart shows one total line\" on the head: an email address showed after masking" }], "1 of 1 criteria pass on the head, 1 shown failing on the base"));
+    await panel(page, "state-redaction-dropped-1440.png", 1440);
+  });
+});

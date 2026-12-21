@@ -33,7 +33,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       if (p === "/api/repos/your-team/web/preview-access") {
         if (method === "GET") return json(route, db.saved ?? { configured: false, repo: "your-team/web" });
         if (method === "PUT") {
-          db.saved = { configured: true, repo: "your-team/web", kind: body?.kind, address: body?.address, secret_set: body?.kind !== "none" };
+          db.saved = { configured: true, repo: "your-team/web", kind: body?.kind, address: body?.address, secret_set: body?.kind !== "none", ui_proof_required: !!body?.ui_proof_required };
           return json(route, db.saved);
         }
         if (method === "DELETE") {
@@ -95,3 +95,25 @@ for (const width of [375, 1440]) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+test("UI proof required is off by default and saved when turned on", async ({ page }) => {
+  const db = await mockApi(page);
+  await page.goto("/settings/repos/");
+  await page.getByRole("button", { name: /^your-team\/web:/ }).click();
+  await page.getByRole("button", { name: "Set up preview access for your-team/web" }).click();
+  const dialog = page.getByTestId("preview-access-dialog");
+  const toggle = dialog.getByTestId("preview-access-ui-proof-required");
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await expect(dialog.getByText(/Off, the\s+CoderHelm UI proof check is neutral/)).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  const dir = process.env.E2E_FINAL_SHOTS;
+  if (dir) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${dir}/settings-1440.png` });
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
+  await page.getByTestId("repo-panel").getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => db.calls.find((c) => c.method === "PUT")?.body?.ui_proof_required).toBe(true);
+});
