@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import type { SignInPrompt } from "@/lib/agent-policy";
-import { buttonClass, linkButton } from "./ui";
+import { signInMessage } from "@/lib/sign-in-words";
+import { buttonClass } from "./ui";
 
 // A sign-in card: an agent needs a connection this person hasn't made.
 // Connect runs the connection's own sign-in in a popup; the callback page
@@ -79,7 +80,7 @@ export function SignInCard({
       data-state={state}
       className="min-w-0 rounded-lg border border-info-line bg-info-soft p-4"
     >
-      <p className="text-sm text-fg">{prompt.message}</p>
+      <p className="text-sm text-fg" data-testid="sign-in-message">{signInMessage(prompt, canConnectForTeam)}</p>
       {state === "connected" ? (
         <p className="mt-2 text-sm text-good">{prompt.server_name} is connected.</p>
       ) : state === "declined" ? (
@@ -90,14 +91,7 @@ export function SignInCard({
             Connect {prompt.server_name}
           </Link>
         </div>
-      ) : prompt.ask_admin ? (
-        <p className="mt-2 text-xs text-fg-muted">
-          Only an admin can connect it for the team.{" "}
-          <Link href={prompt.link_path} className={linkButton}>
-            See integrations
-          </Link>
-        </p>
-      ) : prompt.need === "team_missing" ? (
+      ) : prompt.ask_admin ? null : prompt.need === "team_missing" ? (
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={prompt.action_path || prompt.link_path} className={buttonClass("primary", "sm")}>
             {prompt.action_label || "Open settings"}

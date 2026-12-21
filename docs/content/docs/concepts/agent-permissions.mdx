@@ -124,9 +124,9 @@ In a chat, the agent stops and says what it wants to do. Approving the card send
 Some connections sign each person in, like Figma, Linear or Sanity. When an agent needs one you haven't connected, it asks you to sign in:
 
 - **In a chat**, a card says something like "Sign in to Figma to let me read this file". **Connect** opens the connection's own sign-in in a small window. When you're done, the window closes and the conversation carries on by itself. **Not now** means you won't be asked about that connection again in this conversation.
-- **On a run**, the same prompt shows on the run page and in your Slack or Teams channel, with a link. The run carries on without the connection, and the next run uses it.
+- **On a run**, the same prompt shows on the run page under **Could help this run** and in your Slack or Teams channel, with a link. The run carries on without the connection, and the next run uses it. A run suggests a connection only when its ticket names it or links to it. An error tracker such as Sentry is also suggested when the ticket is about errors it would hold: a crash, an exception, a stack trace or server errors.
 
-If a connection the whole team shares isn't set up, an admin gets a link straight to it. Anyone else is told to ask an admin.
+If a connection the whole team shares isn't set up, an admin gets a **Connect** button straight to it. Anyone else is told to ask an admin, with no button.
 
 You're asked once per connection in each conversation or run.
 
@@ -142,6 +142,14 @@ The sandbox's network is limited to a list of domains. A domain also covers its 
 Alongside your list, the sandbox can always reach two kinds of hosts. The first is what CoderHelm's own tools need: Playwright's browser downloads, GitHub's release downloads and the Terraform registry. The second is your team's own sites, taken from your settings: the domains you list as your sites, and the test and preview addresses you saved. Nothing else is added. A site that is refused is CoderHelm's setup to fix, so a run never asks you to change this list for its own tools.
 
 The limit works for every tool that honours proxy settings, such as npm, pip, cargo, go, curl and git. It isn't a firewall. An admin can turn the limit off.
+
+### When a check waits
+
+A refused domain is named in the check output the moment it is refused, not only when the command ends. A check that prints nothing and uses no CPU for 3 minutes is waiting, not working: the sandbox stops it and says what it waited on, with the refused domains, its last output and the processes still running. The run page says so in one line, for example "The tests waited on api.example.com, which the sandbox can't reach", and the run goes on with the change marked not verified. Add the domain to the list and the next check reaches it.
+
+If the same check stops the same way twice in one run, the run doesn't start it a third time. It names that as the blocker instead.
+
+Every sandbox build has the time left in its step. A build never starts without the time to finish, and when a step stops at its time limit, the builds it started stop with it.
 
 ## Pausing every agent
 

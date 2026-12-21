@@ -749,13 +749,40 @@ Then choose Colima as the engine. Your team can require such an engine, or Docke
 
 ## Your runs in a terminal
 
-Follow runs in a terminal on their machine. These commands read only the local runner:
+Watch, steer and take over runs from a terminal on a machine with CoderHelm installed. **Your machine** lists these commands under **From your terminal**, grouped the same way, each with a copy button. A run's own page, while it works on a machine, shows **Follow or steer it from your terminal** with the commands filled in for that run: `coderhelm attach`, `coderhelm say` and, on your own run, `coderhelm takeover`. On a teammate's run it shows only what works from your machine, attach and say, and nothing when CoderHelm isn't installed on one of yours.
 
-| Command | What it shows |
+**Watch**
+
+| Command | What it does |
 | --- | --- |
-| `coderhelm runs` | What runs now, what waits for your yes, and what ran lately, with links. `--json` for scripts. |
-| `coderhelm logs ACME-412` | One run's log, by ticket key or run id, followed while it runs. `-f` keeps following. It never shows your prompts. `--no-follow` prints and stops. `--full` shows Claude's raw stream. |
-| `coderhelm watch` | Every run here, live. On a terminal, pick a run with the arrow keys (or j and k): Enter follows it live and lets you talk to it, `s` tells it something, `t` takes it over, `y` starts a ticket waiting for your yes, `l` shows its log, `o` opens its page, `m` moves it, `q` leaves. |
+| `coderhelm attach [run]` | Follows a run live and talks to it: each line you type goes to the run. With no run named, pick one with the arrow keys. Ctrl-C leaves and the run goes on. |
+| `coderhelm watch` | Every run on this machine, live. On a terminal, pick a run with the arrow keys (or j and k): Enter follows it live and lets you talk to it, `s` tells it something, `t` takes it over, `y` starts a ticket waiting for your yes, `l` shows its log, `o` opens its page, `m` moves it, `q` leaves. |
+| `coderhelm logs ACME-412 -f` | One run's log, by ticket key or run id, followed while it runs. It never shows your prompts. `--no-follow` prints and stops. `--full` shows Claude's raw stream. |
+| `coderhelm runs` | What runs here, what waits for your yes, what ran lately and your team's runs, with links. `--json` for scripts. |
+
+**Steer**
+
+| Command | What it does |
+| --- | --- |
+| `coderhelm say <run> "..."` | Tells a run what to do differently. It reads the message at its next step and changes course without starting over. |
+| `coderhelm move ACME-412 --to cloud` | Moves a run before its coding starts: `--to here`, `mine`, `cloud` or a machine's name. |
+| `coderhelm start ACME-412 --from-here` | Starts it from your branch and your uncommitted changes here. |
+
+**Take over**
+
+| Command | What it does |
+| --- | --- |
+| `coderhelm takeover ACME-412` | The run's copy opens on this machine and Claude resumes there, for you to carry on. |
+| `coderhelm giveback ACME-412` | Your changes go back, committed or not, and CoderHelm goes on. |
+
+**Answer asks**
+
+| Command | What it does |
+| --- | --- |
+| `coderhelm asks` | What runs are asking you to allow. |
+| `coderhelm allow <ask> once` | Answers one: `once`, `always` or `deny`. |
+
+The rest, `status`, `pause`, `resume`, `update` and `diagnose`, sit under **More commands** on Your machine. [Steer a run](/concepts/steer-a-run) says more about messages, and [Take a run over](#take-a-run-over-and-give-it-back) about taking over.
 
 ```text title="coderhelm runs, then coderhelm logs ACME-412"
 $ coderhelm runs
