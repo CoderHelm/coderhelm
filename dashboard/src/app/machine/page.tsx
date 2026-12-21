@@ -518,7 +518,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
       )}
 
       <div className="mt-6">
-        <OnYourMachine connected collapsed />
+        <OnYourMachine connected />
       </div>
     </div>
   );

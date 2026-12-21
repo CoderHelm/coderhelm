@@ -263,33 +263,52 @@ export function GoodToKnow({ minutes }: { minutes: number | undefined }) {
 type Cmd = { cmd: string; does: string };
 type Group = { title: string; cmds: Cmd[]; note?: string };
 
-// The runner's real commands (services/runner/src/cli.rs in the platform).
-// The three people reach for most come first; the rest follow in the same list.
-const COMMANDS: Group[] = [
+// The runner's real commands (services/runner/src/cli.rs in the platform),
+// grouped by what a person wants to do: watch a run, steer it, take it over,
+// answer what it asks. The rest stay one click away under More commands.
+const INTENTS: Group[] = [
   {
-    title: "Most used",
+    title: "Watch",
     cmds: [
-      { cmd: "coderhelm runs", does: "What runs here, what waits for your yes, and what ran lately." },
-      { cmd: "coderhelm logs <ticket>", does: "That run's log, followed live while it runs." },
-      { cmd: "coderhelm pause", does: "New tickets run in CoderHelm's cloud until you resume." },
+      { cmd: "coderhelm attach", does: "Follow a run live and talk to it; with no run named, pick one. Ctrl-C leaves and the run goes on." },
+      { cmd: "coderhelm watch", does: "Every run on this machine, live." },
+      { cmd: "coderhelm logs <ticket> -f", does: "One run's log, followed while it runs." },
+      { cmd: "coderhelm runs", does: "What runs here, what waits for your yes, and your team's runs." },
     ],
   },
   {
-    title: "See what's running",
+    title: "Steer",
     cmds: [
-      { cmd: "coderhelm watch", does: "Every run here, live, until you press Ctrl-C." },
+      { cmd: 'coderhelm say <run> "..."', does: "Tell a run what to do differently. It reads it at its next step." },
+      { cmd: "coderhelm move <ticket> --to cloud", does: "Move a run before its coding starts: to here, mine, cloud or a machine's name." },
+      { cmd: "coderhelm start <ticket> --from-here", does: "Start it from your branch and your uncommitted changes here." },
+    ],
+  },
+  {
+    title: "Take over",
+    cmds: [
+      { cmd: "coderhelm takeover <ticket>", does: "The run's copy opens on this machine and you carry on with Claude there." },
+      { cmd: "coderhelm giveback <ticket>", does: "Your changes go back and CoderHelm goes on." },
+    ],
+  },
+  {
+    title: "Answer asks",
+    cmds: [
+      { cmd: "coderhelm asks", does: "What runs are asking you to allow." },
+      { cmd: "coderhelm allow <ask> once", does: "Answer one: once, always or deny." },
+    ],
+  },
+];
+
+const MORE: Group[] = [
+  {
+    title: "This machine",
+    cmds: [
       { cmd: "coderhelm status", does: "This machine's state, its Claude sign in, what it runs now and each repo's readiness." },
-    ],
-  },
-  {
-    title: "Logs",
-    cmds: [{ cmd: "coderhelm logs <ticket> --full", does: "Claude's raw output for that run, kept only on this machine." }],
-  },
-  {
-    title: "Control",
-    cmds: [
+      { cmd: "coderhelm pause", does: "New tickets run in CoderHelm's cloud until you resume." },
       { cmd: "coderhelm resume", does: "Takes tickets again." },
       { cmd: "coderhelm start <ticket>", does: "Says yes to a ticket waiting for you; it starts here when CoderHelm offers it again." },
+      { cmd: "coderhelm logs <ticket> --full", does: "Claude's raw output for that run, kept only on this machine." },
       { cmd: "coderhelm update", does: "Checks for a verified update and applies it now, between runs." },
       { cmd: "coderhelm diagnose", does: "When something's wrong: a problem report, shown in full and sent only if you say yes." },
     ],
@@ -301,18 +320,22 @@ const COMMANDS: Group[] = [
   {
     title: "From the browser",
     cmds: [],
-    note: "Each run has its own page with its progress and log. Click a desktop notification to open it.",
+    note: "Each run has its own page with its progress and log, and the same commands filled in for it. Click a desktop notification to open it.",
   },
 ];
 
-function CommandRow({ c }: { c: Cmd }) {
+/** One command: the command, what it does under it, and its copy button. */
+function CommandRow({ c, wide = false }: { c: Cmd; /** The command beside its words, on a full width list. */ wide?: boolean }) {
   return (
     <li className="group flex min-w-0 items-center gap-3 py-2 pl-4 pr-2" data-testid="machine-command">
-      <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
-        <code className="block min-w-0 text-data text-fg [overflow-wrap:anywhere] sm:w-64 sm:shrink-0" title={c.cmd}>
-          {c.cmd}
+      <div className={`min-w-0 flex-1 ${wide ? "sm:flex sm:items-baseline sm:gap-4" : ""}`}>
+        <code className={`block min-w-0 text-data text-fg [overflow-wrap:anywhere] ${wide ? "sm:w-64 sm:shrink-0" : ""}`} title={c.cmd}>
+          {/* A narrow screen wraps between words, never inside --from-here. */}
+          {c.cmd.split(" ").map((w, i) => (
+            <span key={i} className="whitespace-nowrap">{i > 0 ? " " : ""}{w}</span>
+          ))}
         </code>
-        <p className="mt-0.5 min-w-0 text-xs text-fg-muted sm:mt-0">{c.does}</p>
+        <p className={`mt-0.5 min-w-0 text-xs text-fg-muted ${wide ? "sm:mt-0" : ""}`}>{c.does}</p>
       </div>
       <CopyIconButton
         text={c.cmd}
@@ -322,41 +345,89 @@ function CommandRow({ c }: { c: Cmd }) {
   );
 }
 
-function CommandList() {
+function GroupBlock({ g, wide = false, first = false }: { g: Group; wide?: boolean; first?: boolean }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-line" data-testid="machine-command-list">
-      {COMMANDS.map((g, i) => (
-        <section key={g.title} aria-label={g.title} className={i > 0 ? "border-t border-line" : ""}>
-          <h3 className="bg-raised px-4 py-1.5 text-xs font-medium text-fg-secondary">{g.title}</h3>
-          {g.cmds.length > 0 && (
-            <ul className="divide-y divide-line border-t border-line">
-              {g.cmds.map((c) => (
-                <CommandRow key={c.cmd} c={c} />
-              ))}
-            </ul>
-          )}
-          {g.note && <p className="border-t border-line px-4 py-2.5 text-xs text-fg-muted">{g.note}</p>}
-        </section>
+    <section aria-label={g.title} className={first ? "" : "border-t border-line"} data-testid="machine-command-group">
+      <h3 className="bg-raised px-4 py-1.5 text-xs font-medium text-fg-secondary">{g.title}</h3>
+      {g.cmds.length > 0 && (
+        <ul className="divide-y divide-line border-t border-line">
+          {g.cmds.map((c) => (
+            <CommandRow key={c.cmd} c={c} wide={wide} />
+          ))}
+        </ul>
+      )}
+      {g.note && <p className="border-t border-line px-4 py-2.5 text-xs text-fg-muted">{g.note}</p>}
+    </section>
+  );
+}
+
+/** Watch, Steer, Take over and Answer asks: two columns on a wide screen, one on a phone. */
+function IntentGrid() {
+  return (
+    <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2" data-testid="machine-command-list">
+      {INTENTS.map((g) => (
+        <div key={g.title} className="min-w-0 overflow-hidden rounded-lg border border-line">
+          <GroupBlock g={g} first />
+        </div>
       ))}
     </div>
   );
 }
 
-/**
- * How to see and control what runs on your own computer: the runner's real
- * commands, each with a copy button. Open once a machine is connected; before
- * that, collapsed under "After you install".
- */
-export function OnYourMachine({ connected, collapsed = false }: { connected: boolean; /** Connected, but closed until opened: Your machine's own page, where it is reference. */ collapsed?: boolean }) {
+function MoreList() {
+  return (
+    <div className="overflow-hidden rounded-lg border border-line" data-testid="machine-command-more-list">
+      {MORE.map((g, i) => (
+        <GroupBlock key={g.title} g={g} wide first={i === 0} />
+      ))}
+    </div>
+  );
+}
+
+/** The rest of the commands, closed until opened. */
+function MoreCommands() {
   const [open, setOpen] = useState(false);
-  const lead = "Run these in a terminal on the machine. They read only the runner there.";
-  if (connected && !collapsed) {
+  return (
+    <div className="mt-3" data-testid="machine-commands-more" data-open={open ? "true" : "false"}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="mine-more"
+        onClick={() => setOpen((o) => !o)}
+        data-testid="machine-commands-more-toggle"
+        className={`inline-flex min-h-8 items-center gap-1.5 rounded-md text-left text-xs font-medium text-fg-secondary hover:text-fg ${focusRing}`}
+      >
+        <span aria-hidden="true" className={`text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+          <ChevronRightIcon />
+        </span>
+        More commands: status, pause, update and from Claude Code
+      </button>
+      {open && (
+        <div id="mine-more" className="mt-2">
+          <MoreList />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * How to watch, steer and take over runs from a terminal on your own
+ * computer: the runner's real commands by intent, each with a copy button.
+ * Open once a machine is connected; before that, closed under "After you
+ * install".
+ */
+export function OnYourMachine({ connected }: { connected: boolean }) {
+  const [open, setOpen] = useState(false);
+  const lead = "Run these in a terminal on the machine. A run's own page has them filled in for that run.";
+  if (connected) {
     return (
       <section aria-labelledby="mine-h" className="min-w-0 rounded-lg border border-line bg-surface p-4 sm:p-5" data-testid="machine-commands" data-open="true">
-        <h2 id="mine-h" className="text-sm font-semibold text-fg">On your machine</h2>
+        <h2 id="mine-h" className="text-sm font-semibold text-fg">From your terminal</h2>
         <p className="mt-1 text-xs text-fg-muted">{lead}</p>
         <div className="mt-4">
-          <CommandList />
+          <IntentGrid />
+          <MoreCommands />
         </div>
       </section>
     );
@@ -375,14 +446,17 @@ export function OnYourMachine({ connected, collapsed = false }: { connected: boo
           <span aria-hidden="true" className={`shrink-0 text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
             <ChevronRightIcon />
           </span>
-          <span className="text-sm font-semibold text-fg">On your machine</span>
-          <span className="text-xs font-normal text-fg-muted">{connected ? "Commands to see what runs, read its logs and pause it from a terminal" : "After you install: see what runs, read its logs and control it"}</span>
+          <span className="text-sm font-semibold text-fg">From your terminal</span>
+          <span className="text-xs font-normal text-fg-muted">After you install: watch a run, steer it, take it over and answer its asks</span>
         </button>
       </h2>
       {open && (
         <div id="mine-body" className="border-t border-line px-4 pb-5 pt-4 sm:px-5">
           <p className="mb-4 text-xs text-fg-muted">{lead}</p>
-          <CommandList />
+          <IntentGrid />
+          <div className="mt-3">
+            <MoreList />
+          </div>
         </div>
       )}
     </section>

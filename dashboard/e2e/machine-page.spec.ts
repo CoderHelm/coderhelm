@@ -53,14 +53,14 @@ test("repo names drop the shared org, never break inside a word, and say their s
   await expect(page.getByTestId("repo-fix")).not.toContainText(ORG);
 });
 
-test("nothing run yet: one line instead of empty stats, the next step first, the commands closed", async ({ page }) => {
+test("nothing run yet: one line instead of empty stats, the next step first, the commands last", async ({ page }) => {
   await mockMachinePage(page);
   await page.goto("/machine");
   await expect(page.getByTestId("token-limit-banner")).toBeVisible();
   await expect(page.getByTestId("machine-stats-empty")).toContainText("No runs here yet.");
   await expect(page.getByTestId("machine-card")).not.toContainText("None yet");
   await expect(page.getByTestId("machine-ready")).toBeVisible();
-  await expect(page.getByTestId("machine-commands")).toHaveAttribute("data-open", "false");
+  await expect(page.getByTestId("machine-commands-more")).toHaveAttribute("data-open", "false");
   // One column: the repos sit under the machine card, not beside it.
   const card = await page.getByTestId("machine-card").boundingBox();
   const repos = await page.getByTestId("machine-repos").boundingBox();
