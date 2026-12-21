@@ -33,11 +33,11 @@ The preview's host and the base's host are added to the sandbox's allowed hosts 
 
 | Verdict | What it means |
 |---|---|
-| **Shown** | Fails on the base, passes on the pull request: the change shows. |
-| **True before too** | Passes on both: the scenario doesn't show a difference. |
-| **Passes on the head** | Passes on the pull request; the base couldn't be checked. |
-| **Fails on the head** | The change doesn't do it yet. CoderHelm takes it back with the head's frames and fixes it. |
-| **Not verified** | The head couldn't run it, with the reason. |
+| **Works now** | Broken on the base branch, works on the pull request: the change shows. |
+| **Worked before too** | Works on both: the scenario doesn't show a difference. |
+| **Works now** (base not checked) | Works on the pull request; the base branch couldn't be checked. |
+| **Still broken** | The change doesn't do it yet. CoderHelm takes it back with the pull request's pictures and fixes it. |
+| **Couldn't check** | It couldn't be run on the pull request, with the reason. |
 
 ### Make the proof required
 
@@ -51,8 +51,8 @@ The run page has a **UI proof** panel. Each criterion shows its verdict and the 
 
 Before any frame, video or trace leaves the sandbox:
 
-- **Masks.** Password fields, anything marked `data-private`, and fields named after your hidden fields (the list in **Data sources**, such as `email` or `phone`) are painted over on the page itself, so they are hidden in the video too.
-- **A text check on every frame.** Each frame, and frames sampled from each video and GIF, is read as text. A frame that shows a secret CoderHelm holds for the repository, an email address, or a phone number is dropped, and the check names it. Email addresses on example domains such as `example.com` or `.test` are allowed, so use those in test data.
+- **Masks.** Password fields, anything marked `data-private`, and fields named after your hidden fields (the list in **Data sources**, such as `email` or `phone`) are covered on the page itself with a light hatched box labelled "hidden", so they are hidden in the video too and the page still reads as a page.
+- **A text check on every frame.** Each frame, and frames sampled from each video and GIF, is read as text. A frame that still shows a secret CoderHelm holds for the repository, an email address, or a phone number is dropped, and the pull request, the check and the run page say why in place of the picture. Email addresses on example domains such as `example.com` or `.test` are allowed, so use those in test data.
 - **Traces.** A trace that holds a secret or a value typed into a masked field is dropped and named. A scenario that types a password keeps its frames and video, without its trace.
 
 Mark anything else private on your pages with `data-private` to have it painted over.

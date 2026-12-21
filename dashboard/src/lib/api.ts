@@ -3521,6 +3521,8 @@ export interface RunUiProofAssertion {
   desktop_full: string;
   /** The whole viewport at 390 wide. */
   phone_full: string;
+  /** Why a frame of it was hidden by the redaction ("an email address still showed after masking"); empty when none was. */
+  dropped: string;
 }
 
 /** One UI proof scenario on one side (head or base). */

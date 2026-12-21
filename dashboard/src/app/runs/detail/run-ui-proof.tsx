@@ -10,7 +10,7 @@
 // private screenshots ref in the repository, so they open only for people
 // who can read it.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { RunUiProof, RunUiProofAssertion, RunUiProofCriterion, RunUiProofLeg } from "@/lib/api";
 import { SectionHeading } from "@/components/page";
 import { Chip, type Tone } from "@/components/list";
@@ -23,11 +23,11 @@ type Width = "desktop" | "phone";
 const safe = (u: string) => (u.startsWith("https://") ? u : "");
 
 const VERDICT: Record<string, { label: string; tone: Tone }> = {
-  shown: { label: "Shown", tone: "success" },
-  already_true: { label: "True before too", tone: "info" },
-  head_only: { label: "Passes on the head", tone: "success" },
-  fails: { label: "Fails on the head", tone: "danger" },
-  unverified: { label: "Not verified", tone: "waiting" },
+  shown: { label: "Works now", tone: "success" },
+  already_true: { label: "Worked before too", tone: "info" },
+  head_only: { label: "Works now", tone: "success" },
+  fails: { label: "Still broken", tone: "danger" },
+  unverified: { label: "Couldn't check", tone: "waiting" },
 };
 
 const CHECK: Record<string, { label: string; tone: Tone }> = {
@@ -71,6 +71,7 @@ function Frame({ a, width, alt }: { a: RunUiProofAssertion; width: Width; alt: s
 /** One side's deciding frame, or why there is none. */
 function SideFrame({ title, leg, width, criterion }: { title: string; leg: RunUiProofLeg; width: Width; criterion: string }) {
   const a = decisive(leg);
+  const hidden = a?.dropped ? `Hidden: ${a.dropped.replace(/\.$/, "")}.` : "";
   return (
     <figure className="min-w-0 space-y-2" data-testid="ui-proof-side">
       <figcaption className="text-xs font-medium text-fg-secondary">{title}</figcaption>
@@ -84,13 +85,16 @@ function SideFrame({ title, leg, width, criterion }: { title: string; leg: RunUi
           </p>
         </>
       ) : (
-        <p className="text-sm text-fg-muted">No frame was kept at this width: the redaction dropped it or it wasn&apos;t taken. Not verified, below, says which.</p>
+        <p className="rounded-md border border-dashed border-line px-3 py-6 text-center text-sm text-fg-muted" data-testid="ui-proof-hidden">
+          {hidden || "No picture was taken at this width."}
+        </p>
       )}
     </figure>
   );
 }
 
 function Media({ leg, side }: { leg: RunUiProofLeg; side: string }) {
+  const whose = side === "this pull request" ? "this pull request's" : `${side}'s`;
   const video = safe(leg.video);
   const trace = safe(leg.trace);
   if (!video && !trace) return null;
@@ -103,19 +107,19 @@ function Media({ leg, side }: { leg: RunUiProofLeg; side: string }) {
           poster={safe(decisive(leg)?.desktop_full ?? "") || undefined}
           src={video}
           className="w-full max-w-xl rounded-md border border-line bg-canvas"
-          aria-label={`Video of the scenario on the ${side}`}
+          aria-label={`Video of the scenario on ${side}`}
           data-testid="ui-proof-video"
         />
       )}
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {video && (
           <a href={video} download className={`text-info underline-offset-2 hover:underline ${focusRing}`}>
-            Download the {side}&apos;s video
+            Download {whose} video
           </a>
         )}
         {trace && (
           <a href={trace} download className={`text-info underline-offset-2 hover:underline ${focusRing}`} data-testid="ui-proof-trace">
-            Download the {side}&apos;s trace
+            Download {whose} trace
           </a>
         )}
       </p>
@@ -123,7 +127,7 @@ function Media({ leg, side }: { leg: RunUiProofLeg; side: string }) {
   );
 }
 
-function AllFrames({ c, width }: { c: RunUiProofCriterion; width: Width }) {
+function AllFrames({ c, width, base: baseName }: { c: RunUiProofCriterion; width: Width; base: string }) {
   const rows = c.head.assertions.map((a, i) => ({ head: a, base: c.base.assertions[i] }));
   if (rows.length === 0) return null;
   return (
@@ -133,17 +137,17 @@ function AllFrames({ c, width }: { c: RunUiProofCriterion; width: Width }) {
           <li key={i} className="space-y-2" data-testid="ui-proof-assertion">
             <p className="text-sm text-fg">
               {i + 1}. {head.says}{" "}
-              <span className={result(head).className}>head {result(head).word}</span>
+              <span className={result(head).className}>this pull request {result(head).word}</span>
               {base ? (
                 <>
-                  , <span className={result(base).className}>base {result(base).word}</span>
+                  , <span className={result(base).className}>{baseName} {result(base).word}</span>
                 </>
               ) : null}
             </p>
             {head.error && <p className="text-xs text-fg-muted [overflow-wrap:anywhere]">{head.error}</p>}
             <div className="grid items-start gap-3 md:grid-cols-2">
-              {base ? <Frame a={base} width={width} alt={`Base: ${base.says}`} /> : <span />}
-              <Frame a={head} width={width} alt={`Head: ${head.says}`} />
+              {base ? <Frame a={base} width={width} alt={`${baseName}: ${base.says}`} /> : <span />}
+              <Frame a={head} width={width} alt={`This pull request: ${head.says}`} />
             </div>
           </li>
         ))}
@@ -152,7 +156,7 @@ function AllFrames({ c, width }: { c: RunUiProofCriterion; width: Width }) {
   );
 }
 
-function Criterion({ c, i, width, baseTitle, headTitle }: { c: RunUiProofCriterion; i: number; width: Width; baseTitle: string; headTitle: string }) {
+function Criterion({ c, i, width, baseName, baseTitle, headTitle }: { c: RunUiProofCriterion; i: number; width: Width; baseName: string; baseTitle: string; headTitle: string }) {
   const v = VERDICT[c.verdict] ?? { label: c.verdict, tone: "neutral" as Tone };
   const gif = safe(c.head.gif);
   const hasMedia = !!(gif || safe(c.head.video) || safe(c.head.trace) || safe(c.base.video) || safe(c.base.trace));
@@ -183,8 +187,8 @@ function Criterion({ c, i, width, baseTitle, headTitle }: { c: RunUiProofCriteri
                   <img src={gif} alt={`The decisive moment: ${c.criterion}`} loading="lazy" className="h-auto w-full max-w-xl rounded-md border border-line" data-testid="ui-proof-gif" />
                 </>
               )}
-              <Media leg={c.head} side="head" />
-              <Media leg={c.base} side="base" />
+              <Media leg={c.head} side="this pull request" />
+              <Media leg={c.base} side={baseName} />
             </Disclosure>
           )}
           {c.steps.length > 0 && (
@@ -196,9 +200,9 @@ function Criterion({ c, i, width, baseTitle, headTitle }: { c: RunUiProofCriteri
               </ol>
             </Disclosure>
           )}
-          <AllFrames c={c} width={width} />
+          <AllFrames c={c} width={width} base={baseName} />
           {errors.length > 0 && (
-            <Disclosure summary={`What the browser reported on the head, ${errors.length}`}>
+            <Disclosure summary={`What the browser reported on this pull request, ${errors.length}`}>
               <ul className="space-y-1 text-data text-fg-secondary">
                 {errors.map((e, k) => (
                   <li key={k} className="[overflow-wrap:anywhere]">{e}</li>
@@ -219,9 +223,13 @@ const WIDTHS: { value: Width; label: string }[] = [
 
 export function RunUiProofPanel({ proof }: { proof: RunUiProof | null | undefined }) {
   const [width, setWidth] = useState<Width>("desktop");
+  // On a phone the phone-width frames are the readable ones.
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia?.("(max-width: 767px)").matches) setWidth("phone");
+  }, []);
   if (!proof || !proof.screen) return null;
   const check = CHECK[proof.conclusion] ?? CHECK.neutral;
-  const baseName = proof.base_ref || "base";
+  const baseName = proof.base_ref || "the base branch";
   const baseTitle = `Before: ${baseName} on ${proof.base_side.label}`;
   const headTitle = `After: this pull request on ${proof.head_side.label}`;
   const anyFrames = proof.criteria.some((c) => c.head.ran || c.base.ran);
@@ -234,10 +242,10 @@ export function RunUiProofPanel({ proof }: { proof: RunUiProof | null | undefine
         </Chip>
       </div>
       <p className="text-sm text-fg" data-testid="ui-proof-title">
-        {proof.title}.{" "}
+        {proof.title.replace(/`/g, "")}{" "}
         <span className="text-fg-muted">
-          On <span className="text-data">{proof.head.slice(0, 7)}</span>: the head on {proof.head_side.label},{" "}
-          {proof.base_side.how === "none" ? "no base" : `${baseName} on ${proof.base_side.label}`}.
+          Checked on <span className="text-data">{proof.head.slice(0, 7)}</span>: this pull request on {proof.head_side.label},{" "}
+          {proof.base_side.how === "none" ? `${baseName} not reached` : `${baseName} on ${proof.base_side.label}`}.
         </span>
       </p>
       {anyFrames && (
@@ -258,14 +266,14 @@ export function RunUiProofPanel({ proof }: { proof: RunUiProof | null | undefine
       {proof.criteria.length > 0 && (
         <ol className="space-y-3">
           {proof.criteria.map((c, i) => (
-            <Criterion key={`${i}-${c.criterion}`} c={c} i={i} width={width} baseTitle={baseTitle} headTitle={headTitle} />
+            <Criterion key={`${i}-${c.criterion}`} c={c} i={i} width={width} baseName={baseName} baseTitle={baseTitle} headTitle={headTitle} />
           ))}
         </ol>
       )}
       <div className="rounded-lg border border-line bg-surface px-4 py-3" data-testid="ui-proof-unverified">
-        <p className="text-sm font-medium text-fg">Not verified</p>
+        <p className="text-sm font-medium text-fg">What couldn&apos;t be checked</p>
         {proof.unverified.length === 0 ? (
-          <p className="mt-1 text-sm text-fg-muted">Nothing: every criterion ran on both sides with every frame kept.</p>
+          <p className="mt-1 text-sm text-fg-muted">Nothing: every criterion ran on this pull request and on {baseName}, with every picture kept.</p>
         ) : (
           <ul className="mt-1 space-y-1 text-sm text-fg-muted">
             {proof.unverified.map((g, i) => (
