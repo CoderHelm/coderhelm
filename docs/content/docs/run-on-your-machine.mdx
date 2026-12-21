@@ -755,7 +755,7 @@ Follow runs in a terminal on their machine. These commands read only the local r
 | --- | --- |
 | `coderhelm runs` | What runs now, what waits for your yes, and what ran lately, with links. `--json` for scripts. |
 | `coderhelm logs ACME-412` | One run's log, by ticket key or run id, followed while it runs. `-f` keeps following. It never shows your prompts. `--no-follow` prints and stops. `--full` shows Claude's raw stream. |
-| `coderhelm watch` | Every run here, live, until you press Ctrl-C. |
+| `coderhelm watch` | Every run here, live. On a terminal, pick a run with the arrow keys (or j and k): Enter follows it live and lets you talk to it, `s` tells it something, `t` takes it over, `y` starts a ticket waiting for your yes, `l` shows its log, `o` opens its page, `m` moves it, `q` leaves. |
 
 ```text title="coderhelm runs, then coderhelm logs ACME-412"
 $ coderhelm runs
