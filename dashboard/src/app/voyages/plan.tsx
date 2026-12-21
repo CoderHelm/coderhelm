@@ -179,9 +179,12 @@ export function AfterButton({
   open: openProp,
   onOpenChange,
   keyOf,
+  short = false,
 }: {
   item: Item;
   items: Item[];
+  /** Name what it waits on by key even when it is one item (a small card has no room for a title). */
+  short?: boolean;
   /** How a list names an item ("2.3" in the breakdown); its ticket key by default. */
   keyOf?: (i: Item) => string;
   onEdit?: (ops: EditOp[]) => Promise<boolean>;
@@ -194,7 +197,7 @@ export function AfterButton({
   const setOpen = onOpenChange ?? setOpenSelf;
   const [find, setFind] = useState("");
   const [pending, setPending] = useState<Map<string, boolean>>(new Map());
-  const text = afterText(item, items, keyOf ? (i) => keyOf(i as Item) : undefined);
+  const text = afterText(item, items, keyOf ? (i) => keyOf(i as Item) : undefined, short);
   const deps = new Set((item.depends_on ?? []).map((d) => d.item));
   if (!onEdit) return text ? <span className="text-xs text-fg-muted" data-testid="after">{text}</span> : null;
   const q = find.trim().toLowerCase();

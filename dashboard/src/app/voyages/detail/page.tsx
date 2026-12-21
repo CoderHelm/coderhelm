@@ -415,7 +415,7 @@ function VoyageDetail() {
       )}
       {tab === "items" && <ItemsTab v={v} initial={params.get("state")} onVoyage={setV} />}
       {tab === "people" && <PeopleTab v={v} onEdit={editBreakdown} onVoyage={setV} />}
-      {tab === "order" && <OrderTab v={v} />}
+      {tab === "order" && <OrderTab v={v} onEdit={editor && !finished ? editBreakdown : undefined} busy={busy === "edit"} />}
       {tab === "decisions" && <DecisionsTab v={v} />}
       {tab === "spec" && <SpecTab v={v} />}
       {tab === "settings" && <SettingsTab v={v} save={saveSettings} onArchive={archive} onAbandon={abandon} onTracker={switchTracker} onSyncEpic={syncEpic} busy={busy} />}

@@ -1,7 +1,7 @@
 "use client";
 
-// The Order tab (screen 06): the graph with its gates, then how the voyage
-// runs in waves at the parallel limit.
+// The Order tab (screen 06): the items in waves with their gates, then how
+// the voyage runs day by day at the parallel limit.
 
 import { cardClass, Section } from "@/components/page";
 import type { EditOp, Item, Voyage } from "@/lib/voyages";
@@ -45,11 +45,9 @@ export function OrderTab({ voyage: v, busy, onEdit }: { voyage: Voyage; busy: bo
     <>
       <div className={`${cardClass} sm:p-5`}>
         <OrderGraph
-          items={items}
-          milestones={v.milestones}
+          voyage={v}
           busy={busy}
-          onAddRule={(item, after) => void onEdit([{ op: "add_rule", item, after }])}
-          onRemoveRule={(item, after) => void onEdit([{ op: "remove_rule", item, after }])}
+          onEdit={onEdit}
           footer={gates.length ? gates.map((g) => <Chip key={g} icon={<GateIcon />}>{g}</Chip>) : undefined}
         />
       </div>

@@ -94,11 +94,11 @@ export function waitsOn(item: PlanItem, items: PlanItem[]): PlanItem[] {
   return (item.depends_on ?? []).map((d) => byId.get(d.item)).filter((x): x is PlanItem => !!x && !isDone(x) && !GONE.has(x.state ?? ""));
 }
 
-/** "After Show refunds API" (or keys: "After 2.3, 2.4 and 3.2", "... and 2 more"). Empty when it waits on nothing open. `key` names an item in a list (its ticket key by default). */
-export function afterText(item: PlanItem, items: PlanItem[], key: (i: PlanItem) => string = (i) => i.key): string {
+/** "After Show refunds API" (or with `keysOnly`, "After 2.3"; or keys: "After 2.3, 2.4 and 3.2", "... and 2 more"). Empty when it waits on nothing open. `key` names an item in a list (its ticket key by default). */
+export function afterText(item: PlanItem, items: PlanItem[], key: (i: PlanItem) => string = (i) => i.key, keysOnly = false): string {
   const w = waitsOn(item, items);
   if (!w.length) return "";
-  if (w.length === 1) return `After ${w[0].title}`;
+  if (w.length === 1) return `After ${keysOnly ? key(w[0]) : w[0].title}`;
   const keys = w.map(key);
   return keys.length <= 3 ? `After ${keys.slice(0, -1).join(", ")} and ${keys[keys.length - 1]}` : `After ${keys.slice(0, 2).join(", ")} and ${keys.length - 2} more`;
 }
