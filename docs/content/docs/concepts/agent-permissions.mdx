@@ -143,6 +143,14 @@ Alongside your list, the sandbox can always reach two kinds of hosts. The first 
 
 The limit works for every tool that honours proxy settings, such as npm, pip, cargo, go, curl and git. It isn't a firewall. An admin can turn the limit off.
 
+### When a check waits
+
+A refused domain is named in the check output the moment it is refused, not only when the command ends. A check that prints nothing and uses no CPU for 3 minutes is waiting, not working: the sandbox stops it and says what it waited on, with the refused domains, its last output and the processes still running. The run page says so in one line, for example "The tests waited on api.example.com, which the sandbox can't reach", and the run goes on with the change marked not verified. Add the domain to the list and the next check reaches it.
+
+If the same check stops the same way twice in one run, the run doesn't start it a third time. It names that as the blocker instead.
+
+Every sandbox build has the time left in its step. A build never starts without the time to finish, and when a step stops at its time limit, the builds it started stop with it.
+
 ## Pausing every agent
 
 **Pause all agents** stops every agent from starting new work. You give a reason and, if you like, an end time.
