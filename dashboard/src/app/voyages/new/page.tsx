@@ -264,7 +264,7 @@ function NewVoyage() {
   const lines = t.jira && t.github ? "a “blocks” link in Jira and “blocked by” in GitHub" : t.jira ? "a “blocks” link in Jira" : t.github ? "“blocked by” in GitHub" : "";
   const lead =
     tab === "order"
-      ? `Drag from one item to another to add an order, or pick one and then the other. Click a line to remove it. Each line becomes an order rule${lines ? `, and ${lines}` : ""}.`
+      ? `Set what waits for what, and see what runs in parallel.${lines ? ` Each rule becomes ${lines}.` : ""}`
       : `${ms} ${ms === 1 ? "milestone" : "milestones"} and ${its} items from ${srcs} ${srcs === 1 ? "source" : "sources"}. Edit anything; no ticket is made until you press Create.`;
   const reread = () => voyagesApi.readVoyage(voyage.id).then(setVoyage).catch((e) => setError(problemText(e, "Reading didn't start.")));
   return (

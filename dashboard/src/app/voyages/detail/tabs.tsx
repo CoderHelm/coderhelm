@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Callout } from "@/components/callout";
 import { Skeleton } from "@/components/skeleton";
 import { buttonClass, inputClass } from "@/components/ui";
-import { voyagesApi, type Decision, type Voyage } from "@/lib/voyages";
+import { voyagesApi, type Decision, type EditOp, type Voyage } from "@/lib/voyages";
 import { OrderGraph, type GroupBy } from "../order-graph";
 import { Chip } from "../parts";
 import { DECISION_WORDS, ItemRow } from "./overview";
@@ -108,16 +108,17 @@ export function ItemsTab({ v, initial, onVoyage }: { v: Voyage; initial?: string
   );
 }
 
-export function OrderTab({ v }: { v: Voyage }) {
+export function OrderTab({ v, onEdit, busy = false }: { v: Voyage; onEdit?: (ops: EditOp[]) => Promise<boolean>; busy?: boolean }) {
   const router = useRouter();
   const [group, setGroup] = useState<GroupBy>("order");
   return (
-    <Section title="Order" description="Each line is a rule: the item on the right starts after the one on the left merges. The longest chain, in blue, sets the end date.">
+    <Section title="Order" description="Items in a wave start when what they wait for merges; items with no rules run in parallel any time."
+    >
       <div className={cardClass}>
         <OrderGraph
-          items={v.items ?? []}
-          milestones={v.milestones ?? []}
-          mode="view"
+          voyage={v}
+          onEdit={onEdit}
+          busy={busy}
           labelOf={(i) => i.key}
           groupBy={group}
           onGroupBy={setGroup}

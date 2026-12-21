@@ -201,6 +201,16 @@ Drag a row to change the order, or focus its handle and use the arrow keys.
 
 When items change the same files and nothing orders them yet, a **Suggested order** sits above the steps with its reason, such as "Run the order tracking page before saved addresses, because both change table.tsx." **Use this order** adds those rules in one click; **Not now** hides it until the suggestion changes. A suggestion only adds rules between items nobody ordered, so your own order always wins.
 
+### The Order tab
+
+The **Order** tab, on the voyage's page and in the breakdown, shows what waits for what and what can run in parallel:
+
+- **Can start now** (or **Can start any time** when other items have rules) holds every item with no order rule either way, side by side in one grid. They run together whenever there's room, up to **At most at once**. With no rules at all, one line says so and the grid is all there is.
+- Items that wait, and the items they wait for, sit left to right in **waves**: wave 1 can start now, wave 2 starts after what it waits for in wave 1, and so on. Each card says what it waits for, such as **After FWY-612**, and a line joins it to that item; the longest chain is blue, because it sets the end date. On a phone the waves stack and the words carry the order.
+- Done items sit last, under **Done**.
+
+To set the order, drag one card onto another (the second then waits for the first), or use **After…** on a card to tick or untick what it waits for. The **Suggested order** shows here too, with **Use this order** and **Not now**. **By milestone** and **By where it runs** split the same waves into groups.
+
 **Gates** decide where a person says yes:
 
 - **Plan approval**: every item's plan, the first item of each milestone, or none. One yes on a milestone's first item covers the later ones while their plans keep the same shape; a plan that drifts asks again. Nothing approves a plan by itself.
