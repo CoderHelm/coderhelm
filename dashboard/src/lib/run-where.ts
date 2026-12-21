@@ -6,7 +6,8 @@ import type { Placement, WhereWhy } from "./local-runs";
 import type { RunOn, RunOnOption } from "./run-on";
 
 export interface WhereWords {
-  place: "local" | "cloud";
+  /** `none`: the run reads its ticket and nothing is decided, so no place is said. */
+  place: "local" | "cloud" | "none";
   /** "Codes on your Mac (Dana's MacBook) after the plan", "Runs in CoderHelm's cloud". */
   line: string;
   /** One line of why, when it isn't plain. */
@@ -34,6 +35,16 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   const place: "local" | "cloud" = p.executor === "local" ? "local" : "cloud";
   const named = p.machine_name ? (p.mine ? `your ${dev} (${p.machine_name})` : p.machine_name) : theirs;
 
+  // The first step runs on CoderHelm's servers whatever comes next: it
+  // says that, and the machine next only when the server names a ready one.
+  if (p.stage === "reading" && !opts.done) {
+    const who = p.mine ? named : theirs;
+    // No repo yet: no machine can be ready for it, so none is named.
+    const next = p.choosing_repo ? "Choosing a repository" : p.next ? `${cap(who)} ${p.next.plans ? "takes the plan and code next" : "codes it after the plan"}` : null;
+    const action: WhereWords["action"] = p.choosing_repo ? null : p.can_cloud && p.next ? { to: "cloud", label: "Run it in the cloud instead" } : p.can_local ? { to: "local", label: `Run it on my ${dev}` } : null;
+    return { place: p.next && !p.choosing_repo ? "local" : "none", line: "Reading the ticket", reason: next, fix: null, action, pick: null };
+  }
+
   // A move to a machine on its way: said until the machine has it, or the
   // cloud goes on (the run's Activity says why then).
   if (p.moving && !opts.done) {
@@ -42,9 +53,9 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   }
 
   let line: string;
-  if (p.stage === "after_plan" && opts.done) line = place === "cloud" ? "Stopped before coding; it would have run in CoderHelm's cloud" : `Stopped before coding; it would have run on ${named}`;
+  if (p.stage !== "decided" && opts.done) line = place === "cloud" ? "Stopped before coding; it would have run in CoderHelm's cloud" : `Stopped before coding; it would have run on ${named}`;
   else if (place === "cloud") line = opts.done ? "Ran in CoderHelm's cloud" : "Runs in CoderHelm's cloud";
-  else if (p.stage === "after_plan") line = `Codes on ${named} after the plan`;
+  else if (p.stage !== "decided") line = `Codes on ${named} after the plan`;
   else if (opts.done) line = `Ran on ${p.machine_name || theirs}`;
   else if (p.waits) line = `Waiting for ${p.machine_name || theirs}`;
   else line = `Running on ${p.machine_name || theirs}`;
@@ -104,6 +115,12 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   const pick = !opts.done && p.can_move && p.kind ? { kind: p.kind } : null;
 
   return { place, line, reason, fix, action, pick };
+}
+
+/** A repo named in full: a Jira ticket's run is "/" until its first step picks one. */
+export function repoChosen(repo: string | null | undefined): repo is string {
+  const [owner, name] = (repo ?? "").split("/");
+  return !!owner?.trim() && !!name?.trim();
 }
 
 function cap(s: string): string {
