@@ -101,6 +101,7 @@ async function shot(page: Page, name: string) {
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: true });
