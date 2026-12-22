@@ -75,6 +75,7 @@ const DEFAULT: LocalRunsPolicy = {
   follow_through: "origin_machine",
   busy_wait_minutes: 30,
   local_review: true,
+  cloud_recheck: false,
   own_setup: SETUP_POLICY_DEFAULT,
   own_mcp: OWN_MCP_DEFAULT,
 };
@@ -404,6 +405,7 @@ function LocalRunsSettings() {
             )}
           />
           <Toggle label="Review each change on the machine before it uploads" help="The person's own Claude reviews the change with the team's review rules, then fixes what it agrees with. Advisory: it never approves or blocks, and each person can turn it off." on={p.local_review !== false} edit={edit} dirty={form.isDirty("local_review")} onChange={(v) => form.set("local_review", v)} />
+          <Toggle label="Check again in the cloud" help="Off, the machine checks its finished change in a fresh copy and your repository's CI decides on the pull request. On, CoderHelm's cloud runs the checks once more first, which takes longer and uses your team's cloud budget." on={p.cloud_recheck === true} edit={edit} dirty={form.isDirty("cloud_recheck")} onChange={(v) => form.set("cloud_recheck", v)} />
           <SettingsRow
             label="Lowest Claude Code version"
             help="Machines below this get no tickets, and their owners see the one line that fixes it. Empty: any."

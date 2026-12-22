@@ -128,6 +128,16 @@ test("admin: Follow-through caps, the rule and the busy wait save with the polic
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/policy").map((c) => (c.body as { busy_wait_minutes?: number }).busy_wait_minutes)).toEqual([60]);
 });
 
+test("admin: Check again in the cloud is off until someone turns it on", async ({ page }) => {
+  const db = await mockLocal(page, { policy: policy({}) });
+  await page.goto("/settings/local-runs");
+  const again = page.getByRole("switch", { name: "Check again in the cloud" });
+  await expect(again).toHaveAttribute("aria-checked", "false");
+  await again.click();
+  await page.getByRole("button", { name: /^Save/ }).click();
+  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/policy").map((c) => (c.body as { cloud_recheck?: boolean }).cloud_recheck)).toEqual([true]);
+});
+
 // Pictures at 1440 wide for the design check (FOLLOW_SHOTS_DIR).
 test.describe("shots", () => {
   test.skip(!SHOTS, "FOLLOW_SHOTS_DIR not set");

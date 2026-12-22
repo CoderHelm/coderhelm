@@ -98,7 +98,21 @@ function analytics(days: number, tu: unknown) {
   };
 }
 
-interface Backend { calls: string[]; change?: (tu: TokenUse, repo: string | null) => unknown }
+/** What people's machines used on their own Claude plans, in its own field. */
+function machineUse(days: number) {
+  const part = (i: number, c: number, o: number) => ({ tokens: i + c + o, input_tokens: i, cache_read_tokens: c, output_tokens: o });
+  return {
+    ...part(400_000, 11_000_000, 600_000), runs: 6, previous_tokens: 6_000_000,
+    mine: { ...part(100_000, 3_600_000, 300_000), runs: 2 },
+    daily: lastDays(days).map((day, i) => ({ day, ...(i % 4 ? part(0, 0, 0) : part(50_000, 1_400_000, 80_000)) })),
+    monthly: [
+      { month: "2025-12", ...part(200_000, 5_000_000, 300_000), cloud_tokens: 61_000_000 },
+      { month: "2026-01", ...part(400_000, 11_000_000, 600_000), cloud_tokens: 70_000_000 },
+    ],
+  };
+}
+
+interface Backend { calls: string[]; change?: (tu: TokenUse, repo: string | null) => unknown; machine?: unknown }
 
 async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend> {
   const db: Backend = { calls: [], ...init };
@@ -121,7 +135,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       const days = Number(url.searchParams.get("days") || "30");
       const repo = url.searchParams.get("repo");
       const base = tokenUse(days);
-      return json(route, analytics(days, db.change ? db.change(base, repo) : base));
+      return json(route, { ...analytics(days, db.change ? db.change(base, repo) : base), ...(db.machine ? { machine_use: db.machine } : {}) });
     }
     return json(route, { error: `Not mocked: ${p}` }, 404);
   });
@@ -282,4 +296,27 @@ test("an older server keeps its own tile and says the breakdown needs an update"
   await expect(page.getByTestId("tile-tokens-total")).toHaveCount(0);
   await page.getByRole("navigation", { name: "Analytics views" }).getByRole("link", { name: "Token use" }).click();
   await expect(page.getByTestId("token-use-unavailable")).toContainText("This server doesn't report token use by kind of work yet");
+});
+
+test("tokens on people's own Claude plans are a series of their own, never added to the cloud's", async ({ page }) => {
+  await mockApi(page, { machine: machineUse(30) });
+  await page.goto("/analytics?tab=tokens");
+  const own = page.getByTestId("machine-use");
+  await expect(own.getByTestId("tile-machine-tokens")).toContainText("12.0M");
+  await expect(own.getByTestId("tile-machine-tokens")).toContainText("6 runs on people's machines");
+  await expect(own.getByTestId("tile-machine-mine")).toContainText("4.0M");
+  // The cloud's total is what it was without them.
+  await expect(page.getByTestId("tile-tokens-total")).toContainText("70.0M");
+  const months = page.getByRole("table", { name: "Tokens by month and place" });
+  await expect(months.getByRole("row", { name: /Jan 2026/ })).toContainText("12.0M");
+  await expect(months.getByRole("row", { name: /Jan 2026/ })).toContainText("70.0M");
+  await expect(page.getByText("$")).toHaveCount(0);
+  await shot(page, "token-use-machines");
+});
+
+test("a team with no runs on machines, or an older server, sees no machine series", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/analytics?tab=tokens");
+  await expect(page.getByTestId("token-use")).toBeVisible();
+  await expect(page.getByTestId("machine-use")).toHaveCount(0);
 });

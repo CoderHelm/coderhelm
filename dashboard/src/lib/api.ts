@@ -5818,6 +5818,26 @@ export interface Analytics {
   comparison?: AnalyticsComparison;
   /** Token use by part, kind of work and model. Absent from older servers. */
   token_use?: AnalyticsTokenUse;
+  /** Tokens on people's own Claude plans, never part of `token_use`. Absent from older servers. */
+  machine_use?: AnalyticsMachineUse;
+}
+
+/** Tokens a person's machine used on their own Claude plan. `tokens` is the sum of the three parts. */
+export interface MachineTokens {
+  tokens: number;
+  input_tokens: number;
+  cache_read_tokens: number;
+  output_tokens: number;
+}
+
+export interface AnalyticsMachineUse extends MachineTokens {
+  runs: number;
+  previous_tokens: number;
+  /** The signed-in person's own. The team's figures name nobody. */
+  mine: MachineTokens & { runs: number };
+  daily: (MachineTokens & { day: string })[];
+  /** `cloud_tokens`: what the cloud used that month, for its own column. */
+  monthly: (MachineTokens & { month: string; cloud_tokens: number })[];
 }
 
 /** The four token parts and their sum. */
