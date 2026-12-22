@@ -92,6 +92,7 @@ The top of the page always has the same layout: what happened, why, what comes n
 | --- | --- |
 | It can't start until another pull request merges | Open that pull request, which is linked with its ticket and status. Retry once it merges. |
 | Planning didn't finish, or a check failed | Read the reason, which names the check and its error. Then **Retry**. |
+| CI is still failing after its fix rounds | The reason says what each round did: found nothing to change, ran out of time before it had a fix, or made a fix that isn't pushed and why. **Retry** goes on from a fix that isn't pushed; it doesn't start the ticket over. |
 | Waiting for another change | Nothing. The run goes on by itself after the merge. |
 | No change needed | The plan found the work already done. Open the pull request it names. Close the ticket, or say on it what is still missing and retry. |
 
