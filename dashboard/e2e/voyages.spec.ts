@@ -362,7 +362,7 @@ test.describe("the breakdown: outline", () => {
     await expect(page.getByTestId("outline-item")).toHaveCount(12);
     await expect(row(page, "1.1")).not.toContainText("starts first");
     await expect(row(page, "1.1").getByTestId("item-where")).toHaveAttribute("data-kind", "cloud");
-    await expect(row(page, "1.2").getByTestId("item-where")).toContainText("Dana’s MacBook");
+    await expect(row(page, "1.2").getByTestId("item-where")).toContainText("Dana’s machine");
     await expect(row(page, "3.1").getByTestId("assignee")).toContainText("Sam Lee");
     await expect(row(page, "3.1").getByTestId("item-where")).toContainText("By hand");
     await expect(row(page, "3.1").getByTestId("readiness")).toHaveText("For a person");

@@ -2,6 +2,7 @@ import { quietForYou } from "./foryou-data";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { keepReadyOff } from "./keep-ready-data";
 
 // Reviewer list, review detail, reviewer settings and releases. Every API call
 // is answered here; nothing reaches a real backend.
@@ -267,6 +268,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       return json(route, { team: off, team_saved: false, repo: null, effective: off, defaults: off });
     }
     if (p === "/api/reviewer/stale") return json(route, { plan: null, plans: [], log: [], kept_open: [] });
+    if (keepReadyOff(p)) return json(route, keepReadyOff(p));
     if (p === "/api/reviewer/org-config") {
       if (req.method() === "PUT") return route.fulfill({ status: 200, body: "" });
       if (db.failOrg) return json(route, { error: "boom" }, 500);

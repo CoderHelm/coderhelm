@@ -12,6 +12,7 @@ import { ChannelPicker, channelsPayload, channelsSummary, draftFrom, draftValid,
  * (saved webhooks are never sent back, only changes). */
 type ReviewerConfig = ApiReviewerConfig & { channels: ChannelsDraft };
 import { RoleGuard } from "@/components/role-guard";
+import { KeepReadyAccountLink, KeepReadyRepoSetting } from "@/components/keep-ready/settings";
 import { RepoCombobox } from "@/components/repo-combobox";
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -574,6 +575,7 @@ function ReviewerConfigPage() {
                 Stale PRs
               </Link>{" "}
               tab.
+              <KeepReadyAccountLink />
             </p>
             </>
           ) : (
@@ -1170,6 +1172,12 @@ function ReviewerConfigPage() {
                   )}
                 </SettingsRow>
               </SettingsSection>
+              )}
+
+              {view === "reviews" && (
+              <div className="mt-10 empty:hidden">
+                <KeepReadyRepoSetting repo={repo} readOnly={readOnly} />
+              </div>
               )}
 
               {/* The danger zone, last on Reviews: it overrides every section. */}

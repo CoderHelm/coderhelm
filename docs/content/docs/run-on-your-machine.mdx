@@ -251,6 +251,22 @@ The run's Activity says who moved it where. The top of the run page says **Movin
 
 It works the other way too. A run still waiting for your machine goes to the cloud with **Run it in the cloud instead** or `coderhelm move FWY-412 --to cloud`, and Activity says who moved it.
 
+### See what runs on your Mac and what runs in the cloud
+
+![The Runs page: a line that says what is running now on Macs and in the cloud, and each run's row with Your Mac, Sam's Mac, Cloud or Waiting for your Mac](/images/local-runs/runs-by-place.png)
+
+Every list of runs says where each run is: **Your Mac**, a teammate's machine such as **Sam's Mac**, or **Cloud**. It shows on Runs, For you, Navigator, plans, voyages and alerts.
+
+- **While a run works**, it is the place of the step it is on. When CoderHelm checks the code your Mac wrote, the row says **Cloud**.
+- **Once it is done**, it is where the code was written.
+- **If it moved**, hover over the place to see where it started.
+- **If your Mac is off**, the row says **Waiting for your Mac**.
+- **Before the place is decided**, the row says nothing about it. An old run says it only when CoderHelm knows.
+
+The **Runs** page also says what is running now, such as "2 on your Mac, 1 in the cloud". Click a part to see those runs, or pick **On Macs** or **In the cloud** in the filter. The filter stays in the address, so you can share it. In the API it is `GET /api/runs?where=local` or `where=cloud`, and each run has a `place`.
+
+A machine's own name shows only to its owner and admins.
+
 ### What the run page shows
 
 ![A run on a person's machine: who does each part where, the plan's tasks ticked off as the machine reports, and what the run can reach](/images/local-runs/run-page.png)
@@ -785,6 +801,7 @@ Watch, steer and take over runs from a terminal on a machine with CoderHelm inst
 | Command | What it does |
 | --- | --- |
 | `coderhelm say <run> "..."` | Tells a run what to do differently. It reads the message at its next step and changes course without starting over. |
+| `coderhelm retry FWY-409` | Tries the ticket's newest run again when it failed or was cancelled, like **Retry** on its page. It goes where it went before; `--here` or `--cloud` picks. `--json` is for scripts. |
 | `coderhelm move FWY-412 --to cloud` | Moves a run before its coding starts: `--to here`, `mine`, `cloud` or a machine's name. |
 | `coderhelm start FWY-412 --from-here` | Starts it from your branch and your uncommitted changes here. |
 

@@ -1,3 +1,4 @@
+import type { RunPlace, RunningNow } from "./run-place";
 import { apiBase } from "@/lib/runtime-config";
 import type {
   AgentEvent, AgentKey, Approval, ApprovalCan, Choice, PolicyView, Preset, Rule, TestResult, Via,
@@ -616,9 +617,9 @@ export const api = {
    * The server reads a bounded number of runs per call, so a filtered page
    * can be short or empty while `next` is still set.
    */
-  listRuns: (cursor?: string, filters: { q?: string; status?: string; repo?: string; started_by?: string } = {}) =>
-    request<{ runs: RunListItem[]; next?: string | null }>(
-      `/api/runs${qs({ cursor, q: filters.q, status: filters.status, repo: filters.repo, started_by: filters.started_by })}`,
+  listRuns: (cursor?: string, filters: { q?: string; status?: string; repo?: string; started_by?: string; where?: string } = {}) =>
+    request<{ runs: RunListItem[]; next?: string | null; /** What runs now, by place; the first page only, and older backends leave it out. */ running?: RunningNow | null }>(
+      `/api/runs${qs({ cursor, q: filters.q, status: filters.status, repo: filters.repo, started_by: filters.started_by, where: filters.where })}`,
     ),
   /**
    * The command palette's search: a few runs, reviewed PRs, releases and plans
@@ -1641,6 +1642,18 @@ export const api = {
     const s = params.toString();
     return request<PrsPage>(`/api/prs${s ? `?${s}` : ""}`);
   },
+  /** Whether CoderHelm keeps this pull request ready to merge, and what it is doing there. */
+  getPrCare: (repo: string, number: number) =>
+    request<PrCare>(`/api/prs/care?repo=${encodeURIComponent(repo)}&number=${number}`),
+  /** Asks CoderHelm to keep it ready, or stops it at once. */
+  /** Starts it, stops it, or (with `answer`) answers what it was handed over with. */
+  setPrCare: (repo: string, number: number, keep: boolean, answer?: string) =>
+    request<PrCare>(`/api/prs/care`, { method: "POST", body: JSON.stringify({ repo, number, keep, answer }) }),
+  getPrCareSettings: () => request<PrCareSettings>(`/api/prs/care/settings`),
+  setPrCareMine: (on: boolean) => request<{ mine: boolean }>(`/api/prs/care/mine`, { method: "PUT", body: JSON.stringify({ on }) }),
+  /** Allows or forbids it on one repository. Admin. */
+  setPrCareRepo: (repo: string, allowed: boolean) =>
+    request<{ repo: string; allowed: boolean }>(`/api/prs/care/repo`, { method: "PUT", body: JSON.stringify({ repo, allowed }) }),
   /** One pull request: the path to merge, the wait ledger and the timeline. */
   /** What became of a merged pull request after its deploy; `watch` is null when it isn't watched. */
   getAfterDeploy: (repo: string, pr: number) => request<{ watch: AfterDeploy | null }>(`/api/after-deploy${qs({ repo, pr: String(pr) })}`),
@@ -3097,6 +3110,36 @@ export interface PrRun {
   url?: string;
 }
 
+/** What CoderHelm does on a pull request it was asked to get ready to merge. */
+export interface PrCare {
+  /** off: nobody asked. refused: this answer changed nothing, and `message` says why. */
+  state: "off" | "on" | "stopped" | "handed_over" | "finished" | "refused";
+  message: string;
+  reason?: string | null;
+  care?: {
+    status: string;
+    run_id?: string | null;
+    started_by: string;
+    started_at: string;
+    /** Checks red because of the pull request, and red on its base branch too. */
+    red: string[];
+    red_on_base: string[];
+    base: string;
+    open_comments: number;
+    needs?: string | null;
+    tried: string[];
+    /** Why a fix that is written isn't pushed yet. */
+    unpushed?: string | null;
+  } | null;
+}
+
+/** Keeping pull requests ready: the person's own switch and the repositories an admin turned it off for. */
+export interface PrCareSettings {
+  mine: boolean;
+  github_login?: string | null;
+  repos_off: string[];
+}
+
 export interface PrDetail {
   pr: PrRow;
   checklist: PrChecklistLine[];
@@ -3385,6 +3428,8 @@ export interface Run {
 export interface RunListItem extends Run {
   /** Held by the team's monthly token limit: shown as paused, never as waiting on a person. Older backends leave it out. */
   pause?: RunPause | null;
+  /** Where it runs. Null while that isn't decided or known; older backends leave it out. */
+  place?: RunPlace | null;
 }
 
 /** What started a run, as the runs list filters it. */
@@ -4716,6 +4761,8 @@ export interface Task {
 
 /** A plan with its tasks, criteria, what waits on people and the start estimate. */
 export type FullPlan = Plan & {
+  /** Where the tasks' runs run, by run id; one that isn't decided or known is left out. Older backends send none. */
+  run_places?: Record<string, RunPlace>;
   tasks: Task[];
   criteria?: PlanCriterion[];
   needs?: NeedsItem[];
@@ -5032,6 +5079,7 @@ export interface AlertEventDetail {
     title?: string | null;
     pr_url?: string | null;
     created_at?: string | null;
+    place?: RunPlace | null;
   }[];
 }
 

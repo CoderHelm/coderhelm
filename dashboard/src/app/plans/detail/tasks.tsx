@@ -14,6 +14,8 @@ import { MoreButton } from "@/components/more-button";
 import { PrChip, TASK_ORDER, taskFinished, taskState, taskStatusLook } from "../status";
 import { tokenCount } from "@/lib/token-count";
 import { runHref } from "@/lib/links";
+import { RunPlaceChip } from "@/components/run-place";
+import type { RunPlace } from "@/lib/run-place";
 
 // The plan's tasks: one row per task with its state, its pull requests as
 // chips coloured by checks and review, its attempts and cost, and marks for
@@ -88,6 +90,7 @@ export function TaskChecklist({
   started,
   repos,
   actions,
+  places,
 }: {
   planId: string;
   tasks: Task[];
@@ -96,6 +99,8 @@ export function TaskChecklist({
   started: boolean;
   repos: Repo[];
   actions: TaskActions;
+  /** Where each run runs, by run id. */
+  places?: Record<string, RunPlace>;
 }) {
   const [openId, setOpenId] = useRemembered<string | null>(`plan:${planId}:open-task`, null);
   const [folded, setFolded] = useRemembered<string[]>(`plan:${planId}:folded`, ["merged", "dropped"]);
@@ -117,6 +122,7 @@ export function TaskChecklist({
       planRepo={planRepo}
       repos={repos}
       actions={actions}
+      places={places}
       started={started}
       open={openId === task.task_id}
       onOpenChange={(o) => {
@@ -214,6 +220,7 @@ function TaskRow({
   planRepo,
   repos,
   actions,
+  places,
   started,
   open,
   onOpenChange,
@@ -226,6 +233,7 @@ function TaskRow({
   planRepo: string;
   repos: Repo[];
   actions: TaskActions;
+  places?: Record<string, RunPlace>;
   started: boolean;
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -351,6 +359,7 @@ function TaskRow({
                           Attempt {runs.length - i}
                         </Link>
                         <span>{r.status.replace(/_/g, " ")}</span>
+                        <RunPlaceChip place={places?.[r.run_id]} />
                         {(r.tokens ?? 0) > 0 && <span className="tabular-nums">{tokenCount(r.tokens ?? 0)}</span>}
                         <Time iso={r.created_at} className="text-fg-muted" />
                       </li>
