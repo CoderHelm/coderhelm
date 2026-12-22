@@ -83,19 +83,24 @@ test("Your machine: where plans run shows the picked folder, takes a chosen one,
 });
 
 test("Your machine: the planning and coding models default to the team's, and a person can choose their own", async ({ page }) => {
-  const db = await openMachine(page, { team: { policy_on: true, paused: false, fallback_minutes: 10, plan_model: "claude-opus-5-5", code_model: "claude-opus-5-5" } });
+  const db = await openMachine(page, { team: { policy_on: true, paused: false, fallback_minutes: 10, plan_model: "claude-opus-5-6", code_model: "claude-opus-5-5" } });
   const plan = page.getByRole("combobox", { name: "Planning model" });
   const code = page.getByRole("combobox", { name: "Coding model" });
   await expectSelectValue(plan, "team");
-  await expect(plan).toContainText("Team default (Claude Opus 5.5)");
+  await expect(plan).toContainText("Team default (Claude Opus 5.6)");
   await expectSelectValue(code, "team");
+  await expect(code).toContainText("Team default (Claude Opus 5.5)");
+  // Each row names the model id this machine passes to Claude Code.
+  await expect(page.getByTestId("setting-plan-model")).toContainText("Runs here start your Claude Code with claude-opus-5-6.");
+  await expect(page.getByTestId("setting-code-model")).toContainText("Runs here start your Claude Code with claude-opus-5-5.");
   await expect(page.getByTestId("setting-plan-model")).toContainText("Your own Claude plan must include it");
   await page.getByTestId("setting-plan-folder").scrollIntoViewIfNeeded();
   await shot(page, "your-machine-planning-1280.png");
   await pickOption(plan, "claude-fable-5-1");
   await expect.poll(() => puts(db).at(-1)?.plan_model).toBe("claude-fable-5-1");
-  await pickOption(code, "claude-sonnet-5-5");
-  await expect.poll(() => puts(db).at(-1)?.code_model).toBe("claude-sonnet-5-5");
+  await pickOption(code, "claude-sonnet-5-6");
+  await expect.poll(() => puts(db).at(-1)?.code_model).toBe("claude-sonnet-5-6");
+  await expect(page.getByTestId("setting-code-model")).toContainText("Runs here start your Claude Code with claude-sonnet-5-6.");
   // Back to the team's: saved as "" (the team's).
   await pickOption(plan, "team");
   await expect.poll(() => puts(db).at(-1)?.plan_model).toBe("");

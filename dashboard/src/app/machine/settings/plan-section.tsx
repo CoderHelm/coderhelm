@@ -13,9 +13,15 @@ import { buttonClass, linkButton, monoInputClass } from "@/components/ui";
 import type { Machine, PersonSettings, TeamSide } from "@/lib/local-runs";
 import { MODELS, modelName } from "@/lib/models";
 
-/** "Team default (Claude Opus 5.5)", or "Team default" when the team's model isn't known here. */
+/** "Team default (Claude Opus 5.6)", or "Team default" when the team's model isn't known here. */
 export function teamDefaultLabel(team: string | undefined): string {
   return team ? `Team default (${modelName(team)})` : "Team default";
+}
+
+/** What a run here passes to Claude Code: "Runs here start Claude Code with claude-opus-5-6." Empty when the model isn't known here. */
+export function runsWithLine(chosen: string | undefined, team: string | undefined): string {
+  const id = chosen || team;
+  return id ? `Runs here start your Claude Code with ${id}. ` : "";
 }
 
 /** Why a typed plan folder can't be saved; null when it can (this Mac checks the rest before the next plan). */
@@ -130,7 +136,7 @@ export function PlanSection({
       />
       <SettingsRow
         label="Planning model"
-        help="Your own Claude plan must include it. If it doesn't, the plan uses the best model your plan has, and the run page says so."
+        help={`${runsWithLine(s.plan_model, team.plan_model)}Your own Claude plan must include it. If it doesn't, the plan uses the best model your plan has, and the run page says so.`}
         testId="setting-plan-model"
         control={(ids) => (
           <Select id={ids.inputId} aria-labelledby={ids.labelId} value={s.plan_model || "team"} onChange={(v) => onSave({ ...s, plan_model: v === "team" ? "" : v }, "Planning model")} options={modelOptions(team.plan_model)} />
@@ -138,7 +144,7 @@ export function PlanSection({
       />
       <SettingsRow
         label="Coding model"
-        help="The same: your Claude plan must include it, or the best one it has is used and the run page says so."
+        help={`${runsWithLine(s.code_model, team.code_model)}Your Claude plan must include it, or the best one it has is used and the run page says so.`}
         testId="setting-code-model"
         control={(ids) => (
           <Select id={ids.inputId} aria-labelledby={ids.labelId} value={s.code_model || "team"} onChange={(v) => onSave({ ...s, code_model: v === "team" ? "" : v }, "Coding model")} options={modelOptions(team.code_model)} />

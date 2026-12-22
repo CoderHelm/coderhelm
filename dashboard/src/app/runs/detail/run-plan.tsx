@@ -16,7 +16,7 @@ import { ApiError, type RunModels, type RunPlanWhere } from "@/lib/api";
 import { localApi } from "@/lib/local-runs";
 import { modelName } from "@/lib/models";
 
-/** "Claude Opus 5.5" is "Opus 5.5" here: the line is short. */
+/** "Claude Opus 5.6" is "Opus 5.6" here: the line is short. */
 export function shortModel(id: string): string {
   return modelName(id).replace(/^Claude /, "");
 }

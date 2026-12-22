@@ -880,6 +880,7 @@ export const CHECK_TEXT: Record<string, Record<string, { title: string; fix?: st
     access_denied: { title: 'This account does not have access to Claude yet', fix: 'Open the Anthropic page in Bedrock and request access. Then press Check again.' },
     subscription_pending: { title: 'AWS is finishing the model subscription', fix: 'This takes up to 15 minutes. This page checks again by itself.' },
     marketplace_failed: { title: 'AWS could not complete the model subscription', fix: 'This is usually a missing or expired payment method. Fix it in AWS Billing, then press Check again.' },
+    retention_required: { title: 'This model needs Bedrock data retention turned on', fix: 'Claude Opus 5.6 runs only with 30-day data retention. An AWS admin turns on a Bedrock data retention mode that keeps prompts and responses (such as aws_review), as the model card in the AWS docs says. Then press Check again.' },
     iam_denied: { title: 'CoderHelm is not allowed to call Bedrock', fix: 'Your account has a policy that blocks Bedrock (often an organization rule). Ask your AWS admin to allow bedrock:InvokeModel.' },
     not_available: { title: 'These models are not offered in this region', fix: 'Install in a region that has Claude, such as US East (N. Virginia), or switch to Anthropic API keys.' },
     no_models: { title: 'No models are configured', fix: 'Open Settings, AI models in CoderHelm after you sign in.' },
@@ -1118,10 +1119,17 @@ export function bedrockPrefixFor(region: string): string {
 }
 
 /** The models a new install calls (the release's defaults: primary and light), as Bedrock ids. */
-export const DEFAULT_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5'];
+export const DEFAULT_MODELS = ['claude-opus-5-6', 'claude-sonnet-5-6'];
+/**
+ * Bedrock offers Opus 5.6 and Sonnet 5.6 under the us. and global. profiles
+ * only; an install on another prefix calls Opus 5.5 and Sonnet 5.5 in their
+ * place (the platform's release_models.json, bedrock_stand_ins).
+ */
+export const STAND_IN_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5'];
 export function defaultBedrockModels(region: string): string[] {
   const p = bedrockPrefixFor(region);
-  return DEFAULT_MODELS.map((m) => `${p}anthropic.${m}`);
+  const models = p === 'us.' || p === 'global.' ? DEFAULT_MODELS : STAND_IN_MODELS;
+  return models.map((m) => `${p}anthropic.${m}`);
 }
 
 /**

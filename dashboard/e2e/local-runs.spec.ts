@@ -499,6 +499,17 @@ test("about this Mac: what can stop a run, the ones that can stop it first; noth
   await expect(items.first()).toHaveAttribute("data-testid", "machine-note-proxy_not_set_up");
   await expect(items.first()).toContainText("Needs a look:");
   await expect(card).toContainText("coderhelm setup --proxy <url>");
+  // What can stop a run is under its own heading; the rest is good to know.
+  await expect(card.getByTestId("machine-notes-stop")).toContainText("What can stop a run while you\u2019re away");
+  await expect(card.getByTestId("machine-notes-stop").locator("li")).toHaveCount(1);
+  await expect(card.getByTestId("machine-notes-know")).toContainText("Good to know");
+  await expect(card.getByTestId("machine-notes-know").locator("li")).toHaveCount(2);
+  // Nothing that can stop a run: no such heading, and none for the rest either.
+  db.me = me({ machines: [machine({ notes: [NOTES[0], { kind: "commits_unsigned", detail: "1Password", line: "Commits CoderHelm pushes are signed and show Verified on GitHub.", fix: "Runs never use your own signing key, so 1Password or Touch ID never holds one up.", warn: false }] }), LINUX] });
+  await page.reload();
+  await expect(page.getByTestId("machine-notes")).toContainText("Commits CoderHelm pushes are signed and show Verified on GitHub.");
+  await expect(page.getByTestId("machine-notes")).not.toContainText("What can stop a run");
+  await expect(page.getByTestId("machine-notes")).not.toContainText("Good to know");
   db.me = me();
   await page.reload();
   await expect(page.getByTestId("control-centre")).toBeVisible();
