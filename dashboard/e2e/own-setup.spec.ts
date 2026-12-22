@@ -80,8 +80,8 @@ test.describe("the local review on the run page", () => {
     await openRun(page, [{ kind: "local_review", id: "ev_lr1", local_review: REVIEW }, { kind: "setup_used", id: "ev_su1", setup_used: USED }]);
     const panel = page.getByTestId("local-review");
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("heading", { name: "Local review, on Dana's MacBook" })).toBeVisible();
-    await expect(page.getByTestId("local-review-meta")).toHaveText("3 notes · 4k tokens on Dana’s plan");
+    await expect(panel.getByRole("heading", { name: "Local review, on your Mac" })).toBeVisible();
+    await expect(page.getByTestId("local-review-meta")).toHaveText("3 notes · 4K tokens on your Claude plan");
     const notes = panel.getByTestId("local-review-note");
     await expect(notes).toHaveCount(3);
     await expect(notes.nth(0)).toHaveAttribute("data-fixed", "true");

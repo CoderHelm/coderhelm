@@ -25,7 +25,7 @@ import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
 import { buttonClass, focusRing } from "@/components/ui";
 import { localApi, type FollowAction, type FollowView, type Me, type Placement, type Where } from "@/lib/local-runs";
-import { detailFrom, teamLineOf, localRunView, offWords, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
+import { detailFrom, machineInText, machineLabel, teamLineOf, localRunView, offWords, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
 import { SideDeviations } from "@/components/local/deviations";
 import { RunAsks } from "@/components/local/run-asks";
 
@@ -147,7 +147,7 @@ export function LocalOutcome({ detail: d, me, onChanged, onClose, question }: { 
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
             <p className="min-w-0 text-base font-semibold text-fg-strong" data-testid="local-headline">{v.outcome.headline}</p>
             {v.outcome.verified ? (
-              d.trust === "machine_only" ? <Pill tone="waiting" label={`Checked on ${d.assignee.first}'s machine only`} /> : <Pill tone="success" label="Verified on CoderHelm" icon="check" />
+              d.trust === "machine_only" ? <Pill tone="waiting" label={`Checked on ${d.viewer_is_assignee ? "your" : `${d.assignee.first}'s`} machine only`} /> : <Pill tone="success" label="Verified on CoderHelm" icon="check" />
             ) : v.outcome.who ? (
               <span className="whitespace-nowrap text-xs text-fg-muted">{v.outcome.who}</span>
             ) : null}
@@ -210,16 +210,16 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       if (follow) {
         await localApi.followUp(d.run_id, follow);
         const after = d.follow?.pending?.after_ticket;
-        toast(follow === "cloud_now" ? "Sent to CoderHelm's cloud" : a.id === "follow_after" && after ? `It runs after ${after}` : `Waiting for ${d.machine?.name ?? "your machine"}`, "success");
+        toast(follow === "cloud_now" ? "Sent to CoderHelm's cloud" : a.id === "follow_after" && after ? `It runs after ${after}` : `Waiting for ${machineInText(d)}`, "success");
       } else if (where) {
         await localApi.where(d.run_id, where);
-        toast(where === "cloud" ? "Sent to CoderHelm's cloud" : where === "local" ? `Moving to ${d.machine?.name ?? "your machine"}` : "Waiting for your machine", "success");
+        toast(where === "cloud" ? "Sent to CoderHelm's cloud" : where === "local" ? `Moving to ${machineInText(d)}` : `Waiting for ${machineInText(d)}`, "success");
       } else if (a.id === "pause" && d.machine?.id) {
         await localApi.pause(d.machine.id, true);
-        toast(`Paused ${d.machine.name}. New tickets run in CoderHelm's cloud.`, "success");
+        toast(`Paused ${machineInText(d)}. New tickets run in CoderHelm's cloud.`, "success");
       } else if (a.id === "start") {
         await localApi.start(d.run_id);
-        toast(`Starting ${d.ticket} on ${d.machine?.name ?? "your machine"}`, "success");
+        toast(`Starting ${d.ticket} on ${machineInText(d)}`, "success");
       } else if (a.id === "keep_all") {
         await localApi.held(d.run_id, (d.held ?? []).map((h) => h.path), []);
         toast("Kept. CoderHelm checks the whole change now.", "success");
@@ -227,13 +227,13 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
         ctx.onClose();
       } else if (a.id === "take_over") {
         const yes = await confirm({
-          title: `Take ${d.ticket} over?`,
-          message: `Claude stops on ${d.machine?.name ?? "your machine"} at its next check-in and the run's copy opens there, with the command to resume Claude. CoderHelm writes nothing for it until you give it back.`,
-          confirmLabel: "Take it over",
+          title: `Continue ${d.ticket} yourself?`,
+          message: `The automatic work stops the next time Claude checks in. The run's copy opens on ${machineInText(d)}, with the command that opens the same Claude session. CoderHelm writes nothing for it until you give it back.`,
+          confirmLabel: "Continue in Claude yourself",
         });
         if (yes !== "primary") return;
         const r = await localApi.takeover(d.run_id);
-        toast(r.copy_on ? `Yours now. The copy opens on ${r.copy_on}.` : `Yours now. Its branch is ${r.branch}.`, "success");
+        toast(r.copy_on ? `Yours now. The copy opens on ${machineInText(d)}.` : `Yours now. Its branch is ${r.branch}.`, "success");
       } else if (a.id === "give_back") {
         const yes = await confirm({
           title: `Give ${d.ticket} back?`,
@@ -281,7 +281,7 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
       if (!q.length) return null;
       return (
         <div className="mt-3 max-w-md overflow-hidden rounded-md border border-line bg-inset" data-testid="local-queue">
-          <p className="border-b border-line px-3 py-1.5 text-xs font-medium text-fg-muted">Queue on {d.machine?.name}</p>
+          <p className="border-b border-line px-3 py-1.5 text-xs font-medium text-fg-muted">Queue on {machineInText(d)}</p>
           <ol className="divide-y divide-line text-sm">
             {q.map((item, i) => {
               const self = item.run_id === d.run_id;
@@ -301,7 +301,7 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
       return ctx.question ? (
         <div className="mt-3 max-w-2xl text-sm text-fg-secondary sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:p-4" data-testid="local-question">
           {ctx.question}
-          <p className="mt-2 text-xs text-fg-muted">Your answer goes to {d.machine?.name ?? "the machine"}, and the run carries on where it stopped.</p>
+          <p className="mt-2 text-xs text-fg-muted">The answer goes to {machineInText(d)}, and the run carries on where it stopped.</p>
         </div>
       ) : null;
     case "blocked":
@@ -348,8 +348,8 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
             <thead>
               <tr className="border-b border-line text-left text-xs text-fg-muted">
                 <th className="px-3 py-2 font-medium">Check</th>
-                <th className="px-3 py-2 font-medium"><span className="inline-flex items-center gap-1.5"><Ico><LaptopIcon /></Ico>{d.machine?.name}</span></th>
-                <th className="px-3 py-2 font-medium"><span className="inline-flex items-center gap-1.5"><Ico><CloudIcon /></Ico>CoderHelm re-check</span></th>
+                <th className="px-3 py-2 font-medium"><span className="inline-flex items-center gap-1.5"><Ico><LaptopIcon /></Ico>{machineLabel(d)}</span></th>
+                <th className="px-3 py-2 font-medium"><span className="inline-flex items-center gap-1.5"><Ico><CloudIcon /></Ico>CoderHelm&rsquo;s check</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -484,13 +484,13 @@ const STAGE_STATE: Record<Stage["state"], ReactNode> = {
   stop: <span className="inline-flex items-center gap-1 text-fg-muted"><Ico size="h-3 w-3"><BanIcon /></Ico>Stopped</span>,
 };
 
-/** Who does what, and where: plan, code, re-check, pull request. */
+/** Who does what, and where: plan, code, check, pull request. */
 function Stages({ stages, why }: { stages: Stage[]; why: string }) {
   return (
     <section aria-label="Who does what" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="local-stages">
-      <ol className="grid grid-cols-2 divide-line max-sm:[&>li:nth-child(even)]:border-l max-sm:[&>li:nth-child(n+3)]:border-t sm:grid-cols-4 sm:divide-x">
+      <ol className="grid grid-cols-2 divide-line max-sm:[&>li:nth-child(even)]:border-l max-sm:[&>li:nth-child(n+3)]:border-t sm:grid-cols-4 sm:divide-x [&>li]:border-line">
         {stages.map((s, i) => (
-          <li key={s.name} className={`min-w-0 px-4 py-3 ${s.state === "now" || s.state === "wait" || s.state === "fail" ? "bg-hover" : ""}`}>
+          <li key={s.name} data-stage={s.name.toLowerCase()} data-state={s.state} className={`min-w-0 px-4 py-3 ${s.state === "now" || s.state === "wait" || s.state === "fail" ? "bg-hover" : ""}`}>
             <div className="flex items-center justify-between gap-2 text-xs font-medium">
               <span className="text-fg-muted"><span className="tabular-nums">{i + 1}</span> {s.name}</span>
               {STAGE_STATE[s.state]}
@@ -500,7 +500,7 @@ function Stages({ stages, why }: { stages: Stage[]; why: string }) {
                 <WhereChip key={p.label} place={p.place} label={p.label} />
               ))}
             </div>
-            <p className="mt-1.5 text-xs text-fg-muted">{s.sub}</p>
+            {s.sub && <p className="mt-1.5 text-xs text-fg-muted">{s.sub}</p>}
           </li>
         ))}
       </ol>
@@ -520,16 +520,16 @@ function Progress({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
         const n = i + 1;
         return { title: t, state: n <= d.tasks_done ? "done" : n === d.current_task ? "cur" : "next", activity: n === d.current_task ? d.activity : undefined, where: d.task_where?.[n] ?? (d.task_where ? "local" : undefined), severity: undefined };
       });
-  const machine = d.machine?.name ?? "your machine";
+  const machine = machineLabel(d);
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface" aria-label={p.title} data-testid="local-progress">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-t-lg border-b border-line bg-raised px-4 py-3">
         <h2 className="min-w-0 text-sm font-semibold text-fg">{p.title}</h2>
         {p.mode === "live" && <span className="sr-only">(live)</span>}
-        <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-fg-muted">{p.right}</span>
+        <span className="ml-auto min-w-0 text-right text-xs tabular-nums text-fg-muted max-sm:ml-0 max-sm:text-left">{p.right}</span>
       </div>
       <div className="px-4 py-3">
-        {!p.fixes && <p className="mb-2 text-xs font-medium text-fg-muted">{p.heading}</p>}
+        {!p.fixes && p.heading && <p className="mb-2 text-xs font-medium text-fg-muted">{p.heading}</p>}
         <ol className="min-w-0" aria-label={p.fixes ? "The findings" : "The plan's tasks"}>
           {items.map((it) => {
             const cur = it.state === "cur";
@@ -606,7 +606,7 @@ export function LocalTimeline({ d, title = "What happened", note, onlyLocal = fa
             <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1">
               <p className="min-w-0 flex-1 basis-60 text-sm text-fg-secondary">{e.text}</p>
               <div className="flex min-w-0 max-w-full items-center gap-2">
-                {e.where && <WhereChip place={e.where} label={e.where === "local" ? d.machine?.name ?? "Machine" : "CoderHelm"} />}
+                {e.where && <WhereChip place={e.where} label={e.where === "local" ? machineLabel(d) : "CoderHelm"} />}
                 <TimeAt iso={e.at} />
               </div>
             </div>
@@ -643,14 +643,14 @@ function SideWhere({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
     );
   }
   const rows: [string, ReactNode][] = [
-    ["Machine", <span key="m" className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2 [overflow-wrap:anywhere]">{d.machine?.name ?? "None"} <MachinePill state={v.side.machine} /></span>],
+    ["Machine", <span key="m" className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2 [overflow-wrap:anywhere]">{d.machine ? machineLabel(d) : "None"} <MachinePill state={v.side.machine} />{d.viewer_is_assignee && d.machine?.several && <span className="block w-full text-xs text-fg-muted" data-testid="local-machine-name">{d.machine.name}</span>}</span>],
   ];
   if (d.claude?.version) rows.push(["Claude", <>Claude Code {d.claude.version}{d.claude.account && <span className="block text-xs text-fg-muted">{d.claude.account}{d.claude.plan ? `, ${d.claude.plan}` : ""}</span>}</>]);
   const proj = d.project ?? d.setup_used?.project ?? null;
   const w = worksIn(proj, d.repo);
   const f = yourFiles(proj);
   rows.push(["Works in", <span key="w" data-testid="local-works-in"><span className="[overflow-wrap:anywhere]">{w.main}</span><span className="block text-xs text-fg-muted">{w.sub}</span></span>]);
-  rows.push(["Your files", <span key="f" data-testid="local-your-files"><span className="inline-flex items-center gap-1.5"><Ico className="text-good"><CheckIcon /></Ico>{f.main}</span><span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">{f.sub}</span></span>]);
+  rows.push([d.viewer_is_assignee ? "Your files" : `${d.assignee.first}'s files`, <span key="f" data-testid="local-your-files"><span className="inline-flex items-center gap-1.5"><Ico className="text-good"><CheckIcon /></Ico>{f.main}</span><span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">{d.viewer_is_assignee ? f.sub : f.sub.replace(/\byours\b/, "theirs").replace(/\byour\b/g, "their")}</span></span>]);
   const more = usedLines(proj);
   if (more.length) rows.push(["Set up", <ul key="s" className="space-y-0.5" data-testid="local-project-lines">{more.map((l) => <li key={l} className="[overflow-wrap:anywhere]">{l}</li>)}</ul>]);
   rows.push(["If it goes offline", d.waits_for_machine || !d.fallback_minutes ? "Wait for the machine" : `Wait ${d.fallback_minutes} min, then the cloud`]);
@@ -675,12 +675,14 @@ function SideFollow({ d, f, machineState, onChanged }: { d: LocalRunDetail; f: F
   const [busy, setBusy] = useState(false);
   const who = d.assignee.first;
   const cloudStart = f.origin_executor === "cloud";
-  const machine = f.machine || d.machine?.name || `${who}'s machine`;
+  const mine = d.viewer_is_assignee;
+  const machine = mine ? machineLabel(d) : f.machine || machineLabel(d);
+  const kind = machineLabel({ ...d, viewer_is_assignee: true }).slice("Your ".length);
   const goes =
     f.run_choice === "cloud" || f.goes_to === "cloud"
-      ? { to: "CoderHelm's cloud", sub: cloudStart ? "This run started there, so its follow-ups stay there." : f.run_choice === "cloud" ? "You sent this run's follow-ups there." : "Your choice for follow-ups on your runs." }
+      ? { to: "CoderHelm's cloud", sub: cloudStart ? "This run started there, so its follow-ups stay there." : f.run_choice === "cloud" ? `${mine ? "You" : who} sent this run's follow-ups there.` : `${mine ? "Your" : `${who}'s`} choice for follow-ups on ${mine ? "your" : "their"} runs.` }
       : f.goes_to === "any_machine" || f.goes_to === "assignee_rule"
-        ? { to: `${who}'s ready machine`, sub: f.goes_to === "any_machine" ? "Any of the machines that is on." : "Your team's rule: the assignee's machine." }
+        ? { to: mine ? "Any ready machine of yours" : `${who}'s ready machine`, sub: f.goes_to === "any_machine" ? "Whichever is on." : "Your team's rule: the assignee's machine." }
         : { to: machine, sub: "This run started there. CI failures, review findings and @coderhelm asks follow it." };
   const p = f.pending;
   const act = async (action: FollowAction, done: string) => {
@@ -701,10 +703,10 @@ function SideFollow({ d, f, machineState, onChanged }: { d: LocalRunDetail; f: F
   if (p?.state === "queued_behind") rows.push(["Waiting", <>{p.what}<span className="block text-xs text-fg-muted">Goes to the cloud if it waits more than {f.busy_wait_minutes} min</span></>]);
   if (!cloudStart) rows.push(["If it is off", cap(offWords(f).replace("wait for it, ", "wait for it "))]);
   rows.push(["Stay on CoderHelm", <>Merge conflicts, reruns of flaky checks, reverts<span className="block text-xs text-fg-muted">They need no code work on a laptop.</span></>]);
-  rows.push(["Local rounds today", <>{f.pr_rounds_today} of {f.max_pr_rounds} on this pull request<span className="block text-xs text-fg-muted">{f.person_rounds_today} of {f.max_person_rounds} for {who}</span></>]);
-  const button = !f.can_act ? null
-    : cloudStart ? (f.run_choice === "local_once" ? null : { action: "next_on_my_machine" as const, label: `Run the next round on my ${d.machine?.name ? shortName(d.machine.name) : "machine"}`, done: "The next round goes to your machine", icon: <LaptopIcon /> })
-    : f.run_choice === "cloud" ? { action: "follow_ups_to_machine" as const, label: `Follow-ups go to my ${shortName(machine)} again`, done: `Follow-ups go to ${machine} again`, icon: <LaptopIcon /> }
+  rows.push(["Local rounds today", <>{f.pr_rounds_today} of {f.max_pr_rounds} on this pull request<span className="block text-xs text-fg-muted">{f.person_rounds_today} of {f.max_person_rounds} for {mine ? "you" : who}</span></>]);
+  const button = !f.can_act || (!mine && (cloudStart || f.run_choice === "cloud")) ? null
+    : cloudStart ? (f.run_choice === "local_once" ? null : { action: "next_on_my_machine" as const, label: `Run the next round on my ${kind}`, done: `The next round goes to your ${kind}`, icon: <LaptopIcon /> })
+    : f.run_choice === "cloud" ? { action: "follow_ups_to_machine" as const, label: `Follow-ups go to my ${kind} again`, done: `Follow-ups go to your ${kind} again`, icon: <LaptopIcon /> }
     : { action: "follow_ups_to_cloud" as const, label: "Send follow-ups to the cloud", done: "This run's follow-ups go to CoderHelm's cloud", icon: <CloudIcon /> };
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="follow-h" data-testid="local-side-follow">
@@ -729,9 +731,6 @@ function SideFollow({ d, f, machineState, onChanged }: { d: LocalRunDetail; f: F
   );
 }
 
-function shortName(name: string): string {
-  return name.includes("'s ") ? name.slice(name.indexOf("'s ") + 3) : name;
-}
 
 function cap(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -743,7 +742,7 @@ function SideReach({ who }: { who: string }) {
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="reach-h" data-testid="local-side-reach">
       <h2 id="reach-h" className="text-sm font-semibold text-fg">What this run can reach</h2>
-      <p className="mt-1 text-xs text-fg-muted">Through CoderHelm, with {who}&rsquo;s own permissions.</p>
+      <p className="mt-1 text-xs text-fg-muted">Through CoderHelm, with {who} own permissions.</p>
       <ul className="mt-3 space-y-1.5 text-sm text-fg-secondary">
         {can.map(([i, x]) => (
           <li key={x} className="flex items-center gap-2"><Ico className="text-fg-muted">{i}</Ico>{x}</li>
@@ -763,7 +762,6 @@ function SideReach({ who }: { who: string }) {
 
 function SideGains({ d }: { d: LocalRunDetail }) {
   const g = ["Your own toolchain and warm caches", "A failed CI check, run the way the job runs it", "Local services from the repo's compose file, if you allow them", "Your company network, for hosts your team allows"];
-  const short = d.machine?.name.includes("'s ") ? d.machine.name.slice(d.machine.name.indexOf("'s ") + 3) : "machine";
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="gain-h">
       <h2 id="gain-h" className="text-sm font-semibold text-fg">Why run it locally</h2>
@@ -773,14 +771,14 @@ function SideGains({ d }: { d: LocalRunDetail }) {
         ))}
       </ul>
       <p className="mt-3 border-t border-line pt-3 text-xs text-fg-muted">
-        If the {short} is asleep or off, its owner chooses what happens: CoderHelm&rsquo;s cloud after {d.fallback_minutes ?? 10} minutes (the default), the cloud right away, or wait for it.
+        If {machineInText(d)} is asleep or off, you choose what happens: CoderHelm&rsquo;s cloud after {d.fallback_minutes ?? 10} minutes (the default), the cloud right away, or wait for it.
       </p>
     </section>
   );
 }
 
-/** The Overview tab of a local run. `top` is what waits on a person; `files` the page's own files card. */
-export function LocalOverview({ detail: d, top, files, bottom, onChanged }: { detail: LocalRunDetail; top?: ReactNode; files?: ReactNode; bottom?: ReactNode; onChanged?: () => void }) {
+/** The Overview tab of a local run. `usage` is the run's tokens, per side; `top` is what waits on a person; `files` the page's own files card. */
+export function LocalOverview({ detail: d, top, files, bottom, usage, onChanged }: { detail: LocalRunDetail; usage?: ReactNode; top?: ReactNode; files?: ReactNode; bottom?: ReactNode; onChanged?: () => void }) {
   const v = useMemo(() => localRunView(d), [d]);
   return (
     <div className="mt-6 space-y-6" data-testid="run-tab-overview">
@@ -788,14 +786,14 @@ export function LocalOverview({ detail: d, top, files, bottom, onChanged }: { de
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <Stages stages={v.stages} why={v.whyHere} />
-          {d.machine && <RunAsks runId={d.run_id} first={d.assignee.first} />}
-          {d.local_review && <LocalReviewPanel review={d.local_review} machine={d.machine?.name ?? `${d.assignee.first}'s machine`} first={d.assignee.first} />}
+          {d.machine && <RunAsks runId={d.run_id} first={d.viewer_is_assignee ? "you" : d.assignee.first} />}
+          {d.local_review && <LocalReviewPanel review={d.local_review} machine={machineInText(d)} whose={d.viewer_is_assignee ? "your" : `${d.assignee.first}'s`} />}
           {v.progress && (
             <div className="min-w-0 max-sm:order-first">
               {v.progress.repro ? <ReproProgress d={d} v={v} /> : <Progress d={d} v={v} />}
             </div>
           )}
-          {d.services && <ServicesPanel used={d.services} machine={d.machine?.name ?? "the machine"} />}
+          {d.services && <ServicesPanel used={d.services} machine={machineInText(d)} />}
           {d.state === "ci_from_log" && d.repro && <CannotPanel d={d} r={d.repro} />}
           {d.state !== "ci_differs" && d.state !== "ci_reproducing" && <EvidencePanels d={d} />}
           <Timeline d={d} />
@@ -807,15 +805,16 @@ export function LocalOverview({ detail: d, top, files, bottom, onChanged }: { de
                 <dd className="tabular-nums text-fg">{val}</dd>
               </div>
             ))}
+            {usage}
           </dl>
         </div>
         <div className="min-w-0 space-y-6">
           {d.follow && (d.pr || d.follow.pending) ? <SideFollow d={d} f={d.follow} machineState={v.side.machine} onChanged={onChanged ?? (() => {})} /> : v.side.where && <SideWhere d={d} v={v} />}
-          {v.side.reach && <SideReach who={d.assignee.first} />}
+          {v.side.reach && <SideReach who={d.viewer_is_assignee ? "your" : `${d.assignee.first}'s`} />}
           <SideDeviations runId={d.run_id} />
-          {d.setup_used && <SideFromSetup used={d.setup_used} first={d.assignee.first} />}
-          {v.side.gains && <SideGains d={d} />}
-          {d.state === "finished" && <Callout variant="neutral" title="Written on a person's machine" live={false}><p className="text-fg-secondary">The pull request says so in its first line, and its review follows the team&rsquo;s own rules for {d.assignee.first}&rsquo;s changes.</p></Callout>}
+          {d.setup_used && <SideFromSetup used={d.setup_used} who={d.viewer_is_assignee ? "you" : d.assignee.first} />}
+          {v.side.gains && d.viewer_is_assignee && <SideGains d={d} />}
+          {d.state === "finished" && <Callout variant="neutral" title={d.viewer_is_assignee ? "Written on your machine" : "Written on a person's machine"} live={false}><p className="text-fg-secondary">The pull request says so in its first line, and its review follows the team&rsquo;s own rules for {d.viewer_is_assignee ? "your" : `${d.assignee.first}'s`} changes.</p></Callout>}
         </div>
       </div>
       {bottom}

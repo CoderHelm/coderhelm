@@ -10,31 +10,31 @@ const DIR = process.env.LOCAL_SHOTS_DIR;
 test("run page: the assignee takes a running run over, after a yes", async ({ page }) => {
   const db = await openRunState(page, "r05-running");
   const actions = page.getByTestId("local-actions");
-  await expect(actions.getByRole("button")).toHaveText(["Take over on my machine", "Send to cloud"]);
-  await actions.getByRole("button", { name: "Take over on my machine" }).click();
+  await expect(actions.getByRole("button")).toHaveText(["Continue in Claude yourself", "Send to cloud"]);
+  await actions.getByRole("button", { name: "Continue in Claude yourself" }).click();
   const dialog = page.getByTestId("confirm-dialog");
-  await expect(dialog).toContainText("Take ACME-412 over?");
-  await expect(dialog).toContainText("the run's copy opens there");
+  await expect(dialog).toContainText("Continue ACME-412 yourself?");
+  await expect(dialog).toContainText("The run's copy opens on your Mac");
   // Cancel sends nothing.
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(db.calls.some((c) => c.path.endsWith("/local/takeover"))).toBe(false);
-  await actions.getByRole("button", { name: "Take over on my machine" }).click();
-  await page.getByTestId("confirm-dialog").getByRole("button", { name: "Take it over" }).click();
+  await actions.getByRole("button", { name: "Continue in Claude yourself" }).click();
+  await page.getByTestId("confirm-dialog").getByRole("button", { name: "Continue in Claude yourself" }).click();
   await expect.poll(() => db.calls.filter((c) => c.path === "/api/runs/run_412/local/takeover" && c.method === "POST").length).toBe(1);
-  await expect(page.getByText("Yours now. The copy opens on Dana's MacBook.")).toBeVisible();
+  await expect(page.getByText("Yours now. The copy opens on your Mac.")).toBeVisible();
   await expect(page.getByTestId("local-headline")).toHaveText("You took this over");
 });
 
-test("run page: someone else's running run offers Pause, not a takeover", async ({ page }) => {
+test("run page: someone else's running run offers the cloud, never their machine", async ({ page }) => {
   await mockLocal(page, { local: runLocal({ can_choose_local: false }) });
   await page.goto("/runs/detail?id=run_412");
-  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Pause", "Send to cloud"]);
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Send to cloud"]);
 });
 
 test("run page: a taken-over run is with you, and Give it back asks first", async ({ page }) => {
   const db = await openRunState(page, "taken-over");
   await expect(page.getByTestId("local-pill")).toContainText("With you");
-  await expect(page.getByTestId("local-why")).toContainText("Its copy stays on Dana's MacBook");
+  await expect(page.getByTestId("local-why")).toContainText("Its copy stays on your Mac");
   await expect(page.getByText("coderhelm giveback ACME-412")).toBeVisible();
   await page.getByTestId("local-actions").getByRole("button", { name: "Give it back" }).click();
   const dialog = page.getByTestId("confirm-dialog");
@@ -57,7 +57,7 @@ for (const [size, viewport] of [["d1440", { width: 1440, height: 1000 }], ["phon
     await expect(page.getByTestId("local-headline")).toBeVisible();
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${DIR}/run-page-${size}.png`, fullPage: true });
-    await page.getByTestId("local-actions").getByRole("button", { name: "Take over on my machine" }).click();
+    await page.getByTestId("local-actions").getByRole("button", { name: "Continue in Claude yourself" }).click();
     await expect(page.getByTestId("confirm-dialog")).toBeVisible();
     await page.waitForTimeout(400);
     await capture(page, `handover-confirm-${size}`);

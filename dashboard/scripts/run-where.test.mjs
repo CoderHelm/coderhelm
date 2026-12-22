@@ -22,7 +22,7 @@ const cloudBeforeCoding = {
 test("a cloud run before its coding starts offers the assignee's Mac and the machine list", () => {
   const w = whereWords(cloudBeforeCoding, { viewerOnMac: true });
   assert.equal(w.line, "Runs in CoderHelm's cloud");
-  assert.deepEqual(w.action, { to: "local", label: "Run it on my Mac instead" });
+  assert.deepEqual(w.action, { to: "local", label: "Move to my Mac" });
   assert.deepEqual(w.pick, { kind: "assigned" });
 });
 
@@ -94,12 +94,12 @@ test("a ready Mac next is named, with the plan when it writes it too", () => {
   assert.deepEqual(whereWords({ ...mac, next: { plans: true } }), {
     place: "local",
     line: "Reading the ticket",
-    reason: "Your Mac (Dana's MacBook) takes the plan and code next",
+    reason: "Your Mac takes the plan and code next",
     fix: null,
     action: { to: "cloud", label: "Run it in the cloud instead" },
     pick: null,
   });
-  assert.equal(whereWords({ ...mac, next: { plans: false } }).reason, "Your Mac (Dana's MacBook) codes it after the plan");
+  assert.equal(whereWords({ ...mac, next: { plans: false } }).reason, "Your Mac codes it after the plan");
   // Someone else's: by their name, never their machine's.
   const sams = whereWords({ ...mac, mine: false, person_name: "Sam Lee", machine_name: "", next: { plans: true } });
   assert.equal(sams.reason, "Sam's Mac takes the plan and code next");
@@ -109,7 +109,7 @@ test("the assignee's own choice stays open while it reads, without saying a plac
   const w = whereWords({ ...reading, can_local: true }, { viewerOnMac: true });
   assert.equal(w.place, "none");
   assert.equal(w.reason, null);
-  assert.deepEqual(w.action, { to: "local", label: "Run it on my Mac" });
+  assert.deepEqual(w.action, { to: "local", label: "Move to my Mac" });
 });
 
 test("once decided, the place is said as before", () => {

@@ -562,6 +562,29 @@ export interface RunLocal {
   placement?: Placement | null;
   /** Team work an admin routed ("Where work runs"). */
   team?: import("./team-work").TeamRun | null;
+  /** The run's tokens where they were used; an older server leaves it out. */
+  usage?: RunUsage | null;
+}
+
+/** Tokens by what they were. */
+export interface PlanTokens {
+  input_tokens: number;
+  cache_read_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+}
+
+/**
+ * A run's tokens on the person's own Claude plan and in CoderHelm's cloud:
+ * two numbers, never one. Only the cloud's count toward a team's limits.
+ */
+export interface RunUsage {
+  claude_plan?: (PlanTokens & {
+    /** Every round told new input and cache reads apart. */
+    split?: boolean;
+    steps?: (PlanTokens & { round: number; kind: RoundKind; model?: string; split?: boolean })[];
+  }) | null;
+  cloud?: (PlanTokens & { cache_write_tokens?: number }) | null;
 }
 
 /** A follow-up round waiting for the run's machine. */
@@ -661,7 +684,7 @@ export interface Placement {
   viewer_jira_unlinked?: boolean;
   /** The person viewing made the choice (`chose_cloud`, `chose_local`). */
   chosen_by_viewer?: boolean;
-  /** "Run it on my Mac instead" takes. */
+  /** "Move to my Mac" takes. */
   can_local: boolean;
   /** "Run it in the cloud instead" is open. */
   can_cloud: boolean;
@@ -909,7 +932,7 @@ export const localApi = {
   /** Where this run's plan is written, before it starts or while it waits for the Mac. 409 says why not (and `offer`). */
   planOn: (runId: string, on: "mac" | "cloud") =>
     request<{ on: "mac" | "cloud"; state: string }>(`/api/runs/${enc(runId)}/local/plan-on`, { method: "POST", body: JSON.stringify({ on }) }),
-  /** "Take over on my machine": the run is the assignee's; the round on their machine stops and keeps its copy for them. */
+  /** "Continue in Claude yourself": the run is the assignee's; the round on their machine stops and keeps its copy for them. */
   takeover: (runId: string) =>
     request<{ message: string; copy_on: string; branch: string; was_writing: boolean }>(`/api/runs/${enc(runId)}/local/takeover`, { method: "POST", body: "{}" }),
   /** "Give it back": the machine keeping the copy sends the changes, or the run goes on from its branch. */

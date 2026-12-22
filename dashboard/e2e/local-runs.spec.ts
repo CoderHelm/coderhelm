@@ -323,7 +323,7 @@ test("Give to CoderHelm without a machine offers Run on my machine (set up)", as
 const RUN_CASES: [string, string, string][] = [
   ["r05-running", "Running on Dana's MacBook", "Running"],
   ["r04-queued", "Next on Dana's MacBook, after the run before it", "Queued"],
-  ["r03-offline-at-assign", "Waiting for Dana's MacBook: asleep or off", "Waiting"],
+  ["r03-offline-at-assign", "Waiting for your Mac: asleep or off", "Waiting"],
   ["r07-needs-answer", "Claude has a question for you", "Needs you"],
   ["r09-moved-to-cloud", "Moved to CoderHelm's cloud", "Running"],
   ["r12-blocked-command", "Claude needed a command that isn't allowed here", "Stopped"],
@@ -370,7 +370,7 @@ test("run page: Run in the cloud now asks the server to move it", async ({ page 
 
 test("run page: waiting for the machine by default says why, with Run in the cloud now and Pick another machine", async ({ page }) => {
   await openRunState(page, "waits-default-not-ready");
-  await expect(page.getByTestId("local-headline")).toHaveText("Waiting for Dana's MacBook: not ready: disk encryption");
+  await expect(page.getByTestId("local-headline")).toHaveText("Waiting for your Mac: not ready: disk encryption");
   await expect(page.getByTestId("local-outcome")).toContainText("Nothing moves to the cloud on its own");
   await expect(page.getByText("Wait 10 min, then the cloud")).toHaveCount(0);
   await expect(page.getByTestId("local-actions").getByRole("button", { name: "Run in the cloud now" })).toBeVisible();
@@ -384,12 +384,12 @@ test("run page: waiting for the machine by default says why, with Run in the clo
     }
   }
   await openRunState(page, "waits-default-asleep");
-  await expect(page.getByTestId("local-headline")).toHaveText("Waiting for Dana's MacBook: asleep or off");
+  await expect(page.getByTestId("local-headline")).toHaveText("Waiting for your Mac: asleep or off");
 });
 
 test("run page: ask before each start, then Start", async ({ page }) => {
   const db = await openRunState(page, "awaiting-start");
-  await expect(page.getByTestId("local-headline")).toHaveText("Start ACME-412 on Dana's MacBook?");
+  await expect(page.getByTestId("local-headline")).toHaveText("Start ACME-412 on your Mac?");
   await expect(page.getByTestId("local-outcome")).toContainText("coderhelm start ACME-412");
   await page.getByTestId("local-actions").getByRole("button", { name: "Start" }).click();
   await expect.poll(() => db.calls.some((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/start")).toBe(true);
@@ -436,7 +436,7 @@ test("admin: remove a machine after confirming", async ({ page }) => {
 test("phone: the run page puts the progress first and stays inside the screen", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await openRunState(page, "r05-running");
-  await expect(page.getByTestId("local-headline")).toContainText("Running on Dana's MacBook");
+  await expect(page.getByTestId("local-headline")).toContainText("Running on your Mac");
   await expect(page.getByTestId("local-progress")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

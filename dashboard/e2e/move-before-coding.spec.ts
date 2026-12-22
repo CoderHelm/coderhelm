@@ -3,7 +3,7 @@ import { mockLocal, runDetail, runLocal } from "./local-runs-mock";
 import { mockRunOn } from "./run-on-mock";
 
 // A run CoderHelm's cloud is about to code, moved to a machine before its
-// coding starts: "Run it on my Mac instead" for the assignee, "Move to a
+// coding starts: "Move to my Mac" for the assignee, "Move to a
 // machine" with "Run on"'s machines, and the move said while it is on its
 // way. The server's placement says when each is open. Invented data. With
 // MOVE_SHOTS_DIR set, each step is pictured at 1440 and 390.
@@ -80,7 +80,7 @@ test.describe("moving a cloud run before its coding starts", () => {
     const db = await open(page, placement());
     await expect(page.getByTestId("run-where-line")).toHaveText("Runs in CoderHelm's cloud");
     await expect(page.getByTestId("run-where-reason")).toHaveText(/Your Mac is offline/);
-    await expect(page.getByTestId("run-where-move")).toHaveText("Run it on my Mac instead");
+    await expect(page.getByTestId("run-where-move")).toHaveText("Move to my Mac");
     await expect(page.getByTestId("run-where-pick")).toHaveText(/Move to a machine/);
     await shot(page, "move-cloud-before-coding");
 
@@ -109,7 +109,7 @@ test.describe("moving a cloud run before its coding starts", () => {
     await shot(page, "move-on-its-way");
   });
 
-  test("Run it on my Mac instead sends the assignee's own move", async ({ page }) => {
+  test("Move to my Mac sends the assignee's own move", async ({ page }) => {
     const db = await open(page, placement());
     await answerMoveWith(page, db, cloudRun(placement({ can_local: false, can_move: false, moving: { label: "Dana's machine", by_name: "Dana Ortiz" } })));
     await page.getByTestId("run-where-move").click();

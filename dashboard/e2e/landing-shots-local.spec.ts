@@ -30,13 +30,13 @@ async function between(page: Page, y: number): Promise<number> {
 test.describe("desktop", () => {
   test.use({ deviceScaleFactor: 2, viewport: { width: 1440, height: 2400 } });
 
-  // Running on Dana's MacBook: where each part runs, the plan's tasks as the
+  // Running on your Mac: where each part runs, the plan's tasks as the
   // machine reports them and the tokens on Dana's plan, ending under the
   // Working on it card (the side column goes on below; the site fades it).
   test("local-run: running on Dana's MacBook", async ({ page }) => {
     await openRunState(page, "r05-running");
     await expect(page.getByTestId("local-headline")).toBeVisible();
-    await expect(page.getByText("Running on Dana's MacBook").first()).toBeVisible();
+    await expect(page.getByText("Running on your Mac").first()).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     const end = await bottomOf(page.getByText("Working on it", { exact: true }).locator("xpath=ancestor::*[contains(@class,'rounded-lg')][1]"));
     await capture(page, "local-run", undefined, await between(page, end + 16));

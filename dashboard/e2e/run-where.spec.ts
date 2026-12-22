@@ -51,14 +51,14 @@ test.describe("where the run codes", () => {
     const db = await open(page, notLocal(placement({ executor: "local", why: "machine_ready", can_cloud: true })));
     const where = page.getByTestId("run-where");
     await expect(where).toHaveAttribute("data-stage", "after_plan");
-    await expect(page.getByTestId("run-where-line")).toHaveText("Codes on your Mac (Dana's MacBook) after the plan");
+    await expect(page.getByTestId("run-where-line")).toHaveText("Codes on your Mac after the plan");
     await expect(page.getByTestId("run-where-reason")).toHaveCount(0);
     await shot(page, "where-after-plan-local");
     db.local = notLocal(placement({ why: "chose_cloud", chosen_by_viewer: true, can_local: true }));
     await page.getByTestId("run-where-move").click();
     await expect(page.getByTestId("run-where-line")).toHaveText("Runs in CoderHelm's cloud");
     await expect(page.getByTestId("run-where-reason")).toHaveText(/You chose cloud/);
-    await expect(page.getByTestId("run-where-move")).toHaveText("Run it on my Mac instead");
+    await expect(page.getByTestId("run-where-move")).toHaveText("Move to my Mac");
     expect(db.calls.find((c) => c.method === "POST" && c.path.endsWith("/local/where"))?.body).toEqual({ where: "cloud" });
   });
 
@@ -109,7 +109,7 @@ test.describe("where the run codes", () => {
       run: runDetail({ status: "failed", current_pass: "plan", pass_history: [{ pass: "plan" }], error: "The repository's default branch couldn't be read.\nat fetch_ref (git.rs:88)" }),
     });
     // The failure card says its own reason, never "the reason above" (the line above is where it codes).
-    await expect(page.getByTestId("run-failure-reason")).toHaveText("It stopped during the plan step: The repository's default branch couldn't be read.");
+    await expect(page.getByTestId("run-failure-reason")).toHaveText("The repository's default branch couldn't be read.");
     await expect(page.getByTestId("run-outcome")).not.toContainText("reason above");
     await expect(page.getByTestId("run-where-line")).toHaveText("Stopped before coding; it would have run in CoderHelm's cloud");
     await expect(page.getByTestId("run-where-reason")).toHaveText(/The ticket isn't assigned to you/);
@@ -152,7 +152,7 @@ test.describe("where the run codes", () => {
       run: { ...readingRun, repo: "fernway/storefront" },
     });
     await expect(page.getByTestId("run-where")).toHaveAttribute("data-place", "local");
-    await expect(page.getByTestId("run-where-reason")).toHaveText(/Your Mac \(Dana's MacBook\) takes the plan and code for storefront and orders-api next/);
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/Your Mac takes the plan and code for storefront and orders-api next/);
     await shot(page, "where-reading-several-your-mac");
     // Decided after the plan: the Mac isn't ready for one of them.
     db.local = notLocal(placement({ stage: "decided", executor: "cloud", why: "machine_not_ready", repos: several, blocked_repo: "fernway/orders-api" }));
@@ -164,7 +164,7 @@ test.describe("where the run codes", () => {
 
   test("a run across repositories on the Mac says one copy each", async ({ page }) => {
     await open(page, notLocal(placement({ stage: "decided", executor: "local", why: "machine_ready", repos: [...several, "fernway/ledger"] })));
-    await expect(page.getByTestId("run-where-line")).toHaveText("Running on Dana's MacBook");
+    await expect(page.getByTestId("run-where-line")).toHaveText("Running on your Mac");
     await expect(page.getByTestId("run-where-reason")).toHaveText(/One copy each of storefront, orders-api and ledger/);
     await shot(page, "where-several-on-mac");
   });
@@ -183,7 +183,7 @@ test.describe("where the run codes", () => {
     });
     await expect(page.getByTestId("run-where")).toHaveAttribute("data-place", "local");
     await expect(page.getByTestId("run-where-line")).toHaveText("Reading the ticket");
-    await expect(page.getByTestId("run-where-reason")).toHaveText(/Your Mac \(Dana's MacBook\) takes the plan and code next/);
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/Your Mac takes the plan and code next/);
     await shot(page, "where-reading-your-mac");
     // The plan step starts and the hand-off decides: the real place, as before.
     db.local = notLocal(placement({ stage: "decided", executor: "cloud", why: "chose_cloud", chosen_by_viewer: true }));

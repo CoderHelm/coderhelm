@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, errorStatus, type RunActivityEntry, type RunDetail } from "@/lib/api";
 import { Problem } from "@/components/problem";
 import { SectionHeading } from "@/components/page";
 import { Skeleton } from "@/components/skeleton";
 import { Time } from "@/components/list";
 import { JumpToLatest, useFollowScroll } from "@/components/follow-scroll";
-import { ExternalLinkIcon } from "@/components/icons";
+import { ChevronRightIcon, ExternalLinkIcon } from "@/components/icons";
 import { focusRing, smallSecondaryButton } from "@/components/ui";
 import { CONVERSATION_KINDS } from "@/lib/run-say";
+import { isInternalNote, mendText, noteKey } from "@/lib/run-ending";
 import { RunSay } from "./run-say";
 
 // The run's story in time order, newest last: every step it began and
@@ -82,6 +83,29 @@ export function activityFromRun(run: RunDetail): RunActivityEntry[] {
     add(a.answered_at, { actor: "person", who: a.author, kind: "answered", text: `Answered "${a.question}": ${a.answer}`, tone: "neutral", link: run.answers_url ?? undefined });
   }
   return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/**
+ * The story for a person: a note written again and again is one entry, where
+ * it was last written, with how often; CoderHelm's own notes (plan checks,
+ * time budgets) are kept apart for "Details".
+ */
+export function tidyStory(entries: RunActivityEntry[]): { story: (RunActivityEntry & { count: number })[]; own: (RunActivityEntry & { count: number })[] } {
+  const story = new Map<string, RunActivityEntry & { count: number }>();
+  const own = new Map<string, RunActivityEntry & { count: number }>();
+  for (const e of entries) {
+    if (e.kind !== "note") {
+      story.set(e.id, { ...e, count: 1 });
+      continue;
+    }
+    const list = isInternalNote(e.text) ? own : story;
+    const text = mendText(e.text) || e.text;
+    const key = `note ${noteKey(text)}`;
+    const count = (list.get(key)?.count ?? 0) + 1;
+    list.delete(key);
+    list.set(key, { ...e, text, count });
+  }
+  return { story: [...story.values()], own: [...own.values()] };
 }
 
 /** Older entries kept from earlier pages, then the newest page; one of each id. */
@@ -169,6 +193,8 @@ export function RunActivity({
     return () => clearInterval(t);
   }, [live, load]);
 
+  const { story, own } = useMemo(() => tidyStory(entries ?? []), [entries]);
+
   const showEarlier = () => {
     if (!earlier) return;
     setLoadingEarlier(true);
@@ -223,7 +249,7 @@ export function RunActivity({
                 </div>
               )}
               <ol className="divide-y divide-line" aria-label="Run activity, oldest first" data-testid="run-activity-list">
-                {entries.map((e) => (
+                {story.map((e) => (
                   <li
                     key={e.id}
                     data-scroll-anchor={e.id}
@@ -240,11 +266,33 @@ export function RunActivity({
                         <span>{e.who || ACTOR_WORD[e.actor]}</span>
                         <span aria-hidden="true">·</span>
                         <Time iso={e.at} />
+                        {e.count > 1 && <span data-testid="run-activity-count">{e.count} times</span>}
                       </p>
                     </div>
                   </li>
                 ))}
               </ol>
+              {own.length > 0 && (
+                <details className="group/own border-t border-line px-4 py-2" data-testid="run-activity-own">
+                  <summary className={`flex w-fit cursor-pointer list-none items-center gap-1 rounded text-xs leading-5 text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
+                    <span aria-hidden="true" className="inline-flex transition-transform group-open/own:rotate-90 motion-reduce:transition-none">
+                      <ChevronRightIcon />
+                    </span>
+                    Details: CoderHelm&apos;s own notes
+                  </summary>
+                  <ul className="mt-1 space-y-1 pb-1 text-xs text-fg-muted">
+                    {own.map((e) => (
+                      <li key={e.id} className="flex min-w-0 gap-3">
+                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                          {e.text}
+                          {e.count > 1 && <span className="whitespace-nowrap text-fg-secondary"> · {e.count} times</span>}
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap"><Time iso={e.at} /></span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </div>
           </div>
           <JumpToLatest visible={follow.behind} onClick={follow.toLatest} className="bottom-3" />

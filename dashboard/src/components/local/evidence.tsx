@@ -11,14 +11,14 @@ import { CodeBlock } from "@/components/code-block";
 import { CheckIcon } from "@/components/icons";
 import { Code } from "@/components/settings";
 import { Ico, Pill, WhereChip } from "@/components/local/parts";
-import type { LocalRunDetail, LocalRunView } from "@/lib/local-run-view";
+import { machineInText, machineLabel, type LocalRunDetail, type LocalRunView } from "@/lib/local-run-view";
 import {
   differsRows, envLine, failedLine, needsLine, plural, recordedBy, reproCommand, reproOf, skipWords, toolName, trustPill, verdictWords,
   type EvidenceRound, type ReproBrief, type RunResult, type StoredItem,
 } from "@/lib/local-evidence";
 
 function machineOf(d: LocalRunDetail): string {
-  return d.machine?.name ?? `${d.assignee.first}'s machine`;
+  return machineInText(d);
 }
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
@@ -110,7 +110,7 @@ export function ReproProgress({ d, v }: { d: LocalRunDetail; v: LocalRunView }) 
             </div>
             {s.state !== "next" && (
               <span className="ml-auto hidden shrink-0 sm:inline-flex">
-                <WhereChip place={s.place} label={s.place === "local" ? mac : "CoderHelm"} />
+                <WhereChip place={s.place} label={s.place === "local" ? machineLabel(d) : "CoderHelm"} />
               </span>
             )}
           </li>
@@ -259,7 +259,7 @@ export function DiffersTable({ d }: { d: LocalRunDetail }) {
         <thead>
           <tr className="border-b border-line text-left text-xs text-fg-muted">
             <th className="w-40 px-3 py-2 font-medium"><span className="sr-only">What</span></th>
-            <th className="px-3 py-2 font-medium">{mac}</th>
+            <th className="px-3 py-2 font-medium">{machineLabel(d)}</th>
             <th className="px-3 py-2 font-medium">CoderHelm&rsquo;s CI</th>
           </tr>
         </thead>

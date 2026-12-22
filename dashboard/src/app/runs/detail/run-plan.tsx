@@ -32,16 +32,17 @@ const CLOUD_WHY: Record<string, string> = {
 };
 
 /** The planning line's words, or null when there's nothing to say yet. */
-export function planWhereWords(p: RunPlanWhere | undefined): string | null {
+export function planWhereWords(p: RunPlanWhere | undefined, past = false, own?: string): string | null {
   if (!p || !p.on) return null;
   if (p.on === "mac") {
-    const where = `${p.machine || "your Mac"}${p.folder ? ` in ${p.folder}` : ""}`;
+    const where = `${own || p.machine || "your Mac"}${p.folder ? ` in ${p.folder}` : ""}`;
+    if (past) return `Planned on ${where}`;
     if (p.state === "waiting") return `Waiting for ${where} to plan`;
     if (p.state === "running") return `Planning on ${where}`;
     return `Planned on ${where}`;
   }
   const why = CLOUD_WHY[p.reason] ?? (p.reason && p.reason !== "not_local" && p.reason !== "mac_setting" ? p.reason_words : undefined);
-  return `${p.state === "done" ? "Planned" : "Planning"} in CoderHelm's cloud${why ? `: ${why}` : ""}`;
+  return `${p.state === "done" || past ? "Planned" : "Planning"} in CoderHelm's cloud${why ? `: ${why}` : ""}`;
 }
 
 /** A model note as a line: the server's own words when they already say "Planned with", else after it. */
@@ -62,6 +63,8 @@ export function RunPlanLine({
   plan,
   models,
   canMove,
+  past = false,
+  own,
   onChanged,
 }: {
   runId: string;
@@ -70,12 +73,16 @@ export function RunPlanLine({
   models?: RunModels;
   /** The viewer may move it (the run's assignee, who has a Mac set up). */
   canMove: boolean;
+  /** The run is past its plan (coding, ended): nothing is planning now, whatever an older record says. */
+  past?: boolean;
+  /** "your Mac", when the viewer's own machine plans it; else its name is said. */
+  own?: string;
   onChanged: () => void;
 }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<{ text: string; offer: boolean } | null>(null);
-  const words = planWhereWords(plan);
+  const words = planWhereWords(plan, past, own);
   const planned = models?.planned_with ? `Planned with ${shortModel(models.planned_with)}` : "";
   const coded = models?.coded_with ? `Coded with ${shortModel(models.coded_with)}` : "";
   const movable = canMove && planCanMove(plan, status);

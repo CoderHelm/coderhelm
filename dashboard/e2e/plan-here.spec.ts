@@ -192,24 +192,24 @@ test("run page: a plan on the Mac shows where, in which folder, and ticks its ch
     { status: "running", current_pass: "plan", plan_where: { on: "mac", reason: "mac_setting", reason_words: "Plan on this Mac too is on", machine: "Dana's MacBook", folder: "~/code", choice: "", state: "running" }, models: { planned_with: "", plan_model_note: "", coded_with: "", code_model_note: "" } },
     runLocal({ state: "running", round: 0, rounds: [PLAN_ROUND], progress: planProgress(1) }),
   );
-  await expect(page.getByTestId("run-plan-where")).toHaveText("Planning on Dana's MacBook in ~/code");
+  await expect(page.getByTestId("run-plan-where")).toHaveText("Planning on your Mac in ~/code");
   const prog = page.getByTestId("local-progress");
   await expect(prog).toContainText("Planning");
   await expect(prog).toContainText("Step 1 of 3");
   await expect(prog).toContainText("Read the ticket and the code");
   await expect(prog).toContainText("Running a command");
   await expect(page.getByTestId("local-stats")).toContainText("3 min");
-  await expect(page.getByTestId("local-stats")).toContainText("11k tokens on Dana's Claude plan");
+  await expect(page.getByTestId("local-stats")).toContainText(/On your Claude plan\s*11K tokens/);
   await shot(page, "run-planning-on-mac-1280.png");
   // The machine reports more: the page moves by itself (no reload).
   db.local = runLocal({ state: "running", round: 0, rounds: [PLAN_ROUND], progress: planProgress(2) });
   await expect(prog).toContainText("Step 2 of 3", { timeout: 20_000 });
-  await expect(page.getByTestId("local-stats")).toContainText("22k tokens on Dana's Claude plan");
+  await expect(page.getByTestId("local-stats")).toContainText(/On your Claude plan\s*22K tokens/);
   await expect(page.getByTestId("local-stats")).toContainText("4 min");
   // The Agent log carries the machine's steps too.
   await page.goto("/runs/detail?id=run_412&tab=log");
   const steps = page.getByTestId("log-machine-steps");
-  await expect(steps).toContainText("On Dana's MacBook");
+  await expect(steps).toContainText("On your Mac");
   await expect(steps).toContainText("Writing the plan");
   db.local = runLocal({ state: "running", round: 0, rounds: [PLAN_ROUND], progress: planProgress(3) });
   await expect(steps).toContainText("Wrote the plan and handed it to CoderHelm", { timeout: 20_000 });
@@ -222,7 +222,7 @@ test("run page on a phone: the planning line and the checklist fit", async ({ pa
     { status: "running", current_pass: "plan", plan_where: { on: "mac", reason: "mac_setting", reason_words: "", machine: "Dana's MacBook", folder: "~/code", choice: "", state: "running" } },
     runLocal({ state: "running", round: 0, rounds: [PLAN_ROUND], progress: planProgress(2) }),
   );
-  await expect(page.getByTestId("run-plan-where")).toHaveText("Planning on Dana's MacBook in ~/code");
+  await expect(page.getByTestId("run-plan-where")).toHaveText("Planning on your Mac in ~/code");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   await shot(page, "run-planning-on-mac-390.png", false);
@@ -255,7 +255,7 @@ test("run page: while it waits for the Mac, Plan on CoderHelm instead moves it",
     { status: "running", current_pass: "plan", plan_where: { on: "mac", reason: "mac_setting", reason_words: "", machine: "Dana's MacBook", folder: "~/code", choice: "", state: "waiting" } },
     runLocal({ state: "offered", round: 0, rounds: [{ ...PLAN_ROUND, started_at: undefined }], progress: [] }),
   );
-  await expect(page.getByTestId("run-plan-where")).toHaveText("Waiting for Dana's MacBook in ~/code to plan");
+  await expect(page.getByTestId("run-plan-where")).toHaveText("Waiting for your Mac in ~/code to plan");
   await page.getByTestId("run-plan-move").filter({ hasText: "Plan on CoderHelm instead" }).click();
   await expect.poll(() => db.calls.filter((c) => c.path === "/api/runs/run_412/local/plan-on").map((c) => c.body)).toEqual([{ on: "cloud" }]);
   await expect(page.getByTestId("run-plan-where")).toHaveText("Planning in CoderHelm's cloud: you chose CoderHelm for this run");

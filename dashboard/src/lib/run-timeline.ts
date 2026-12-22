@@ -1,4 +1,5 @@
 import type { RunCheck, RunChecks } from "./api";
+import { tidyNotes, type TidyNote } from "./run-ending";
 import { PASSES } from "./run-steps";
 
 // The run page's timeline: each step the run went through, in plain words,
@@ -21,7 +22,10 @@ export interface TimelineStep {
   started_at?: string;
   /** Empty while it runs. */
   ended_at?: string;
-  notes: TimelineNote[];
+  /** What happened, for a person: the same note once, with how often and when last. */
+  notes: TidyNote[];
+  /** CoderHelm's own notes on this step (plan checks, time budgets), behind "Details". */
+  details: TidyNote[];
 }
 
 export interface TimelineInput {
@@ -41,6 +45,12 @@ export interface TimelineInput {
   /** The token limit holds the run (`waiting_on.pause`): it starts again by itself, so nobody is asked to act. */
   paused?: boolean;
   closedBy?: string | null;
+  /** The run's error, which the top of the page says: its copies among the notes are details. */
+  error?: string | null;
+  /** What a run waiting for another change waits for ("SHOP-204"). */
+  waitsFor?: string | null;
+  /** The plan finished with a finding, though the run was cancelled right after. */
+  finished?: boolean;
 }
 
 /** A note the worker writes for each tool call. */
@@ -94,7 +104,7 @@ const ms = (iso?: string | null) => {
 };
 
 /** Where the run is now, as the timeline's last entry; null when its last step says it. */
-function endStep(i: TimelineInput): Omit<TimelineStep, "key" | "notes"> | null {
+function endStep(i: TimelineInput): Omit<TimelineStep, "key" | "notes" | "details"> | null {
   const pr = i.pr_number ? `pull request #${i.pr_number}` : "the pull request";
   const at = i.updated_at ?? undefined;
   if (i.hold) {
@@ -123,6 +133,8 @@ function endStep(i: TimelineInput): Omit<TimelineStep, "key" | "notes"> | null {
       return { pass: "end", title: "Reported the change to make outside the code", state: "done", started_at: at };
     case "awaiting_setup":
       return { pass: "end", title: "Waiting for the AWS role to allow a read; starts again by itself", state: "waiting", started_at: at };
+    case "awaiting_change":
+      return { pass: "end", title: `Waiting for ${i.waitsFor || "another change"} to merge`, state: "waiting", started_at: at };
     case "no_change":
       return { pass: "end", title: "No change needed: the code already does it", state: "done", started_at: at };
     case "covered_by_pr":
@@ -147,30 +159,35 @@ export function runTimeline(i: TimelineInput): TimelineStep[] {
   const history = withFirstStep(i);
   // The first step said for a started run with no step recorded yet runs now.
   const running = i.status === "running" || (i.status === "pending" && !(i.pass_history ?? []).some((e) => e && e.pass));
+  // Cancelled in the middle of a step: that step was never done.
+  const cut = i.status === "cancelled" && !i.finished;
   const end = endStep(i);
   const prAt = history.findIndex((e) => e.pass === "pr");
+  const found = new Map<string, TimelineNote[]>();
   const steps: TimelineStep[] = history.map((e, n) => {
     const last = n === history.length - 1;
     const next = history[n + 1]?.started_at;
-    const state: StepState = last && running ? "running" : last && i.status === "failed" ? "failed" : "done";
+    const state: StepState = last && running ? "running" : last && i.status === "failed" ? "failed" : last && cut && e.pass === i.current_pass ? "stopped" : "done";
     const ended = next ?? (last && OVER.includes(i.status) ? i.updated_at ?? undefined : undefined);
     return {
       key: `${e.pass}-${n}`,
       pass: e.pass,
-      title: title(e.pass, state === "running", i.pr_number, i.hasPr, prAt >= 0 && n > prAt),
+      // A step that failed was never done: it reads as what it was doing.
+      title: title(e.pass, state !== "done", i.pr_number, i.hasPr, prAt >= 0 && n > prAt),
       state,
       started_at: e.started_at,
       ended_at: state === "running" ? undefined : ended,
       notes: [],
+      details: [],
     };
   });
   if (end) {
     // The run's last step ended when the run reached where it is now.
     const last = steps[steps.length - 1];
-    if (last && !last.ended_at && last.state === "done") last.ended_at = end.started_at;
-    steps.push({ ...end, key: "end", notes: [] });
+    if (last && !last.ended_at && last.state !== "running") last.ended_at = end.started_at;
+    steps.push({ ...end, key: "end", notes: [], details: [] });
   } else if (steps.length === 0 && OVER.includes(i.status)) {
-    steps.push({ key: "end", pass: "end", title: i.status === "failed" ? "Stopped before its first step" : "Over", state: i.status === "failed" ? "failed" : "stopped", notes: [] });
+    steps.push({ key: "end", pass: "end", title: i.status === "failed" ? "Stopped before its first step" : "Over", state: i.status === "failed" ? "failed" : "stopped", notes: [], details: [] });
   }
   // Each note goes under the step that was running when it was written.
   // "Tool: read_file — …" notes repeat the agent log's steps one by one; the
@@ -184,8 +201,10 @@ export function runTimeline(i: TimelineInput): TimelineStep[] {
       if (!Number.isNaN(s) && !Number.isNaN(t) && s <= t) target = k;
     }
     if (target < 0) target = 0;
-    steps[target]?.notes.push(note);
+    const at = steps[target];
+    if (at) found.set(at.key, [...(found.get(at.key) ?? []), note]);
   }
+  for (const step of steps) Object.assign(step, tidyNotes(found.get(step.key) ?? [], i.error));
   return steps;
 }
 
@@ -198,7 +217,8 @@ const STARTED = ["running", "pending"];
  * says), never "starting".
  */
 function withFirstStep(i: Pick<TimelineInput, "status" | "current_pass" | "pass_history" | "created_at">): { pass: string; started_at: string }[] {
-  const history = (i.pass_history ?? []).filter((e) => e && e.pass);
+  // Planning started again right after planning is one step to a person, from its first start.
+  const history = (i.pass_history ?? []).filter((e) => e && e.pass).filter((e, n, all) => !(e.pass === "plan" && all[n - 1]?.pass === "plan"));
   if (history.length > 0 || !STARTED.includes(i.status)) return history;
   return [{ pass: i.current_pass || "triage", started_at: i.created_at ?? "" }];
 }
