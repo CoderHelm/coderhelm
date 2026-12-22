@@ -72,7 +72,7 @@ async function mock(page: Page, over: Partial<Db> = {}): Promise<Db> {
       const hook = (b.trigger as { kind: string }).kind === "webhook";
       const t = task({ ...b, id: "t9", on: false, next: null, last: null, starts_today: 0, ...(hook ? { hook_url: "https://api.example.com/webhooks/tasks/h9", secret_hint: "whsec_…9xyz" } : {}) });
       db.tasks.push(t);
-      return json(route, { task: t, ...(hook ? { secret: "whsec_aW52ZW50ZWQtc2VjcmV0LTl4eXo=" } : {}) });
+      return json(route, { task: t, ...(hook ? { secret: "whsec_example_TEST_secret" } : {}) });
     }
     const own = /^\/api\/auto-tasks\/(\w+)\/(\w+)$/.exec(p);
     if (own?.[2] === "on") {
@@ -339,12 +339,12 @@ test("a signed call's secret shows once", async ({ page }) => {
   await page.getByRole("option", { name: "When your own system calls it" }).click();
   await form.getByRole("button", { name: "Save" }).click();
   const made = page.getByTestId("auto-secret");
-  await expect(made).toContainText("whsec_aW52ZW50ZWQtc2VjcmV0LTl4eXo=");
+  await expect(made).toContainText("whsec_example_TEST_secret");
   await expect(made).toContainText("https://api.example.com/webhooks/tasks/h9");
   await shot(page, "auto-task-secret");
   await made.getByRole("button", { name: "Done" }).click();
   await expect(page.getByTestId("auto-hook")).toContainText("whsec_…9xyz");
-  await expect(page.getByText("whsec_aW52")).toHaveCount(0);
+  await expect(page.getByText("whsec_example_TEST")).toHaveCount(0);
 });
 
 test("everyone sees what each task did; only its owner changes it", async ({ page }) => {
