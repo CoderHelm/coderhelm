@@ -95,6 +95,18 @@ Before planning, CoderHelm runs the failing test 20 times in a row with retries 
 * The fix goes in the app, with a unit test that reproduces the bug. CoderHelm runs that unit test in the sandbox on the code before the fix, where it must fail, and on the fix, where it must pass.
 * When the failing assertion checks that two views agree (a filtered list and the unfiltered one, a list and a detail page, a page and an API) and they don't, the agent compares what each view requests from the backend: the operation or query, its variables, limits and page size, the date range and time zone. It reads these from the app's network code or the requests captured in the trace. It then looks up the records involved through your read-only [data sources](/concepts/data-sources). Both comparisons go in the pull request's evidence.
 
+## When CI stays red
+
+Some checks run only on CI: a visual comparison, a browser test against the preview, a check that reads the preview's content. CoderHelm can't run these in its sandbox, so it pushes small fixes and lets CI judge each one.
+
+* **One cause per push.** Each push names one cause and makes one change for it. CoderHelm measures what it can before it pushes, such as a contrast ratio worked out from the colors, a selector or the copy, the unit tests and the type check.
+* **It remembers what it tried.** Every pushed fix and CI's answer to it are kept on the run, and the next round starts from that list. A change that was already pushed is never pushed again.
+* **Refining is allowed while it helps.** Trying another value for the same number counts as refining the same approach. CoderHelm keeps refining while CI's measured result moves toward what the check wants, and names a different cause when it stops moving.
+* **Its own tests are checked first.** When CoderHelm wrote the failing test itself, it first checks that the test asks what the ticket asks. A test that asks more than the ticket is corrected, and the pull request says so. A test that checks one of the ticket's criteria is never loosened.
+* **When it stops.** CoderHelm stops when the check passes, when the same failure survives several different fixes, when a person has to do something only a person can (named, with the exact step), or at the run's token limit or its ceiling of 8 automatic pushes. It never stops because one step ran out of time, after one round, or because GitHub was briefly unavailable.
+
+The run page then shows one note: the check, its error without storage links, what CoderHelm tried and who acts next.
+
 ## Tests are never loosened
 
 A change that makes a test ask less of the app gets one round to put the test back, and then the pull request is blocked. That means removing an assertion, skipping a test or marking it as expected to fail, swapping an exact matcher for a looser one, lowering an expected count, or catching a failing assertion. The one exception is when a lookup shows the expectation itself was wrong, for example because the data or the product changed on purpose. The agent must cite that lookup.
