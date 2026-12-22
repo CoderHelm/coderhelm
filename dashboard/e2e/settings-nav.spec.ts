@@ -31,11 +31,14 @@ test.describe("the list and its search, as data", () => {
     }
     // Two levels at most: a tab is never the parent of another tab.
     for (const i of SETTINGS_ITEMS) if (i.navUnder) expect(SETTINGS_ITEMS.find((p) => p.href === i.navUnder)?.navUnder, i.href).toBeUndefined();
-    // 16 entries for anyone: hosted has Billing and no install pages, a
-    // self-hosted install the install pages and no Billing. Notifications and
-    // Security are entries of their own, so notifications are found at once.
-    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.selfHostOnly).length).toBe(16);
-    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.billing).length).toBe(16);
+    // Hosted has Billing and no install pages, a self-hosted install the
+    // install pages and no Billing: one entry differs, the rest are the same.
+    const entries = SETTINGS_ITEMS.filter((i) => !i.navUnder);
+    expect(entries.filter((i) => i.billing).map((i) => i.href)).toEqual(["/settings/billing"]);
+    expect(entries.filter((i) => i.selfHostOnly).map((i) => i.href)).toEqual(["/settings/system"]);
+    // What is your own is never a tab of something else, so it is found at once.
+    for (const i of SETTINGS_GROUPS[0].items) expect(i.navUnder, i.href).toBeUndefined();
+    for (const href of ["/settings/notifications", "/settings/security"]) expect(SETTINGS_GROUPS[0].items.map((i) => i.href)).toContain(href);
     // What moved out of Settings is no longer in its list.
     for (const href of ["/skills", "/connections", "/settings/connected-apps", "/settings/alerts", "/alerts/routes"]) expect(settingsItemFor(href), href).toBeUndefined();
   });
