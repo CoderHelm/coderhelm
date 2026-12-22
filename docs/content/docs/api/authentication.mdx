@@ -35,6 +35,7 @@ A scope is a capability from the team's [role table](/concepts/roles#capabilitie
 | Scope | Lets the key | Endpoints |
 | --- | --- | --- |
 | `view` | Read runs, plans, reviews, repositories and usage. Every key has it. | All `GET` endpoints |
+| `start_runs` | [Start runs](/concepts/start-a-run/#from-the-api). | `POST /api/runs/start` |
 | `runs` | Retry and cancel runs, and answer a run's questions. | `POST /api/runs/{run_id}/retry`, `POST /api/runs/{run_id}/answer`, `POST /api/runs/{run_id}/cancel` |
 | `plans` | Create plans and run them. | `POST /api/plans`, `POST /api/plans/{plan_id}/approve-and-execute` |
 

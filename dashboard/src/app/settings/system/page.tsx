@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { api, errorStatus, type AutoUpdateSettings, type ModelCheck, type SystemPreflight, type SystemVersion, type UpdateEntry } from "@/lib/api";
+import { timeZones } from "@/lib/time-zones";
 import { deriveUpdateState, failureText, healthChecks, followEvery, isStateAnswer, nextAfter, STATE_ID, STARTING_HOLD_MS, withPress, type FailedTry, type UpdateState } from "@/lib/update-state";
 import { CheckRow } from "@/components/install-checks";
 import { DomainSection } from "@/components/domain-section";
@@ -70,19 +71,6 @@ function startedBy(actor: string | undefined): string | null {
   if (!actor || actor === "unknown") return null;
   if (actor === "auto") return "auto-update window";
   return actor;
-}
-
-/** Every time zone the browser knows, with the current value kept even if it isn't listed. */
-function timeZones(current: string): string[] {
-  let zones: string[] = [];
-  try {
-    zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? [];
-  } catch {
-    zones = [];
-  }
-  const all = new Set(["UTC", ...zones]);
-  if (current) all.add(current);
-  return [...all];
 }
 
 const DEFAULTS: AutoUpdateSettings = { auto: false, channel: "stable", day: "sun", hour: 3, timezone: "UTC", majors: "ask" };

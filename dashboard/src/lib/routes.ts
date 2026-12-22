@@ -105,7 +105,7 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/skills": { label: "Skills", description: "Skills and agents CoderHelm uses: how-tos, checks and instructions it follows on each run." },
   "/skills/item": { label: "Skill", parent: "/skills", detail: true, description: "One skill: what it tells CoderHelm to do, when it applies and how often it is used." },
   "/skills/agent": { label: "Agent", parent: "/skills", detail: true, description: "One agent: its role, the skills it uses and what it may do." },
-  "/skills/schedules": { label: "Scheduled runs", parent: "/skills", description: "Team skills CoderHelm runs on a schedule, read-only by default, with Run now to test one and each run's report." },
+  "/skills/schedules": { label: "Automatic tasks", parent: "/skills", description: "Work CoderHelm starts by itself: tasks on a schedule, on an event or by a signed call, and scheduled skill runs with their reports." },
 
   "/connections": { label: "Integrations", parent: "/settings", description: "MCP servers and other tools agents can reach: this page moved into Integrations." },
 

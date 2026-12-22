@@ -15,6 +15,7 @@ import { Code } from "@/components/settings/code";
 import { PlayIcon } from "@/components/icons";
 import { RunTriggerLine, startedByOptions, startedByValue } from "@/components/run-trigger";
 import { Select } from "@/components/select";
+import { StartBox } from "@/components/start-box";
 import {
   GROUP_LABEL,
   List,
@@ -178,11 +179,17 @@ function RunsPage() {
         title="Runs"
         lead="Everything CoderHelm is working on or has finished, across your projects."
         actions={
-          <Link href="/plans/new" className={primaryButton} data-testid="start-task">
-            Start a task
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/skills/schedules" className={secondaryButton}>
+              Automatic tasks
+            </Link>
+            <Link href="/plans/new" className={secondaryButton}>
+              Write a plan
+            </Link>
+          </div>
         }
       />
+      {can("start_runs") && <StartBox />}
       <ListToolbar
         className="mt-6 mb-4"
         search={{
@@ -230,13 +237,8 @@ function RunsPage() {
           icon={<PlayIcon />}
           title="Nothing here yet"
           testId="list-empty"
-          action={
-            <Link href="/plans/new" className={primaryButton}>
-              Write a plan
-            </Link>
-          }
         >
-          <p>Ask CoderHelm to do something. Work arrives here three ways:</p>
+          <p>{can("start_runs") ? "Ask CoderHelm to do something in the box above. Work also arrives three other ways:" : "Work arrives here three ways:"}</p>
           <ul className="mx-auto mt-3 max-w-md space-y-1.5 text-left" data-testid="ways-in">
             <li>
               <span className="font-medium text-fg">Write a plan</span> and CoderHelm works through it step by step.

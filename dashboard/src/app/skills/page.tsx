@@ -333,7 +333,7 @@ function SkillsPage() {
         actions={
           <div className="flex flex-wrap gap-2">
             <a href="/skills/schedules" className={secondaryButton}>
-              Scheduled runs
+              Automatic tasks
             </a>
             {canManage && (
               <button type="button" className={primaryButton} onClick={() => setConnectOpen(true)}>

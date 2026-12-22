@@ -1,0 +1,65 @@
+---
+title: Start a run
+description: Start CoderHelm on a task in your own words or on a ticket, from the Runs page or from your own programs.
+---
+
+A run can start from a ticket or a plan, and also from a sentence. Type what you want on the **Runs** page, or send it to the API.
+
+## From the Runs page
+
+Write the task in the box at the top of **Runs** and press **Start**.
+
+- **Repository.** Pick one, or leave **Let CoderHelm choose**. It reads the task and picks from the repositories your team turned on that you can use. When it isn't sure, nothing starts: it says why and shows the likely ones to pick from.
+- **Show me the plan first.** The run writes its plan and waits for you before it changes any code. Without it, the run goes straight on.
+- **Where it runs.** With a repository picked, the line under the box says where the run will work and why. Your own machine takes it when it is [set up and ready](/run-on-your-machine/) for that repository. **Run it in the cloud instead** changes that for this one run.
+
+Paste a GitHub issue's or Jira ticket's link instead of a task, and CoderHelm starts that ticket. If the ticket already has a run going or an open pull request, you see that run rather than a second one.
+
+Members and up can start runs. An admin can give or take this from a [custom role](/concepts/roles/) with **Start runs**.
+
+## From the API
+
+`POST /api/runs/start` starts a run with a [team API key](/api/authentication/) that has the `start_runs` scope:
+
+```bash
+curl https://api.coderhelm.com/api/runs/start \
+  -H "Authorization: Bearer $CODERHELM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: nightly-docs-2030-03-04" \
+  -d '{
+    "task": "Update the setup guide for the new command names",
+    "repo": "fernway/storefront"
+  }'
+```
+
+The answer has the run's id and its page:
+
+```json
+{
+  "status": "queued",
+  "created": true,
+  "run_id": "01JBX4M8Q2W6E0R3T7Y1V5B9ND",
+  "url": "https://app.coderhelm.com/runs/detail/?id=01JBX4M8Q2W6E0R3T7Y1V5B9ND",
+  "ticket_id": "ASK-41",
+  "repo": "fernway/storefront",
+  "title": "Update the setup guide for the new command names"
+}
+```
+
+| Field | What it does |
+| --- | --- |
+| `task` | What to do, in words. Send this or `ticket`. |
+| `ticket` | A GitHub issue (`owner/name#42` or its address) or a Jira ticket (`WEB-42` or its address). |
+| `repo` | `owner/name`. Without it, CoderHelm chooses. |
+| `title` | A short title. Without it, one is made from the task. |
+| `plan_first` | `true` to write the plan and wait. |
+| `where` | `cloud` to run in CoderHelm's cloud even when your machine is ready. |
+| `again` | `true` to start a ticket again although it has an open pull request. |
+
+**Send an `Idempotency-Key`**, up to 128 characters, naming the thing you want done. The same key again returns the same run, so a retry after a lost answer never starts a second one.
+
+`status` is `queued` for a new run, `already_running` when the ticket has a run going, and `pr_open` when it has an open pull request. When the repository can't be told from the task, the answer is `409` with the code `choose_repo`, why, and the `candidates`. Send the call again with one of them as `repo`.
+
+The run belongs to the person who made the key and has their permissions, never more. It counts toward the team's [token limits](/concepts/token-limits/) like any other run. Follow it with `GET /api/runs/{run_id}` or a [webhook](/api/webhooks/).
+
+To start the same work again and again without a program of your own, set up an [automatic task](/concepts/automatic-tasks/).

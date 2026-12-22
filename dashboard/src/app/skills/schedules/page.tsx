@@ -1,5 +1,8 @@
 "use client";
 
+// Everything CoderHelm starts by itself: the team's automatic tasks
+// (components/auto-tasks) and, below them, its scheduled skill runs.
+//
 // Scheduled skill runs: a team's synced skill, run by CoderHelm on a schedule
 // in the team's time zone, read-only unless the schedule allows writes. An
 // admin picks the skill, the schedule, the tools it may call and where the
@@ -8,9 +11,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useCan } from "@/hooks/use-can";
-import { Page, PageHeader, cardClass } from "@/components/page";
+import { AutoTasksSection } from "@/components/auto-tasks/section";
+import { Page, PageHeader, Section, cardClass } from "@/components/page";
 import { StatusPill } from "@/components/status-pill";
 import { Select } from "@/components/select";
 import { Code } from "@/components/settings";
@@ -427,7 +431,19 @@ function History({ id }: { id: string }) {
   );
 }
 
-export default function SkillSchedulesPage() {
+export default function AutomaticTasksPage() {
+  return (
+    <Page>
+      <PageHeader title="Automatic tasks" lead="Work CoderHelm starts by itself, on a schedule, when something happens or when your own system calls, and what came of it." />
+      <Suspense fallback={<div className="mt-6"><ListSkeleton rows={2} label="Loading tasks" /></div>}>
+        <AutoTasksSection />
+      </Suspense>
+      <SkillSchedules />
+    </Page>
+  );
+}
+
+function SkillSchedules() {
   const { can } = useCan();
   const canManage = can("data_sources");
   const router = useRouter();
@@ -471,10 +487,9 @@ export default function SkillSchedulesPage() {
   }
 
   return (
-    <Page>
-      <PageHeader
+      <Section
         title="Scheduled skill runs"
-        lead="Run a team skill on a schedule, as written, with its scripts and only the tools you grant. Each run keeps its report on its run page and the skill's memory for the next run."
+        description="Run a team skill on a schedule, as written, with its scripts and only the tools you grant. Each run keeps its report on its run page and the skill's memory for the next run."
         actions={
           canManage && !editing ? (
             <button type="button" className={primaryButton} onClick={() => setEditing({ id: null, draft: newDraft(), resolution: null })}>
@@ -482,8 +497,8 @@ export default function SkillSchedulesPage() {
             </button>
           ) : undefined
         }
-      />
-      <div className="mt-6 space-y-4">
+      >
+      <div className="space-y-4">
         {editing && <ScheduleForm initial={editing.draft} initialResolution={editing.resolution} options={options} onSave={save} onCancel={() => setEditing(null)} />}
         {loadError && <p role="alert" className="text-sm text-bad">{loadError}</p>}
         {schedules === null && !loadError && <ListSkeleton rows={3} label="Loading schedules" />}
@@ -496,7 +511,7 @@ export default function SkillSchedulesPage() {
           <section key={s.id} className={cardClass} aria-label={s.skill_name} data-testid="schedule">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 space-y-1">
-                <h2 className="text-base font-semibold text-fg">{s.skill_name}</h2>
+                <h3 className="text-section-title text-fg">{s.skill_name}</h3>
                 <p className="text-sm text-fg-muted">
                   <Code>{s.cron}</Code> in {s.timezone}
                   {s.paused ? " · Paused" : s.next_run ? ` · Next: ${s.next_run.label}` : ""}
@@ -560,6 +575,6 @@ export default function SkillSchedulesPage() {
           </section>
         ))}
       </div>
-    </Page>
+      </Section>
   );
 }
