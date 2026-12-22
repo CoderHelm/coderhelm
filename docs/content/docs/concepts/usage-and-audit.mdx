@@ -14,6 +14,20 @@ Open **Analytics** for the last 7, 30 or 90 days, or this month, for all reposit
 - **Where tickets come from** and **who asks for work**.
 
 - **Token use**: what the period's tokens were (new input, output, cache reads and cache writes), which kind of work and which model used them, what a merged pull request took, and the heaviest runs and pull requests. **Tokens per merged PR** counts only the runs behind merged pull requests.
+- **Per merged PR**: what it really took to get a pull request merged, with the attempts that failed or were closed counted in.
+
+### What a merged pull request took
+
+**Per merged PR** adds up all the work that started in the period and has finished, then divides it by the pull requests that merged. A failed run or a closed pull request on the same ticket and repository counts as an attempt at the one that merged after it. You see:
+
+- **Tokens per merged PR**, and how many of those tokens went to attempts that didn't merge.
+- **Times a person stepped in**: commits people pushed to the pull request, reviews that asked for changes, answers to CoderHelm's questions, messages to a run, and failed runs someone started again. When a pull request's commits and reviews aren't on record, the number says "At least".
+- **On people's Claude plans**: tokens used by [runs on people's own machines](/run-on-your-machine). They are never added to the other numbers, and never count toward a limit.
+- The same by week, by repository and by kind of work, and the five pull requests that took the most, each with why.
+
+With fewer than 5 merged pull requests you see the counts, with no average and no change against the period before: a few pull requests say little about the next one. Work still open is shown apart, and reviews, chat and reading logs are left out because they aren't tied to one pull request.
+
+**Download CSV** gives one row for each pull request, and one for each run that opened none. The rows with `counted` set to `yes` add up to the page's totals. The same numbers and file are in the [API](/api), for a key that can view runs.
 
 Each period is compared with the one before it, with notes on what changed.
 

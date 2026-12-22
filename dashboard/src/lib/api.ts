@@ -753,8 +753,17 @@ export const api = {
   /** The analytics page: one period (7, 30 or 90 days, or this month so far) and the one before it. */
   getAnalytics: (period: AnalyticsPeriod, repo?: string) =>
     request<Analytics>(
-      `/api/analytics?${period === "mtd" ? "period=mtd" : `days=${period}`}${repo ? `&repo=${encodeURIComponent(repo)}` : ""}`,
+      `/api/analytics?${analyticsQuery(period, repo)}`,
     ),
+
+  /** What a merged pull request took, with failed and closed attempts counted in. */
+  getMergedPrCost: (period: AnalyticsPeriod, repo?: string) => request<MergedPrCost>(`/api/analytics/merged-prs?${analyticsQuery(period, repo)}`),
+  /** The same as a CSV file, one row for each pull request and each run that opened none. */
+  downloadMergedPrCost: async (period: AnalyticsPeriod, repo?: string) => {
+    const res = await fetch(`${apiBase()}/api/analytics/merged-prs.csv?${analyticsQuery(period, repo)}`, { credentials: "include", cache: "no-store" });
+    if (!res.ok) throw new ApiError(httpErrorMessage(res.status), res.status);
+    return res.text();
+  },
 
   // Learning: what CoderHelm learned from outcomes and what it changed because of them.
   /** The Learning page: rewards, finding categories, behavior changes, exemplars and variants. */
@@ -5716,6 +5725,67 @@ export interface DataSourceActivityFilter {
 export type AnalyticsDays = 7 | 30 | 90;
 /** A number of days, or "mtd": this month so far against the same time elapsed last month. */
 export type AnalyticsPeriod = AnalyticsDays | "mtd";
+const analyticsQuery = (period: AnalyticsPeriod, repo?: string) => `${period === "mtd" ? "period=mtd" : `days=${period}`}${repo ? `&repo=${encodeURIComponent(repo)}` : ""}`;
+
+/** Times a person had to step in. */
+export interface PersonTouches {
+  total: number;
+  commits: number;
+  change_requests: number;
+  answers: number;
+  messages: number;
+  retries: number;
+  /** Pull requests whose commits and reviews aren't on record: above 0, `total` is the least it can be. */
+  prs_not_recorded: number;
+}
+
+/** Finished work and what it took. */
+export interface WorkCost {
+  merged_prs: number;
+  runs: number;
+  /** Runs that failed or whose pull request was closed. */
+  unmerged_runs: number;
+  tokens: number;
+  cache_read_tokens: number;
+  /** The part of `tokens` those used. */
+  unmerged_tokens: number;
+  tokens_per_pr: number | null;
+  /** On people's own Claude plans; never part of `tokens`. */
+  claude_plan_tokens: number;
+  claude_plan_tokens_per_pr: number | null;
+  touches: PersonTouches;
+  touches_per_pr: number | null;
+  /** At least 5 merged pull requests: the averages mean something. */
+  enough: boolean;
+}
+
+/** `GET /api/analytics/merged-prs`. */
+export interface MergedPrCost {
+  start: string;
+  end: string;
+  total: WorkCost;
+  previous: WorkCost | null;
+  not_compared: "too_few_merged" | "run_records_were_partial" | null;
+  not_counted: { open_prs: number; open_runs: number; open_tokens: number; no_change_runs: number; no_change_tokens: number; claude_plan_tokens: number };
+  by_repo: { name: string; cost: WorkCost }[];
+  by_kind: { name: string; cost: WorkCost }[];
+  /** Empty for a period under two weeks. */
+  weeks: { start: string; end: string; cost: WorkCost }[];
+  heaviest: {
+    repo: string;
+    pr_number: number;
+    pr_url: string;
+    title: string;
+    run_id: string;
+    kind: string;
+    runs: number;
+    attempts_before: number;
+    tokens: number;
+    claude_plan_tokens: number;
+    touches: PersonTouches;
+    why: string[];
+  }[];
+}
 
 /** How much work there was in one period, each thing counted once. */
 export interface AnalyticsCounts {
