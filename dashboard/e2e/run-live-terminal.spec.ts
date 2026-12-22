@@ -55,6 +55,8 @@ interface Backend {
   asked: { after?: string }[];
   /** A server from before terminals: it has none of their routes. */
   old?: boolean;
+  /** The first output waits for the empty terminal to be on the page. */
+  late?: boolean;
 }
 
 const event = (type: string, data: unknown = {}) => `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -88,6 +90,7 @@ async function mockApi(page: Page, db: Backend) {
       if (m[2] === "terminal") {
         const after = url.searchParams.get("after") ?? "";
         const left = db.pieces.filter((x) => x.id > after);
+        if (db.late && !after) await page.locator(".xterm-rows").waitFor({ state: "attached" });
         const pieces = left.slice(0, 4);
         return json(route, { pieces, cursor: pieces.at(-1)?.id ?? after, more: left.length > 4, working: db.status === "running", kept_days: 30 });
       }
@@ -126,6 +129,17 @@ test.describe("a cloud run's Terminal tab", () => {
     await expect(page.getByTestId("run-terminal-state")).toHaveText("What its commands printed, kept for 30 days.");
     await shot(page, "run-terminal-finished");
   });
+
+  for (const width of [1280, 390]) {
+    test(`output that comes after the empty terminal keeps its lines whole at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await mockApi(page, world({ late: true }));
+      await open(page);
+      await expect(screen(page)).toContainText("Failed with exit code 1.");
+      const lines = await screen(page).locator("> div").allTextContents();
+      expect(lines.map((l) => l.trim())).toEqual(expect.arrayContaining(["$ npm ci", "added 212 packages in 9s", "$ npm test -- basket", "Expected 3 items, received 2"]));
+    });
+  }
 
   test("copying gives plain text, and find says when nothing matches", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);

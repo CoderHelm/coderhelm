@@ -194,9 +194,12 @@ export function RunLiveTerminal({ runId, live, endedAt }: { runId: string; live:
               : "No commands were recorded for this run."}
         </p>
       )}
-      <div className={`relative overflow-hidden rounded-lg border border-line bg-canvas p-3 ${empty ? "sr-only" : ""}`} aria-hidden={empty}>
-        <div ref={box} className="min-w-0 font-mono text-xs" data-testid="run-terminal-screen" />
-        <JumpToLatest visible={away && !empty} onClick={() => term.current?.scrollToBottom()} className="bottom-4" />
+      {/* Out of sight but as wide as it will be: the terminal wraps its lines to the width it has when they are written. */}
+      <div className={empty ? "invisible h-0 overflow-hidden" : ""} aria-hidden={empty}>
+        <div className="relative overflow-hidden rounded-lg border border-line bg-canvas p-3">
+          <div ref={box} className="min-w-0 font-mono text-xs" data-testid="run-terminal-screen" />
+          <JumpToLatest visible={away && !empty} onClick={() => term.current?.scrollToBottom()} className="bottom-4" />
+        </div>
       </div>
     </section>
   );
