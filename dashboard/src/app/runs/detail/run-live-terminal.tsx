@@ -15,6 +15,15 @@ import { drawPiece, plainText, useRunTerminal, type TerminalPiece } from "@/lib/
 
 /** The most lines kept on screen: more than the terminal the gateway keeps of a run. */
 const LINES = 100_000;
+/** How long the gateway keeps a terminal. */
+const KEPT_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** As tall as what was printed, up to this share of the window; then it scrolls. */
+const TALLEST = 0.6;
+const FEWEST_ROWS = 12;
+
+/** Text without its last newline, which is written with what comes next: a terminal keeps an empty row after it. */
+const unended = (text: string) => text.replace(/\n$/, "");
 
 /** The dashboard's own colors, read where they are written (tokens.css). */
 function theme(el: HTMLElement): ITheme {
@@ -45,7 +54,7 @@ function theme(el: HTMLElement): ITheme {
   };
 }
 
-export function RunLiveTerminal({ runId, live }: { runId: string; live: boolean }) {
+export function RunLiveTerminal({ runId, live, endedAt }: { runId: string; live: boolean; endedAt?: string | null }) {
   const box = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
   const search = useRef<SearchAddon | null>(null);
@@ -66,8 +75,8 @@ export function RunLiveTerminal({ runId, live }: { runId: string; live: boolean 
       if (p.kind !== "note") last.current = p.command;
     }
     if (!drawn.current) text = text.replace(/^\n+/, "");
+    if (text) term.current?.write((drawn.current.endsWith("\n") ? "\n" : "") + unended(text));
     drawn.current += text;
-    term.current?.write(text);
     setEmpty(false);
   }, []);
   const { state, retry } = useRunTerminal(runId, live, onPieces);
@@ -100,16 +109,25 @@ export function RunLiveTerminal({ runId, live }: { runId: string; live: boolean 
         t.open(el);
         // Read only: Tab moves on and the browser's own shortcuts work.
         t.attachCustomKeyEventHandler((e) => e.key.startsWith("Page") || e.key === "Home" || e.key === "End");
-        fit.fit();
+        const sizeUp = () => {
+          const cols = fit.proposeDimensions()?.cols;
+          const cell = (el.querySelector(".xterm-screen")?.clientHeight ?? 0) / t.rows;
+          if (!cols || !cell) return;
+          const most = Math.max(FEWEST_ROWS, Math.floor((window.innerHeight * TALLEST) / cell));
+          const b = t.buffer.active;
+          const rows = Math.min(most, b.baseY + b.cursorY + 1);
+          if (cols !== t.cols || rows !== t.rows) t.resize(cols, rows);
+        };
+        sizeUp();
         const place = () => setAway(t.buffer.active.viewportY < t.buffer.active.baseY);
         t.onScroll(place);
-        t.onWriteParsed(place);
+        t.onWriteParsed(() => { sizeUp(); place(); });
         // xterm says nothing when a person scrolls it.
         const view = el.querySelector(".xterm-viewport");
         view?.addEventListener("scroll", place, { passive: true });
-        const sized = new ResizeObserver(() => fit.fit());
+        const sized = new ResizeObserver(sizeUp);
         sized.observe(el);
-        t.write(drawn.current);
+        t.write(unended(drawn.current));
         term.current = t;
         search.current = find;
         tidy = () => {
@@ -171,11 +189,13 @@ export function RunLiveTerminal({ runId, live }: { runId: string; live: boolean 
         <p className="rounded-lg border border-line bg-surface px-4 py-6 text-sm text-fg-muted" data-testid="run-terminal-empty">
           {state === "live"
             ? "No command has run yet. Installs, checks and every other command will show here as they print."
-            : "Nothing is kept of this run's terminal. It ran no command, or it ran more than 30 days ago or before terminals were kept."}
+            : endedAt && Date.now() - Date.parse(endedAt) > KEPT_MS
+              ? "This run ended more than 30 days ago, so its terminal is no longer kept."
+              : "No commands were recorded for this run."}
         </p>
       )}
       <div className={`relative overflow-hidden rounded-lg border border-line bg-canvas p-3 ${empty ? "sr-only" : ""}`} aria-hidden={empty}>
-        <div ref={box} className="h-[60vh] min-h-72 font-mono text-xs" data-testid="run-terminal-screen" />
+        <div ref={box} className="min-w-0 font-mono text-xs" data-testid="run-terminal-screen" />
         <JumpToLatest visible={away && !empty} onClick={() => term.current?.scrollToBottom()} className="bottom-4" />
       </div>
     </section>

@@ -37,7 +37,7 @@ const PIECES: Piece[] = [
   { id: id(2), kind: "out", command: "a", text: "added 212 packages in 9s\n" },
   { id: id(3), kind: "end", command: "a", text: "", exit: 0 },
   { id: id(4), kind: "start", command: "b", text: "npm test -- basket" },
-  { id: id(5), kind: "out", command: "b", text: `\n${E}1m RUN ${E}0m basket.test.ts\n 10%\r 60%\r100%\n ${E}32m✓${E}0m keeps the basket on sign in\n ${E}31m✗${E}0m merges two baskets\n   ${E}31mExpected 3 items, received 2${E}0m\n` },
+  { id: id(5), kind: "out", command: "b", text: `\n${E}1m RUN ${E}0m basket.test.ts\n ${E}32m✓${E}0m keeps the basket on sign in\n ${E}31m✗${E}0m merges two baskets\n   ${E}31mExpected 3 items, received 2${E}0m\n` },
   { id: id(6), kind: "end", command: "b", text: "", exit: 1 },
 ];
 const FIXED: Piece[] = [
@@ -48,6 +48,7 @@ const FIXED: Piece[] = [
 
 interface Backend {
   status: string;
+  updated?: string;
   pieces: Piece[];
   /** What each stream answers, in order: its events, as sent. The last one repeats. */
   streams: string[];
@@ -80,7 +81,7 @@ async function mockApi(page: Page, db: Backend) {
     }
     const m = p.match(/^\/api\/runs\/([^/]+)(?:\/(.+))?$/);
     if (m && decodeURIComponent(m[1]) === RUN.run_id) {
-      if (!m[2]) return json(route, { ...RUN, status: db.status });
+      if (!m[2]) return json(route, { ...RUN, status: db.status, updated_at: db.updated ?? RUN.updated_at });
       if (m[2] === "terminal") {
         const after = url.searchParams.get("after") ?? "";
         const left = db.pieces.filter((x) => x.id > after);
@@ -113,9 +114,12 @@ test.describe("a cloud run's Terminal tab", () => {
     await expect(screen(page)).toContainText("$ npm ci");
     await expect(screen(page)).toContainText("Failed with exit code 1.");
     await expect(screen(page)).toContainText("2 passed");
-    // A carriage return draws over the line, as in a terminal.
-    await expect(screen(page)).toContainText("100%");
-    await expect(screen(page)).not.toContainText("60%");
+    // As tall as what was printed: the last line ends the box.
+    const [box, last] = await Promise.all([
+      page.getByTestId("run-terminal-screen").boundingBox(),
+      screen(page).locator("> div", { hasText: "Done." }).last().boundingBox(),
+    ]);
+    expect(Math.abs(box!.y + box!.height - (last!.y + last!.height))).toBeLessThan(12);
     await expect(page.getByTestId("run-terminal-state")).toHaveText("What its commands printed, kept for 30 days.");
     await shot(page, "run-terminal-finished");
   });
@@ -160,8 +164,35 @@ test.describe("a cloud run's Terminal tab", () => {
   test("a run with no output says so", async ({ page }) => {
     await mockApi(page, world({ pieces: [] }));
     await open(page);
-    await expect(page.getByTestId("run-terminal-empty")).toContainText("Nothing is kept of this run's terminal.");
+    await expect(page.getByTestId("run-terminal-empty")).toContainText("No commands were recorded for this run.");
     await shot(page, "run-terminal-empty");
+  });
+
+  test("an old run says its terminal is no longer kept", async ({ page }) => {
+    await mockApi(page, world({ pieces: [], updated: iso(40 * 24 * 60) }));
+    await open(page);
+    await expect(page.getByTestId("run-terminal-empty")).toHaveText("This run ended more than 30 days ago, so its terminal is no longer kept.");
+  });
+
+  test("a long terminal scrolls inside its box and opens at its end", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const lines = Array.from({ length: 200 }, (_, n) => `line ${n + 1}`).join("\n");
+    await mockApi(page, world({ pieces: [...PIECES, { id: id(7), kind: "out", command: "a", text: `${lines}\n` }] }));
+    await open(page);
+    await expect(screen(page)).toContainText("line 200");
+    expect((await page.getByTestId("run-terminal-screen").boundingBox())!.height).toBeLessThanOrEqual(900 * 0.6 + 1);
+    await page.getByTestId("run-terminal-screen").hover();
+    await page.mouse.wheel(0, -2000);
+    await page.getByRole("button", { name: "Jump to latest" }).click();
+    await expect(screen(page)).toContainText("line 200");
+  });
+
+  test("it fits a wide window", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockApi(page, world({ pieces: [...PIECES, ...FIXED] }));
+    await open(page);
+    await expect(screen(page)).toContainText("2 passed");
+    await shot(page, "run-terminal-1440");
   });
 
   test("it fits a phone", async ({ page }) => {
@@ -171,6 +202,15 @@ test.describe("a cloud run's Terminal tab", () => {
     await expect(screen(page)).toContainText("2 passed");
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(over).toBeLessThanOrEqual(0);
-    await shot(page, "run-terminal-phone");
+    // Scrolled to the end, the bar at the bottom is under the last line, not over it.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const last = (await screen(page).locator("> div", { hasText: "Done." }).last().boundingBox())!;
+    const uncovered = await page.evaluate(
+      ([x, y]) => !!document.elementFromPoint(x, y)?.closest("[data-testid=run-terminal-screen]"),
+      [last.x + 10, last.y + last.height / 2],
+    );
+    expect(uncovered).toBe(true);
+    fs.mkdirSync(SHOTS_DIR, { recursive: true });
+    await page.screenshot({ path: path.join(SHOTS_DIR, "run-terminal-phone.png") });
   });
 });

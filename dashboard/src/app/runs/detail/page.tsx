@@ -1698,7 +1698,7 @@ function RunDetailInner() {
         </div>
       )}
 
-      {tab === "terminal" && <RunLiveTerminal runId={runId} live={isActive(run.status)} />}
+      {tab === "terminal" && <RunLiveTerminal runId={runId} live={isActive(run.status)} endedAt={run.updated_at} />}
 
       {tab === "log" && (
         <section aria-labelledby="agent-log-heading" className="mt-6 min-w-0" data-testid="run-tab-log">
