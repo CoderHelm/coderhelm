@@ -66,7 +66,7 @@ const SCREENS: { name: string; url: string; init?: Partial<VoyageDb>; then?: (pa
 
 for (const size of Object.keys(SIZES) as Size[]) {
   test.describe(size, () => {
-    test.use({ viewport: SIZES[size], deviceScaleFactor: size === "phone" ? 2 : 1 });
+    test.use({ viewport: SIZES[size] });
     for (const s of SCREENS) {
       test(s.name, async ({ page }) => {
         await mockVoyages(page, s.init);

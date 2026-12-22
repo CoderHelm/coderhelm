@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockLocal } from "./local-runs-mock";
+import { setPictureFont } from "./picture-font";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -167,6 +168,7 @@ test.describe("shots", () => {
       test(`bell ${name} ${size}`, async ({ browser, baseURL }) => {
         const ctx = await browser.newContext({ viewport: vp, locale: "en-US", timezoneId: "America/New_York", deviceScaleFactor: 2, reducedMotion: "reduce" });
         const p = await ctx.newPage();
+        await setPictureFont(p);
         await mockLocal(p, { inbox: { items: items.map((i) => ({ ...i })), on: true } });
         await p.goto(`${baseURL}/settings/notifications`);
         await expect(p.getByTestId("notifications-bell")).toBeVisible();
@@ -185,6 +187,7 @@ test.describe("shots", () => {
   test("bell docs", async ({ browser, baseURL }) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-US", timezoneId: "America/New_York", deviceScaleFactor: 2, reducedMotion: "reduce" });
     const p = await ctx.newPage();
+    await setPictureFont(p);
     await mockLocal(p, { inbox: { items: FEW.map((i) => ({ ...i })), on: true } });
     await p.goto(`${baseURL}/foryou`);
     await p.getByTestId("notifications-bell").click();

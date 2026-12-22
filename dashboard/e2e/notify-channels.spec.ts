@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockLocal, type LocalDb } from "./local-runs-mock";
+import { setPictureFont } from "./picture-font";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -385,8 +386,9 @@ test.describe("shots", () => {
         ["no-machine", [NO_MACHINE, NO_PUSH, EMAIL], false],
         ["set-up", [MACHINE, MAC_PUSH, EMAIL_FAILED], true],
       ] as const) {
-        const ctx = await page.context().browser()!.newContext({ viewport: vp, userAgent: MAC_CHROME, locale: "en-US", timezoneId: "America/New_York", deviceScaleFactor: size === "390" ? 2 : 1, reducedMotion: "reduce" });
+        const ctx = await page.context().browser()!.newContext({ viewport: vp, userAgent: MAC_CHROME, locale: "en-US", timezoneId: "America/New_York", deviceScaleFactor: 2, reducedMotion: "reduce" });
         const p = await ctx.newPage();
+        await setPictureFont(p);
         await fakeBrowserPush(p, { subscribed });
         // The bell with two unread, as on a day with runs (invented).
         const at = (min: number) => new Date(Date.now() - min * 60_000).toISOString();

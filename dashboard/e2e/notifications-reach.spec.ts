@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { me, mockLocal } from "./local-runs-mock";
+import { partPicture } from "./shot-colors";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -92,7 +93,7 @@ test.describe("docs shots", () => {
     await page.goto("/machine/settings");
     await expect(page.getByTestId("setting-teammates")).toBeVisible();
     await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
-    await page.locator("#tickets").screenshot({ path: `${process.env.SHOTS_DIR}/sharing-the-machine.png` });
+    await partPicture(page, page.locator("#tickets"), `${process.env.SHOTS_DIR}/sharing-the-machine.png`);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.getByTestId("notifications-bell").click();
     await expect(page.getByTestId("notifications-panel")).toBeVisible();
