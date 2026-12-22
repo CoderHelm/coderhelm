@@ -4,6 +4,8 @@
 // will run is the server's own decision for this person and repository, said
 // in the run page's words (lib/run-where.ts); until a repository is picked
 // nothing is decided, so no place is named.
+//
+// Most visits only read the list below, so it is one line until it is used.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,6 +31,7 @@ const ANY = "any";
 export function StartBox() {
   const router = useRouter();
   const recent = useRecentRepos();
+  const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<StartOptions | null>(null);
   const [loadError, setLoadError] = useState("");
   const [text, setText] = useState("");
@@ -44,6 +47,7 @@ export function StartBox() {
   const key = useRef(newStartKey());
 
   useEffect(() => {
+    if (!open) return;
     let live = true;
     startApi
       .options()
@@ -57,7 +61,7 @@ export function StartBox() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [open]);
 
   const ticket = ticketIn(text);
   const changed = () => {
@@ -101,133 +105,141 @@ export function StartBox() {
     <form
       aria-label="Start a task"
       data-testid="start-box"
-      className={`${cardClass} mt-6 space-y-3`}
+      className={open ? `${cardClass} mt-6 space-y-3` : "mt-6"}
       onSubmit={(e) => {
         e.preventDefault();
         void start();
       }}
     >
-      <label htmlFor="start-task" className="block text-section-title text-fg">
+      <label htmlFor="start-task" className={open ? "block text-section-title text-fg" : "sr-only"}>
         What should CoderHelm do?
       </label>
       <textarea
         id="start-task"
-        rows={2}
+        rows={open ? 2 : 1}
         maxLength={20000}
-        className={`${inputClass} field-sizing-content max-h-80 min-h-16 resize-none`}
-        placeholder="Describe a task, or paste an issue or ticket link"
+        className={`${inputClass} block resize-none ${open ? "field-sizing-content max-h-80 min-h-16" : "overflow-hidden whitespace-nowrap max-sm:py-2.5"}`}
+        placeholder={open ? "Describe a task, or paste an issue or ticket link" : "Start a task, or paste a ticket link"}
         value={text}
+        onFocus={() => setOpen(true)}
         onChange={(e) => {
           setText(e.target.value);
           changed();
         }}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+          if (e.key === "Escape" && !text) {
+            e.currentTarget.blur();
+            setOpen(false);
+          } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
             e.preventDefault();
             void start();
           }
         }}
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        {!ticket && (
-          <>
-            <Combobox
-              label="Repository"
-              className="sm:w-64"
-              searchPlaceholder="Find a repository"
-              value={repo}
-              groups={picker.groups}
-              recent={picker.recent}
-              loading={!options && !loadError}
-              onChange={(v) => {
-                setRepo(v);
-                setCloud(false);
+      {open && (
+        <>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            {!ticket && (
+              <>
+                <Combobox
+                  label="Repository"
+                  className="sm:w-64"
+                  searchPlaceholder="Find a repository"
+                  value={repo}
+                  groups={picker.groups}
+                  recent={picker.recent}
+                  loading={!options && !loadError}
+                  onChange={(v) => {
+                    setRepo(v);
+                    setCloud(false);
+                    changed();
+                  }}
+                  testId="start-repo"
+                />
+                <label className="flex min-h-9 items-center gap-2 text-sm text-fg-secondary">
+                  <input
+                    type="checkbox"
+                    checked={planFirst}
+                    onChange={(e) => {
+                      setPlanFirst(e.target.checked);
+                      changed();
+                    }}
+                  />
+                  Show me the plan first
+                </label>
+              </>
+            )}
+            <button type="submit" className={`${primaryButton} sm:ml-auto`} disabled={busy || !text.trim() || !!options?.stopped}>
+              {busy ? "Starting" : "Start"}
+            </button>
+          </div>
+          {stopped ? (
+            <p role="status" className="text-sm text-warn" data-testid="start-stopped">
+              {stopped}
+            </p>
+          ) : ticket ? (
+            <p className="text-sm text-fg-muted" data-testid="start-where">
+              Starts {ticket}. It runs where its assignee&apos;s tickets run.
+            </p>
+          ) : (
+            <Where
+              repo={repo === ANY ? "" : repo}
+              cloud={cloud}
+              onCloud={(v) => {
+                setCloud(v);
                 changed();
               }}
-              testId="start-repo"
             />
-            <label className="flex min-h-9 items-center gap-2 text-sm text-fg-secondary">
-              <input
-                type="checkbox"
-                checked={planFirst}
-                onChange={(e) => {
-                  setPlanFirst(e.target.checked);
-                  changed();
-                }}
-              />
-              Show me the plan first
-            </label>
-          </>
-        )}
-        <button type="submit" className={`${primaryButton} sm:ml-auto`} disabled={busy || !text.trim() || !!options?.stopped}>
-          {busy ? "Starting" : "Start"}
-        </button>
-      </div>
-      {stopped ? (
-        <p role="status" className="text-sm text-warn" data-testid="start-stopped">
-          {stopped}
-        </p>
-      ) : ticket ? (
-        <p className="text-sm text-fg-muted" data-testid="start-where">
-          Starts {ticket}. It runs where its assignee&apos;s tickets run.
-        </p>
-      ) : (
-        <Where
-          repo={repo === ANY ? "" : repo}
-          cloud={cloud}
-          onCloud={(v) => {
-            setCloud(v);
-            changed();
-          }}
-        />
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-bad">
-          {error}
-        </p>
-      )}
-      {choice && (
-        <div role="group" aria-label="Pick the repository" className="space-y-2 border-t border-line pt-3" data-testid="start-choose">
-          <p className="text-sm font-medium text-fg">Which repository is this for?</p>
-          {choice.why && <p className="text-sm text-fg-muted">{choice.why}</p>}
-          <div className="flex flex-wrap gap-2">
-            {choice.candidates.map((c) => (
-              <button
-                key={c.repo}
-                type="button"
-                title={c.about}
-                className={smallSecondaryButton}
-                disabled={busy}
-                onClick={() => {
-                  setRepo(c.repo);
-                  setChoice(null);
-                  void start({ repo: c.repo });
-                }}
-              >
-                {c.repo}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      {has && (
-        <Callout
-          testId="start-has"
-          actions={
-            <>
-              <Link href={runHref(has.run_id)} className={smallSecondaryButton}>
-                Open the run
-              </Link>
-              {has.status === "pr_open" && (
-                <button type="button" className={linkButton} disabled={busy} onClick={() => void start({ again: true })}>
-                  Start again anyway
-                </button>
-              )}
-            </>
-          }
-        >
-          <p>{has.message}</p>
-        </Callout>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-bad">
+              {error}
+            </p>
+          )}
+          {choice && (
+            <div role="group" aria-label="Pick the repository" className="space-y-2 border-t border-line pt-3" data-testid="start-choose">
+              <p className="text-sm font-medium text-fg">Which repository is this for?</p>
+              {choice.why && <p className="text-sm text-fg-muted">{choice.why}</p>}
+              <div className="flex flex-wrap gap-2">
+                {choice.candidates.map((c) => (
+                  <button
+                    key={c.repo}
+                    type="button"
+                    title={c.about}
+                    className={smallSecondaryButton}
+                    disabled={busy}
+                    onClick={() => {
+                      setRepo(c.repo);
+                      setChoice(null);
+                      void start({ repo: c.repo });
+                    }}
+                  >
+                    {c.repo}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {has && (
+            <Callout
+              testId="start-has"
+              actions={
+                <>
+                  <Link href={runHref(has.run_id)} className={smallSecondaryButton}>
+                    Open the run
+                  </Link>
+                  {has.status === "pr_open" && (
+                    <button type="button" className={linkButton} disabled={busy} onClick={() => void start({ again: true })}>
+                      Start again anyway
+                    </button>
+                  )}
+                </>
+              }
+            >
+              <p>{has.message}</p>
+            </Callout>
+          )}
+        </>
       )}
     </form>
   );

@@ -229,6 +229,7 @@ function RunsPage() {
           </>
         }
         repo={{ value: repo, onChange: (v) => setParams({ repo: v }), repos: teamRepos }}
+        phoneFilters={[where, startedBy, repo].filter(Boolean).length}
         onClear={filtered ? clear : undefined}
         summary={
           runningNow.length > 0 && (

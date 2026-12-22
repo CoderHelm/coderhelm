@@ -1,7 +1,7 @@
 "use client";
 
-// Which repositories a new API key may start runs in: every one its maker can
-// read on GitHub, or only the ones picked. A maker with no GitHub account
+// Which repositories a new API key may work in: only the ones picked, or no
+// limit. A maker with no GitHub account
 // linked picks them, because nothing else says which are theirs.
 
 import { useEffect, useId, useState } from "react";
@@ -25,18 +25,21 @@ export function KeyRepos({ value, onChange, mustPick }: { value: string[] | null
   const shown = (repos ?? []).filter((r) => r.toLowerCase().includes(find.trim().toLowerCase()));
   return (
     <fieldset data-testid="key-repos">
-      <legend className="mb-1.5 text-sm font-semibold text-fg">Repositories it may start runs in</legend>
+      <legend className="mb-1.5 text-sm font-semibold text-fg">Repositories it may work in</legend>
       {mustPick ? (
         <p className="text-sm text-fg-muted">You have no GitHub account linked, so CoderHelm can&apos;t tell which repositories are yours. Pick the ones this key is for.</p>
       ) : (
         <div className="space-y-2 text-sm text-fg-secondary">
           {[
-            { label: "Every repository you can read on GitHub", on: value === null, set: null },
-            { label: "Only the ones I pick", on: value !== null, set: [] as string[] },
+            { label: "Every repository", note: "New runs still start only where you can write on GitHub.", on: value === null, set: null },
+            { label: "Only the ones I pick", note: "", on: value !== null, set: [] as string[] },
           ].map((c) => (
             <label key={c.label} className="flex items-start gap-2.5">
               <input type="radio" name={`${id}-which`} className={`mt-0.5 ${focusRing}`} checked={c.on} onChange={() => onChange(c.set)} />
-              {c.label}
+              <span>
+                {c.label}
+                {c.note && <span className="block text-fg-muted">{c.note}</span>}
+              </span>
             </label>
           ))}
         </div>

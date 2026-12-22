@@ -52,6 +52,8 @@ export interface ApiKeyScope {
   always: boolean;
   /** Whether the signed-in person may give it (their own role holds it). */
   allowed: boolean;
+  /** It lets a key start or change work, so its repositories matter. */
+  works?: boolean;
 }
 
 export interface ApiKeyLimits {

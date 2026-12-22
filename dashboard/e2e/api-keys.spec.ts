@@ -66,9 +66,9 @@ async function mockApi(page: Page, me: Record<string, unknown> = { role: "admin"
         keys: db.keys,
         scopes: [
           { key: "view", label: "See and search runs, plans, reviews, analytics, repos, tests and settings", always: true, allowed: true },
-          { key: "plans", label: "Create, edit, approve and run plans and templates", always: false, allowed: true },
-          { key: "runs", label: "Retry, re-run, re-review, cancel, close or reopen runs", always: false, allowed: db.me.role !== "custom" },
-          { key: "start_runs", label: "Start runs from a task in words or a ticket", always: false, allowed: true },
+          { key: "plans", label: "Create, edit, approve and run plans and templates", always: false, allowed: true, works: true },
+          { key: "runs", label: "Retry, re-run, re-review, cancel, close or reopen runs", always: false, allowed: db.me.role !== "custom", works: true },
+          { key: "start_runs", label: "Start runs from a task in words or a ticket", always: false, allowed: true, works: true },
         ],
         github_linked: db.me.github_login != null,
         limits: { default_rate_per_minute: 600, min_rate_per_minute: 10, max_rate_per_minute: 3000, max_expiry_days: 365, max_keys: 50 },
@@ -123,7 +123,7 @@ test("an admin sees the team's keys, live and revoked, without any secret", asyn
 
 test("creating a key sends its scopes, expiry and rate limit, and shows the key once", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  const db = await mockApi(page);
+  const db = await mockApi(page, { role: "admin", github_login: "dana" });
   await page.goto("/settings/api-keys/");
   await page.getByRole("button", { name: "Create key" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Create an API key" });
@@ -139,6 +139,7 @@ test("creating a key sends its scopes, expiry and rate limit, and shows the key 
   await dialog.getByRole("checkbox", { name: /^plans / }).check();
   await pickOption(dialog.getByLabel("Expires after"), "30");
   await dialog.getByLabel("Requests a minute").fill("120");
+  await dialog.getByRole("radio", { name: /Every repository/ }).check();
   await dialog.getByRole("button", { name: "Create key" }).click();
 
   const post = db.calls.find((c) => c.method === "POST" && c.path === "/api/api-keys");
@@ -233,17 +234,19 @@ test.describe("at 390px", () => {
   });
 });
 
-test("a key that starts runs can be held to chosen repositories", async ({ page }) => {
+test("a new key works only in the repositories picked for it", async ({ page }) => {
   const db = await mockApi(page, { role: "admin", github_login: "dana" });
   await page.goto("/settings/api-keys/");
   await page.getByRole("button", { name: "Create key" }).first().click();
   const panel = page.getByRole("dialog");
   await panel.getByLabel("Name").fill("Nightly docs");
-  // The choice is about starting runs, so it is there only with that scope.
+  // A key that only reads has nothing to choose.
   await expect(panel.getByTestId("key-repos")).toHaveCount(0);
+  await panel.getByRole("checkbox", { name: /^runs / }).check();
+  await expect(panel.getByTestId("key-repos")).toContainText("Repositories it may work in");
+  await panel.getByRole("checkbox", { name: /^runs / }).uncheck();
   await panel.getByRole("checkbox", { name: /start_runs/ }).check();
-  await expect(panel.getByRole("radio", { name: /Every repository you can read/ })).toBeChecked();
-  await panel.getByRole("radio", { name: "Only the ones I pick" }).check();
+  await expect(panel.getByRole("radio", { name: "Only the ones I pick" })).toBeChecked();
   await panel.getByRole("button", { name: "Create key" }).click();
   await expect(panel.getByRole("alert")).toContainText("Pick at least one repository");
   await panel.getByRole("checkbox", { name: "fernway/storefront" }).check();
@@ -253,7 +256,7 @@ test("a key that starts runs can be held to chosen repositories", async ({ page 
   await expect(page.getByTestId("new-api-key")).toBeVisible();
   expect(db.calls.find((c) => c.method === "POST")?.body).toMatchObject({ scopes: ["start_runs"], repos: ["fernway/storefront"] });
   await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("list", { name: "Active keys" })).toContainText("Starts runs in fernway/storefront");
+  await expect(page.getByRole("list", { name: "Active keys" })).toContainText("Works in fernway/storefront");
 });
 
 test("with no GitHub account linked, a key that starts runs needs its repositories picked", async ({ page }) => {

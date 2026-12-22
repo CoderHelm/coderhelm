@@ -9,7 +9,7 @@ A run can start from a ticket or a plan, and also from a sentence. Type what you
 
 Write the task in the box at the top of **Runs** and press **Start**.
 
-- **Repository.** Pick one, or leave **Let CoderHelm choose**. It reads the task and picks from the repositories your team turned on that you can use. When it isn't sure, nothing starts: it says why and shows the likely ones to pick from.
+- **Repository.** Pick one, or leave **Let CoderHelm choose**. It reads the task and picks from the repositories your team turned on that you can write to on GitHub. When it isn't sure, nothing starts: it says why and shows the likely ones to pick from.
 - **Show me the plan first.** The run writes its plan and waits for you before it changes any code. Without it, the run goes straight on.
 - **Where it runs.** With a repository picked, the line under the box says where the run will work and why. Your own machine takes it when it is [set up and ready](/run-on-your-machine/) for that repository. **Run it in the cloud instead** changes that for this one run.
 
@@ -60,6 +60,6 @@ The answer has the run's id and its page:
 
 `status` is `queued` for a new run, `already_running` when the ticket has a run going, and `pr_open` when it has an open pull request. When the repository can't be told from the task, the answer is `409` with the code `choose_repo`, why, and the `candidates`. Send the call again with one of them as `repo`.
 
-The run belongs to the person who made the key and has their permissions, never more. When you make a key with `start_runs`, you can also pick the repositories it may start runs in. Someone with no GitHub account linked has to, because CoderHelm can't ask GitHub which ones are theirs. A start in any other repository answers `403` with the code `repo_not_allowed`. It counts toward the team's [token limits](/concepts/token-limits/) like any other run. Follow it with `GET /api/runs/{run_id}` or a [webhook](/api/webhooks/).
+The run belongs to the person who made the key and has their permissions, never more. They need write access to the repository on GitHub. When you make the key, you pick the [repositories it may work in](/api/authentication/); work in any other one answers `403` with the code `repo_not_allowed`. It counts toward the team's [token limits](/concepts/token-limits/) like any other run. Follow it with `GET /api/runs/{run_id}` or a [webhook](/api/webhooks/).
 
 To start the same work again and again without a program of your own, set up an [automatic task](/concepts/automatic-tasks/).

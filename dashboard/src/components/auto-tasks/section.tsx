@@ -11,15 +11,16 @@ import { Callout } from "@/components/callout";
 import { useConfirm } from "@/components/confirm-dialog";
 import { CopyButton } from "@/components/copy-button";
 import { EmptyState } from "@/components/empty-state";
-import { CheckIcon, RepeatIcon, WarningIcon } from "@/components/icons";
+import { CheckIcon, MoreIcon, RepeatIcon, WarningIcon } from "@/components/icons";
 import { ListError, ListSkeleton, Time } from "@/components/list";
+import { Menu, type MenuAction } from "@/components/menu";
 import { Modal, modalActions } from "@/components/modal";
 import { Section, cardClass } from "@/components/page";
 import { Code } from "@/components/settings";
 import { Switch } from "@/components/settings/switch";
 import { StatusPill } from "@/components/status-pill";
 import { useToast } from "@/components/toast";
-import { linkButton, primaryButton, secondaryButton, smallDangerButton, smallSecondaryButton } from "@/components/ui";
+import { focusRing, linkButton, primaryButton, secondaryButton, smallSecondaryButton } from "@/components/ui";
 import { triggerWords } from "@/lib/auto-task-words";
 import { autoTasksApi, draftOfTask, newTaskDraft, type AutoCheck, type AutoEntry, type AutoTask, type AutoTaskDraft, type AutoTaskList } from "@/lib/auto-tasks";
 import { runHref } from "@/lib/links";
@@ -184,13 +185,33 @@ function TaskCard({ t, teamOn, startOpen, onEdit, onSaved, onChanged }: { t: Aut
     }
   };
   const status = t.on ? (teamOn ? { label: "On", tone: "success" as const } : { label: "Waiting for the team's switch", tone: "warning" as const }) : { label: "Off", tone: "neutral" as const };
+  const canSwitch = t.mine || (t.can_stop && t.on);
+  const more: MenuAction[] = [
+    ...(t.mine ? [{ label: "Test", note: "Checks that it would start. Starts nothing.", disabled: busy, onSelect: () => void act(async () => setChecks((await autoTasksApi.check(t.id)).checks)) }] : []),
+    ...(t.can_stop
+      ? [
+          {
+            label: "Delete",
+            danger: true,
+            divider: t.mine,
+            disabled: busy,
+            onSelect: () =>
+              void act(async () => {
+                if ((await confirm({ title: `Delete ${t.name}?`, message: "The runs it started stay.", confirmLabel: "Delete", destructive: true })) !== "primary") return;
+                await autoTasksApi.remove(t.id);
+                onChanged();
+              }),
+          },
+        ]
+      : []),
+  ];
   return (
     <section id={`task-${t.id}`} className={`${cardClass} space-y-3`} aria-label={t.name} data-testid="auto-task">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h3 className="flex flex-wrap items-center gap-2 text-section-title text-fg">
             <span className="min-w-0 wrap-anywhere">{t.name}</span>
-            <StatusPill tone={status.tone}>{status.label}</StatusPill>
+            {(!canSwitch || (t.on && !teamOn)) && <StatusPill tone={status.tone}>{status.label}</StatusPill>}
           </h3>
           <p className="text-sm text-fg-secondary wrap-anywhere">{triggerWords(t)}</p>
           <p className="text-sm text-fg-muted wrap-anywhere">
@@ -198,47 +219,35 @@ function TaskCard({ t, teamOn, startOpen, onEdit, onSaved, onChanged }: { t: Aut
             {t.next && teamOn ? ` · next ${t.next.label}` : ""}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {(t.mine || (t.can_stop && t.on)) && (
-            <button
-              type="button"
-              className={smallSecondaryButton}
+        <div className="flex items-center gap-3">
+          {canSwitch && (
+            <Switch
+              checked={t.on}
               disabled={busy}
-              onClick={() =>
-                act(async () => {
-                  await autoTasksApi.setOn(t.id, !t.on);
+              label={`Run ${t.name} by itself`}
+              onChange={(on) =>
+                void act(async () => {
+                  await autoTasksApi.setOn(t.id, on);
                   onChanged();
                 })
               }
-            >
-              {t.on ? "Turn off" : "Turn on"}
-            </button>
+            />
           )}
           {t.mine && (
-            <>
-              <button type="button" className={smallSecondaryButton} disabled={busy} onClick={() => act(async () => setChecks((await autoTasksApi.check(t.id)).checks))}>
-                Test
-              </button>
-              <button type="button" className={smallSecondaryButton} disabled={busy} onClick={onEdit}>
-                Edit
-              </button>
-            </>
-          )}
-          {t.can_stop && (
-            <button
-              type="button"
-              className={smallDangerButton}
-              disabled={busy}
-              onClick={() =>
-                act(async () => {
-                  if ((await confirm({ title: `Delete ${t.name}?`, message: "The runs it started stay.", confirmLabel: "Delete", destructive: true })) !== "primary") return;
-                  await autoTasksApi.remove(t.id);
-                  onChanged();
-                })
-              }
-            >
-              Delete
+            <button type="button" className={smallSecondaryButton} disabled={busy} onClick={onEdit}>
+              Edit
             </button>
+          )}
+          {more.length > 0 && (
+            <Menu
+              label={`Actions for ${t.name}`}
+              items={more}
+              trigger={
+                <button type="button" aria-label={`More actions for ${t.name}`} className={`inline-flex h-9 w-9 items-center justify-center rounded-lg text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}>
+                  <MoreIcon />
+                </button>
+              }
+            />
           )}
         </div>
       </div>

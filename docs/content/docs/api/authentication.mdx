@@ -47,7 +47,8 @@ A key acts within the access of the person who made it, checked on every request
 
 - When the key is made, it can only get scopes its maker's own role holds.
 - On each request, its scopes are cut down to what its maker holds at that moment. If the maker becomes a viewer, the key can only read. If the maker leaves the team, the key stops working (`401`, `api_key_owner_left`).
-- A key with `start_runs` can be held to the repositories you pick for it. Without a GitHub account linked, you have to pick them.
+- A key with `start_runs`, `runs` or `plans` works only in the repositories you pick for it: starting, retrying, answering and cancelling runs, plans and voyages. A run, plan or voyage that touches any other repository, or names none, is refused. Reading isn't limited.
+- You can choose **Every repository** instead. New runs then start only where you can write on GitHub. Without a GitHub account linked, you have to pick repositories. Keys made before this choice existed keep working as they did.
 - Keys reach only the public endpoints. They can't manage people, roles, integrations or other keys.
 
 Requests made with a key act for the key's maker, so a run retried with a key shows the maker as the person who asked.
@@ -65,7 +66,7 @@ On the API keys page, **Revoke** stops a key at once. Expired and revoked keys s
 | `401` | `api_key_expired` | Its expiry passed. |
 | `401` | `api_key_owner_left` | The person who made it is no longer on the team. |
 | `403` | `missing_scope` | The key lacks the scope this endpoint needs. |
-| `403` | `repo_not_allowed` | The key may start runs only in other repositories. |
+| `403` | `repo_not_allowed` | The key is for chosen repositories, and this work is in another one, names none, or changes the whole team's work. |
 | `403` | `key_needs_repositories` | The key's maker has no GitHub account linked any more, and the key has no repositories picked. |
 | `403` | `not_available_to_api_keys` | The route is for the dashboard, not the public API. |
 | `429` | `rate_limited` | Over the key's limit. See [Rate limits](/api/rate-limits). |

@@ -20,6 +20,7 @@ interface Db {
   on: boolean;
   tasks: Record<string, unknown>[];
   wheres: string[];
+  pictured?: boolean;
 }
 
 const task = (over: Record<string, unknown> = {}) => ({
@@ -79,6 +80,11 @@ async function mock(page: Page, over: Partial<Db> = {}): Promise<Db> {
       t.on = body().on;
       return json(route, { task: t });
     }
+    const gone = /^\/api\/auto-tasks\/(\w+)$/.exec(p);
+    if (gone && m === "DELETE") {
+      db.tasks = db.tasks.filter((x) => x.id !== gone[1]);
+      return json(route, { deleted: true });
+    }
     if (own?.[2] === "test")
       return body().plan
         ? json(route, { run: { run_id: "01RUN" } })
@@ -110,6 +116,11 @@ async function shot(page: Page, name: string) {
 }
 
 const box = (page: Page) => page.getByRole("form", { name: "Start a task" });
+/** The box is one line until it is used. */
+const openBox = async (page: Page) => {
+  await box(page).getByRole("textbox").focus();
+  await expect(box(page).getByRole("button", { name: "Start", exact: true })).toBeVisible();
+};
 const pickRepo = async (page: Page, name: string) => {
   await box(page).getByTestId("start-repo").click();
   await page.getByRole("option", { name }).first().click();
@@ -118,6 +129,15 @@ const pickRepo = async (page: Page, name: string) => {
 test("a task starts in the repository picked, says where it will run first, and opens its run", async ({ page }) => {
   const db = await mock(page);
   await page.goto("/");
+  // Someone who only reads the list sees one line, and GitHub isn't asked.
+  await expect(box(page).getByRole("textbox")).toBeVisible();
+  await expect(box(page).getByRole("button")).toHaveCount(0);
+  expect((await box(page).boundingBox())!.height).toBeLessThan(56);
+  await shot(page, "start-box-closed");
+  await openBox(page);
+  await page.keyboard.press("Escape");
+  await expect(box(page).getByRole("button")).toHaveCount(0);
+  await openBox(page);
   const where = box(page).getByTestId("start-where");
   // Nothing is decided before a repository is: no place is named.
   await expect(where).toContainText("CoderHelm picks the repository first");
@@ -149,6 +169,7 @@ test("the cloud can be chosen for one run, and a machine that isn't used says wh
   await expect.poll(() => db.starts[0]?.body.where).toBe("cloud");
 
   await page.goto("/");
+  await openBox(page);
   await pickRepo(page, "orders-api");
   await expect(box(page).getByTestId("start-where")).toContainText("This repo isn't picked on your");
 });
@@ -209,6 +230,7 @@ test("a retry after a lost answer keeps its key; a changed task gets a new one",
 test("a used up limit is said before anything is typed", async ({ page }) => {
   await mock(page, { stopped: "The team's token limit is used up until April 1." });
   await page.goto("/");
+  await openBox(page);
   await expect(box(page).getByTestId("start-stopped")).toHaveText("The team's token limit is used up until April 1.");
   await box(page).getByRole("textbox").fill("Add a size guide");
   await expect(box(page).getByRole("button", { name: "Start", exact: true })).toBeDisabled();
@@ -241,18 +263,67 @@ test("an automatic task is set up, tested without starting anything, and turned 
   await form.getByRole("button", { name: "Save" }).click();
   const card = page.getByTestId("auto-task");
   await expect(card).toContainText("When an issue in fernway/storefront gets the label needs-docs");
-  await expect(card).toContainText("Off");
+  const byItself = card.getByRole("switch", { name: "Run Docs for new labels by itself" });
+  await expect(byItself).not.toBeChecked();
+  await expect(card.getByRole("button")).toHaveText(["Edit", "", "Show history"]);
   expect(db.tasks[0]).toMatchObject({ repo: "fernway/storefront", trigger: { kind: "event", event: "issue_labeled", repo: "", filter: "needs-docs" }, per_day: 3 });
 
-  await card.getByRole("button", { name: "Test" }).click();
+  await card.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Test" }).click();
   await expect(card.getByTestId("auto-checks")).toContainText("Nothing was started.");
   await expect(card.getByTestId("auto-checks")).toContainText("Automatic tasks are off for the team.");
-  await card.getByRole("button", { name: "Turn on" }).click();
+  await byItself.click();
   await expect(card).toContainText("Waiting for the team's switch");
   await page.getByRole("switch", { name: "Let tasks start runs by themselves" }).click();
-  await expect(card.getByText("On", { exact: true })).toBeVisible();
+  await expect(card.getByText("Waiting for the team's switch")).toHaveCount(0);
+  await expect(byItself).toBeChecked();
   await card.getByRole("button", { name: "Try it: write a plan only" }).click();
   await expect(page).toHaveURL(/id=01RUN/);
+});
+
+test("a task is deleted from its menu, after a question", async ({ page }) => {
+  const db = await mock(page, { on: true, tasks: [task()] });
+  await page.goto("/automatic-tasks/");
+  const card = page.getByTestId("auto-task");
+  const ask = async () => {
+    await card.getByRole("button", { name: "More actions" }).click();
+    if (!db.pictured) await shot(page, "auto-task-menu");
+    db.pictured = true;
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+  };
+  await ask();
+  await expect(page.getByRole("alertdialog")).toContainText("Delete Weekly dependency check?");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(card).toHaveCount(1);
+  await ask();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByTestId("auto-empty")).toBeVisible();
+});
+
+test("a phone keeps the filters behind one button, and the statuses on one line", async ({ page }) => {
+  await mock(page);
+  // A phone opens on For you, so the page is opened first.
+  await page.goto("/");
+  await expect(box(page)).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const filters = page.getByTestId("list-toolbar").getByRole("button", { name: /^Filters/ });
+  await expect(page.getByTestId("where-filter")).toBeHidden();
+  const statuses = page.getByRole("group", { name: "Show runs" });
+  expect((await statuses.boundingBox())!.height).toBeLessThan(60);
+  await filters.click();
+  await page.getByTestId("where-filter").click();
+  await page.getByRole("option", { name: "In the cloud" }).click();
+  await expect(filters).toHaveAccessibleName("Filters, 1 on");
+  await expect(page.getByTestId("started-by-filter")).toBeVisible();
+  await expect(page.getByTestId("repo-filter")).toBeVisible();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/runs-filters-open-390.png` });
+  // A link straight to a status far along the line shows it.
+  await page.goto("/?status=closed&where=cloud");
+  await expect(statuses.getByRole("button", { name: "Closed" })).toBeInViewport({ ratio: 1 });
+  await expect(filters).toHaveAccessibleName("Filters, 1 on");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(filters).toBeHidden();
+  await expect(page.getByTestId("where-filter")).toBeVisible();
 });
 
 test("a signed call's secret shows once", async ({ page }) => {
@@ -292,7 +363,8 @@ test("everyone sees what each task did; only its owner changes it", async ({ pag
   await expect(mine).toContainText("Every Monday at 9:00 AM (America/New York)");
   await expect(theirs).toContainText("CoderHelm turned this off");
   await expect(theirs.getByRole("button")).toHaveText(["Show history"]);
-  await expect(page.getByRole("switch")).toHaveCount(0);
+  await expect(theirs.getByRole("switch")).toHaveCount(0);
+  await expect(page.getByTestId("auto-switch").getByRole("switch")).toHaveCount(0);
   await expect(page.getByTestId("auto-switch")).toContainText("Only an admin can change this");
   await shot(page, "auto-tasks-member");
 });

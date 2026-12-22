@@ -5,6 +5,7 @@ import { rememberRepo } from "@/lib/recent-repos";
 import { Combobox } from "../combobox";
 import { repoOptions, splitRepo, useRecentRepos } from "../repo-combobox";
 import { api } from "@/lib/api";
+import { SlidersIcon } from "../icons";
 import { focusRing, linkButton } from "../ui";
 import { StatusDot, type Tone } from "./status";
 import { Select } from "../select";
@@ -52,6 +53,10 @@ export interface ListToolbarProps {
   };
   /** More filters of the page's own, after the status toggles (a select). */
   filters?: ReactNode;
+  /** How many of the filters after the status toggles are set. Given, a phone
+   * shows them behind one Filters button with this count, and the toggles on
+   * one line that scrolls. */
+  phoneFilters?: number;
   /** Secondary actions at the end of the bar (a "More" menu, a small button). */
   actions?: ReactNode;
   /** Shown as "Clear filters" while any filter is set. */
@@ -61,16 +66,31 @@ export interface ListToolbarProps {
   className?: string;
 }
 
-export function ListToolbar({ search, status, repo, sort, filters, actions, onClear, summary, className = "" }: ListToolbarProps) {
+export function ListToolbar({ search, status, repo, sort, filters, phoneFilters, actions, onClear, summary, className = "" }: ListToolbarProps) {
   const showRepo = !!repo && (repo.repos.length > 1 || !!repo.value);
+  const folds = phoneFilters !== undefined;
+  const [unfolded, setUnfolded] = useState(false);
   return (
     <div className={`min-w-0 ${className}`} data-testid="list-toolbar">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {search && <SearchField {...search} />}
-        {status && <StatusToggles {...status} />}
+        {folds && (
+          <button
+            type="button"
+            aria-expanded={unfolded}
+            aria-label={phoneFilters ? `Filters, ${phoneFilters} on` : "Filters"}
+            onClick={() => setUnfolded(!unfolded)}
+            className={`inline-flex items-center gap-2 px-3 sm:hidden ${controlBox} ${phoneFilters ? "border-line-emphasis" : ""} ${focusRing}`}
+          >
+            <SlidersIcon />
+            Filters
+            {!!phoneFilters && <span className="rounded-full bg-inverse px-1.5 text-xs font-medium tabular-nums text-fg-inverse">{phoneFilters}</span>}
+          </button>
+        )}
+        {status && <StatusToggles {...status} oneLine={folds} />}
         {/* Together, so one of them never wraps to a line of its own. */}
         {(filters || showRepo || sort) && (
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className={`flex min-w-0 flex-wrap items-center gap-2 ${folds ? (unfolded ? "max-sm:w-full" : "max-sm:hidden") : ""}`} data-testid="list-filters">
             {filters}
             {showRepo && <RepoFilter {...repo} />}
             {sort && <SortSelect {...sort} />}
@@ -219,16 +239,31 @@ export function StatusToggles({
   onChange,
   options,
   label,
+  oneLine = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   options: StatusOption[];
   label: string;
+  /** On a phone, one line that scrolls sideways. */
+  oneLine?: boolean;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  // The one that is on is in view, also when a link opened the page with it.
+  useEffect(() => {
+    const on = box.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!oneLine || !box.current || !on) return;
+    box.current.scrollLeft = on.offsetLeft - (box.current.clientWidth - on.offsetWidth) / 2;
+  }, [oneLine, value]);
   return (
     // On a phone the toggles wrap onto a second line rather than hiding off
-    // the edge of the screen.
-    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-line-strong bg-raised p-0.5">
+    // the edge of the screen, unless the page asks for one line.
+    <div
+      ref={box}
+      role="group"
+      aria-label={label}
+      className={`relative inline-flex max-w-full gap-0.5 rounded-lg border border-line-strong bg-raised p-0.5 ${oneLine ? "overflow-x-auto [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden max-sm:[&>button]:shrink-0" : "flex-wrap"}`}
+    >
         {options.map((o) => {
           const on = o.value === value;
           return (
