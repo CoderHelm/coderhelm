@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { machine, me, mockLocal } from "./local-runs-mock";
+import { renameCompany } from "./shot-colors";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -40,6 +41,7 @@ async function shot(page: Page, name: string, testId = "pick-repos") {
       await page.setViewportSize({ width, height: 1000 });
       const h = await page.evaluate(() => document.documentElement.scrollHeight);
       await page.setViewportSize({ width, height: Math.max(1000, h) });
+      await renameCompany(page);
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.waitForTimeout(300);
       const box = await page.getByTestId(testId).boundingBox();

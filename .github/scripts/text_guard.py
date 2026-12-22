@@ -35,6 +35,8 @@ PLACEHOLDER_ACCOUNTS = {"123456789012", "111122223333", "000000000000", "0123456
 JIRA_PREFIX_ALLOW = {
     "AES", "AVX", "CVE", "CWE", "ECMA", "GHSA", "HTTP", "IEEE", "ISO", "PEP",
     "RFC", "RSA", "SHA", "TLS", "UTF",
+    # The invented shop Fernway of the docs' examples and pictures.
+    "FWY",
 }
 # ACME-4xx: the invented team acme's tickets in the local runs mockups,
 # docs and tests.
