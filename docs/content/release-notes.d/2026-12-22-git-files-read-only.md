@@ -3,7 +3,7 @@ date: 2026-12-22
 title: A run on your machine can't change git's own files
 short: Git's files are read-only for runs
 area: Your machine
-summary: Runner 0.1.16 keeps git's settings, hooks and your branches read-only for a run, and needs Claude Code 2.1.341 or newer.
+summary: Runner 0.1.17 keeps git's settings, hooks and your branches read-only for a run, and needs Claude Code 2.1.341 or newer.
 link: /machine/
 ---
 
