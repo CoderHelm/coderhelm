@@ -39,6 +39,8 @@ function ChatSettings() {
   const params = useSearchParams();
   const [apps, setApps] = useState<ChatApps | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // One guide at a time: opening a chat's steps folds the other's.
+  const [open, setOpen] = useState<ChatPlatform | null>(null);
   const outcome = chatOutcome(params.get("chat"), chatPlatform(params.get("app")));
 
   const load = useCallback(async () => {
@@ -73,24 +75,23 @@ function ChatSettings() {
             <Skeleton className="h-40 w-full rounded-lg" />
           </div>
         )}
-        {apps && (["slack", "teams"] as const).map((p) => <Platform key={p} platform={p} apps={apps} onChange={load} />)}
+        {apps && (["slack", "teams"] as const).map((p) => <Platform key={p} platform={p} apps={apps} started={open === p} onStart={() => setOpen(p)} onChange={load} />)}
       </div>
     </Page>
   );
 }
 
-function Platform({ platform, apps, onChange }: { platform: ChatPlatform; apps: ChatApps; onChange: () => Promise<void> }) {
+function Platform({ platform, apps, started, onStart, onChange }: { platform: ChatPlatform; apps: ChatApps; started: boolean; onStart: () => void; onChange: () => Promise<void> }) {
   const { ready, can } = useCan();
   const c = apps[platform];
   const name = CHAT_NAME[platform];
   const edit = ready && can("integrations");
   const connected = c.status === "connected";
   // The steps stay folded until someone wants this chat; once begun they show.
-  const [started, setStarted] = useState(false);
   const setup = edit && !connected && (started || c.status !== null);
   return (
     <SettingsSection id={platform} title={name} description={FOR[platform]}>
-      <Status platform={platform} c={c} edit={edit} onChange={onChange} onStart={started ? undefined : () => setStarted(true)} />
+      <Status platform={platform} c={c} edit={edit} onChange={onChange} onStart={started ? undefined : onStart} />
       {setup && (platform === "slack" ? <SlackSetup c={apps.slack} onSaved={onChange} /> : <TeamsSetup c={apps.teams} onSaved={onChange} />)}
       {connected && edit && platform === "teams" && <TeamsPackage teams={apps.teams.teams} />}
       {connected && <You platform={platform} linked={c.you.linked} onChange={onChange} />}

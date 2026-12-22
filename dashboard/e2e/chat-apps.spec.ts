@@ -80,11 +80,16 @@ test("nothing connected: an admin opens the steps for the chat they use", async 
   await expect(page.getByTestId("slack-status")).toBeVisible();
   await shoot(page, "none");
   await begin(page, "Slack");
-  await begin(page, "Microsoft Teams");
   await expect(page.getByTestId("slack-setup").getByRole("link", { name: "Create it in Slack" })).toHaveAttribute("href", /api\.slack\.com/);
+  await expect(page.getByTestId("teams-setup")).toHaveCount(0);
+  await shoot(page, "setup-slack");
+  // Opening one folds the other.
+  await begin(page, "Microsoft Teams");
+  await expect(page.getByTestId("slack-setup")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Connect Slack" })).toBeVisible();
   await expect(page.getByTestId("teams-setup")).toContainText("https://api.fernway.example/webhooks/teams/messages");
   await expect(page.getByTestId("teams-setup")).toContainText("https://api.fernway.example/auth/chat/teams/linked");
-  await shoot(page, "setup");
+  await shoot(page, "setup-teams");
 });
 
 test("a member can't connect or change anything", async ({ page }) => {
