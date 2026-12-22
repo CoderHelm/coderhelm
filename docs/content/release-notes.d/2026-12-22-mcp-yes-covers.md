@@ -3,7 +3,7 @@ date: 2026-12-22
 title: Your yes to a repository's MCP server covers what you approved
 short: MCP approvals follow changes
 area: Your machine
-summary: With runner 0.1.17, a repository's MCP server that changes after you approve it stays out of runs until you approve it again.
+summary: With runner 0.1.18, a repository's MCP server that changes after you approve it stays out of runs until you approve it again.
 link: /machine/
 ---
 
