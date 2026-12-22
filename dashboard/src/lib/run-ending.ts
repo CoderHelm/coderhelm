@@ -101,7 +101,6 @@ export interface ChangeRef {
   /** "fernway/storefront". */
   repo?: string;
   pr?: number;
-  url?: string;
 }
 
 const NOT_KEYS = /^(UTF|ISO|SHA|RFC|HTTP|GPT|CVE|ES|TLS|AES)-/;
@@ -111,7 +110,6 @@ export function changesNamed(text: string, repo?: string | null, self?: string |
   const out: ChangeRef[] = [];
   const has = (r: ChangeRef) => out.some((o) => (r.pr ? o.pr === r.pr && o.repo === r.repo : !!r.ticket && o.ticket === r.ticket));
   const push = (r: ChangeRef) => {
-    if (r.pr && r.repo) r.url = `https://github.com/${r.repo}/pull/${r.pr}`;
     if (!has(r)) out.push(r);
   };
   let left = text;
@@ -150,7 +148,7 @@ export function waitsFor(run: { status: string; error?: string | null; ticket_id
   const w = run.waiting_change;
   if (w && (w.ticket || w.pr)) {
     const repo = w.repo || run.repo || undefined;
-    return [{ ...(w.ticket ? { ticket: w.ticket } : {}), ...(w.pr ? { pr: w.pr, repo, url: repo ? `https://github.com/${repo}/pull/${w.pr}` : undefined } : {}) }];
+    return [{ ...(w.ticket ? { ticket: w.ticket } : {}), ...(w.pr ? { pr: w.pr, repo } : {}) }];
   }
   return changesNamed(run.error ?? "", run.repo, run.ticket_id);
 }

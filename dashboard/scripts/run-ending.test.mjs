@@ -38,7 +38,7 @@ test("an old planning error says what the ticket waits for, and nothing false", 
   assert.equal(e.kind, "waits");
   assert.equal(e.title, "This ticket needs pull request #307 first");
   assert.equal(e.next, "Merge pull request #307, then retry this run.");
-  assert.deepEqual(e.waits, [{ repo: "fernway/storefront", pr: 307, url: "https://github.com/fernway/storefront/pull/307" }]);
+  assert.deepEqual(e.waits, [{ repo: "fernway/storefront", pr: 307 }]);
   for (const s of [e.title, e.why, e.next, mendText(OLD_PLAN_ERROR)]) assert.doesNotMatch(s, /goes on by itself|planning ag\b/);
   for (const s of [e.title, e.why, e.next]) assert.doesNotMatch(s, INTERNAL_WORDS);
   assert.match(mendText(OLD_PLAN_ERROR), /only in the open PR #307\.\)\.$/);
@@ -85,10 +85,10 @@ test("anything else says where it stopped and why; a viewer who can't retry is t
 });
 
 test("changes named in a text", () => {
-  assert.deepEqual(changesNamed("Waiting for SHOP-204 (fernway/orders-api#12) to merge", "fernway/storefront"), [{ ticket: "SHOP-204", repo: "fernway/orders-api", pr: 12, url: "https://github.com/fernway/orders-api/pull/12" }]);
+  assert.deepEqual(changesNamed("Waiting for SHOP-204 (fernway/orders-api#12) to merge", "fernway/storefront"), [{ ticket: "SHOP-204", repo: "fernway/orders-api", pr: 12 }]);
   assert.deepEqual(changesNamed("SHOP-210 reads UTF-8 after #9 and #9", "a/b", "SHOP-210").map((c) => c.pr), [9]);
   assert.deepEqual(waitsFor({ status: "awaiting_change", error: "Waiting for SHOP-204 to merge", ticket_id: "SHOP-210" }), [{ ticket: "SHOP-204" }]);
-  assert.deepEqual(waitsFor({ status: "awaiting_change", error: "", repo: "a/b", waiting_change: { ticket: "SHOP-1", pr: 3 } }), [{ ticket: "SHOP-1", pr: 3, repo: "a/b", url: "https://github.com/a/b/pull/3" }]);
+  assert.deepEqual(waitsFor({ status: "awaiting_change", error: "", repo: "a/b", waiting_change: { ticket: "SHOP-1", pr: 3 } }), [{ ticket: "SHOP-1", pr: 3, repo: "a/b" }]);
   assert.deepEqual(waitsFor({ status: "running", error: "SHOP-204" }), []);
 });
 

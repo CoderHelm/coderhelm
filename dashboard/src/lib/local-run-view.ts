@@ -105,6 +105,8 @@ export interface LocalRunDetail {
   tokens_team: number;
   /** Both sides split by kind, when the server sends them. */
   usage?: import("./local-runs").RunUsage | null;
+  /** A person chose the cloud for it; its machine wasn't the reason. */
+  sent_to_cloud?: boolean;
   /** Where the work is checked: the machine when the record says so, else CoderHelm's cloud. */
   check_place?: Place;
   tasks: string[];
@@ -517,14 +519,14 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "Running", tone: "live" },
         here: cloud(),
         outcome: {
-          tone: "live", headline: "Running in CoderHelm's cloud", why: `${Mac} was offline when the ticket came in. It's back now${canHaveIt ? ", so you can move the run there" : ""}.`, who: nothing,
+          tone: "live", headline: "Running in CoderHelm's cloud", why: d.sent_to_cloud ? `This run was sent to the cloud.${canHaveIt ? ` ${Mac} is online, so you can move the run there.` : ""}` : `${Mac} was offline when the ticket came in. It's back now${canHaveIt ? ", so you can move the run there" : ""}.`, who: nothing,
           actions: canHaveIt ? [{ id: "local", label: `Move to my ${kind}`, primary: true, icon: "laptop" }, { id: "pause", label: `Pause my ${kind}`, icon: "pause" }] : [],
           extras: canHaveIt ? [{ kind: "note", text: `${Mac} picks up from the last commit${at ? `, ${at.toLowerCase()}` : ""}, and the cloud stops.` }] : [],
         },
         stages: [P(), C("now", at, [cloud()]), R(), PR()],
-        whyHere: `Assigned to ${to}. ${cap(their)} ${short} was offline for ${n} minutes.`,
+        whyHere: d.sent_to_cloud ? `Assigned to ${to}, and sent to the cloud by choice.` : `Assigned to ${to}. ${cap(their)} ${short} was offline for ${n} minutes.`,
         progress: prog("live", updated("CoderHelm cloud"), false),
-        side: { ...base.side, why: `${cap(their)} ${short} was offline when the ticket came in.` },
+        side: { ...base.side, where: !d.sent_to_cloud, why: `${cap(their)} ${short} was offline when the ticket came in.` },
       };
     case "assigned_elsewhere": {
       // Someone else gave it: CoderHelm's cloud runs it until the assignee
@@ -1469,6 +1471,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     tokens_local: tokensLocal,
     tokens_team: l.usage?.cloud?.total_tokens ?? f.cloud_tokens ?? 0,
     usage: l.usage ?? null,
+    sent_to_cloud: l.route_reason === "override_cloud" || l.placement?.why === "chose_cloud" || undefined,
     check_place: l.trust === "checked_on_machine_only" ? "local" : undefined,
     tasks,
     tasks_done: planRound ? done.size : tasksDone,

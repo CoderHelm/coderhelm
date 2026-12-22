@@ -1,6 +1,6 @@
 "use client";
 
-import { runHref, isGithubUrl, ticketUrl } from "@/lib/links";
+import { runHref, isGithubUrl, issueUrl, prUrl, ticketUrl } from "@/lib/links";
 import { useCan } from "@/hooks/use-can";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -829,9 +829,9 @@ function RunDetailInner() {
     const nc = run.no_change;
     const pr = nc?.open_pr;
     // The pull request that already did it, when the reason names it.
-    const did = changesNamed(finding ?? "", run.repo, run.ticket_id).filter((c) => c.pr && c.pr !== pr?.number);
+    const did = changesNamed(finding ?? "", run.repo, run.ticket_id).filter((c) => c.pr && c.pr !== pr?.number && prUrl(c.repo, c.pr));
     const issue = run.ticket_source === "github" ? /^([\w.-]+\/[\w.-]+)#(\d+)$/.exec(run.ticket_id ?? "") : null;
-    const ticketLink = issue ? `https://github.com/${issue[1]}/issues/${issue[2]}` : ticketUrl(run.ticket_id, jiraSite);
+    const ticketLink = issue ? issueUrl(issue[1], issue[2]) : ticketUrl(run.ticket_id, jiraSite);
     outcome = (
       <OutcomeCard
         tone="neutral"
@@ -841,7 +841,7 @@ function RunDetailInner() {
         actions={
           <>
             {did.map((c, i) => (
-              <a key={c.url} href={c.url} target="_blank" rel="noopener noreferrer" className={`${i === 0 ? primaryButton : secondaryButton} gap-1.5`} data-testid="no-change-did">
+              <a key={`${c.repo}#${c.pr}`} href={prUrl(c.repo, c.pr) ?? undefined} target="_blank" rel="noopener noreferrer" className={`${i === 0 ? primaryButton : secondaryButton} gap-1.5`} data-testid="no-change-did">
                 Open pull request #{c.pr}
                 <ExternalLinkIcon />
                 <span className="sr-only"> (opens in a new tab)</span>
@@ -982,7 +982,7 @@ function RunDetailInner() {
       canRetry: canAct && canRetry,
       step: currentStep,
     });
-    const first = ending.waits.find((c) => c.url);
+    const first = ending.waits.find((c) => c.pr && prUrl(c.repo, c.pr));
     outcome = (
       <OutcomeCard
         tone={ending.kind === "waits" || ending.kind === "limit" ? "waiting" : "danger"}
@@ -993,7 +993,7 @@ function RunDetailInner() {
         actions={
           <>
             {first && (
-              <a href={first.url} target="_blank" rel="noopener noreferrer" className={`${primaryButton} gap-1.5`} data-testid="ending-open-change">
+              <a href={prUrl(first.repo, first.pr) ?? undefined} target="_blank" rel="noopener noreferrer" className={`${primaryButton} gap-1.5`} data-testid="ending-open-change">
                 Open pull request #{first.pr}
                 <ExternalLinkIcon />
                 <span className="sr-only"> (opens in a new tab)</span>
@@ -1239,7 +1239,8 @@ function RunDetailInner() {
                   tone: "waiting",
                   title: "CoderHelm needs more detail",
                   who: "you",
-                  body: run.error ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{sanitizeError(run.error)}</span> : "Add the missing detail to the ticket, then retry.",
+                  body: run.error ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{sanitizeError(run.error)}</span> : null,
+                  next: "Add the missing detail to the ticket, then retry.",
                   actions: retryButton,
                 }
               : run.status === "retried" && run.answers?.length
@@ -1397,8 +1398,9 @@ function RunDetailInner() {
       )}
 
       {/* Where it codes. A run on a machine has its own panel saying so (the
-          header's machine chip, its headline and "Why here"): not twice. */}
-      {placement && !(localDetail && placement.executor === "local") && (
+          header's machine chip, its headline and "Why here"), and so has a run
+          in the cloud that can move to the viewer's Mac: not twice. */}
+      {placement && !(localDetail && (placement.executor === "local" || localView?.outcome.actions.some((a) => a.id === "local"))) && (
         <RunWhere runId={run.run_id} repo={repoChosen(run.repo) ? run.repo : undefined} placement={placement} done={!asksAreCurrent} several={(localMe?.machines ?? []).filter((m) => m.state !== "removed" && m.state !== "left").length > 1} onChanged={() => void reloadLocal()} />
       )}
 

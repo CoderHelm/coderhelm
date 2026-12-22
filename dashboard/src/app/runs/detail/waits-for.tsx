@@ -6,7 +6,7 @@ import { ExternalLinkIcon } from "@/components/icons";
 import { RunStatusBadge } from "@/components/run-status";
 import { focusRing } from "@/components/ui";
 import { api, type RunListItem } from "@/lib/api";
-import { runHref, ticketUrl } from "@/lib/links";
+import { prUrl, runHref, ticketUrl } from "@/lib/links";
 import { useJiraSite } from "@/lib/use-jira-site";
 import type { ChangeRef } from "@/lib/run-ending";
 
@@ -46,7 +46,7 @@ export function WaitsForList({ changes }: { changes: ChangeRef[] }) {
       {changes.map((c) => {
         const run = found[keyOf(c)];
         const pr = c.pr ?? run?.pr_number;
-        const url = c.url ?? run?.pr_url;
+        const url = prUrl(c.repo, c.pr) ?? run?.pr_url;
         const name = c.ticket ?? run?.ticket_id;
         const words = [name, run?.title].filter(Boolean).join(" · ");
         return (
