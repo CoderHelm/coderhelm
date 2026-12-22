@@ -44,6 +44,8 @@ export function drawPiece(p: TerminalPiece, names: Map<string, string>, last: st
   const name = names.get(p.command);
   const back = last && last !== p.command && name ? `${dim(`(${name})`)}\n` : "";
   if (p.kind === "out") return back + p.text;
+  // A kind from a newer server than this page.
+  if (p.kind !== "end") return "";
   const failed = typeof p.exit === "number" && p.exit !== 0;
   const line = failed ? `${ESC}31mFailed with exit code ${p.exit}.${ESC}0m` : p.text ? dim(p.text) : p.exit === 0 ? dim("Done.") : dim("Ended.");
   return `${back}${line}${failed && p.text ? ` ${dim(p.text)}` : ""}\n`;
@@ -86,7 +88,8 @@ async function readStream(runId: string, after: string, onPieces: (p: TerminalPi
         if (type === "pieces" && data) {
           const page = JSON.parse(data) as { pieces: TerminalPiece[]; cursor: string };
           onPieces(page.pieces, page.cursor);
-        } else if (type) {
+        } else if (type === "end" || type === "again" || type === "refused") {
+          // Anything else is from a newer server than this page.
           return type;
         }
       }

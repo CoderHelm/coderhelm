@@ -155,6 +155,16 @@ test.describe("a cloud run's Terminal tab", () => {
     await shot(page, "run-terminal-live");
   });
 
+  test("what a newer server sends is passed over, and the stream stays open", async ({ page }) => {
+    const newer: Piece = { id: id(7), kind: "other", command: "z", text: "not for this page" };
+    const db = world({ status: "running", streams: [event("other", { a: 1 }) + sends([newer, FIXED[1]], event("again")), "hold"] });
+    await mockApi(page, db);
+    await open(page);
+    await expect(screen(page)).toContainText("2 passed");
+    await expect(screen(page)).not.toContainText("not for this page");
+    expect(db.asked).toHaveLength(2);
+  });
+
   test("the terminal says when a session ended", async ({ page }) => {
     await mockApi(page, world({ status: "running", streams: [event("refused")] }));
     await open(page);
