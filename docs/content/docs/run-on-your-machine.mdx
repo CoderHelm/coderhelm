@@ -647,6 +647,8 @@ CoderHelm gets only names, where they're set up, tool names and read-only marks.
 - **Off by default:** connectors not connected on claude.ai yet. Servers with a destructive tool. Also servers that seem to change live systems, like databases, payments, email or chat. Also servers with production settings, and remote servers that sign in through Claude Code.
 - **A repo's server you haven't used here** is listed as "came with the repo": turn it on and runs use it. Turning it on in CoderHelm is all a run needs; your own Claude Code isn't changed.
 
+Your yes to a repository's server covers its settings and any repository file its command, arguments or environment name, as your machine last listed them before you turned it on. If either changes, runs leave the server out until you turn it off, wait a minute and turn it on again. It doesn't cover other repository files that one loads, or package scripts such as `npm run`.
+
 Turn a server on or off with its switch, or in a terminal:
 
 ```bash
