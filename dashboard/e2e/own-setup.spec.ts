@@ -80,8 +80,8 @@ test.describe("the local review on the run page", () => {
     await openRun(page, [{ kind: "local_review", id: "ev_lr1", local_review: REVIEW }, { kind: "setup_used", id: "ev_su1", setup_used: USED }]);
     const panel = page.getByTestId("local-review");
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("heading", { name: "Local review, on Dana's MacBook" })).toBeVisible();
-    await expect(page.getByTestId("local-review-meta")).toHaveText("3 notes · 4k tokens on Dana’s plan");
+    await expect(panel.getByRole("heading", { name: "Local review, on your Mac" })).toBeVisible();
+    await expect(page.getByTestId("local-review-meta")).toHaveText("3 notes · 4K tokens on your Claude plan");
     const notes = panel.getByTestId("local-review-note");
     await expect(notes).toHaveCount(3);
     await expect(notes.nth(0)).toHaveAttribute("data-fixed", "true");
@@ -93,12 +93,12 @@ test.describe("the local review on the run page", () => {
     await expect(panel).not.toContainText("$");
 
     const side = page.getByTestId("local-side-setup");
-    await expect(side.getByRole("heading", { name: "From Dana’s setup" })).toBeVisible();
+    await expect(side.getByRole("heading", { name: "From your setup" })).toBeVisible();
     await expect(side).toContainText("Skill: acme-migrations");
     await expect(side).toContainText("Used your postgres-dev MCP: 6 calls");
     await expect(side).toContainText("query 6 times");
     await expect(page.getByTestId("local-side-setup-dropped")).toContainText("linear: it needed a sign in; the run went on without it");
-    await expect(page.getByTestId("local-side-setup-cloud")).toContainText("The cloud and the reviewer can't call Dana's MCP servers or repeat what they returned.");
+    await expect(page.getByTestId("local-side-setup-cloud")).toContainText("The cloud and the reviewer can't call your MCP servers or repeat what they returned.");
     await shot(page, "v2-r07-local-review");
   });
 

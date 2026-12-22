@@ -3,7 +3,7 @@
 import { billingChanged } from "@/lib/billing-team";
 import { useCallback, useEffect, useState } from "react";
 import type { KeyWarning } from "@/lib/api";
-import { api, type ModelProviderConfig } from "@/lib/api";
+import { api, type ModelProviderConfig, type ModelRoleState } from "@/lib/api";
 import { MODELS, MODEL_ROLES, modelInfo, modelName, type ModelRole, type ModelRoleKey } from "@/lib/models";
 import { useToast } from "@/components/toast";
 import { RoleGuard } from "@/components/role-guard";
@@ -330,6 +330,7 @@ function ModelProviderPage() {
               key={role.key}
               role={role}
               value={models[role.key]}
+              state={config?.roles?.[role.key]}
               unsaved={form.isDirty(role.key)}
               onChange={(v) => form.set(role.key, v)}
             />
@@ -342,7 +343,25 @@ function ModelProviderPage() {
   );
 }
 
-function ModelRow({ role, value, unsaved, onChange }: { role: ModelRole; value: string; unsaved: boolean; onChange: (v: string) => void }) {
+/** "Dec 22, 2026" for a saved timestamp; "" when it doesn't read as a date. */
+function onDay(at: string): string {
+  const d = new Date(at);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** Whether a role follows the recommended model, or who picked it and when; and what runs while the key refuses the recommended one. */
+function roleOrigin(state: ModelRoleState): { origin: string; fallback: string | null } {
+  const fallback = state.refused
+    ? `Your key can't use ${modelName(state.refused)} yet, so ${modelName(state.runs)} runs instead. It moves to ${modelName(state.refused)} once your key can use it.`
+    : null;
+  if (state.follows_default || !state.chosen) return { origin: "Follows the recommended model", fallback };
+  const day = onDay(state.chosen.at);
+  if (state.chosen.how === "earlier" || !state.chosen.by) return { origin: day ? `Picked on ${day}` : "Picked by your team", fallback };
+  return { origin: `Picked by ${state.chosen.by}${day ? ` on ${day}` : ""}`, fallback };
+}
+
+function ModelRow({ role, value, state, unsaved, onChange }: { role: ModelRole; value: string; state?: ModelRoleState; unsaved: boolean; onChange: (v: string) => void }) {
+  const told = state && !unsaved ? roleOrigin(state) : null;
   const info = modelInfo(value);
   const current = MODELS.filter((m) => !m.legacy);
   const older = MODELS.filter((m) => m.legacy);
@@ -376,6 +395,16 @@ function ModelRow({ role, value, unsaved, onChange }: { role: ModelRole; value: 
               </button>
             )}
           </p>
+          {told && (
+            <p className="mt-1 text-xs text-fg-muted" data-testid={`model-origin-${role.key}`}>
+              {told.origin}
+            </p>
+          )}
+          {told?.fallback && (
+            <p className="mt-1 text-xs text-warn" role="status" data-testid={`model-fallback-${role.key}`}>
+              {told.fallback}
+            </p>
+          )}
         </div>
       )}
     />

@@ -20,6 +20,8 @@ const LOOKS: Record<string, RunLook> = {
   // Waiting for the team's AWS role to allow a read the run needs; it starts
   // again by itself as soon as the role allows it.
   awaiting_setup: { label: "Waiting for AWS access", tone: "waiting", group: "waiting" },
+  // Waiting for another ticket's pull request to merge; it goes on by itself after that.
+  awaiting_change: { label: "Waiting for another change", tone: "waiting", group: "waiting" },
   // An open pull request (anyone's) already does the work; the run linked it and built no second fix.
   covered_by_pr: { label: "Covered by an open PR", tone: "muted", group: "done" },
   // The plan found the code already does it: no pull request, the reason on the run page.
@@ -40,7 +42,7 @@ const LOOKS: Record<string, RunLook> = {
 /** The status codes behind each toggle on the runs list (sent to the server as `status=`). */
 export const RUN_GROUP_STATUSES: Record<"active" | "waiting" | "done" | "failed" | "closed", string> = {
   active: "pending,queued,running",
-  waiting: "awaiting_ci,needs_input,needs_outside_change,awaiting_setup",
+  waiting: "awaiting_ci,needs_input,needs_outside_change,awaiting_setup,awaiting_change",
   done: "completed,success,merged,covered_by_pr,no_change",
   failed: "failed,cancelled",
   closed: "closed",

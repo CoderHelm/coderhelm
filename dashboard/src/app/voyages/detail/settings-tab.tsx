@@ -319,7 +319,7 @@ export function SettingsTab({
         <div className={box}>
           <SettingsRow
             label="Digest"
-            help="What changed, what’s at risk, what needs an answer."
+            help="On the days something needs an answer or is stuck: what it is, and what changed."
             control={(ids) => (
               <div className="flex flex-wrap gap-2">
                 <Select

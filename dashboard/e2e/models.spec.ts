@@ -25,6 +25,8 @@ interface Backend {
   warnings: { model: string; used_by: string; message: string }[];
   puts: Record<string, unknown>[];
   gets: number;
+  /** Each role's origin, as a gateway with per role picks answers it. */
+  roles?: Record<string, unknown>;
 }
 
 const mask = (k: string | null) => (k ? `sk-ant-...${k.slice(-4)}` : null);
@@ -52,7 +54,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     if (p === "/api/settings/model-provider" && method === "GET") {
       db.gets += 1;
       if (db.failGet) return json(route, { error: "boom" }, 500);
-      return json(route, { provider: "anthropic", api_key_masked: mask(db.saved.api_key), primary_model: db.saved.primary_model, heavy_model: db.saved.heavy_model, plan_model: db.saved.plan_model ?? null, plan_model_default: "claude-opus-5-6" });
+      return json(route, { provider: "anthropic", api_key_masked: mask(db.saved.api_key), primary_model: db.saved.primary_model, heavy_model: db.saved.heavy_model, plan_model: db.saved.plan_model ?? null, plan_model_default: "claude-opus-5-6", ...(db.roles ? { roles: db.roles } : {}) });
     }
     if (p === "/api/settings/model-provider" && method === "PUT") {
       const body = JSON.parse(req.postData() || "{}") as Record<string, unknown>;
@@ -130,7 +132,31 @@ test("a saved key shows as one status line, models are named once, nothing stale
   await shot(page, "models-saved-1280.png");
 });
 
-test("a team that saved Opus 5.5 and Sonnet 5.5 keeps them, with 5.6 on the list", async ({ page }) => {
+test("each role says whether it follows the recommended model or who picked it, and what runs while the key refuses it", async ({ page }) => {
+  const follows = (runs: string, recommended: string, refused: string | null = null) => ({ runs, recommended, follows_default: true, chosen: null, refused });
+  await mockApi(page, {
+    saved: { api_key: "sk-ant-api03-invented-test-key-x7Qd", primary_model: "claude-haiku-4-5", heavy_model: "claude-opus-5-6", plan_model: null },
+    roles: {
+      plan_model: follows("claude-opus-5-6", "claude-opus-5-6"),
+      heavy_model: follows("claude-opus-5-5", "claude-opus-5-6", "claude-opus-5-6"),
+      primary_model: { runs: "claude-haiku-4-5", recommended: "claude-sonnet-5-6", follows_default: false, chosen: { by: "dana@fernway.example", at: "2026-12-22T15:00:00Z", how: "person" }, refused: null },
+    },
+  });
+  await page.goto("/settings/models/");
+  await expect(page.getByTestId("model-origin-plan_model")).toHaveText("Follows the recommended model");
+  await expect(page.getByTestId("model-origin-heavy_model")).toHaveText("Follows the recommended model");
+  await expect(page.getByTestId("model-fallback-heavy_model")).toContainText("Your key can't use Claude Opus 5.6 yet, so Claude Opus 5.5 runs instead.");
+  await expect(page.getByTestId("model-origin-primary_model")).toHaveText("Picked by dana@fernway.example on Dec 22, 2026");
+  await expect(page.getByTestId("model-fallback-primary_model")).toHaveCount(0);
+  // Changing a row hides its origin until it is saved.
+  await pickOption(select(page, "Simple tickets & light steps"), "claude-sonnet-5-6");
+  await expect(page.getByTestId("model-origin-primary_model")).toHaveCount(0);
+  await shot(page, "models-origins-1280.png");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shot(page, "models-origins-390.png");
+});
+
+test("a team that picked Opus 5.5 and Sonnet 5.5 keeps them, with 5.6 on the list", async ({ page }) => {
   const db = await mockApi(page, { saved: { api_key: "sk-ant-api03-invented-test-key-x7Qd", primary_model: "claude-sonnet-5-5", heavy_model: "claude-opus-5-5" } });
   await page.goto("/settings/models/");
   await expectSelectValue(select(page, "Simple tickets & light steps"), "claude-sonnet-5-5");

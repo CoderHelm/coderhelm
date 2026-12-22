@@ -199,7 +199,7 @@ test.describe("A run that used the person's MCP servers", () => {
     const side = page.getByTestId("local-side-setup");
     await expect(side).toContainText("Used your aws-readonly MCP: 3 calls");
     await expect(side).toContainText("get_rest_apis 2 times, get_findings once");
-    await expect(page.getByTestId("local-side-setup-cloud")).toContainText("can't call Dana's MCP servers");
+    await expect(page.getByTestId("local-side-setup-cloud")).toContainText("can't call your MCP servers");
     const row = page.getByTestId("ask-row");
     await expect(row).toContainText("Claude wants to use put_rest_api_policy from your aws-readonly MCP");
     await expect(row).toContainText('{"restApiId":"web-dev"}');

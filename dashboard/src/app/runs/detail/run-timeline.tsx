@@ -6,6 +6,7 @@ import { formatDate, formatDuration, Time } from "@/components/list";
 import { CheckIcon, ChevronRightIcon, ExternalLinkIcon, XIcon } from "@/components/icons";
 import { focusRing } from "@/components/ui";
 import { FilePath } from "@/components/file-path";
+import type { TidyNote } from "@/lib/run-ending";
 import { approvalWords, checkGroup, checksHeadline, checksSentence, sortedChecks, spanSeconds, type StepState, type TimelineStep } from "@/lib/run-timeline";
 
 // The run page's timeline in the review session's visual language: one
@@ -68,6 +69,51 @@ function Duration({ step, now }: { step: TimelineStep; now: number }) {
   );
 }
 
+/** One note, with how often it was written and when last. */
+function NoteLine({ n }: { n: TidyNote }) {
+  return (
+    <li className="flex min-w-0 gap-3 text-xs leading-5 text-fg-muted">
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        {n.message}
+        {n.count > 1 && <span className="whitespace-nowrap text-fg-secondary" data-testid="note-count"> · {n.count} times</span>}
+      </span>
+      {n.timestamp && (
+        <time dateTime={n.timestamp} title={formatDate(n.timestamp, { time: true })} className="shrink-0 whitespace-nowrap tabular-nums">
+          {n.count > 1 && "last "}{clock(n.timestamp)}
+        </time>
+      )}
+    </li>
+  );
+}
+
+/** CoderHelm's own notes, by step and folded: for whoever looks into how it worked, never part of the story above. */
+function OwnNotes({ steps }: { steps: TimelineStep[] }) {
+  const withNotes = steps.filter((s) => s.details.length > 0);
+  if (withNotes.length === 0) return null;
+  return (
+    <details className="group/own mt-2 min-w-0 border-t border-line pt-2" data-testid="run-own-notes">
+      <summary className={`flex w-fit cursor-pointer list-none items-center gap-1 rounded text-xs leading-5 text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
+        <span aria-hidden="true" className="inline-flex transition-transform group-open/own:rotate-90 motion-reduce:transition-none">
+          <ChevronRightIcon />
+        </span>
+        Details: CoderHelm&apos;s own notes
+      </summary>
+      <div className="mt-2 space-y-3">
+        {withNotes.map((s) => (
+          <div key={s.key} className="min-w-0">
+            <p className="text-xs font-medium text-fg-secondary">{s.title}</p>
+            <ul className="mt-1 space-y-0.5 border-l border-line pl-4">
+              {s.details.map((n, i) => (
+                <NoteLine key={`${n.timestamp}-${i}`} n={n} />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 /** One step: a line, its notes folded behind a count, and anything the step carries (the checks, say). */
 function StepRow({ step, now, children }: { step: TimelineStep; now: number; children?: ReactNode }) {
   const open = step.state !== "done" && step.state !== "stopped";
@@ -97,14 +143,7 @@ function StepRow({ step, now, children }: { step: TimelineStep; now: number; chi
           </summary>
           <ul className="mt-1 mb-1 ml-2 space-y-0.5 border-l border-line pl-4" data-testid="step-notes">
             {step.notes.map((n, i) => (
-              <li key={`${n.timestamp}-${i}`} className="flex min-w-0 gap-3 text-xs leading-5 text-fg-muted">
-                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{n.message}</span>
-                {n.timestamp && (
-                  <time dateTime={n.timestamp} title={formatDate(n.timestamp, { time: true })} className="shrink-0 whitespace-nowrap tabular-nums">
-                    {clock(n.timestamp)}
-                  </time>
-                )}
-              </li>
+              <NoteLine key={`${n.timestamp}-${i}`} n={n} />
             ))}
           </ul>
         </details>
@@ -171,6 +210,7 @@ export function RunTimeline({
             Still to come: {upcoming.join(", ")}
           </p>
         )}
+        <OwnNotes steps={steps} />
       </div>
     </section>
   );

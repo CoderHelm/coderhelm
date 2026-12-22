@@ -247,7 +247,7 @@ test.describe("while the run is going", () => {
     await mockLocal(page, { local: runLocal({ progress: p }) });
     await page.goto("/runs/detail?id=run_412");
     await expect(page.getByTestId("local-works-in")).toContainText("A separate copy of ~/code/web");
-    await expect(page.getByText("Claude Code works in a separate copy of ~/code/web, on Dana's Claude plan.")).toBeVisible();
+    await expect(page.getByText("Claude Code works in a separate copy of ~/code/web, on your Claude plan.")).toBeVisible();
     await expect(page.getByText("Working in a separate copy of ~/code/web, with 2 local files copied in")).toBeVisible();
     if (SHOTS) {
       await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));

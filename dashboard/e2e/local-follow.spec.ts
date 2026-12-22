@@ -5,8 +5,8 @@ import { bothThemes } from "./theme-shots";
 bothThemes();
 
 // Sticky follow-through: a follow-up waits for the machine its run started
-// on (asleep: a countdown, "Run in cloud now" and "Wait for my MacBook";
-// busy with another ticket: "Next on Dana's MacBook, after ACME-415"), the
+// on (asleep: a countdown, "Run in cloud now" and "Wait for my Mac";
+// busy with another ticket: "Next on your Mac, after ACME-415"), the
 // "Where follow-ups run" card, the person's "Follow-ups on my runs" and the
 // admin's Follow-through caps. Invented data: team acme, Dana Ortiz,
 // ACME-412 in acme/web, #1287.
@@ -18,14 +18,14 @@ const followCalls = (db: { calls: { method: string; path: string; body: unknown 
 
 test("asleep: review findings wait for the MacBook, with a countdown and the person's two choices", async ({ page }) => {
   const db = await openRunState(page, "r06-asleep-followup");
-  await expect(page.getByTestId("local-headline")).toHaveText("Review findings are waiting for Dana's MacBook");
+  await expect(page.getByTestId("local-headline")).toHaveText("Review findings are waiting for your Mac");
   await expect(page.getByTestId("local-outcome")).toContainText(/Cloud in \d+ min/);
   await expect(page.getByTestId("local-why")).toContainText("2 review findings came in at");
-  await expect(page.getByTestId("local-why")).toContainText("The MacBook is asleep. If it doesn't wake by");
+  await expect(page.getByTestId("local-why")).toContainText("Your Mac is asleep. If it doesn't wake by");
   await expect(page.getByTestId("local-countdown")).toBeVisible();
-  await expect(page.getByTestId("local-why-here")).toContainText("This run started on Dana's MacBook.");
+  await expect(page.getByTestId("local-why-here")).toContainText("This run started on your Mac.");
   await expect(page.getByTestId("local-why-here")).toContainText("wait 10 minutes, then the cloud");
-  await expect(page.getByTestId("local-timeline")).toContainText("Offered to Dana's MacBook. It is asleep");
+  await expect(page.getByTestId("local-timeline")).toContainText("Offered to your Mac. It is asleep");
   const card = page.getByTestId("local-side-follow");
   await expect(card).toContainText("Where follow-ups run");
   await expect(card).toContainText("Asleep");
@@ -33,10 +33,10 @@ test("asleep: review findings wait for the MacBook, with a countdown and the per
   await expect(card).toContainText("Wait 10 minutes, then the cloud");
   await expect(card).toContainText("Merge conflicts, reruns of flaky checks, reverts");
   await expect(card).toContainText("2 of 3 on this pull request");
-  await expect(card).toContainText("4 of 10 for Dana");
+  await expect(card).toContainText("4 of 10 for you");
   await expect(page.getByTestId("local-side-where")).toHaveCount(0);
 
-  await page.getByTestId("local-actions").getByRole("button", { name: "Wait for my MacBook" }).click();
+  await page.getByTestId("local-actions").getByRole("button", { name: "Wait for my Mac" }).click();
   await expect.poll(() => followCalls(db)).toEqual(["wait_for_machine"]);
   db.local = RUN_STATES["r06-asleep-followup"].local;
   await page.reload();
@@ -46,12 +46,12 @@ test("asleep: review findings wait for the MacBook, with a countdown and the per
 
 test("busy: next on the MacBook after another ticket, never stopping it", async ({ page }) => {
   const db = await openRunState(page, "r08-busy");
-  await expect(page.getByTestId("local-headline")).toHaveText("Next on Dana's MacBook, after ACME-415");
+  await expect(page.getByTestId("local-headline")).toHaveText("Next on your Mac, after ACME-415");
   await expect(page.getByTestId("local-outcome")).toContainText("1 ahead");
   await expect(page.getByTestId("local-why")).toContainText("@coderhelm ask from Sam Lee came in at");
-  await expect(page.getByTestId("local-why")).toContainText("The MacBook is busy with ACME-415.");
+  await expect(page.getByTestId("local-why")).toContainText("Your Mac is busy with ACME-415.");
   await expect(page.getByTestId("local-why-here")).toContainText("It has one slot, and ACME-415 holds it.");
-  await expect(page.getByTestId("local-timeline")).toContainText("Queued behind ACME-415 on the MacBook");
+  await expect(page.getByTestId("local-timeline")).toContainText("Queued behind ACME-415 on your Mac");
   const card = page.getByTestId("local-side-follow");
   await expect(card).toContainText("Busy");
   await expect(card).toContainText("@coderhelm ask from Sam Lee");
@@ -62,7 +62,7 @@ test("busy: next on the MacBook after another ticket, never stopping it", async 
   await card.getByRole("button", { name: "Send follow-ups to the cloud" }).click();
   await expect.poll(() => followCalls(db)).toEqual(["cloud_now", "follow_ups_to_cloud"]);
   await expect(card).toContainText("You sent this run's follow-ups there.");
-  await card.getByRole("button", { name: "Follow-ups go to my MacBook again" }).click();
+  await card.getByRole("button", { name: "Follow-ups go to my Mac again" }).click();
   await expect.poll(() => followCalls(db)).toEqual(["cloud_now", "follow_ups_to_cloud", "follow_ups_to_machine"]);
 });
 
