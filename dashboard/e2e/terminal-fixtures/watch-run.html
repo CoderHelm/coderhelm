@@ -1,6 +1,5 @@
- <span class="b u">FERN-128</span>  Let shoppers save a cart for later                                               13m 02s
- <span class="f6"><i>⠋</i></span> <span class="f6">Coding</span><span class="d"> <i>·</i> editing src/cart/SavedItems.tsx</span>
-   <span class="d">round 1 <i>·</i> fernway/shop <i>·</i> 416k tokens on your Claude plan</span>
+ <span class="b u">FERN-128</span>  Let shoppers save a cart for later                                               13m 37s
+ <span class="f6"><i>⠦</i></span> <span class="f6">Coding</span><span class="d"> <i>·</i> fernway/shop <i>·</i> 416k tokens on your Claude plan</span>
 <span class="d"><i class="line" style="width:99ch"></i></span>
 <span class="b"> Plan</span><span class="d">  3 of 7 done</span>
  <span class="f2"><i>✓</i> </span><span class="d">Add a saved list to the cart store</span>
@@ -9,20 +8,21 @@
  <span class="f6"><i>●</i> </span><span class="b">Show saved items under the cart</span>
  <span class="d"><i>○</i> </span>Say when a saved item is sold out
  <span class="d"><i>○</i> </span>Cover the list with tests
- <span class="d"><i>○</i> </span>Describe it in the help page
 <span class="d"><i class="line" style="width:99ch"></i></span>
-<span class="b"> Log</span><span class="d">  live</span>
- <span class="d">22:10:02</span> <span class="d"><i>·</i></span> Edited src/cart/store.ts, src/cart/saved.ts
- <span class="d">22:10:52</span> <span class="f2"><i>✓</i></span> Task 1 done: Saved items sit beside the cart in the store
- <span class="d">22:13:02</span> <span class="f1"><i>✗</i></span> vitest tests: 41 passed, 2 failed
- <span class="d">22:14:00</span> <span class="d"><i>·</i></span> Edited src/cart/saved.ts
- <span class="d">22:14:32</span> <span class="f2"><i>✓</i></span> vitest tests: 43 passed, 0 failed
- <span class="d">22:15:12</span> <span class="f2"><i>✓</i></span> Task 2 done: Keep saved items after sign in
- <span class="d">22:16:12</span> <span class="f6"><i>›</i></span> Priya: Use the same button we have on the wish list
- <span class="d">22:16:24</span> <span class="f6"><i>‹</i></span> Claude: I'll reuse the wish list button for saving and moving back.
- <span class="d">22:17:42</span> <span class="d"><i>·</i></span> Edited src/cart/CartLine.tsx, src/ui/ListButton.tsx
- <span class="d">22:18:36</span> <span class="f2"><i>✓</i></span> typecheck passed
- <span class="d">22:18:42</span> <span class="f2"><i>✓</i></span> Task 3 done: Save and move back buttons on each line
- <span class="d">22:18:48</span> <span class="d"><i>·</i></span> Task 4 started: Show saved items under the cart
+   <span class="f2"><i>✓</i> </span><span class="d">Buttons on each cart line</span>
+   <span class="f6"><i>●</i> </span><span class="b">Saved items under the cart</span>
+   <span class="d"><i>○</i> </span>Tests for the list
+ <span class="f2"><i>✓</i></span> Task 3 done: Save and move back buttons on each line
+ <span class="d"><i>·</i></span> Task 4 started: Show saved items under the cart
+
+ <i>●</i> Now the list itself, under the cart. It takes the same row as a cart line.
+
+ <span class="f6"><i>●</i></span> <span class="b">Edit</span> src/cart/SavedItems.tsx  <span class="d">+3 -1</span>
+   <span class="f1">-   return null;</span>
+   <span class="f2">+   const saved = useSaved();</span>
+   <span class="f2">+   if (!saved.length) return null;</span>
+   <span class="f2">+   return &lt;SavedList lines={saved} />;</span>
+
+ <span class="f6"><i>⠦</i></span> <span class="f6">Editing src/cart/SavedItems.tsx</span><span class="d">  1m 09s</span>
 <span class="d"><i class="line" style="width:99ch"></i></span>
- <span class="b">s</span><span class="d"> say</span>   <span class="b">t</span><span class="d"> take over</span>   <span class="b">x</span><span class="d"> cancel</span>   <span class="b">o</span><span class="d"> open</span>   <span class="b">l</span><span class="d"> whole log</span>   <span class="b">L</span><span class="d"> copy link</span>   <span class="b">esc</span><span class="d"> back</span>   <span class="b">?</span><span class="d"> help</span>
+ <span class="b">up down</span><span class="d"> pick</span>   <span class="b">enter</span><span class="d"> open</span>   <span class="b">e</span><span class="d"> open all</span>   <span class="b">s</span><span class="d"> say</span>   <span class="b">t</span><span class="d"> take over</span>   <span class="b">x</span><span class="d"> cancel</span>   <span class="b">esc</span><span class="d"> back</span>   <span class="b">?</span><span class="d"> help</span>

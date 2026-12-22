@@ -793,19 +793,24 @@ Type `coderhelm` on its own. It opens one screen with every run of yours, live: 
 
 What needs you comes first, then what works now, then how your last runs ended: the pull request, no change needed, cancelled, or why one failed. Pick a run with the arrow keys and press Enter to look inside:
 
-![A run open in the terminal: what it does now, its plan with three of seven tasks done, and its live log](/images/local-runs/watch-run.png)
+![A run open in the terminal: its plan with three of seven tasks done, and Claude's own words, edits and commands as they happen](/images/local-runs/watch-run.png)
+
+A run that works on this machine shows what Claude does as it happens: its own words, each file it reads or edits with the lines that changed, each command with its last lines, and what goes on right now with its time. While a run starts, it says each step: getting the code, making the copy, your setup command, starting Claude. A run that ended here shows the same way.
+
+Tokens are the new ones the run used. What Claude read again from its cache stands beside them inside the run, because it is often the larger number and uses little of your plan.
 
 | Key | What it does |
 | --- | --- |
-| Up, down | Picks a run. Inside a run, scrolls its log. |
-| Enter, Esc | Looks inside a run, and goes back to the list. |
+| Up, down | Picks a run. Inside a run, picks a step. |
+| Enter, Esc | Looks inside a run, and goes back. On a step, Enter opens it: all of the change, or more of what the command said. `e` opens every step. |
+| `g`, `G` | Goes to the start, or to the end, where it follows along again. Page Up, Page Down, space and the wheel scroll. |
 | `y`, `w`, `n` | Answers what Claude asks: allow once, always in this repo, or deny. `y` also starts a ticket that waits for your yes. |
 | `s` | Writes to the run. It reads your words at its next step, and the log shows when it did. What you wrote and didn't send comes back with the next `s`. |
 | `t` | Takes the run over: its copy opens here and Claude goes on in it with you. |
 | `m` | Moves the run before its coding starts. |
 | `x` | Cancels the run. It asks first, and says what happens to the branch, the pull request and the ticket. |
 | `o`, `p`, `L` | Opens the run's page, opens its pull request, copies the link to its page. |
-| `l` | Opens the whole log in your pager, to search and copy. |
+| `l` | Opens the whole log on the same screen. `/` finds a word and `n` the next one. Esc, `q` and left go back. |
 | `?`, `q` | Shows every key, and leaves. |
 
 The last line names only the keys that work on the picked run. Leaving never stops a run. The screen follows the size of your terminal, uses its own colours, and has none with `NO_COLOR` set. When the output isn't a terminal, you get plain text.
