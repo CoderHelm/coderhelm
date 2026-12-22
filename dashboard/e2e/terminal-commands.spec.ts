@@ -3,7 +3,7 @@ import { machine, me, mockLocal, openRunState, runDetail, runLocal } from "./loc
 
 // The runner's watch and steer commands: on Your machine, grouped by what a
 // person wants to do, under the machine's own state; and on a run's page,
-// filled in for that run, with only what the viewer can do.
+// filled in for that run, for the person whose machine it is.
 
 test("Your machine: the state first, then watch, steer, take over and answer asks from the terminal", async ({ page }) => {
   await mockLocal(page);
@@ -37,36 +37,31 @@ test("Your machine: the state first, then watch, steer, take over and answer ask
 test("run page, your run on your machine: attach, say and takeover filled in for it", async ({ page }) => {
   await openRunState(page, "r05-running");
   const row = page.getByTestId("run-terminal");
-  await expect(row).toContainText("Follow or steer it from your terminal on Dana's MacBook");
-  await expect(row.locator("code")).toHaveText(["coderhelm attach run_412", 'coderhelm say run_412 "..."', "coderhelm takeover ACME-412"]);
+  await expect(row).toContainText("Follow or steer it from your terminal on your Mac");
+  await expect(row.locator("code")).toHaveText(["coderhelm attach ACME-412", 'coderhelm say ACME-412 "..."', "coderhelm takeover ACME-412"]);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await row.getByRole("button", { name: "Copy coderhelm takeover ACME-412", exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("coderhelm takeover ACME-412");
 });
 
-test("run page, a teammate's run: only what works from the viewer's own machine, never takeover", async ({ page }) => {
-  await mockLocal(page, {
-    local: runLocal({ person_name: "Sam Patel", machine_name: "Sam's MacBook Pro", can_choose_local: false }),
-    run: runDetail(),
-    me: me({ machines: [machine({ running: [] })] }),
-  });
+test("run page, a ticket-less run: its commands name it by its run id", async ({ page }) => {
+  await mockLocal(page, { local: runLocal(), run: runDetail({ ticket_id: "" }) });
   await page.goto("/runs/detail?id=run_412");
-  const row = page.getByTestId("run-terminal");
-  await expect(row).toContainText("on a machine with CoderHelm installed");
-  await expect(row.locator("code")).toHaveText(["coderhelm attach run_412", 'coderhelm say run_412 "..."']);
-  await expect(row).not.toContainText("takeover");
+  await expect(page.getByTestId("run-terminal").locator("code")).toHaveText(["coderhelm attach run_412", 'coderhelm say run_412 "..."', "coderhelm takeover run_412"]);
 });
 
-test("run page, a teammate's run and no CoderHelm here: no terminal row", async ({ page }) => {
-  await mockLocal(page, {
-    local: runLocal({ person_name: "Sam Patel", machine_name: "Sam's MacBook Pro", can_choose_local: false }),
-    run: runDetail(),
-    me: me({ machines: [], queue: [], recent: [], stats: null }),
+for (const [has, machines] of [["with CoderHelm installed here", [machine({ running: [] })]], ["with no CoderHelm here", []]] as const) {
+  test(`run page, a teammate's run, ${has}: no terminal row`, async ({ page }) => {
+    await mockLocal(page, {
+      local: runLocal({ person_name: "Sam Patel", machine_name: "Sam's MacBook Pro", can_choose_local: false }),
+      run: runDetail(),
+      me: me({ machines: [...machines] }),
+    });
+    await page.goto("/runs/detail?id=run_412");
+    await expect(page.getByTestId("local-headline")).toHaveText("Running on Sam's MacBook Pro");
+    await expect(page.getByTestId("run-terminal")).toHaveCount(0);
   });
-  await page.goto("/runs/detail?id=run_412");
-  await expect(page.getByTestId("local-outcome")).toBeVisible();
-  await expect(page.getByTestId("run-terminal")).toHaveCount(0);
-});
+}
 
 test("run page, moved to the cloud: nothing to follow on a machine, no terminal row", async ({ page }) => {
   await openRunState(page, "r09-moved-to-cloud");

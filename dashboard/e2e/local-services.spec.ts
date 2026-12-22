@@ -59,7 +59,7 @@ test("the run page shows what the round's services were", async ({ page }) => {
   const panel = page.getByTestId("local-services");
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("Local services");
-  await expect(panel).toContainText("Docker Desktop 4.52 on Dana's MacBook");
+  await expect(panel).toContainText("Docker Desktop 4.52 on your Mac");
   await expect(panel).toContainText("Limit 2 CPUs, 2 GB, 5 GB disk");
   await expect(panel.getByTestId("local-service-row")).toHaveCount(2);
   await expect(panel).toContainText("127.0.0.1:55432");

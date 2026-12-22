@@ -91,7 +91,7 @@ export interface LocalRunDetail {
   /** The assignee: whose machine and whose Claude plan. */
   assignee: { name: string; first: string };
   viewer_is_assignee: boolean;
-  machine?: { id: string; name: string; status: "online" | "busy" | "asleep" | "offline" | "paused" | "removed" | "old" } | null;
+  machine?: { id: string; name: string; status: "online" | "busy" | "asleep" | "offline" | "paused" | "removed" | "old"; /** "Mac", or "machine" for any other. */ kind?: "Mac" | "machine"; /** Its person has more than one: its name tells them apart. */ several?: boolean } | null;
   claude?: { version: string; account: string; plan: string } | null;
   /** The run's own copy on the machine. */
   workdir?: string;
@@ -103,6 +103,12 @@ export interface LocalRunDetail {
   /** Tokens on the person's own Claude plan, and on the team's budget (cloud parts). */
   tokens_local: number;
   tokens_team: number;
+  /** Both sides split by kind, when the server sends them. */
+  usage?: import("./local-runs").RunUsage | null;
+  /** A person chose the cloud for it; its machine wasn't the reason. */
+  sent_to_cloud?: boolean;
+  /** Where the work is checked: the machine when the record says so, else CoderHelm's cloud. */
+  check_place?: Place;
   tasks: string[];
   tasks_done: number;
   /** 1-based; null when no task is current. */
@@ -215,16 +221,17 @@ export type Extra =
 export type StageState = "done" | "now" | "next" | "wait" | "fail" | "stop";
 
 export interface Stage {
-  name: "Plan" | "Code" | "Re-check" | "Pull request";
+  name: "Plan" | "Code" | "Check" | "Pull request";
   places: { place: Place; label: string }[];
   state: StageState;
+  /** What it does or did, in a few words; empty when there is nothing true to say yet. */
   sub: string;
 }
 
 export interface Progress {
   title: string;
   right: string;
-  /** "Task 2 of 5". */
+  /** "Task 2 of 5"; empty until the tasks are known. */
   heading: string;
   /** How the current task is drawn: the one live dot, paused, or stopped. */
   mode: "live" | "paused" | "fail";
@@ -251,9 +258,10 @@ export interface LocalRunView {
 
 export type Clock = (iso: string) => string;
 
-/** 41000 is "41k". */
+/** 41000 is "41K", 1400000 is "1.4M": as every other token count reads (lib/usage.ts). */
 export function tokensShort(n: number): string {
-  if (n >= 1000) return `${Math.round(n / 1000)}k`;
+  if (n >= 999_500) return `${Math.round(n / 100_000) / 10}M`;
+  if (n >= 1000) return `${Math.round(n / 1000)}K`;
   return String(n);
 }
 
@@ -270,15 +278,24 @@ const defaultClock: Clock = (iso) => {
   return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 };
 
-function usage(d: LocalRunDetail, short: boolean): string {
-  const who = d.assignee.first;
-  const l = d.tokens_local;
-  const t = d.tokens_team;
-  if (l && t) return short ? `${tokensShort(l)} tokens on ${who}'s plan, ${tokensShort(t)} on the team's` : `${tokensShort(l)} tokens on ${who}'s plan, ${tokensShort(t)} on the team's budget`;
-  if (l) return short ? `${tokensShort(l)} tokens on ${who}'s plan` : `${tokensShort(l)} tokens on ${who}'s Claude plan`;
-  if (t) return `${tokensShort(t)} tokens on the team's budget`;
-  return "Planning on the team's budget";
+/** Whose Claude plan, as the viewer reads it: "your Claude plan", "Dana's Claude plan". */
+export function planOf(d: Pick<LocalRunDetail, "viewer_is_assignee" | "assignee">): string {
+  return d.viewer_is_assignee ? "your Claude plan" : `${d.assignee.first}'s Claude plan`;
 }
+
+/** A run's machine in a label: "Your Mac" to its person, its own name to anyone else. */
+export function machineLabel(d: Pick<LocalRunDetail, "viewer_is_assignee" | "assignee" | "machine">): string {
+  if (!d.viewer_is_assignee) return d.machine?.name ?? `${d.assignee.first}'s machine`;
+  return `Your ${d.machine?.kind ?? (/mac/i.test(d.machine?.name ?? "") ? "Mac" : "machine")}`;
+}
+
+/** The same inside a sentence: "your Mac"; a machine's own name stays as it is. */
+export function machineInText(d: Parameters<typeof machineLabel>[0]): string {
+  return machineLabel(d).replace(/^Your /, "your ");
+}
+
+/** What "Continue in Claude yourself" does; the button, its question and `coderhelm takeover` say the same. */
+export const TAKE_OVER_LINE = "Continuing yourself stops the automatic work and hands you the same Claude session and its copy.";
 
 /** The view of one local run, from what the server sends. */
 export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): LocalRunView {
@@ -294,36 +311,61 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
 
 function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
   const who = d.assignee.first;
-  const mac = d.machine?.name ?? `${who}'s machine`;
-  const short = mac.includes("'s ") ? mac.slice(mac.indexOf("'s ") + 3) : mac;
-  const the = `the ${short}`;
-  const The = `The ${short}`;
+  // The viewer's own machine is "your Mac" to them, never its name or theirs;
+  // anyone else reads whose it is by its name.
+  const mine = d.viewer_is_assignee;
+  const kind = d.machine?.kind ?? (/mac/i.test(d.machine?.name ?? "") ? "Mac" : "machine");
+  const own = d.machine?.name ?? `${who}'s ${kind}`;
+  const mac = mine ? `your ${kind}` : own;
+  const Mac = cap(mac);
+  const short = mine ? kind : own.includes("'s ") ? own.slice(own.indexOf("'s ") + 3) : own;
+  const the = mine ? mac : `the ${short}`;
+  const The = cap(the);
+  const to = mine ? "you" : who;
+  const their = mine ? "your" : pronoun(who);
+  const plan = planOf(d);
+  const author = mine ? "you are the author" : `${who} is the author`;
+  const chip = mine ? `Your ${kind}` : own;
+  const nothing = "Nothing needed from you";
   const n = d.fallback_minutes;
-  const task = d.current_task ?? d.tasks_done + 1;
   const of = d.tasks.length;
+  const task = Math.min(d.current_task ?? d.tasks_done + 1, Math.max(1, of));
+  /** "Task 2 of 5", said only once the plan's tasks are known. */
+  const at = of ? `${d.plan_round ? "Step" : "Task"} ${task} of ${of}` : "";
+  const ofAll = of ? `${of} of ${of}, ` : "";
+  /** "at task 2", or nothing while there are no tasks to count. */
+  const atTask = of ? ` at task ${task}` : "";
   const pr = d.pr ? `#${d.pr.number}` : "the pull request";
+  const prBy = d.pr ? `${pr}, ${author}` : cap(author);
   type Spot = { place: Place; label: string };
-  const local: Spot = { place: "local", label: mac };
+  const local: Spot = { place: "local", label: chip };
   const cloud = (label = "CoderHelm cloud"): Spot => ({ place: "cloud", label });
   const both: Spot[] = [local, cloud()];
 
+  const checks: Spot = d.check_place === "local" ? local : cloud("CoderHelm");
   // A plan written on the machine says so in its stage.
-  const P = (state: StageState = "done", sub = `${of} tasks`): Stage => ({ name: "Plan", places: [d.planned_here ? local : cloud("CoderHelm")], state, sub });
-  const C = (state: StageState = "now", sub = `On ${who}'s Claude plan`, places: Spot[] = [local]): Stage => ({ name: "Code", places, state, sub });
-  const R = (state: StageState = "next", sub = "A clean copy, every check", places: Spot[] = [cloud("CoderHelm")]): Stage => ({ name: "Re-check", places, state, sub });
-  const PR = (state: StageState = "next", sub = `${who} is the author`): Stage => ({ name: "Pull request", places: [cloud("CoderHelm")], state, sub });
+  const P = (state: StageState = "done", sub = of && !d.plan_round ? `${of} task${of === 1 ? "" : "s"}` : ""): Stage => ({ name: "Plan", places: [d.planned_here ? local : cloud("CoderHelm")], state, sub });
+  const C = (state: StageState = "now", sub = `On ${plan}`, places: Spot[] = [local]): Stage => ({ name: "Code", places, state, sub });
+  const R = (state: StageState = "next", sub = "A clean copy, every check", places: Spot[] = [checks]): Stage => ({ name: "Check", places, state, sub });
+  const PR = (state: StageState = "next", sub = cap(author)): Stage => ({ name: "Pull request", places: [cloud("CoderHelm")], state, sub });
 
-  const online = `Assigned to ${who}, and ${pronoun(who)} ${short} was online.`;
-  const stats: [string, string][] = [["Time", minutesShort(d.minutes)], ["AI usage", usage(d, false)]];
-  const right = `${minutesShort(d.minutes)} · ${usage(d, true)}`;
+  const online = `Assigned to ${to}, and ${their} ${short} was online.`;
+  const stats: [string, string][] = [["Time", minutesShort(d.minutes)]];
+  // The tokens have their own line, per side (lib/run-usage.ts).
+  const right = minutesShort(d.minutes);
   const updated = (from: string) => ({ kind: "live" as const, text: `Updated ${ago(d.updated_at)} from ${from}` });
   const prog = (mode: Progress["mode"], foot: Progress["foot"], onMachine = true, title = "Working on it"): Progress => ({
-    title, right, heading: `${d.plan_round ? "Step" : "Task"} ${task} of ${of}`, mode, foot, onMachine,
+    title, right, heading: at, mode, foot, onMachine,
   });
-  const base = { whyHere: online, stats, side: { where: true, reach: true, gains: false, machine: "online" as LocalRunView["side"]["machine"], why: `Assigned to you, and your ${short} was online.` } };
+  const base = { whyHere: online, stats, side: { where: true, reach: true, gains: false, machine: "online" as LocalRunView["side"]["machine"], why: online } };
   const countdown = (): Extra => ({ kind: "countdown", waited: d.waited_minutes ?? 0, of: n });
   const cloudAt = d.cloud_at ? clock(d.cloud_at) : "";
   const cloudIn = d.waited_minutes !== undefined ? Math.max(0, n - d.waited_minutes) : n;
+  /** The viewer's own machine is on and can take the run now. */
+  const canHaveIt = mine && !!d.machine && d.machine.status === "online";
+  const fixChoices: Action[] = mine
+    ? [{ id: "fix_local", label: `Fix on my ${kind}`, primary: true, icon: "laptop" }, { id: "fix_cloud", label: "Fix in the cloud", icon: "cloud" }]
+    : [{ id: "fix_cloud", label: "Fix in the cloud", primary: true, icon: "cloud" }];
 
   switch (d.state) {
     case "awaiting_start":
@@ -332,13 +374,13 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "Needs you", tone: "waiting" },
         here: local,
         outcome: {
-          tone: "waiting", headline: `Start ${d.ticket} on ${mac}?`,
-          why: `You asked to be asked before each start. ${cloudAt ? `No answer by ${cloudAt}, and it goes where your offline choice says.` : "Nothing starts until you say yes."}`,
-          who: "Waiting for you", actions: [{ id: "start", label: "Start", primary: true, icon: "laptop" }, { id: "cloud", label: "Run in cloud instead", icon: "cloud" }],
-          extras: [{ kind: "note", text: `Or in a terminal on the ${short}: coderhelm start ${d.ticket}` }],
+          tone: "waiting", headline: mine ? `Start ${d.ticket} on ${mac}?` : `Waiting for ${who} to start it on ${their} ${short}`,
+          why: `${mine ? "You" : who} asked to be asked before each start. ${cloudAt ? `No answer by ${cloudAt}, and it goes where ${mine ? "your" : `${who}'s`} offline choice says.` : `Nothing starts until ${mine ? "you say" : `${who} says`} yes.`}`,
+          who: mine ? "Waiting for you" : nothing, actions: [...(mine ? [{ id: "start" as const, label: "Start", primary: true, icon: "laptop" as const }] : []), { id: "cloud", label: "Run in cloud instead", icon: "cloud" }],
+          extras: mine ? [{ kind: "note", text: `Or in a terminal on ${the}: coderhelm start ${d.ticket}` }] : [],
         },
-        stages: [P(), C("wait", "Waits for your yes"), R(), PR()],
-        whyHere: `Assigned to ${who}, and ${pronoun(who)} ${short} is online.`,
+        stages: [P(), C("wait", `Waits for ${mine ? "your" : `${who}'s`} yes`), R(), PR()],
+        whyHere: `Assigned to ${to}, and ${their} ${short} is online.`,
         progress: null,
       };
     case "planning":
@@ -346,9 +388,9 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         ...base,
         pill: { label: "Planning", tone: "queued" },
         here: cloud("Planning in CoderHelm"),
-        outcome: { tone: "queued", headline: "CoderHelm is writing the plan", why: `${mac} starts as soon as the plan is ready, usually within 2 minutes.`, who: "Nothing needed from you", actions: [{ id: "read_plan", label: "Read the plan so far" }], extras: [] },
+        outcome: { tone: "queued", headline: "CoderHelm is writing the plan", why: `${Mac} starts as soon as the plan is ready, usually within 2 minutes.`, who: nothing, actions: [{ id: "read_plan", label: "Read the plan so far" }], extras: [] },
         stages: [P("now", "Reading the code"), C("next", "Starts when the plan is ready"), R(), PR()],
-        whyHere: `Assigned to ${who}, and ${pronoun(who)} ${short} is online.`,
+        whyHere: `Assigned to ${to}, and ${their} ${short} is online.`,
         progress: null,
         side: { ...base.side, gains: true },
       };
@@ -359,7 +401,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         here: local,
         outcome: { tone: "queued", headline: `Waiting for ${mac} to pick it up`, why: "The plan is ready and sent to the runner. It usually starts within a few seconds.", who: `Sent ${ago(d.updated_at)}`, actions: [{ id: "cloud", label: "Run in cloud instead" }], extras: [] },
         stages: [P(), C("next", "Sent to the runner"), R(), PR()],
-        whyHere: `Assigned to ${who}, and ${pronoun(who)} ${short} is online.`,
+        whyHere: `Assigned to ${to}, and ${their} ${short} is online.`,
         progress: null,
         side: { ...base.side, gains: true },
       };
@@ -374,15 +416,15 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           tone: "waiting", headline: `Waiting for ${mac}: ${reason}`,
           why: timed
             ? `${reason === "asleep or off" && d.offline_since ? `Offline since ${clock(d.offline_since)}. ` : ""}If it isn't back by ${cloudAt}, CoderHelm's cloud runs this.`
-            : `It runs as soon as ${the} can take it. Nothing moves to the cloud on its own; run it in the cloud now or pick another machine.`,
-          who: timed ? `Cloud in ${cloudIn} min` : "Waiting for your machine",
-          actions: [{ id: "cloud", label: "Run in the cloud now", primary: true, icon: "cloud" }, { id: "pick_machine", label: "Pick another machine", icon: "laptop" }],
+            : `It runs as soon as ${the} can take it. Nothing moves to the cloud on its own; run it in the cloud now${mine ? " or pick another machine" : ""}.`,
+          who: timed ? `Cloud in ${cloudIn} min` : `Waiting for ${mac}`,
+          actions: [{ id: "cloud", label: "Run in the cloud now", primary: true, icon: "cloud" }, ...(mine ? [{ id: "pick_machine" as const, label: "Pick another machine", icon: "laptop" as const }] : [])],
           extras: timed ? [countdown()] : [],
         },
         stages: [P(), C("wait", `Waiting for ${the}`), R(), PR()],
-        whyHere: `Assigned to ${who}. ${cap(pronoun(who))} ${short} was last seen ${d.heard_at ? ago(d.heard_at) : "a while ago"}.`,
+        whyHere: `Assigned to ${to}. ${cap(their)} ${short} was last seen ${d.heard_at ? ago(d.heard_at) : "a while ago"}.`,
         progress: null,
-        side: { ...base.side, machine: "offline", why: timed ? `Assigned to you. Your ${short} was offline, so it waits ${n} min first.` : `Assigned to you. It waits for your ${short}.` },
+        side: { ...base.side, machine: "offline", why: timed ? `Assigned to ${to}. ${cap(their)} ${short} was offline, so it waits ${n} min first.` : `Assigned to ${to}. It waits for ${mac}.` },
       };
     }
     case "queued":
@@ -393,21 +435,22 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         outcome: {
           tone: "queued", headline: `Next on ${mac}, after ${d.ahead?.ticket ?? "the run before it"}`,
           why: `${The} runs one ticket at a time, and ${d.ahead?.ticket ?? "the run before it"} has about ${d.ahead?.minutes_left ?? 5} minutes left.`,
-          who: "Nothing needed from you", actions: [{ id: "cloud", label: "Run in cloud now", primary: true }, { id: "two_at_once", label: "Run two at once" }], extras: [{ kind: "queue" }],
+          who: nothing, actions: [{ id: "cloud", label: "Run in cloud now", primary: true }, ...(mine ? [{ id: "two_at_once" as const, label: "Run two at once" }] : [])], extras: [{ kind: "queue" }],
         },
         stages: [P(), C("wait", "Second in line"), R(), PR()],
-        whyHere: `Assigned to ${who}, and ${pronoun(who)} ${short} is online but busy.`,
+        whyHere: `Assigned to ${to}, and ${their} ${short} is online but busy.`,
         progress: null,
         side: { ...base.side, machine: "busy" },
       };
     case "running": {
-      const extras: Extra[] = d.own_checkout ? [{ kind: "own_changes", path: d.own_checkout.path, uncommitted: d.own_checkout.uncommitted }] : [];
+      const extras: Extra[] = mine ? [{ kind: "note", text: TAKE_OVER_LINE }] : [];
+      if (d.own_checkout && mine) extras.push({ kind: "own_changes", path: d.own_checkout.path, uncommitted: d.own_checkout.uncommitted });
       return {
         ...base,
         pill: { label: "Running", tone: "live" },
         here: local,
-        outcome: { tone: "live", headline: `Running on ${mac}`, why: `Claude Code works in ${d.project?.copy === "your_clone" && d.project.clone ? `a separate copy of ${d.project.clone}` : `its own copy of ${d.repo}`}, on ${who}'s Claude plan.`, who: "Nothing needed from you", actions: d.viewer_is_assignee ? [{ id: "take_over", label: "Take over on my machine", icon: "laptop" }, { id: "cloud", label: "Send to cloud", icon: "cloud" }] : [{ id: "pause", label: "Pause", icon: "pause" }, { id: "cloud", label: "Send to cloud", icon: "cloud" }], extras },
-        stages: [P(), C("now", `Task ${task} of ${of}`), R(), PR()],
+        outcome: { tone: "live", headline: `Running on ${mac}`, why: `Claude Code works in ${d.project?.copy === "your_clone" && d.project.clone ? `a separate copy of ${d.project.clone}` : `its own copy of ${d.repo}`}, on ${plan}.`, who: nothing, actions: mine ? [{ id: "take_over", label: "Continue in Claude yourself", icon: "laptop" }, { id: "cloud", label: "Send to cloud", icon: "cloud" }] : [{ id: "cloud", label: "Send to cloud", icon: "cloud" }], extras },
+        stages: [P(), C("now", at), R(), PR()],
         progress: prog("live", updated(mac)),
         side: { ...base.side, gains: true },
       };
@@ -418,11 +461,11 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "No updates", tone: "waiting" },
         here: local,
         outcome: {
-          tone: "waiting", headline: `${mac} stopped reporting`,
+          tone: "waiting", headline: `${Mac} stopped reporting`,
           why: `Last heard at ${d.heard_at ? clock(d.heard_at) : "a while ago"}, maybe asleep. If nothing arrives by ${cloudAt}, the cloud carries on from the last commit.`,
-          who: `Cloud in ${cloudIn} min`, actions: [{ id: "cloud", label: "Send to cloud now", primary: true }, { id: "wait", label: "Keep waiting" }], extras: [],
+          who: `Cloud in ${cloudIn} min`, actions: [{ id: "cloud", label: "Send to cloud now", primary: true }, ...(mine ? [{ id: "wait" as const, label: "Keep waiting" }] : [])], extras: [],
         },
-        stages: [P(), C("wait", `Quiet since task ${task}`), R(), PR()],
+        stages: [P(), C("wait", of ? `Quiet since task ${task}` : "Quiet"), R(), PR()],
         progress: prog("paused", { kind: "stalled", text: `No update for ${d.updated_at ? agoMin(d.updated_at) : 0} min` }),
         side: { ...base.side, machine: "asleep" },
       };
@@ -431,8 +474,8 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         ...base,
         pill: { label: "Needs you", tone: "waiting" },
         here: local,
-        outcome: { tone: "waiting", headline: "Claude has a question for you", why: `It stopped at task ${task} of ${of} and waits for your answer. ${The} stays ready.`, who: d.question ? `Asked ${ago(d.question.asked_at)}` : undefined, actions: [], extras: [{ kind: "question" }] },
-        stages: [P(), C("wait", `Waiting on ${who}`), R(), PR()],
+        outcome: { tone: "waiting", headline: mine ? "Claude has a question for you" : `Claude has a question for ${who}`, why: `It stopped${of ? ` at task ${task} of ${of}` : ""} and waits for ${mine ? "your" : "an"} answer. ${The} stays ready.`, who: d.question ? `Asked ${ago(d.question.asked_at)}` : undefined, actions: [], extras: [{ kind: "question" }] },
+        stages: [P(), C("wait", `Waiting on ${to}`), R(), PR()],
         progress: prog("paused", { kind: "static", text: `Updated ${ago(d.updated_at)} from ${mac}` }),
       };
     case "asleep":
@@ -441,9 +484,9 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "Waiting", tone: "waiting" },
         here: local,
         outcome: {
-          tone: "waiting", headline: `${mac} went to sleep`,
-          why: `Work is saved up to task ${d.tasks_done}. If ${the} isn't back by ${cloudAt}, the cloud carries on from there and the copy on the ${short} is deleted. A restart doesn't pick it back up.`,
-          who: `Cloud at ${cloudAt}`, actions: [{ id: "cloud", label: "Send to cloud now", primary: true }, { id: "wait", label: "Keep waiting" }], extras: [countdown()],
+          tone: "waiting", headline: `${Mac} went to sleep`,
+          why: `Work is saved${d.tasks_done ? ` up to task ${d.tasks_done}` : ""}. If ${the} isn't back by ${cloudAt}, the cloud carries on from there and the copy on ${the} is deleted. A restart doesn't pick it back up.`,
+          who: `Cloud at ${cloudAt}`, actions: [{ id: "cloud", label: "Send to cloud now", primary: true }, ...(mine ? [{ id: "wait" as const, label: "Keep waiting" }] : [])], extras: [countdown()],
         },
         stages: [P(), C("wait", `Asleep since ${d.heard_at ? clock(d.heard_at) : "a while"}`), R(), PR()],
         progress: prog("paused", { kind: "stalled", text: `No update for ${d.updated_at ? agoMin(d.updated_at) : 0} min` }),
@@ -454,20 +497,20 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         ...base,
         pill: { label: "Running", tone: "live" },
         here: cloud(),
-        outcome: { tone: "live", headline: `Moved to CoderHelm's cloud at ${d.moved_at ? clock(d.moved_at) : ""}`.trim(), why: endWhy(d.end_code, mac) ?? `${mac} stopped reporting for ${n} minutes, so the cloud picked up from task ${d.tasks_done}'s commit and the copy on the ${short} was deleted. Nothing was lost.`, who: "Nothing needed from you", actions: [{ id: "local", label: "Open on my machine", icon: "laptop" }], extras: [] },
-        stages: [P(), C("now", `Tasks ${list(d, "local")} local, the rest in the cloud`, both), R(), PR()],
-        whyHere: endShort(d.end_code) ? `Assigned to ${who}. It left ${pronoun(who)} ${short} because ${endShort(d.end_code)}.` : `Assigned to ${who}. ${cap(pronoun(who))} ${short} was asleep for ${n} minutes.`,
+        outcome: { tone: "live", headline: `Moved to CoderHelm's cloud at ${d.moved_at ? clock(d.moved_at) : ""}`.trim(), why: endWhy(d.end_code, mac, Mac) ?? `${Mac} stopped reporting for ${n} minutes, so the cloud picked up from ${d.tasks_done ? `task ${d.tasks_done}'s commit` : "the last commit"} and the copy on ${the} was deleted. Nothing was lost.`, who: nothing, actions: canHaveIt ? [{ id: "local", label: `Move to my ${kind}`, icon: "laptop" }] : [], extras: [] },
+        stages: [P(), C("now", of ? `Tasks ${list(d, "local")} on ${the}, the rest in the cloud` : "The rest in the cloud", both), R(), PR()],
+        whyHere: endShort(d.end_code) ? `Assigned to ${to}. It left ${their} ${short} because ${endShort(d.end_code)}.` : `Assigned to ${to}. ${cap(their)} ${short} was asleep for ${n} minutes.`,
         progress: { ...prog("live", updated("CoderHelm cloud"), false) },
-        side: endShort(d.end_code) ? { ...base.side, why: `Assigned to you. It moved because ${endShort(d.end_code)}.` } : { ...base.side, machine: "asleep", why: `Assigned to you. Your ${short} slept for ${n} minutes, so it moved.` },
+        side: endShort(d.end_code) ? { ...base.side, why: `Assigned to ${to}. It moved because ${endShort(d.end_code)}.` } : { ...base.side, machine: "asleep", why: `Assigned to ${to}. ${cap(their)} ${short} slept for ${n} minutes, so it moved.` },
       };
     case "woke_after_move":
       return {
         ...base,
         pill: { label: "PR open", tone: "merged" },
         here: null,
-        outcome: { tone: "merged", headline: `Your ${short} stopped; the cloud finished this`, why: `It woke at ${d.woke_at ? clock(d.woke_at) : ""}, saw the run had moved, and deleted its copy. Your files were never touched.`, who: "Nothing needed from you", actions: [{ id: "open_pr", label: "Open pull request", primary: true }, { id: "see_review", label: "See the review" }], extras: [] },
-        stages: [P(), C("done", `Tasks ${list(d, "local")} local, ${list(d, "cloud")} cloud`, both), R("done", recheck(d)), PR("done", `${pr}, ${who} is the author`)],
-        whyHere: `Assigned to ${who}. ${cap(pronoun(who))} ${short} was asleep for ${n} minutes.`,
+        outcome: { tone: "merged", headline: `${Mac} stopped; the cloud finished this`, why: `It woke at ${d.woke_at ? clock(d.woke_at) : ""}, saw the run had moved, and deleted its copy. ${mine ? "Your own" : `${who}'s own`} files were never touched.`, who: nothing, actions: [{ id: "open_pr", label: "Open pull request", primary: true }, { id: "see_review", label: "See the review" }], extras: [] },
+        stages: [P(), C("done", of ? `Tasks ${list(d, "local")} on ${the}, ${list(d, "cloud")} in the cloud` : "", both), R("done", recheck(d)), PR("done", prBy)],
+        whyHere: `Assigned to ${to}. ${cap(their)} ${short} was asleep for ${n} minutes.`,
         progress: null,
       };
     case "cloud_to_local":
@@ -476,14 +519,14 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "Running", tone: "live" },
         here: cloud(),
         outcome: {
-          tone: "live", headline: "Running in CoderHelm's cloud", why: `${mac} was offline when the ticket came in. It's back now, so you can take the run over there.`, who: "Nothing needed from you",
-          actions: [{ id: "local", label: "Open on my machine", primary: true, icon: "laptop" }, { id: "pause", label: "Pause", icon: "pause" }],
-          extras: [{ kind: "note", text: `Your ${short} picks up from the last commit, task ${task} of ${of}, and the cloud stops.` }],
+          tone: "live", headline: "Running in CoderHelm's cloud", why: d.sent_to_cloud ? `This run was sent to the cloud.${canHaveIt ? ` ${Mac} is online, so you can move the run there.` : ""}` : `${Mac} was offline when the ticket came in. It's back now${canHaveIt ? ", so you can move the run there" : ""}.`, who: nothing,
+          actions: canHaveIt ? [{ id: "local", label: `Move to my ${kind}`, primary: true, icon: "laptop" }, { id: "pause", label: `Pause my ${kind}`, icon: "pause" }] : [],
+          extras: canHaveIt ? [{ kind: "note", text: `${Mac} picks up from the last commit${at ? `, ${at.toLowerCase()}` : ""}, and the cloud stops.` }] : [],
         },
-        stages: [P(), C("now", `Task ${task} of ${of}`, [cloud()]), R(), PR()],
-        whyHere: `Assigned to ${who}. ${cap(pronoun(who))} ${short} was offline for ${n} minutes.`,
+        stages: [P(), C("now", at, [cloud()]), R(), PR()],
+        whyHere: d.sent_to_cloud ? `Assigned to ${to}, and sent to the cloud by choice.` : `Assigned to ${to}. ${cap(their)} ${short} was offline for ${n} minutes.`,
         progress: prog("live", updated("CoderHelm cloud"), false),
-        side: { ...base.side, why: `Your ${short} was offline when the ticket came in.` },
+        side: { ...base.side, where: !d.sent_to_cloud, why: `${cap(their)} ${short} was offline when the ticket came in.` },
       };
     case "assigned_elsewhere": {
       // Someone else gave it: CoderHelm's cloud runs it until the assignee
@@ -498,13 +541,13 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "Running", tone: "live" },
         here: cloud(),
         outcome: {
-          tone: "live", headline: "Running in CoderHelm's cloud", why: line, who: you ? "Accept to run it on your machine" : "Nothing needed from you",
+          tone: "live", headline: "Running in CoderHelm's cloud", why: line, who: you ? `Accept to run it on ${mac}` : nothing,
           actions: you
-            ? [{ id: "accept", label: "Accept and run on my machine", primary: true, icon: "laptop" }, { id: "pause", label: "Pause", icon: "pause" }]
-            : [{ id: "pause", label: "Pause", icon: "pause" }],
-          extras: [{ kind: "note", text: you ? `Nothing runs on your ${short} until you accept. Your machine settings still decide where and when.` : `Nothing runs on ${who}'s ${short} until ${who} accepts.` }],
+            ? [{ id: "accept", label: `Accept and run on my ${kind}`, primary: true, icon: "laptop" }]
+            : [],
+          extras: [{ kind: "note", text: you ? `Nothing runs on ${mac} until you accept. Your machine settings still decide where and when.` : `Nothing runs on ${who}'s ${short} until ${who} accepts.` }],
         },
-        stages: [P(), C("now", `Task ${task} of ${of}`, [cloud()]), R(), PR("next", "Opened by CoderHelm's app")],
+        stages: [P(), C("now", at, [cloud()]), R(), PR("next", "Opened by CoderHelm's app")],
         whyHere: line,
         progress: prog("live", updated("CoderHelm cloud"), false),
         side: { ...base.side, where: true, reach: false, held_in_cloud: true, why: line },
@@ -518,11 +561,11 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         here: local,
         outcome: {
           tone: "waiting", headline: "Claude needed a command that isn't allowed here",
-          why: `${b?.why ?? `It tried ${b?.kind ?? "a blocked action"}`}, so it was blocked and the run stopped at task ${task}.`,
+          why: `${b?.why ?? `It tried ${b?.kind ?? "a blocked action"}`}, so it was blocked and the run stopped${atTask}.`,
           who: b ? `Stopped ${ago(b.at)}` : undefined,
-          actions: [{ id: "cloud", label: "Run in cloud instead", primary: true, icon: "cloud" }, { id: "settings", label: "Retry with it allowed in settings" }], extras: [{ kind: "blocked" }],
+          actions: [{ id: "cloud", label: "Run in cloud instead", primary: true, icon: "cloud" }, ...(mine ? [{ id: "settings" as const, label: "Retry with it allowed in settings" }] : [])], extras: [{ kind: "blocked" }],
         },
-        stages: [P(), C("stop", `Stopped at task ${task}`), R(), PR()],
+        stages: [P(), C("stop", `Stopped${atTask}`), R(), PR()],
         progress: prog("fail", { kind: "static", text: `Last update ${ago(d.updated_at)}` }),
       };
     }
@@ -532,10 +575,10 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "Not started", tone: "danger" },
         here: local,
         outcome: {
-          tone: "danger", headline: `${mac} is missing ${d.toolchain?.tool ?? "a tool"}`,
+          tone: "danger", headline: `${Mac} is missing ${d.toolchain?.tool ?? "a tool"}`,
           why: `${d.repo} builds with ${d.toolchain?.need ?? d.toolchain?.tool ?? "it"}, so the runner didn't start. Install it, or let the cloud run it.`,
-          who: "Nothing has run", actions: [{ id: "cloud", label: "Run in cloud now", primary: true }, { id: "retry", label: `Try my ${short} again` }],
-          extras: d.toolchain ? [{ kind: "fix_line", label: `Fix it with one line on the ${short}`, command: d.toolchain.fix }] : [],
+          who: "Nothing has run", actions: [{ id: "cloud", label: "Run in cloud now", primary: true }, ...(mine ? [{ id: "retry" as const, label: `Try my ${kind} again` }] : [])],
+          extras: d.toolchain && mine ? [{ kind: "fix_line", label: `Fix it with one line on ${the}`, command: d.toolchain.fix }] : [],
         },
         stages: [P(), C("fail", `Missing ${d.toolchain?.tool ?? "a tool"}`), R(), PR()],
         progress: null,
@@ -546,15 +589,15 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "Running", tone: "live" },
         here: cloud(),
         outcome: {
-          tone: "live", headline: "Running in the cloud: your runner is out of date",
-          why: `${mac} has runner ${d.runner?.version ?? "an old version"} and your team needs ${d.runner?.min_version ?? "a newer one"} or newer, so the cloud took it.`,
-          who: "Nothing needed from you", actions: [{ id: "check_again", label: "Check again" }],
-          extras: d.runner ? [{ kind: "fix_line", label: "Update the runner for your next ticket", command: d.runner.fix }] : [],
+          tone: "live", headline: `Running in the cloud: ${mine ? "your" : `${who}'s`} runner is out of date`,
+          why: `${Mac} has runner ${d.runner?.version ?? "an old version"} and your team needs ${d.runner?.min_version ?? "a newer one"} or newer, so the cloud took it.`,
+          who: nothing, actions: [{ id: "check_again", label: "Check again" }],
+          extras: d.runner && mine ? [{ kind: "fix_line", label: "Update the runner for your next ticket", command: d.runner.fix }] : [],
         },
-        stages: [P(), C("now", `Task ${task} of ${of}`, [cloud()]), R(), PR()],
-        whyHere: `Assigned to ${who}. ${cap(pronoun(who))} runner is older than the team allows.`,
+        stages: [P(), C("now", at, [cloud()]), R(), PR()],
+        whyHere: `Assigned to ${to}. ${cap(their)} runner is older than the team allows.`,
         progress: prog("live", updated("CoderHelm cloud"), false),
-        side: { ...base.side, machine: "old", why: "Your runner is below the team's lowest version." },
+        side: { ...base.side, machine: "old", why: `${cap(their)} runner is below the team's lowest version.` },
       };
     case "claude_signed_out":
       return {
@@ -562,12 +605,12 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "Waiting", tone: "waiting" },
         here: local,
         outcome: {
-          tone: "waiting", headline: `Claude Code is signed out on ${mac}`, why: "The runner can't start Claude without your sign in. Sign in and it starts by itself.",
+          tone: "waiting", headline: `Claude Code is signed out on ${mac}`, why: mine ? "The runner can't start Claude without your sign in. Sign in and it starts by itself." : `It starts by itself once ${who} signs in there.`,
           who: `Cloud in ${cloudIn} min`, actions: [{ id: "cloud", label: "Run in cloud now", primary: true }],
-          extras: [{ kind: "fix_line", label: `Run this on the ${short} and sign in`, command: "coderhelm claude-login" }],
+          extras: mine ? [{ kind: "fix_line", label: `Run this on ${the} and sign in`, command: "coderhelm claude-login" }] : [],
         },
         stages: [P(), C("wait", "Needs a sign in"), R(), PR()],
-        whyHere: `Assigned to ${who}, and ${pronoun(who)} ${short} is online.`,
+        whyHere: `Assigned to ${to}, and ${their} ${short} is online.`,
         progress: null,
       };
     case "repo_not_allowed":
@@ -575,9 +618,9 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         ...base,
         pill: { label: "Running", tone: "live" },
         here: cloud(),
-        outcome: { tone: "live", headline: `Running in the cloud: ${d.repo} stays off laptops`, why: `Your team runs ${d.repo} only in CoderHelm's cloud, so this ticket went there.`, who: "Nothing needed from you", actions: [{ id: "team_rule", label: "See the team's rule" }], extras: [] },
-        stages: [P(), C("now", `Task ${task} of ${of}`, [cloud()]), R(), PR()],
-        whyHere: `Assigned to ${who}. The team keeps ${d.repo} on the cloud.`,
+        outcome: { tone: "live", headline: `Running in the cloud: ${d.repo} stays off laptops`, why: `Your team runs ${d.repo} only in CoderHelm's cloud, so this ticket went there.`, who: nothing, actions: [{ id: "team_rule", label: "See the team's rule" }], extras: [] },
+        stages: [P(), C("now", at, [cloud()]), R(), PR()],
+        whyHere: `Assigned to ${to}. The team keeps ${d.repo} on the cloud.`,
         progress: prog("live", updated("CoderHelm cloud"), false),
         side: { ...base.side, why: `Team rule: ${d.repo} runs only in the cloud.` },
       };
@@ -587,11 +630,11 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "Stopped", tone: "danger" },
         here: null,
         outcome: {
-          tone: "danger", headline: `${mac} was removed from the team`,
-          why: `${d.removed?.by ?? "An admin"} removed it at ${d.removed ? clock(d.removed.at) : ""}. The runner stopped and deleted its copy; the ${d.commits} commits it sent are kept.`,
-          who: `Stopped at task ${task}`, actions: [{ id: "cloud", label: "Carry on in the cloud", primary: true }, { id: "close", label: "Close run" }], extras: [],
+          tone: "danger", headline: `${Mac} was removed from the team`,
+          why: `${d.removed?.by ?? "An admin"} removed it at ${d.removed ? clock(d.removed.at) : ""}. The runner stopped and deleted its copy; ${d.commits ? `the ${d.commits} commit${d.commits === 1 ? "" : "s"} it sent ${d.commits === 1 ? "is" : "are"} kept` : "it had sent no commits"}.`,
+          who: `Stopped${atTask}`, actions: [{ id: "cloud", label: "Carry on in the cloud", primary: true }, { id: "close", label: "Close run" }], extras: [],
         },
-        stages: [P(), C("stop", `Stopped at task ${task}`), R(), PR()],
+        stages: [P(), C("stop", `Stopped${atTask}`), R(), PR()],
         progress: prog("fail", { kind: "static", text: `Last update ${ago(d.updated_at)}` }, false),
         side: { ...base.side, machine: "removed" },
       };
@@ -600,9 +643,9 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         ...base,
         pill: { label: "Running", tone: "live" },
         here: cloud(),
-        outcome: { tone: "live", headline: "Local runs are paused for the team", why: `${d.team_paused?.by ?? "An admin"} paused them at ${d.team_paused ? clock(d.team_paused.at) : ""}, so this run moved to the cloud from task ${task}.`, who: "Nothing needed from you", actions: [], extras: [] },
-        stages: [P(), C("now", `Tasks ${list(d, "local")} local, the rest in the cloud`, both), R(), PR()],
-        whyHere: `Assigned to ${who}. Local runs are paused for the team.`,
+        outcome: { tone: "live", headline: "Local runs are paused for the team", why: `${d.team_paused?.by ?? "An admin"} paused them at ${d.team_paused ? clock(d.team_paused.at) : ""}, so this run moved to the cloud${of ? ` from task ${task}` : ""}.`, who: nothing, actions: [], extras: [] },
+        stages: [P(), C("now", of ? `Tasks ${list(d, "local")} on ${the}, the rest in the cloud` : "The rest in the cloud", both), R(), PR()],
+        whyHere: `Assigned to ${to}. Local runs are paused for the team.`,
         progress: prog("live", updated("CoderHelm cloud"), false),
         side: { ...base.side, machine: "paused", why: "Local runs are paused for the whole team." },
       };
@@ -612,10 +655,10 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "Paused", tone: "waiting", icon: "pause" },
         here: local,
         outcome: {
-          tone: "waiting", headline: `${who}'s Claude plan hit its limit`,
-          why: `Claude stopped at task ${task} of ${of}. The plan resets at ${d.limit ? clock(d.limit.resets_at) : "its next reset"}, and the ${d.commits} commits so far are saved.`,
+          tone: "waiting", headline: `${cap(plan)} hit its limit`,
+          why: `Claude stopped${of ? ` at task ${task} of ${of}` : ""}. The plan resets at ${d.limit ? clock(d.limit.resets_at) : "its next reset"}, and the work so far is saved.`,
           who: d.limit ? `Since ${clock(d.limit.since)}` : undefined,
-          actions: [{ id: "cloud", label: "Run in cloud now", primary: true }, { id: "wait", label: `Wait for ${d.limit ? clock(d.limit.resets_at) : "the reset"}` }],
+          actions: [{ id: "cloud", label: "Run in cloud now", primary: true }, ...(mine ? [{ id: "wait" as const, label: `Wait for ${d.limit ? clock(d.limit.resets_at) : "the reset"}` }] : [])],
           extras: d.limit?.est_tokens ? [{ kind: "note", text: `The cloud uses the team's token budget, about ${tokensShort(d.limit.est_tokens)} tokens for what's left.` }] : d.limit ? [{ kind: "note", text: "The cloud uses the team's token budget for what's left." }] : [],
         },
         stages: [P(), C("wait", `Plan limit until ${d.limit ? clock(d.limit.resets_at) : "the reset"}`), R(), PR()],
@@ -625,25 +668,25 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
       return {
         ...base,
         pill: { label: "Checks failed", tone: "danger" },
-        here: cloud("Re-check in CoderHelm"),
+        here: d.check_place === "local" ? local : cloud("Checking in CoderHelm"),
         outcome: {
-          tone: "danger", headline: "Tests failed on CoderHelm",
+          tone: "danger", headline: d.check_place === "local" ? "The check failed" : "Tests failed on CoderHelm",
           why: `They passed on ${mac}, but ${failedWords(d)} in a clean copy, so nothing was pushed.`,
-          who: "Nothing is on GitHub yet", actions: [{ id: "fix_local", label: `Fix on my ${short}`, primary: true, icon: "laptop" }, { id: "fix_cloud", label: "Fix in the cloud", icon: "cloud" }], extras: d.checks?.length ? [{ kind: "compare" }] : [],
+          who: "Nothing is on GitHub yet", actions: fixChoices, extras: d.checks?.length ? [{ kind: "compare" }] : [],
         },
-        stages: [P(), C("done", `${of} of ${of}, checks passed locally`), R("fail", recheck(d)), PR("next", "Waits for the re-check")],
+        stages: [P(), C("done", `${ofAll}checks passed there`), R("fail", d.recheck ? recheck(d) : "Failed"), PR("next", "Waits for the check")],
         progress: null,
       };
     case "followup_asleep":
     case "followup_busy": {
       const p = d.follow?.pending;
-      const kind = p?.kind ?? "review_fix";
-      const what = p?.what || followWhat(kind);
+      const asked = p?.kind ?? "review_fix";
+      const what = p?.what || followWhat(asked);
       const came = `${cap(what)} came in${p?.asked_at ? ` at ${clock(p.asked_at)}` : ""}.`;
       const act = !!d.follow?.can_act;
-      const round = `${followKind(kind)} round ${p?.round ?? 1}`;
+      const round = `${followKind(asked)} round ${p?.round ?? 1}`;
       const doneCode = C("done", `Done on ${mac}`);
-      const prDone = PR("done", d.pr ? `#${d.pr.number}, ${who} is the author` : `${who} is the author`);
+      const prDone = PR("done", d.pr ? `#${d.pr.number}, ${author}` : cap(author));
       const off = d.follow ? offWords(d.follow) : `wait ${n} minutes, then the cloud`;
       if (d.state === "followup_busy") {
         const after = p?.after_ticket || "the run before it";
@@ -661,7 +704,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           stages: [P(), doneCode, R("wait", `${round} queued`), prDone],
           whyHere: `This run started on ${mac}. It has one slot, and ${after} holds it.`,
           progress: null,
-          side: { ...base.side, where: false, machine: "busy", why: `Your ${short} is busy with ${after}.` },
+          side: { ...base.side, where: false, machine: "busy", why: `${cap(their)} ${short} is busy with ${after}.` },
         };
       }
       const left = p?.cloud_at ? Math.max(0, Math.round((Date.parse(p.cloud_at) - NOW()) / 60000)) : null;
@@ -671,16 +714,16 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "Waiting", tone: "waiting" },
         here: local,
         outcome: {
-          tone: "waiting", headline: `${followHeadline(kind)} waiting for ${mac}`,
-          why: `${came} ${The} is asleep. ${p?.cloud_at ? `If it doesn't wake by ${clock(p.cloud_at)}, the cloud ${kind === "ci_fix" ? "fixes it" : "fixes them"}.` : `It waits for the ${short}, at most ${d.follow?.max_hold_hours ?? 16} hours.`}`,
+          tone: "waiting", headline: `${followHeadline(asked)} waiting for ${mac}`,
+          why: `${came} ${The} is asleep. ${p?.cloud_at ? `If it doesn't wake by ${clock(p.cloud_at)}, the cloud ${asked === "ci_fix" ? "fixes it" : "fixes them"}.` : `It waits for ${the}, at most ${d.follow?.max_hold_hours ?? 16} hours.`}`,
           who: left !== null ? `Cloud in ${left} min` : "Waits for it",
-          actions: act ? [{ id: "follow_cloud", label: "Run in cloud now", primary: true, icon: "cloud" }, { id: "follow_wait", label: `Wait for my ${short}`, icon: "laptop" }] : [],
+          actions: act ? [{ id: "follow_cloud", label: "Run in cloud now", primary: true, icon: "cloud" }, { id: "follow_wait", label: `Wait for ${mine ? `my ${kind}` : the}`, icon: "laptop" }] : [],
           extras: left !== null && total > 0 ? [{ kind: "countdown", waited: Math.max(0, total - left), of: total }] : [],
         },
         stages: [P(), doneCode, R("wait", `${round} waits`), prDone],
-        whyHere: `This run started on ${mac}. ${cap(possessive(who))} choice when it's off: ${off}.`,
+        whyHere: `This run started on ${mac}. ${mine ? "Your" : cap(possessive(who))} choice when it's off: ${off}.`,
         progress: null,
-        side: { ...base.side, where: false, machine: "asleep", why: `Your ${short} is asleep.` },
+        side: { ...base.side, where: false, machine: "asleep", why: `${cap(their)} ${short} is asleep.` },
       };
     }
     case "review_fixes": {
@@ -690,10 +733,10 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         ...base,
         pill: { label: "Fixing", tone: "live" },
         here: local,
-        outcome: { tone: "live", headline: `Fixing ${findings} review finding${findings === 1 ? "" : "s"} on ${mac}`, why: `CoderHelm's reviewer asked for changes on ${pr}. Claude fixes them in the same copy.`, who: "Nothing needed from you", actions: [{ id: "cloud", label: "Send to cloud", icon: "cloud" }], extras: [] },
-        stages: [P(), C("now", `Fix round ${f?.n ?? 1}`), R("next", "Again after the fixes"), PR("done", `${pr}, ${who} is the author`)],
-        whyHere: `${who} is still the assignee, and ${pronoun(who)} ${short} is online.`,
-        progress: { ...prog("live", { kind: "live", text: `Updated ${ago(d.updated_at)}` }, true, `Fix round ${f?.n ?? 1}`), fixes: true, right: fixTokens(d) ? `${minutesShort(fixMinutes(d))} · ${tokensShort(fixTokens(d))} tokens on ${who}'s plan` : minutesShort(fixMinutes(d)) },
+        outcome: { tone: "live", headline: `Fixing ${findings} review finding${findings === 1 ? "" : "s"} on ${mac}`, why: `CoderHelm's reviewer asked for changes on ${pr}. Claude fixes them in the same copy.`, who: nothing, actions: [{ id: "cloud", label: "Send to cloud", icon: "cloud" }], extras: [] },
+        stages: [P(), C("now", `Fix round ${f?.n ?? 1}`), R("next", "Again after the fixes"), PR("done", prBy)],
+        whyHere: `${mine ? "You are" : `${who} is`} still the assignee, and ${their} ${short} is online.`,
+        progress: { ...prog("live", { kind: "live", text: `Updated ${ago(d.updated_at)}` }, true, `Fix round ${f?.n ?? 1}`), fixes: true, right: fixTokens(d) ? `${minutesShort(fixMinutes(d))} · ${tokensShort(fixTokens(d))} tokens on ${plan}` : minutesShort(fixMinutes(d)) },
       };
     }
     case "ci_fix":
@@ -702,9 +745,9 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           ...base,
           pill: { label: "Fixing", tone: "live" },
           here: local,
-          outcome: { tone: "live", headline: `Fixing a failed CI check on ${mac}`, why: `A check failed on ${pr}. Claude fixes it in the same copy, and CoderHelm checks it again.`, who: "Nothing needed from you", actions: [{ id: "cloud", label: "Send to cloud", icon: "cloud" }], extras: [] },
-          stages: [P(), C("now", `Fix round ${d.fix_round?.n ?? 1}`), R("next", "Again after the fix"), PR("done", `${pr}, ${who} is the author`)],
-          whyHere: `${who} is still the assignee, and ${pronoun(who)} ${short} is online.`,
+          outcome: { tone: "live", headline: `Fixing a failed CI check on ${mac}`, why: `A check failed on ${pr}. Claude fixes it in the same copy, and CoderHelm checks it again.`, who: nothing, actions: [{ id: "cloud", label: "Send to cloud", icon: "cloud" }], extras: [] },
+          stages: [P(), C("now", `Fix round ${d.fix_round?.n ?? 1}`), R("next", "Again after the fix"), PR("done", prBy)],
+          whyHere: `${mine ? "You are" : `${who} is`} still the assignee, and ${their} ${short} is online.`,
           progress: { ...prog("live", { kind: "live", text: `Updated ${ago(d.updated_at)}` }, true, "CI fix"), fixes: true },
         };
       }
@@ -712,11 +755,11 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         ...base,
         pill: { label: "Fixing", tone: "live" },
         here: cloud(),
-        outcome: { tone: "live", headline: "Fixing a failed CI check in the cloud", why: `${d.fix_round?.items[0]?.title.split(":")[0] ?? "A check"} failed on ${pr} and ${mac} is offline, so the cloud is fixing it.`, who: "Nothing needed from you", actions: [{ id: "local", label: "Open on my machine", icon: "laptop" }], extras: [] },
-        stages: [P(), C("done", `Done on ${mac}`), R("now", "CI fix in the cloud", [cloud()]), PR("done", `${pr}, ${who} is the author`)],
-        whyHere: `${mac} is offline, so fixes go to the cloud.`,
-        progress: { ...prog("live", updated("CoderHelm cloud"), false, "CI fix"), fixes: true, right: `${minutesShort(fixMinutes(d))} · ${tokensShort(fixTokens(d))} tokens on the team's budget` },
-        side: { ...base.side, machine: "offline", why: `Your ${short} is offline, so this fix runs in the cloud.` },
+        outcome: { tone: "live", headline: "Fixing a failed CI check in the cloud", why: `${d.fix_round?.items[0]?.title.split(":")[0] ?? "A check"} failed on ${pr} and ${mac} is offline, so the cloud is fixing it.`, who: nothing, actions: canHaveIt ? [{ id: "local", label: `Move to my ${kind}`, icon: "laptop" }] : [], extras: [] },
+        stages: [P(), C("done", `Done on ${mac}`), R("now", "CI fix in the cloud", [cloud()]), PR("done", prBy)],
+        whyHere: `${Mac} is offline, so fixes go to the cloud.`,
+        progress: { ...prog("live", updated("CoderHelm cloud"), false, "CI fix"), fixes: true, right: `${minutesShort(fixMinutes(d))} · ${tokensShort(fixTokens(d))} tokens in CoderHelm's cloud` },
+        side: { ...base.side, machine: "offline", why: `${cap(their)} ${short} is offline, so this fix runs in the cloud.` },
       };
     case "ci_reproducing": {
       const r = d.repro;
@@ -728,11 +771,11 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         outcome: {
           tone: "live", headline: `Reproducing the failed check on ${mac}`,
           why: `${r?.check || "A check"} failed on ${pr}. The runner runs the failing tests the way the job does, then Claude fixes what fails.`,
-          who: "Nothing needed from you", actions: [{ id: "cloud", label: "Send to cloud", icon: "cloud" }], extras: [],
+          who: nothing, actions: [{ id: "cloud", label: "Send to cloud", icon: "cloud" }], extras: [],
         },
-        stages: [P(), C("now", `CI fix round ${n}`), R("next", "CoderHelm's CI decides", [cloud("CoderHelm")]), PR("done", `${pr}, ${who} is the author`)],
-        whyHere: `${who} is still the assignee, and ${pronoun(who)} ${short} is online.`,
-        progress: { ...prog("live", { kind: "live", text: `Updated ${ago(d.updated_at)} from ${mac}` }, true, `CI fix round ${n}`), fixes: true, repro: true, right: fixTokens(d) ? `${minutesShort(fixMinutes(d))} · ${tokensShort(fixTokens(d))} tokens on ${who}'s plan` : minutesShort(fixMinutes(d)) },
+        stages: [P(), C("now", `CI fix round ${n}`), R("next", "CoderHelm's CI decides", [cloud("CoderHelm")]), PR("done", prBy)],
+        whyHere: `${mine ? "You are" : `${who} is`} still the assignee, and ${their} ${short} is online.`,
+        progress: { ...prog("live", { kind: "live", text: `Updated ${ago(d.updated_at)} from ${mac}` }, true, `CI fix round ${n}`), fixes: true, repro: true, right: fixTokens(d) ? `${minutesShort(fixMinutes(d))} · ${tokensShort(fixTokens(d))} tokens on ${plan}` : minutesShort(fixMinutes(d)) },
       };
     }
     case "ci_checking": {
@@ -746,12 +789,12 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         outcome: {
           tone: "live", headline: `Fixed on ${mac}. CoderHelm's CI is checking it`,
           why: reproduced
-            ? `The test that failed in CI failed on the ${short} too, then passed after the fix. CI on the pull request decides.`
-            : `The fix is pushed. What the ${short} saw is below, as a note. CI on the pull request decides.`,
-          who: "Nothing needed from you", actions: d.pr ? [{ id: "see_commit", label: "See the commit" }] : [], extras: [],
+            ? `The test that failed in CI failed on ${the} too, then passed after the fix. CI on the pull request decides.`
+            : `The fix is pushed. What ${the} saw is below, as a note. CI on the pull request decides.`,
+          who: nothing, actions: d.pr ? [{ id: "see_commit", label: "See the commit" }] : [], extras: [],
         },
-        stages: [P(), C("done", `CI fix round ${n}`), R("now", `CI running on ${pr}`, [cloud("CoderHelm")]), PR("done", `${pr}, ${who} is the author`)],
-        whyHere: `${who} is still the assignee, and ${pronoun(who)} ${short} is online.`,
+        stages: [P(), C("done", `CI fix round ${n}`), R("now", `CI running on ${pr}`, [cloud("CoderHelm")]), PR("done", prBy)],
+        whyHere: `${mine ? "You are" : `${who} is`} still the assignee, and ${their} ${short} is online.`,
         progress: null,
       };
     }
@@ -764,10 +807,10 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         outcome: {
           tone: "live", headline: "This check can't run on a laptop, so Claude works from the log",
           why: d.repro ? cannotWords(d.repro) : "The check needs what never reaches a laptop.",
-          who: "Nothing needed from you", actions: [{ id: "cloud", label: "Send to cloud", icon: "cloud" }], extras: [],
+          who: nothing, actions: [{ id: "cloud", label: "Send to cloud", icon: "cloud" }], extras: [],
         },
-        stages: [P(), C("now", `CI fix round ${n}`), R("next", "CoderHelm's CI decides", [cloud("CoderHelm")]), PR("done", `${pr}, ${who} is the author`)],
-        whyHere: `${who} is still the assignee, and ${pronoun(who)} ${short} is online.`,
+        stages: [P(), C("now", `CI fix round ${n}`), R("next", "CoderHelm's CI decides", [cloud("CoderHelm")]), PR("done", prBy)],
+        whyHere: `${mine ? "You are" : `${who} is`} still the assignee, and ${their} ${short} is online.`,
         progress: null,
       };
     }
@@ -782,28 +825,28 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           tone: "danger", headline: `Passed on ${mac}, failed in CI`,
           why: `${test} fails in CI after the fix. The likeliest difference is ${df?.likeliest ?? "something in the environment"}.`,
           who: "CI decides",
-          actions: [{ id: "fix_local", label: `Fix on my ${short}`, primary: true, icon: "laptop" }, { id: "fix_cloud", label: "Fix in the cloud", icon: "cloud" }],
+          actions: fixChoices,
           extras: df ? [{ kind: "differs" }] : [],
         },
-        stages: [P(), C("done", `CI fix round ${df?.round ?? 1}`), R("fail", `${df?.ci_failed ?? 1} test still fails`, [cloud("CoderHelm")]), PR("done", `${pr}, ${who} is the author`)],
-        whyHere: `${who} is still the assignee, and ${pronoun(who)} ${short} is online.`,
+        stages: [P(), C("done", `CI fix round ${df?.round ?? 1}`), R("fail", `${df?.ci_failed ?? 1} test still fails`, [cloud("CoderHelm")]), PR("done", prBy)],
+        whyHere: `${mine ? "You are" : `${who} is`} still the assignee, and ${their} ${short} is online.`,
         progress: null,
       };
     }
     case "conflict":
       return {
         ...base,
-        stats: [["Time", `${minutesShort(d.minutes)} of work`], ["AI usage", usage(d, false)]],
+        stats: [["Time", `${minutesShort(d.minutes)} of work`]],
         pill: { label: "Conflict", tone: "waiting" },
         here: null,
         outcome: {
           tone: "waiting", headline: `${pr} conflicts with main`,
           why: `${d.conflict?.by_ticket ?? "Another change"} changed ${d.conflict?.file ?? "the same file"} on main ${d.conflict ? ago(d.conflict.since) : ""}. CoderHelm can update the branch for you.`.replace("  ", " "),
           who: d.conflict ? `Since ${ago(d.conflict.since)}` : undefined,
-          actions: [{ id: "fix_local", label: `Fix on my ${short}`, primary: true, icon: "laptop" }, { id: "fix_cloud", label: "Fix in the cloud", icon: "cloud" }], extras: [],
+          actions: fixChoices, extras: [],
         },
         stages: [P(), C("done", `Done on ${mac}`), R("done", recheck(d)), PR("wait", `${pr} can't merge yet`)],
-        whyHere: `${who} is the assignee, and ${pronoun(who)} ${short} is online.`,
+        whyHere: `${mine ? "You are" : `${who} is`} the assignee, and ${their} ${short} is online.`,
         progress: null,
       };
     case "finished":
@@ -812,16 +855,16 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         pill: { label: "PR open", tone: "merged" },
         here: null,
         outcome: {
-          tone: "success", headline: `PR ${pr} opened`, why: `Written on ${mac} and checked on CoderHelm. ${who} is the author; the reviewer and merge watch carry on.`, verified: true,
+          tone: "success", headline: `PR ${pr} opened`, why: `Written on ${mac} and checked ${d.check_place === "local" ? "there" : "on CoderHelm"}. ${cap(author)}; the reviewer and merge watch carry on.`, verified: true,
           actions: [{ id: "open_pr", label: "Open pull request", primary: true }, { id: "see_review", label: "See the review" }], extras: [{ kind: "rate" }],
         },
-        stages: [P(), C("done", `${minutesShort(d.minutes)} on ${who}'s plan`), R("done", recheck(d)), PR("done", `${pr}, ${who} is the author`)],
+        stages: [P(), C("done", `${minutesShort(d.minutes)} on ${plan}`), R("done", recheck(d)), PR("done", prBy)],
         progress: null,
       };
     case "closed_unmerged":
       return {
         ...base,
-        stats: [["Time", `${minutesShort(d.minutes)} of work`], ["AI usage", usage(d, false)]],
+        stats: [["Time", `${minutesShort(d.minutes)} of work`]],
         pill: { label: "Closed", tone: "muted", icon: "x" },
         here: null,
         outcome: {
@@ -829,13 +872,13 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           why: `${d.closed?.by ?? "Someone"} closed it at ${d.closed ? clock(d.closed.at) : ""}${d.closed?.reason ? `: “${d.closed.reason}”` : "."}`,
           who: "Nothing was merged", actions: [{ id: "new_run", label: "Start a new run" }, { id: "tell_why", label: "Tell CoderHelm why" }], extras: [],
         },
-        stages: [P(), C("done", `${minutesShort(d.minutes)} on ${who}'s plan`), R("done", recheck(d)), PR("stop", `Closed by ${d.closed?.by ?? "someone"}`)],
+        stages: [P(), C("done", `${minutesShort(d.minutes)} on ${plan}`), R("done", recheck(d)), PR("stop", `Closed by ${d.closed?.by ?? "someone"}`)],
         progress: null,
       };
     case "reverted":
       return {
         ...base,
-        stats: [["Time", `${minutesShort(d.minutes)} of work`], ["AI usage", usage(d, false)]],
+        stats: [["Time", `${minutesShort(d.minutes)} of work`]],
         pill: { label: "Reverted", tone: "attention" },
         here: null,
         outcome: {
@@ -843,7 +886,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           why: `${d.reverted?.by ?? "Someone"} reverted it in #${d.reverted?.pr ?? ""} because ${d.reverted?.reason ?? "it broke something"}.`,
           who: "Learning counts this as a miss", actions: [{ id: "new_run", label: "Start a fix run", primary: true }, { id: "read_revert", label: "Read the revert" }], extras: [],
         },
-        stages: [P(), C("done", `${minutesShort(d.minutes)} on ${who}'s plan`), R("done", recheck(d)), PR("stop", "Merged, then reverted")],
+        stages: [P(), C("done", `${minutesShort(d.minutes)} on ${plan}`), R("done", recheck(d)), PR("stop", "Merged, then reverted")],
         progress: null,
       };
     case "planning_here":
@@ -853,14 +896,14 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         here: local,
         outcome: d.tasks_done >= of ? {
           tone: "live", headline: "CoderHelm checks the plan",
-          why: `${mac} wrote it on ${who}'s Claude plan. CoderHelm checks it like any plan, then the code starts.`,
-          who: "Nothing needed from you", actions: [], extras: [],
+          why: `${Mac} wrote it on ${plan}. CoderHelm checks it like any plan, then the code starts.`,
+          who: nothing, actions: [], extras: [],
         } : {
           tone: "live", headline: `Planning on ${mac}`,
-          why: `Claude Code reads the code read-only on ${who}'s Claude plan. The plan comes back to CoderHelm, which checks it like any plan, then the code starts.`,
-          who: "Nothing needed from you", actions: [], extras: [],
+          why: `Claude Code reads the code read-only on ${plan}. The plan comes back to CoderHelm, which checks it like any plan, then the code starts.`,
+          who: nothing, actions: [], extras: [],
         },
-        stages: [{ name: "Plan", places: [local], state: "now", sub: `Step ${task} of ${of}` }, C("next", "Starts when the plan is ready"), R(), PR()],
+        stages: [{ name: "Plan", places: [local], state: "now", sub: d.tasks_done >= of ? "Checking it" : at }, C("next", "Starts when the plan is ready"), R(), PR()],
         progress: prog("live", updated(mac), true, "Planning"),
         side: { ...base.side, gains: true },
       };
@@ -872,7 +915,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         outcome: {
           tone: "queued", headline: `Waiting for ${mac} to plan`,
           why: `If it doesn't start within 2 minutes, CoderHelm plans in its cloud and the run says why.`,
-          who: "Nothing needed from you", actions: [], extras: [],
+          who: nothing, actions: [], extras: [],
         },
         stages: [{ name: "Plan", places: [local], state: "wait", sub: `Waiting for ${the}` }, C("next", "Starts when the plan is ready"), R(), PR()],
         progress: null,
@@ -885,24 +928,24 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         here: null,
         outcome: {
           tone: "waiting", headline: d.viewer_is_assignee ? "You took this over" : `${who} took this over`,
-          why: `Its copy stays on ${mac} with the work so far, and Claude's conversation when your team keeps them. CoderHelm writes nothing for it until it's given back, then goes on from ${pronoun(who)} changes.`,
-          who: `With ${who}`,
+          why: `Its copy stays on ${mac} with the work so far, and Claude's conversation when ${mine ? "your" : "the"} team keeps them. CoderHelm writes nothing for it until it's given back, then goes on from ${their} changes.`,
+          who: `With ${to}`,
           actions: d.viewer_is_assignee ? [{ id: "give_back", label: "Give it back", primary: true }] : [],
-          extras: d.viewer_is_assignee ? [{ kind: "note", text: `In a terminal on the ${short}: coderhelm giveback ${d.ticket}` }] : [],
+          extras: d.viewer_is_assignee ? [{ kind: "note", text: `In a terminal on ${the}: coderhelm giveback ${d.ticket}` }] : [],
         },
-        stages: [P(), C("wait", `${who} finishes it`), R(), PR()],
+        stages: [P(), C("wait", mine ? "You finish it" : `${who} finishes it`), R(), PR()],
         progress: null,
       };
     case "reassigned": {
-      const to = d.reassigned?.to ?? "someone else";
-      const toFirst = to.split(" ")[0];
+      const next = d.reassigned?.to ?? "someone else";
+      const toFirst = next.split(" ")[0];
       return {
         ...base,
         pill: { label: "Running", tone: "live" },
         here: local,
-        outcome: { tone: "live", headline: `Reassigned to ${to} while running`, why: `It finishes on ${mac} so no work is lost. Fix rounds after the pull request go where ${toFirst}'s settings say.`, who: "Nothing needed from you", actions: [{ id: "hand_over", label: `Hand to ${toFirst} now` }], extras: [] },
-        stages: [P(), C("now", `Task ${task} of ${of}`), R(), PR("next", `${toFirst} is the author`)],
-        whyHere: `Was assigned to ${who} when it started. ${to} is the assignee since ${d.reassigned ? clock(d.reassigned.at) : "then"}.`,
+        outcome: { tone: "live", headline: `Reassigned to ${next} while running`, why: `It finishes on ${mac} so no work is lost. Fix rounds after the pull request go where ${toFirst}'s settings say.`, who: nothing, actions: [{ id: "hand_over", label: `Hand to ${toFirst} now` }], extras: [] },
+        stages: [P(), C("now", at), R(), PR("next", `${toFirst} is the author`)],
+        whyHere: `Was assigned to ${to} when it started. ${next} is the assignee since ${d.reassigned ? clock(d.reassigned.at) : "then"}.`,
         progress: prog("live", { kind: "live", text: `Updated ${ago(d.updated_at)}` }),
       };
     }
@@ -911,17 +954,17 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         ...base,
         pill: { label: "Sending", tone: "live" },
         here: cloud("Sending to CoderHelm"),
-        outcome: { tone: "live", headline: "Sending the work to CoderHelm", why: `${mac} finished all ${of} tasks. CoderHelm checks the change before anything reaches GitHub.`, who: "Nothing needed from you", actions: [], extras: [] },
-        stages: [P(), C("done", `${of} of ${of}, on ${who}'s Claude plan`), R("next", "Starts when the upload lands"), PR()],
+        outcome: { tone: "live", headline: "Sending the work to CoderHelm", why: `${Mac} finished ${of ? `all ${of} tasks` : "the work"}. CoderHelm checks the change before anything reaches GitHub.`, who: nothing, actions: [], extras: [] },
+        stages: [P(), C("done", `${ofAll}on ${plan}`), R("next", "Starts when the upload lands"), PR()],
         progress: null,
       };
     case "checking":
       return {
         ...base,
         pill: { label: "Checking", tone: "live" },
-        here: cloud("Re-check in CoderHelm"),
-        outcome: { tone: "live", headline: "Checking the work on CoderHelm", why: "Running tests in CoderHelm's sandbox, in a clean copy.", who: "Nothing needed from you", actions: [], extras: [] },
-        stages: [P(), C("done", `${of} of ${of}, checks passed locally`), R("now", "Running every check"), PR()],
+        here: d.check_place === "local" ? local : cloud("Checking in CoderHelm"),
+        outcome: { tone: "live", headline: "Checking the work on CoderHelm", why: "Running tests in CoderHelm's sandbox, in a clean copy.", who: nothing, actions: [], extras: [] },
+        stages: [P(), C("done", `${ofAll}checks passed there`), R("now", "Running every check"), PR()],
         progress: null,
       };
     case "held_files":
@@ -934,7 +977,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           why: "Keep them and CoderHelm checks the whole change, or drop them and it checks the rest. Nothing is pushed until you choose.",
           who: "Waiting for you", actions: [{ id: "keep_all", label: "Keep them", primary: true }], extras: [{ kind: "held" }],
         },
-        stages: [P(), C("done", `${of} of ${of}, on ${who}'s Claude plan`), R("wait", "Waits for your choice"), PR()],
+        stages: [P(), C("done", `${ofAll}on ${plan}`), R("wait", "Waits for your choice"), PR()],
         progress: null,
       };
     case "refused":
@@ -945,9 +988,9 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         outcome: {
           tone: "danger", headline: "CoderHelm didn't accept this change",
           why: d.refused?.[0]?.message ? `${d.refused[0].message} Nothing was pushed.` : "Something in the change can't go to GitHub from a run. Nothing was pushed.",
-          who: "Nothing is on GitHub", actions: [{ id: "fix_cloud", label: "Fix in the cloud", primary: true, icon: "cloud" }, { id: "fix_local", label: `Fix on my ${short}`, icon: "laptop" }], extras: [{ kind: "refused" }],
+          who: "Nothing is on GitHub", actions: [{ id: "fix_cloud", label: "Fix in the cloud", primary: true, icon: "cloud" }, ...(mine ? [{ id: "fix_local" as const, label: `Fix on my ${kind}`, icon: "laptop" as const }] : [])], extras: [{ kind: "refused" }],
         },
-        stages: [P(), C("done", `${of} of ${of}, on ${who}'s Claude plan`), R("fail", "Refused before the checks"), PR("next", "Nothing pushed")],
+        stages: [P(), C("done", `${ofAll}on ${plan}`), R("fail", "Refused before the checks"), PR("next", "Nothing pushed")],
         progress: null,
       };
     case "not_set_up":
@@ -955,9 +998,9 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         ...base,
         pill: { label: "Running", tone: "live" },
         here: cloud(),
-        outcome: { tone: "live", headline: "Running in CoderHelm's cloud", why: `${who} hasn't set up ${pronoun(who)} machine, so it runs here, as always.`, who: "Nothing needed from you", actions: [], extras: d.viewer_is_assignee ? [{ kind: "nudge" }] : [] },
-        stages: [P(), C("now", `Task ${task} of ${of}`, [cloud()]), R(), PR()],
-        whyHere: `Assigned to ${who}, who doesn't run tickets on a machine yet.`,
+        outcome: { tone: "live", headline: "Running in CoderHelm's cloud", why: `${mine ? "You haven't" : `${who} hasn't`} set up ${their} machine, so it runs here, as always.`, who: nothing, actions: [], extras: d.viewer_is_assignee ? [{ kind: "nudge" }] : [] },
+        stages: [P(), C("now", at, [cloud()]), R(), PR()],
+        whyHere: mine ? "Assigned to you, and you don't run tickets on a machine yet." : `Assigned to ${who}, who doesn't run tickets on a machine yet.`,
         progress: prog("live", updated("CoderHelm cloud"), false),
         side: { ...base.side, where: false },
       };
@@ -1094,6 +1137,27 @@ export interface RunFacts {
   closed_by?: string | null;
   closed_at?: string | null;
   closed_reason?: string | null;
+  current_pass?: string | null;
+  /** Where the plan is written and how far it is (the run's `plan_where`). */
+  plan_where?: { on: string; state?: string } | null;
+  /** The run's own tokens: what CoderHelm's cloud used. */
+  cloud_tokens?: number;
+}
+
+/**
+ * Whether the plan is being written, and where. The run's `plan_where` says it
+ * for a plan whose round has reported nothing yet; a round that codes is past
+ * the plan whatever an older field still says.
+ */
+export function planningNow(f: Pick<RunFacts, "status" | "current_pass" | "plan_where">, round: { kind: string; state?: string } | undefined): "machine" | "machine_waits" | "cloud" | null {
+  const live = ["running", "pending", "queued"].includes(f.status);
+  if (!live || (round && round.kind !== "plan")) return null;
+  const pass = f.current_pass ?? "";
+  if (pass && !/^(?:triage|plan)(?::|$)/.test(pass)) return null;
+  const p = f.plan_where;
+  if (p?.on === "mac") return p.state === "waiting" ? "machine_waits" : p.state === "running" ? "machine" : null;
+  if (round) return null;
+  return p?.on === "cloud" && p.state !== "done" && !!pass ? "cloud" : null;
 }
 
 const BLOCKED_LINE: Record<string, string> = {
@@ -1180,7 +1244,7 @@ export function ownFromLocal(l: unknown): { local_review: LocalReview | null; se
  * sentence for the run page, or null when the code has nothing to add.
  * `{mac}` is the machine's name.
  */
-export function endWhy(code: string | undefined, mac: string): string | null {
+export function endWhy(code: string | undefined, mac: string, Mac = mac): string | null {
   switch (code) {
     case "R-CLAUDE-SIGNED-OUT": return `Claude is signed out on ${mac}, so the cloud picked up from the last commit. Run coderhelm claude-login there to bring the next run back.`;
     case "R-CLAUDE-CHANGED": return `Claude Code changed version on ${mac} during the run, so the cloud picked up from the last commit.`;
@@ -1188,13 +1252,13 @@ export function endWhy(code: string | undefined, mac: string): string | null {
     case "R-PRODUCTION-ENV": return `A setting in the run's local files on ${mac} looks like production, so the run stopped before anything ran and the cloud took it. coderhelm logs on ${mac} names it.`;
     case "R-SECRET-IN-CHANGE": return `The change held a value from ${mac}'s local files, so nothing was uploaded and the cloud took the run. The copy stays on ${mac}; coderhelm logs names the file.`;
     case "R-SANDBOX-UNAVAILABLE": return `Claude's sandbox couldn't start on ${mac}, so the cloud picked up. Run coderhelm fix there.`;
-    case "R-DISK": return `${mac} ran out of disk space for the run's copy, so the cloud picked up.`;
+    case "R-DISK": return `${Mac} ran out of disk space for the run's copy, so the cloud picked up.`;
     case "R-RUNNER-RESTARTED": return `The CoderHelm app on ${mac} restarted during the run, so the cloud picked up from the last saved commit.`;
     case "R-STALL": return `Claude made no progress for a while on ${mac}, so the cloud picked up from the last commit.`;
     case "R-WALL-TIME": return `The run reached the team's time limit on ${mac}, so the cloud picked up from the last commit.`;
     case "R-DENIALS": return `Claude kept needing something runs aren't allowed on ${mac}, so the cloud picked up from the last commit.`;
-    case "R-UPLOAD-FAILED": return `${mac} couldn't upload the change, so the cloud picked up from the last commit.`;
-    case "R-CLONE-403": return `${mac} couldn't read the repository on GitHub, so the cloud took the run.`;
+    case "R-UPLOAD-FAILED": return `${Mac} couldn't upload the change, so the cloud picked up from the last commit.`;
+    case "R-CLONE-403": return `${Mac} couldn't read the repository on GitHub, so the cloud took the run.`;
     default: return null;
   }
 }
@@ -1260,10 +1324,16 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   const first = person.split(" ")[0];
   const machineName = l.machine_name || `${first}'s machine`;
   const mine = me?.machines.find((m) => m.machine_name === l.machine_name) ?? null;
+  const osKind = mine?.os ? (mine.os === "macos" ? ("Mac" as const) : ("machine" as const)) : undefined;
+  // Its person reads "your Mac"; anyone else, its name.
+  const said = l.can_choose_local ? machineLabel({ viewer_is_assignee: true, assignee: { name: person, first }, machine: { id: "", name: machineName, status: "online", kind: osKind } }) : machineName;
+  const theirs = l.can_choose_local ? said.replace(/^Your /, "your ") : said;
   const round = l.rounds.find((r) => r.round === l.round) ?? l.rounds[l.rounds.length - 1];
   // A plan on the machine: its own round, whose checklist is the plan's steps.
-  const planRound = round?.kind === "plan";
-  const plannedHere = l.rounds.some((r) => r.kind === "plan" && r.executor === "local" && r.state === "done");
+  const planning = planningNow(f, round);
+  const planDone = f.plan_where?.on === "mac" && f.plan_where.state === "done";
+  const planRound = planning === "machine" || planning === "machine_waits" || (round?.kind === "plan" && !planDone);
+  const plannedHere = planDone || l.rounds.some((r) => r.kind === "plan" && r.executor === "local" && r.state === "done");
   const tasks = planRound ? PLAN_STEPS : f.tasks;
   const ev = l.progress;
   // When the plan was written on the machine, only this round's steps tick its checklist: a plan's steps never tick the code's tasks.
@@ -1286,14 +1356,16 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   }
   const tasksDone = done.size;
   if (current !== null && done.has(current)) current = null;
-  const usage = [...ev].reverse().find((e) => e.kind === "usage");
+  // Each Claude session reports its own tokens once: a run's are their sum.
+  const usages = ev.flatMap((e) => (e.kind === "usage" ? [e] : []));
+  const usage = usages[usages.length - 1];
   const last = ev[ev.length - 1];
   const started = ev.find((e) => e.kind === "started");
   const blocked = ev.filter((e) => e.kind === "blocked").map((e) => (e.kind === "blocked" ? { at: e.at, kind: `${BLOCKED_LINE[e.class] ?? "An action"}${e.first_word ? ` (${e.first_word})` : ""}`, command: e.first_word || e.tool } : null)).filter((x): x is NonNullable<typeof x> => !!x);
   const fixing = round && round.kind !== "plan" && round.kind !== "initial" && round.kind !== "answer" && round.kind !== "continue" && round.state === "working";
   const startedAt = f.created_at;
-  const minutes = usage && usage.kind === "usage" ? usage.minutes : Math.max(1, Math.round((now - Date.parse(startedAt)) / 60000));
-  const tokensLocal = usage && usage.kind === "usage" ? usage.input_tokens + usage.output_tokens : 0;
+  const minutes = usage ? usage.minutes : Math.max(1, Math.round((now - Date.parse(startedAt)) / 60000));
+  const tokensLocal = l.usage?.claude_plan?.total_tokens ?? usages.reduce((n, u) => n + u.input_tokens + u.output_tokens, 0);
   const fallbackMin = me?.team.fallback_minutes ?? 10;
   const waited = l.fallback_at ? Math.max(0, fallbackMin - Math.round((Date.parse(l.fallback_at) - now) / 60000)) : undefined;
   const removed = mine?.state === "removed";
@@ -1311,14 +1383,13 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   for (const r of l.rounds) {
     if (r.round === 0 || r.kind === "initial" || !r.started_at) continue;
     const what = r.kind === "ci_fix" ? "a CI fix" : r.kind === "review_fix" ? "the reviewer's findings" : r.kind === "human_review" ? "review comments" : r.kind === "answer" ? "your answer" : "from the last commit";
-    events.push({ at: r.started_at, where: r.executor, text: `Round ${r.round}: ${r.kind === "continue" ? "carried on " : "working on "}${what}, ${r.executor === "local" ? `on ${machineName}` : "in CoderHelm's cloud"}`, tone: r.state === "failed" ? "bad" : r.state === "working" ? "now" : "done" });
+    events.push({ at: r.started_at, where: r.executor, text: `Round ${r.round}: ${r.kind === "continue" ? "carried on " : "working on "}${what}, ${r.executor === "local" ? `on ${theirs}` : "in CoderHelm's cloud"}`, tone: r.state === "failed" ? "bad" : r.state === "working" ? "now" : "done" });
   }
   const pending = l.follow?.pending;
   if (pending?.asked_at && (pending.state === "waiting_for_machine" || pending.state === "queued_behind")) {
-    const short = machineName.includes("'s ") ? machineName.slice(machineName.indexOf("'s ") + 3) : machineName;
     events.push(pending.state === "waiting_for_machine"
-      ? { at: pending.asked_at, where: null, text: `Offered to ${machineName}. It is asleep`, tone: "warn" }
-      : { at: pending.asked_at, where: "local", text: `Queued behind ${pending.after_ticket || "the run before it"} on the ${short}`, tone: "now" });
+      ? { at: pending.asked_at, where: null, text: `Offered to ${theirs}. It is asleep`, tone: "warn" }
+      : { at: pending.asked_at, where: "local", text: `Queued behind ${pending.after_ticket || "the run before it"} on ${theirs}`, tone: "now" });
   }
   events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
@@ -1333,6 +1404,8 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   else if (pending?.state === "waiting_for_machine") state = "followup_asleep";
   else if (pending?.state === "queued_behind") state = "followup_busy";
   else if (fixing) state = round.kind === "ci_fix" ? "ci_fix" : "review_fixes";
+  else if (planning === "cloud" && l.executor === "local") state = "planning";
+  else if (planning === "machine_waits") state = "plan_waiting";
   else if (planRound && (st === "running" || st === "uploading" || st === "checking")) state = "planning_here";
   else if (planRound && (st === "offered" || st === "queued" || st === "waiting_for_machine" || st === "awaiting_start")) state = "plan_waiting";
   else if (round && round.kind === "ci_fix" && round.executor === "local" && reproItemOf((l.evidence ?? []).find((e) => e.round === round.round)) && (st === "pushed" || st === "checking" || st === "uploading")) state = "ci_checking";
@@ -1384,7 +1457,10 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     repo: f.repo,
     assignee: { name: person, first },
     viewer_is_assignee: l.can_choose_local,
-    machine: { id: mine?.device_id ?? "", name: machineName, status: removed ? "removed" : mine?.state === "offline" ? "offline" : mine?.state === "paused" ? "paused" : (mine?.readiness ?? []).includes("runner_too_old") ? "old" : "online" },
+    machine: { id: mine?.device_id ?? "", name: machineName, status: removed ? "removed" : mine?.state === "offline" ? "offline" : mine?.state === "paused" ? "paused" : (mine?.readiness ?? []).includes("runner_too_old") ? "old" : "online",
+      kind: osKind,
+      several: (me?.machines ?? []).filter((m) => m.state !== "removed" && m.state !== "left").length > 1,
+    },
     claude: started && started.kind === "started" ? { version: started.claude_version, account: "", plan: "" } : mine ? { version: mine.claude_version, account: "", plan: "" } : null,
     workdir: undefined,
     own_checkout: null,
@@ -1393,10 +1469,13 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     started_at: startedAt,
     minutes,
     tokens_local: tokensLocal,
-    tokens_team: 0,
+    tokens_team: l.usage?.cloud?.total_tokens ?? f.cloud_tokens ?? 0,
+    usage: l.usage ?? null,
+    sent_to_cloud: l.route_reason === "override_cloud" || l.placement?.why === "chose_cloud" || undefined,
+    check_place: l.trust === "checked_on_machine_only" ? "local" : undefined,
     tasks,
     tasks_done: planRound ? done.size : tasksDone,
-    current_task: planChecked ? null : current ?? (state === "running" || state === "planning_here" || state === "needs_answer" || state === "stalled" || state === "asleep" || state === "plan_limit" || state === "moved_to_cloud" || state === "cloud_to_local" ? Math.min(tasksDone + 1, Math.max(1, f.tasks.length)) : null),
+    current_task: planChecked ? null : current ?? (state === "running" || state === "planning_here" || state === "needs_answer" || state === "stalled" || state === "asleep" || state === "plan_limit" || state === "moved_to_cloud" || state === "cloud_to_local" ? Math.min(tasksDone + 1, Math.max(1, tasks.length)) : null),
     activity: activityOf(ev),
     updated_at: heard,
     heard_at: heard,

@@ -243,7 +243,7 @@ In the API and MCP, the choice is `where`: `cloud` or `machine:<id>`. `GET /api/
 
 CoderHelm decides where a run codes once its plan is done. If it chose the cloud (your machine was asleep, say), you can still move the run to a machine until the cloud writes its first change:
 
-- **Run it on my Mac instead**, at the top of the run page, if the ticket is assigned to you.
+- **Move to my Mac**, at the top of the run page, if the ticket is assigned to you.
 - **Move to a machine** next to it lists the same machines as **Run on**, with their status and why one can't be picked. An admin can pick any machine whose owner allows that kind of work. Anyone can pick their own.
 - In a terminal, `coderhelm move FWY-412 --to here` moves it to that machine. `--to mine` lets CoderHelm pick one of your machines, and `--to "Mac Studio"` names one.
 
@@ -255,41 +255,52 @@ It works the other way too. A run still waiting for your machine goes to the clo
 
 ![A run on a person's machine: who does each part where, the plan's tasks ticked off as the machine reports, and what the run can reach](/images/local-runs/run-page.png)
 
-The top of the run page says where the code gets written, and why. A reason reads like "This repo isn't picked on your Mac". Until the plan is done, you can pick **Run it in the cloud instead**. The assignee can also pick **Run it on my Mac instead**.
+The top of the run page says where the code gets written, and why. A reason reads like "This repo isn't picked on your Mac". Until the plan is done, you can pick **Run it in the cloud instead**. The assignee can also pick **Move to my Mac**.
 
 A run's first step, reading the ticket and its comments and picking the repo, always happens on CoderHelm's servers, before anything is decided about where the plan and the code go. While it does, the top of the run page says **Reading the ticket**, and "Choosing a repository" while a Jira ticket's repo isn't picked ("Choosing repositories" for a ticket that names several): no machine is named before its repo is known. Once the repo is picked and your Mac is ready for it, it adds "Your Mac takes the plan and code next" (or "Your Mac codes it after the plan" when CoderHelm writes the plan), or the assignee's name for someone else's Mac. Otherwise it names no place yet; the place shows once the plan starts.
 
-The plan is written on your machine or in the cloud. The code is written on your machine. The second check and the pull request are always CoderHelm's. **Why here** gives the reason in one line.
+The plan is written on your machine or in the cloud. The code is written on your machine. The check and the pull request are always CoderHelm's. **Why here** gives the reason in one line.
 
 While the run works, the plan's tasks tick off as your machine reports. You answer Claude's questions on the run page, from any device.
 
 When the run leaves the plan, it says why. The run page lists it under **Where it left the plan**, and CoderHelm's reviewer reads it too.
 
+The page speaks to whoever reads it. On your own run it says **Running on your Mac**. A teammate reads whose machine it is, such as **Running on Dana's MacBook**, and can send it to the cloud but not act on that machine.
+
+### Tokens on your plan and in the cloud
+
+A run can use tokens in two places. The run page shows them beside each other and never adds them up:
+
+- **On your Claude plan**: what Claude Code used on your machine. It never counts toward your team's token limit. A teammate reads **On Dana's Claude plan**.
+- **CoderHelm cloud**: what CoderHelm used. Only this counts toward the [team's limit](/concepts/token-limits).
+
+A side that used nothing isn't shown. The run's **Details** tab splits each side into new input, tokens read from the cache and output, and lists your machine's steps when it reports them.
+
 Each state says what happened and what you can do:
 
 | What you see | What it means | What you can do |
 | --- | --- | --- |
-| Waiting for Dana's MacBook | The machine is offline. The cloud runs it when the wait is up. | Run in cloud now, or Keep waiting |
-| Next on Dana's MacBook | Another ticket runs there first. | Run in cloud now |
-| Dana's MacBook stopped reporting | The machine went quiet, maybe asleep. The cloud carries on from its last save. | Send to cloud now, or Keep waiting |
+| Waiting for your Mac | The machine is offline. The cloud runs it when the wait is up. | Run in cloud now, or Keep waiting |
+| Next on your Mac | Another ticket runs there first. | Run in cloud now |
+| Your Mac stopped reporting | The machine went quiet, maybe asleep. The cloud carries on from its last save. | Send to cloud now, or Keep waiting |
 | Claude has a question for you | The run waits for your answer. | Answer it |
-| Dana's Claude plan hit its limit | Claude stopped until the plan resets. | Run in cloud now, or Wait for the reset |
-| Tests failed on CoderHelm | They passed on the machine but failed in a clean copy. Nothing was pushed. | Fix on my machine, or Fix in the cloud |
+| Your Claude plan hit its limit | Claude stopped until the plan resets. | Run in cloud now, or Wait for the reset |
+| Tests failed on CoderHelm | They passed on the machine but failed in a clean copy. Nothing was pushed. | Fix on my Mac, or Fix in the cloud |
 | This change also edits a file the plan didn't name | Nothing is pushed until you choose. | Keep them, or drop each file |
 | CoderHelm didn't accept this change | It changes what runs can't change, or adds what looks like a secret. Nothing was pushed. | Fix in the cloud, or on your machine |
-| Moved to CoderHelm's cloud | The machine slept past the wait. Nothing was lost. | Open on my machine |
+| Moved to CoderHelm's cloud | The machine slept past the wait. Nothing was lost. | Move to my Mac |
 | You took this over | The copy is on your machine. CoderHelm writes nothing for it. | Give it back |
 
 ## Take a run over, and give it back
 
-To finish a run yourself, choose **Take over on my machine**, or run `coderhelm takeover FWY-412`. Claude stops at its next check-in. Then:
+To finish a run yourself, choose **Continue in Claude yourself**, or run `coderhelm takeover FWY-412`. They do the same: the automatic work stops at Claude's next check-in, and you get the same Claude session and its copy. Only the person whose machine it is can do this. Then:
 
 - The run's copy stays on your machine, with the work so far committed. It opens in VS Code, Cursor or Finder.
 - You get the command to carry on, such as `cd ~/.coderhelm/work/run_412 && claude --resume <session>`. It also shows as a notification.
 - Claude's conversation comes along if your team keeps Claude sessions. If not, Claude starts fresh, with every change in the copy.
 - CoderHelm keeps the work so far. It writes nothing while you have the run, and never moves it to the cloud.
 
-![A taken-over run: With you, its copy on Dana's MacBook, and Give it back](/images/local-runs/taken-over.png)
+![A taken-over run: With you, its copy on your Mac, and Give it back](/images/local-runs/taken-over.png)
 
 When you're done, choose **Give it back**, or run `coderhelm giveback FWY-412`. Your commits and uncommitted edits go back, after a check for secrets. CoderHelm carries on from your changes and removes the copy. An asleep machine sends them when it wakes.
 
@@ -301,9 +312,9 @@ Already started a ticket? Run `coderhelm start FWY-412 --from-here` inside your 
 
 Follow-ups go where the run started. They include CI failures, review findings, `@coderhelm` asks and coding after a new plan. A run from your MacBook sends them back there, where its caches are warm. A cloud run keeps them in the cloud. You can still send its next round to your machine from the run page.
 
-![A follow-up waiting for an asleep MacBook: when the cloud takes it, Run in cloud now and Wait for my MacBook, and the Where follow-ups run card](/images/local-runs/follow-ups.png)
+![A follow-up waiting for an asleep MacBook: when the cloud takes it, Run in cloud now and Wait for my Mac, and the Where follow-ups run card](/images/local-runs/follow-ups.png)
 
-- **The machine is asleep or off.** Your choice under [When your laptop is off](#when-your-laptop-is-off) applies. The run page says when the cloud takes over. You can press **Run in cloud now** or **Wait for my MacBook**.
+- **The machine is asleep or off.** Your choice under [When your laptop is off](#when-your-laptop-is-off) applies. The run page says when the cloud takes over. You can press **Run in cloud now** or **Wait for my Mac**.
 - **The machine is busy.** The follow-up waits behind the running ticket, ahead of new ones. It never stops the running ticket. After your team's limit, 30 minutes by default, it goes to the cloud.
 - **More arrives while it waits.** A CI failure and two review comments become one round.
 - **Some work always stays in the cloud.** Merge conflicts, flaky check reruns, reverts and lockfile repairs need no laptop.
@@ -759,7 +770,7 @@ Then choose Colima as the engine. Your team can require such an engine, or Docke
 
 ## Your runs in a terminal
 
-Watch, steer and take over runs from a terminal on a machine with CoderHelm installed. **Your machine** lists these commands under **From your terminal**, grouped the same way, each with a copy button. A run's own page, while it works on a machine, shows **Follow or steer it from your terminal** with the commands filled in for that run: `coderhelm attach`, `coderhelm say` and, on your own run, `coderhelm takeover`. On a teammate's run it shows only what works from your machine, attach and say, and nothing when CoderHelm isn't installed on one of yours.
+Watch, steer and take over runs from a terminal on a machine with CoderHelm installed. **Your machine** lists these commands under **From your terminal**, grouped the same way, each with a copy button. Your run's own page, while it works on your machine, shows **Follow or steer it from your terminal** with the commands filled in for that run: `coderhelm attach FWY-412`, `coderhelm say FWY-412 "..."` and `coderhelm takeover FWY-412`. A run without a ticket is named by its run id. On a teammate's run the page shows no commands: they work on that person's machine.
 
 **Watch**
 
@@ -874,7 +885,7 @@ The team's audit log records machines connecting, runs moving, blocked actions a
 - macOS and Linux only. On Windows, use WSL2.
 - Claude Code only.
 - A container on the machine isn't available yet.
-- A run that moved to the cloud doesn't move back by itself. Choose **Open on my machine** when the machine is back.
+- A run that moved to the cloud doesn't move back by itself. Choose **Move to my Mac** when the machine is back.
 - Team plugins always run in CoderHelm's cloud.
 
 ## Troubleshooting

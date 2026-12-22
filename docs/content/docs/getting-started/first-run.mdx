@@ -86,6 +86,17 @@ Write the branch name exactly as it appears in the repository. If several ticket
 
 A run finishes its work, or stops only for a listed reason, such as a ticket too unclear to act on. The run page always says why in plain words, for example "The ticket doesn't say which page to change". Answer on the ticket and the run starts again. You can also **Retry**, **Reset and re-run** from scratch, or **Cancel** from the run page.
 
+The top of the page always has the same layout: what happened, why, what comes next and one main button. The long text, such as what a check printed, is under **Details**.
+
+| What you see | What to do |
+| --- | --- |
+| It can't start until another pull request merges | Open that pull request, which is linked with its ticket and status. Retry once it merges. |
+| Planning didn't finish, or a check failed | Read the reason, which names the check and its error. Then **Retry**. |
+| Waiting for another change | Nothing. The run goes on by itself after the merge. |
+| No change needed | The plan found the work already done. Open the pull request it names. Close the ticket, or say on it what is still missing and retry. |
+
+In the run's story, a note that repeats shows once, with how often and when it last came. CoderHelm's own notes to itself are under **Details: CoderHelm's own notes**.
+
 New runs also pause when your team reaches a [token limit](/concepts/token-limits).
 
 ## A finished run's pull request

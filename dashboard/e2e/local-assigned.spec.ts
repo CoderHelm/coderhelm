@@ -10,7 +10,7 @@ test("a run someone else assigned says it runs in the cloud until the assignee a
   await openRunState(page, "assigned-elsewhere");
   await expect(page.getByText("Assigned by Sam Lee, so it runs in CoderHelm's cloud until you accept.").first()).toBeVisible();
   await expect(page.getByText("Running in CoderHelm's cloud").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Accept and run on my machine" }).or(page.getByRole("button", { name: "Accept and run on my machine" })).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Accept and run on my Mac" }).or(page.getByRole("button", { name: "Accept and run on my Mac" })).first()).toBeVisible();
   const where = page.getByTestId("local-side-where");
   await expect(where).toHaveAttribute("data-held", "cloud");
   await expect(where).toContainText("CoderHelm's cloud");

@@ -4,7 +4,7 @@
 // or newer reads the TypeScript module as it is).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LOCAL_RUN_STATES, detailFrom, localRunView, setNow, setPronouns } from "../src/lib/local-run-view.ts";
+import { LOCAL_RUN_STATES, detailFrom, localRunView, planOf, setNow, setPronouns } from "../src/lib/local-run-view.ts";
 
 const NOW = Date.parse("2026-12-14T15:31:00Z");
 setNow(() => NOW);
@@ -25,28 +25,28 @@ function base(state, extra = {}) {
 }
 
 const EXPECT = {
-  awaiting_start: ["Start ACME-412 on Dana's MacBook?", "Needs you", { cloud_at: at("15:40") }],
+  awaiting_start: ["Start ACME-412 on your Mac?", "Needs you", { cloud_at: at("15:40") }],
   planning: ["CoderHelm is writing the plan", "Planning"],
-  offered: ["Waiting for Dana's MacBook to pick it up", "Starting"],
-  waiting_machine: ["Waiting for Dana's MacBook: asleep or off", "Waiting", { cloud_at: at("15:39"), waited_minutes: 2, offline_since: at("15:10") }],
-  queued: ["Next on Dana's MacBook, after ACME-405", "Queued", { ahead: { ticket: "ACME-405", minutes_left: 6 } }],
-  running: ["Running on Dana's MacBook", "Running"],
-  stalled: ["Dana's MacBook stopped reporting", "No updates", { cloud_at: at("15:41"), heard_at: at("15:25"), updated_at: at("15:25") }],
+  offered: ["Waiting for your Mac to pick it up", "Starting"],
+  waiting_machine: ["Waiting for your Mac: asleep or off", "Waiting", { cloud_at: at("15:39"), waited_minutes: 2, offline_since: at("15:10") }],
+  queued: ["Next on your Mac, after ACME-405", "Queued", { ahead: { ticket: "ACME-405", minutes_left: 6 } }],
+  running: ["Running on your Mac", "Running"],
+  stalled: ["Your Mac stopped reporting", "No updates", { cloud_at: at("15:41"), heard_at: at("15:25"), updated_at: at("15:25") }],
   needs_answer: ["Claude has a question for you", "Needs you", { question: { text: "Which prices?", asked_at: at("15:28"), task: 3, options: [] } }],
-  asleep: ["Dana's MacBook went to sleep", "Waiting", { cloud_at: at("15:42"), heard_at: at("15:24") }],
+  asleep: ["Your Mac went to sleep", "Waiting", { cloud_at: at("15:42"), heard_at: at("15:24") }],
   moved_to_cloud: ["Moved to CoderHelm's cloud at 15:28", "Running", { moved_at: at("15:28"), tasks_done: 2 }],
-  woke_after_move: ["Your MacBook stopped; the cloud finished this", "PR open", { pr: { number: 1287, url: "https://github.com/acme/web/pull/1287" }, woke_at: at("15:30") }],
+  woke_after_move: ["Your Mac stopped; the cloud finished this", "PR open", { pr: { number: 1287, url: "https://github.com/acme/web/pull/1287" }, woke_at: at("15:30") }],
   cloud_to_local: ["Running in CoderHelm's cloud", "Running"],
   blocked_command: ["Claude needed a command that isn't allowed here", "Stopped", { blocked: [{ at: at("15:29"), kind: "Network access (curl)", command: "curl" }] }],
-  missing_toolchain: ["Dana's MacBook is missing pnpm 9", "Not started", { toolchain: { tool: "pnpm 9", need: "pnpm 9.12", fix: "corepack enable" } }],
+  missing_toolchain: ["Your Mac is missing pnpm 9", "Not started", { toolchain: { tool: "pnpm 9", need: "pnpm 9.12", fix: "corepack enable" } }],
   runner_too_old: ["Running in the cloud: your runner is out of date", "Running", { runner: { version: "0.3.1", min_version: "0.4.0", fix: "coderhelm update" } }],
-  claude_signed_out: ["Claude Code is signed out on Dana's MacBook", "Waiting"],
+  claude_signed_out: ["Claude Code is signed out on your Mac", "Waiting"],
   repo_not_allowed: ["Running in the cloud: acme/web stays off laptops", "Running"],
-  device_removed: ["Dana's MacBook was removed from the team", "Stopped", { removed: { by: "Priya Nair", at: at("15:20") } }],
+  device_removed: ["Your Mac was removed from the team", "Stopped", { removed: { by: "Priya Nair", at: at("15:20") } }],
   team_paused: ["Local runs are paused for the team", "Running", { team_paused: { by: "Priya Nair", at: at("15:05") } }],
-  plan_limit: ["Dana's Claude plan hit its limit", "Paused", { limit: { resets_at: at("18:00"), since: at("15:10"), est_tokens: 30000 } }],
+  plan_limit: ["Your Claude plan hit its limit", "Paused", { limit: { resets_at: at("18:00"), since: at("15:10"), est_tokens: 30000 } }],
   recheck_failed: ["Tests failed on CoderHelm", "Checks failed", { checks: [{ name: "End to end", local: "passed", cloud: "failed" }] }],
-  review_fixes: ["Fixing 2 review findings on Dana's MacBook", "Fixing", { fix_round: { n: 1, kind: "review", items: [{ title: "Add an index", done: true }, { title: "Keep the gift note", done: false }] } }],
+  review_fixes: ["Fixing 2 review findings on your Mac", "Fixing", { fix_round: { n: 1, kind: "review", items: [{ title: "Add an index", done: true }, { title: "Keep the gift note", done: false }] } }],
   ci_fix: ["Fixing a failed CI check in the cloud", "Fixing", { fix_round: { n: 1, kind: "ci", items: [{ title: "lint: 2 unused imports", done: false }] }, fix_place: "cloud" }],
   conflict: ["#1287 conflicts with main", "Conflict", { pr: { number: 1287, url: "u" }, conflict: { by_ticket: "ACME-398", file: "CartPage.tsx", since: at("15:11") } }],
   finished: ["PR #1287 opened", "PR open", { pr: { number: 1287, url: "u" } }],
@@ -59,15 +59,15 @@ const EXPECT = {
   checking: ["Checking the work on CoderHelm", "Checking"],
   held_files: ["This change also edits a file the plan didn't name", "Needs you", { held: [{ path: "web/src/theme.css", message: "Not in the plan." }] }],
   taken_over: ["You took this over", "With you"],
-  planning_here: ["Planning on Dana's MacBook", "Planning", { tasks: ["Read the ticket and the code", "Write the plan", "Hand the plan to CoderHelm"], tasks_done: 1, current_task: 2, plan_round: true }],
-  plan_waiting: ["Waiting for Dana's MacBook to plan", "Waiting", { plan_round: true }],
-  followup_asleep: ["Review findings are waiting for Dana's MacBook", "Waiting", { pr: { number: 1287, url: "u" }, follow: { goes_to: "origin_machine", origin_executor: "local", machine: "Dana's MacBook", machine_state: "asleep", if_off: "wait_then_cloud", if_off_minutes: 10, max_hold_hours: 16, busy_wait_minutes: 30, pr_rounds_today: 2, max_pr_rounds: 3, person_rounds_today: 4, max_person_rounds: 10, can_act: true, pending: { round: 2, kind: "review_fix", state: "waiting_for_machine", what: "2 review findings", asked_at: at("15:25"), cloud_at: at("15:35") } } }],
-  followup_busy: ["Next on Dana's MacBook, after ACME-415", "Queued", { pr: { number: 1287, url: "u" }, follow: { goes_to: "origin_machine", origin_executor: "local", machine: "Dana's MacBook", machine_state: "busy", if_off: "wait_then_cloud", if_off_minutes: 10, max_hold_hours: 16, busy_wait_minutes: 30, pr_rounds_today: 2, max_pr_rounds: 3, person_rounds_today: 4, max_person_rounds: 10, can_act: true, pending: { round: 2, kind: "human_review", state: "queued_behind", what: "@coderhelm ask from Sam Lee", asked_at: at("15:28"), cloud_at: at("15:58"), after_ticket: "ACME-415", ahead: 1 } } }],
+  planning_here: ["Planning on your Mac", "Planning", { tasks: ["Read the ticket and the code", "Write the plan", "Hand the plan to CoderHelm"], tasks_done: 1, current_task: 2, plan_round: true }],
+  plan_waiting: ["Waiting for your Mac to plan", "Waiting", { plan_round: true }],
+  followup_asleep: ["Review findings are waiting for your Mac", "Waiting", { pr: { number: 1287, url: "u" }, follow: { goes_to: "origin_machine", origin_executor: "local", machine: "Dana's MacBook", machine_state: "asleep", if_off: "wait_then_cloud", if_off_minutes: 10, max_hold_hours: 16, busy_wait_minutes: 30, pr_rounds_today: 2, max_pr_rounds: 3, person_rounds_today: 4, max_person_rounds: 10, can_act: true, pending: { round: 2, kind: "review_fix", state: "waiting_for_machine", what: "2 review findings", asked_at: at("15:25"), cloud_at: at("15:35") } } }],
+  followup_busy: ["Next on your Mac, after ACME-415", "Queued", { pr: { number: 1287, url: "u" }, follow: { goes_to: "origin_machine", origin_executor: "local", machine: "Dana's MacBook", machine_state: "busy", if_off: "wait_then_cloud", if_off_minutes: 10, max_hold_hours: 16, busy_wait_minutes: 30, pr_rounds_today: 2, max_pr_rounds: 3, person_rounds_today: 4, max_person_rounds: 10, can_act: true, pending: { round: 2, kind: "human_review", state: "queued_behind", what: "@coderhelm ask from Sam Lee", asked_at: at("15:28"), cloud_at: at("15:58"), after_ticket: "ACME-415", ahead: 1 } } }],
   refused: ["CoderHelm didn't accept this change", "Not accepted", { refused: [{ path: ".github/workflows/ci.yml", message: "It edits .github/workflows/ci.yml, which runs can't change." }] }],
-  ci_reproducing: ["Reproducing the failed check on Dana's MacBook", "Fixing", { pr: { number: 1287, url: "u" }, fix_round: { n: 2, kind: "ci", items: [] }, repro: { check: "test (node 22)", job: "test", reproducible: "partly" } }],
-  ci_checking: ["Fixed on Dana's MacBook. CoderHelm's CI is checking it", "Checking", { pr: { number: 1287, url: "u" }, evidence: [{ round: 2, items: [{ item: { kind: "ci_repro", id: "ev_1", produced_by: "runner", verdict: "reproduced_then_passed" }, trust: "recorded_by_runner", received_at: at("15:29"), content_sha256: "x" }] }] }],
+  ci_reproducing: ["Reproducing the failed check on your Mac", "Fixing", { pr: { number: 1287, url: "u" }, fix_round: { n: 2, kind: "ci", items: [] }, repro: { check: "test (node 22)", job: "test", reproducible: "partly" } }],
+  ci_checking: ["Fixed on your Mac. CoderHelm's CI is checking it", "Checking", { pr: { number: 1287, url: "u" }, evidence: [{ round: 2, items: [{ item: { kind: "ci_repro", id: "ev_1", produced_by: "runner", verdict: "reproduced_then_passed" }, trust: "recorded_by_runner", received_at: at("15:29"), content_sha256: "x" }] }] }],
   ci_from_log: ["This check can't run on a laptop, so Claude works from the log", "Fixing", { pr: { number: 1287, url: "u" }, repro: { check: "preview-deploy", job: "preview-deploy", reproducible: "no", needs: { secrets: ["VERCEL_TOKEN"], oidc: true, github_token: false } } }],
-  ci_differs: ["Passed on Dana's MacBook, failed in CI", "Checks failed", { pr: { number: 1287, url: "u" }, differs: { round: 2, check: "test (node 22)", test: "restores the gift note", local: { os: "macos-15", arch: "arm64", tz: "America/New_York", locale: "", tools: {}, services: [] }, ci: { os: "ubuntu-24.04", arch: "x64", tz: "UTC", locale: "", tools: {}, services: [] }, local_passed: 3, local_runs: 3, ci_failed: 1, ci_runs: 1, likeliest: "the time zone", likeliest_row: "tz" } }],
+  ci_differs: ["Passed on your Mac, failed in CI", "Checks failed", { pr: { number: 1287, url: "u" }, differs: { round: 2, check: "test (node 22)", test: "restores the gift note", local: { os: "macos-15", arch: "arm64", tz: "America/New_York", locale: "", tools: {}, services: [] }, ci: { os: "ubuntu-24.04", arch: "x64", tz: "UTC", locale: "", tools: {}, services: [] }, local_passed: 3, local_runs: 3, ci_failed: 1, ci_runs: 1, likeliest: "the time zone", likeliest_row: "tz" } }],
 };
 
 test("every state has an expectation", () => {
@@ -84,7 +84,7 @@ for (const state of LOCAL_RUN_STATES) {
     assert.ok(v.outcome.actions.length <= 2, "at most two actions");
     assert.ok(v.outcome.actions.filter((a) => a.primary).length <= 1, "one filled action at most");
     assert.equal(v.stages.length, 4);
-    assert.deepEqual(v.stages.map((s) => s.name), ["Plan", "Code", "Re-check", "Pull request"]);
+    assert.deepEqual(v.stages.map((s) => s.name), ["Plan", "Code", "Check", "Pull request"]);
     assert.ok(v.whyHere.length > 0);
     const words = JSON.stringify(v);
     assert.doesNotMatch(words, /[→⇒➜]/, "no arrow glyphs");
@@ -93,12 +93,52 @@ for (const state of LOCAL_RUN_STATES) {
   });
 }
 
+// Who reads it: the machine's own person, or a teammate.
+for (const state of LOCAL_RUN_STATES) {
+  test(`state ${state}, by who reads it`, () => {
+    const extra = EXPECT[state][2];
+    const said = (v) => JSON.stringify([v.outcome.headline, v.outcome.why, v.outcome.who, v.outcome.actions, v.outcome.extras, v.stages, v.whyHere, v.progress]);
+    // The person whose machine it is: never by their own name, never "my machine".
+    const mine = said(localRunView(base(state, extra), clock));
+    assert.doesNotMatch(mine, /Dana/);
+    assert.doesNotMatch(mine, /my machine/i);
+    // A teammate: nothing of it is "your Mac", "your machine" or "your Claude plan", and no button acts on Dana's machine as theirs.
+    const other = localRunView(base(state, { ...extra, viewer_is_assignee: false }), clock);
+    assert.doesNotMatch(said(other), /\b(?:your|my) (?:Mac|machine|Claude plan|runner)\b/i);
+    const ids = other.outcome.actions.map((a) => a.id);
+    for (const id of ["take_over", "pause", "local", "start", "accept", "fix_local", "wait", "settings", "retry", "two_at_once", "pick_machine", "give_back"]) assert.ok(!ids.includes(id), id);
+  });
+}
+
+test("no state counts tasks it doesn't have", () => {
+  for (const state of LOCAL_RUN_STATES) {
+    const words = JSON.stringify(localRunView(base(state, { ...EXPECT[state][2], tasks: [], tasks_done: 0, current_task: null, commits: 0 }), clock));
+    assert.doesNotMatch(words, /\b0 tasks|of 0\b|\btask 1\b/i, state);
+  }
+});
+
+test("a person with two machines still reads your Mac", () => {
+  const v = localRunView(base("running", { machine: { id: "d1", name: "Dana's MacBook", status: "online", several: true } }), clock);
+  assert.equal(v.outcome.headline, "Running on your Mac");
+  assert.equal(v.stages[1].places[0].label, "Your Mac");
+});
+
+test("the machine that isn't a Mac is your machine", () => {
+  const v = localRunView(base("running", { machine: { id: "d1", name: "dana-thinkpad", status: "online", kind: "machine" } }), clock);
+  assert.equal(v.outcome.headline, "Running on your machine");
+});
+
+test("the check's place comes from the record", () => {
+  assert.equal(localRunView(base("running"), clock).stages[2].places[0].place, "cloud");
+  assert.equal(localRunView(base("running", { check_place: "local" }), clock).stages[2].places[0].place, "local");
+});
+
 test("work someone else assigned says who, and that it waits for the assignee", () => {
   // The assignee reads "you" and gets their Accept as the main button.
   const v = localRunView(base("assigned_elsewhere", { assigned_by: "Sam Lee" }), clock);
   assert.equal(v.outcome.why, "Assigned by Sam Lee, so it runs in CoderHelm's cloud until you accept.");
   assert.equal(v.whyHere, v.outcome.why);
-  assert.deepEqual(v.outcome.actions[0], { id: "accept", label: "Accept and run on my machine", primary: true, icon: "laptop" });
+  assert.deepEqual(v.outcome.actions[0], { id: "accept", label: "Accept and run on my Mac", primary: true, icon: "laptop" });
   assert.equal(v.side.held_in_cloud, true);
   assert.equal(v.side.reach, false);
   // Anyone else reads the assignee's name, and has nothing to accept.
@@ -113,9 +153,13 @@ test("the stalled run counts the minutes since the last update", () => {
   assert.match(v.outcome.why, /Last heard at 15:25/);
 });
 
-test("usage reads as tokens on whose plan", () => {
+test("the progress card leaves tokens to their own line, and the plan is named by whose it is", () => {
   const v = localRunView(base("moved_to_cloud", { tokens_local: 44000, tokens_team: 12000, moved_at: at("15:28"), tasks_done: 2 }), clock);
-  assert.equal(v.stats[1][1], "44k tokens on Dana's plan, 12k on the team's budget");
+  assert.equal(v.progress.right, "16 min");
+  assert.equal(planOf(base("running")), "your Claude plan");
+  const o = localRunView(base("moved_to_cloud", { tokens_local: 44000, tokens_team: 0, moved_at: at("15:28"), tasks_done: 2, viewer_is_assignee: false }), clock);
+  assert.equal(planOf(base("running", { viewer_is_assignee: false })), "Dana's Claude plan");
+  assert.match(o.stages[1].places[0].label, /Dana's MacBook/);
 });
 
 // From the gateway's answer.
@@ -138,7 +182,7 @@ test("a running round counts the tasks and the tokens from its summaries", () =>
   assert.equal(d.activity, "Editing 3 files · Running tests: 212 passed, 2 failed");
   assert.equal(d.tokens_local, 41000);
   const v = localRunView(d, clock);
-  assert.equal(v.outcome.headline, "Running on Dana's MacBook");
+  assert.equal(v.outcome.headline, "Running on your Mac");
   assert.equal(v.progress?.heading, "Task 2 of 5");
 });
 
@@ -199,12 +243,12 @@ test("a pushed CI fix with evidence waits on CI; a contradicted one shows both s
 test("a follow-up waiting for an asleep machine: a countdown, the person's two choices, the cloud time", () => {
   const d = detailFrom(local({ state: "pushed", follow: EXPECT.followup_asleep[2].follow }), { ...FACTS, status: "awaiting_ci", pr: { number: 1287, url: "u" } }, ME, NOW);
   assert.equal(d.state, "followup_asleep");
-  assert.ok(d.events.some((e) => e.text === "Offered to Dana's MacBook. It is asleep"));
+  assert.ok(d.events.some((e) => e.text === "Offered to your Mac. It is asleep"));
   const v = localRunView(d, clock);
   assert.equal(v.outcome.who, "Cloud in 4 min");
-  assert.match(v.outcome.why, /2 review findings came in at 15:25\. The MacBook is asleep\. If it doesn't wake by 15:35, the cloud fixes them\./);
-  assert.deepEqual(v.outcome.actions.map((a) => a.label), ["Run in cloud now", "Wait for my MacBook"]);
-  assert.match(v.whyHere, /This run started on Dana's MacBook\. Her choice when it's off: wait 10 minutes, then the cloud\./);
+  assert.match(v.outcome.why, /2 review findings came in at 15:25\. Your Mac is asleep\. If it doesn't wake by 15:35, the cloud fixes them\./);
+  assert.deepEqual(v.outcome.actions.map((a) => a.label), ["Run in cloud now", "Wait for my Mac"]);
+  assert.match(v.whyHere, /This run started on your Mac\. Your choice when it's off: wait 10 minutes, then the cloud\./);
   assert.equal(v.side.where, false);
 });
 
@@ -214,7 +258,7 @@ test("a follow-up behind another ticket, and nothing to press for someone else's
   assert.equal(d.state, "followup_busy");
   const v = localRunView(d, clock);
   assert.equal(v.outcome.who, "1 ahead");
-  assert.match(v.outcome.why, /The MacBook is busy with ACME-415\./);
+  assert.match(v.outcome.why, /Your Mac is busy with ACME-415\./);
   assert.equal(v.outcome.actions.length, 0);
 });
 
@@ -222,7 +266,7 @@ test("a round that ended for a reason says the reason, not that the machine went
   const plain = localRunView(base("moved_to_cloud", { moved_at: at("15:28"), tasks_done: 2 }));
   assert.match(plain.outcome.why, /stopped reporting/);
   for (const [code, words] of [
-    ["R-CLAUDE-SIGNED-OUT", /Claude is signed out on Dana's MacBook.*coderhelm claude-login/],
+    ["R-CLAUDE-SIGNED-OUT", /Claude is signed out on your Mac.*coderhelm claude-login/],
     ["R-PRODUCTION-ENV", /looks like production/],
     ["R-SECRET-IN-CHANGE", /nothing was uploaded.*coderhelm logs names the file/],
     ["R-CLAUDE-CHANGED", /changed version/],
@@ -265,7 +309,7 @@ test("a plan on the machine ticks its own steps, live, and never the code's task
   assert.equal(d.tokens_local, 12000);
   assert.equal(d.minutes, 6);
   const v = localRunView(d, clock);
-  assert.equal(v.outcome.headline, "Planning on Dana's MacBook");
+  assert.equal(v.outcome.headline, "Planning on your Mac");
   assert.equal(v.progress?.title, "Planning");
   assert.equal(v.progress?.heading, "Step 2 of 3");
   assert.equal(v.progress?.mode, "live");
@@ -304,10 +348,10 @@ test("the plan round's one step, plan, ticks the checklist; once it's back, Code
 
 test("a run waiting for the machine under the default says why, with the two ways out", () => {
   const v = localRunView(base("waiting_machine", { cloud_at: null, wait_reason: "not ready: disk encryption" }), clock);
-  assert.equal(v.outcome.headline, "Waiting for Dana's MacBook: not ready: disk encryption");
+  assert.equal(v.outcome.headline, "Waiting for your Mac: not ready: disk encryption");
   assert.deepEqual(v.outcome.actions.map((a) => [a.id, a.label]), [["cloud", "Run in the cloud now"], ["pick_machine", "Pick another machine"]]);
   assert.match(v.outcome.why, /Nothing moves to the cloud on its own/);
-  assert.equal(v.outcome.who, "Waiting for your machine");
+  assert.equal(v.outcome.who, "Waiting for your Mac");
 });
 
 test("the wait reason reads the machine", async () => {
@@ -316,4 +360,33 @@ test("the wait reason reads the machine", async () => {
   assert.equal(waitReason({ state: "offline", readiness: [] }), "asleep or off");
   assert.equal(waitReason({ state: "paused", readiness: [] }), "paused");
   assert.equal(waitReason({ state: "ready", readiness: ["disk_not_encrypted"] }), "not ready: disk encryption");
+});
+
+// Every place, state and kind a plan can be in: the strip says where the work is now.
+test("the four steps follow where the plan is", () => {
+  const strip = (o, f) => {
+    const d = detailFrom(local(o), { ...FACTS, tasks: [], ...f }, ME, NOW);
+    const v = localRunView(d, clock);
+    assert.doesNotMatch(JSON.stringify(v), /\b0 tasks|of 0\b/);
+    return v.stages.slice(0, 2).map((s) => `${s.name} ${s.state} ${s.places[0].place}`);
+  };
+  const plan = [{ round: 0, kind: "plan", executor: "local", route_reason: "assignee_runner", state: "working", started_at: at("15:16") }];
+  const code = [{ round: 1, kind: "initial", executor: "local", route_reason: "assignee_runner", state: "working", started_at: at("15:24") }];
+  const here = ["Plan now local", "Code next local"];
+  // The run says the plan is on the machine; its round may not have reported yet.
+  for (const pass of ["plan", "triage", "plan:draft", null, undefined]) {
+    for (const rounds of [[], plan]) {
+      assert.deepEqual(strip({ state: "running", rounds }, { current_pass: pass, plan_where: { on: "mac", state: "running" } }), here, `${pass} ${rounds.length}`);
+    }
+    assert.deepEqual(strip({ state: "offered", rounds: [] }, { current_pass: pass, plan_where: { on: "mac", state: "waiting" } }), ["Plan wait local", "Code next local"]);
+  }
+  // An older server says nothing about the place: the round does.
+  assert.deepEqual(strip({ state: "running", rounds: plan }, { current_pass: "plan" }), here);
+  // The cloud plans for a run whose code goes to the machine.
+  assert.deepEqual(strip({ state: "offered", rounds: [] }, { current_pass: "plan", plan_where: { on: "cloud", state: "running" } }), ["Plan now cloud", "Code next local"]);
+  // Past the plan: coding, wherever it was planned, and whatever an old field still says.
+  assert.deepEqual(strip({ state: "running", round: 1, rounds: code }, { tasks: ["a", "b"], current_pass: "implement", plan_where: { on: "mac", state: "done" } }), ["Plan done local", "Code now local"]);
+  assert.deepEqual(strip({ state: "running", round: 1, rounds: code }, { tasks: ["a", "b"], current_pass: "implement", plan_where: { on: "mac", state: "running" } }).slice(1), ["Code now local"]);
+  assert.deepEqual(strip({ state: "running", round: 1, rounds: code }, { tasks: ["a", "b"], current_pass: "implement", plan_where: { on: "cloud", state: "done" } }), ["Plan done cloud", "Code now local"]);
+  assert.deepEqual(strip({ state: "running", round: 1, rounds: code }, { current_pass: "implement" }).slice(1), ["Code now local"]);
 });

@@ -107,7 +107,7 @@ export const SETUP_POLICY_DEFAULT: SetupPolicy = { on: true, kinds: ["skills", "
 /** "4k tokens", "800 tokens". */
 export function tokensWord(n: number): string {
   if (n < 1000) return `${n} tokens`;
-  return `${Math.round(n / 1000)}k tokens`;
+  return `${Math.round(n / 1000)}K tokens`;
 }
 
 export function notesWord(n: number): string {

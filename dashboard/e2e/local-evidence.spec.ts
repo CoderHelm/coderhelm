@@ -28,7 +28,7 @@ async function shot(page: Page, name: string) {
 
 test("reproducing the failed check on the machine", async ({ page }) => {
   await openEvidenceState(page, "v2-r01-ci-repro");
-  await expect(page.getByTestId("local-headline")).toHaveText("Reproducing the failed check on Dana's MacBook");
+  await expect(page.getByTestId("local-headline")).toHaveText("Reproducing the failed check on your Mac");
   await expect(page.getByTestId("local-why")).toContainText("test (node 22) failed on #1287");
   const steps = page.getByTestId("local-repro-progress");
   await expect(steps).toContainText("Read the failure");
@@ -43,10 +43,10 @@ test("reproducing the failed check on the machine", async ({ page }) => {
 
 test("the proof after the fix is a note, never a pass", async ({ page }) => {
   await openEvidenceState(page, "v2-r02-repro-proof");
-  await expect(page.getByTestId("local-headline")).toHaveText("Fixed on Dana's MacBook. CoderHelm's CI is checking it");
+  await expect(page.getByTestId("local-headline")).toHaveText("Fixed on your Mac. CoderHelm's CI is checking it");
   const panel = page.getByTestId("local-evidence");
   await expect(panel.getByRole("heading", { name: "Reproduced locally, then passed locally" })).toBeVisible();
-  await expect(panel.getByTestId("evidence-trust")).toHaveText("Checked on Dana's MacBook only");
+  await expect(panel.getByTestId("evidence-trust")).toHaveText("Checked on your Mac only");
   await expect(panel).toContainText("A laptop's result is a note for people, never a pass.");
   await expect(panel).toContainText("exit 1, 1 of 24 failed, the same test as CI");
   await expect(panel).toContainText("Same command: exit 0, 24 of 24 passed");
@@ -73,7 +73,7 @@ test("a check that needs secrets is worked from the log", async ({ page }) => {
 
 test("passed on the machine, failed in CI, side by side", async ({ page }) => {
   await openEvidenceState(page, "v2-r05-differs");
-  await expect(page.getByTestId("local-headline")).toHaveText("Passed on Dana's MacBook, failed in CI");
+  await expect(page.getByTestId("local-headline")).toHaveText("Passed on your Mac, failed in CI");
   await expect(page.getByTestId("local-why")).toHaveText("restores the gift note fails in CI after the fix. The likeliest difference is the time zone: the test builds a date at midnight.");
   const table = page.getByTestId("local-differs");
   await expect(table).toContainText("America/New_York");
@@ -81,7 +81,7 @@ test("passed on the machine, failed in CI, side by side", async ({ page }) => {
   await expect(table).toContainText("passed 3 of 3 times");
   await expect(table).toContainText("failed 1 of 1");
   await expect(table.locator("[data-likeliest=true]")).toContainText("Time zone");
-  await expect(page.getByTestId("local-actions").getByRole("button", { name: "Fix on my MacBook" })).toBeVisible();
+  await expect(page.getByTestId("local-actions").getByRole("button", { name: "Fix on my Mac" })).toBeVisible();
   await expect(page.getByTestId("local-actions").getByRole("button", { name: "Fix in the cloud" })).toBeVisible();
   await shot(page, "v2-r05-differs");
 });
