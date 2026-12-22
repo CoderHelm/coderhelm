@@ -39,6 +39,8 @@
   "local-runs/taken-over": {"spec": "local-runs-shots", "env": "LOCAL_SHOTS_DIR", "raw": "run-taken-over-d1440", "only": "d1440 (your machine|run taken-over)$"},
   "local-runs/use-my-mcp": {"spec": "own-mcp", "env": "MCP_SHOTS_DIR", "raw": "use-my-mcp-connectors-desktop"},
   "local-runs/use-my-setup": {"spec": "own-setup", "env": "MCP_SHOTS_DIR", "raw": "use-my-setup-desktop"},
+  "local-runs/watch": {"spec": "terminal-shots", "env": "TERMINAL_SHOTS_DIR", "raw": "watch"},
+  "local-runs/watch-run": {"spec": "terminal-shots", "env": "TERMINAL_SHOTS_DIR", "raw": "watch-run"},
   "local-runs/what-runs-can-do": {"spec": "machine-page-shots", "env": "MACHINE_SHOTS_DIR", "raw": "docs-what-runs-can-do", "only": "docs repos"},
   "local-runs/where-work-runs": {"spec": "local-team-work", "env": "TEAM_SHOTS_DIR", "raw": "team-1-settings-table-desktop-crop"},
   "local-runs/your-repo-here": {"spec": "local-project", "env": "PROJECT_SHOTS_DIR", "raw": "docs-your-machine-project"},
