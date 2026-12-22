@@ -1642,6 +1642,11 @@ export const api = {
     return request<PrsPage>(`/api/prs${s ? `?${s}` : ""}`);
   },
   /** One pull request: the path to merge, the wait ledger and the timeline. */
+  /** What became of a merged pull request after its deploy; `watch` is null when it isn't watched. */
+  getAfterDeploy: (repo: string, pr: number) => request<{ watch: AfterDeploy | null }>(`/api/after-deploy${qs({ repo, pr: String(pr) })}`),
+  /** Ask for a linked fix run or CoderHelm's revert pull request, once something got worse. */
+  askAfterDeploy: (repo: string, pr: number, op: "fix" | "revert") =>
+    request<{ effect: string; href?: string }>("/api/after-deploy/ask", { method: "POST", body: JSON.stringify({ repo, pr, op }) }),
   getPr: (repo: string, number: number) =>
     request<PrDetail>(`/api/prs/detail?repo=${encodeURIComponent(repo)}&number=${number}`),
   /**
@@ -2363,6 +2368,33 @@ export interface StaleActivity {
   kept_open: StaleKeptOpen[];
 }
 
+/** One of the two answers after a deploy. */
+export interface AfterDeployAnswer {
+  is: "yes" | "no" | "could_not_tell";
+  why: string;
+}
+
+/** A merged change and what became of it after its deploy. */
+export interface AfterDeploy {
+  repo: string;
+  pr: number;
+  stage: "written" | "merged" | "watching" | "done";
+  /** What should change, written before the merge. */
+  expected: string;
+  hours: number;
+  deployed: { at: string; environment: string; url: string } | null;
+  answer_due_at: string | null;
+  /** Null until there is an answer. */
+  verdict: "fixed" | "not_fixed" | "got_worse" | "could_not_tell" | null;
+  fixed: AfterDeployAnswer | null;
+  worse: AfterDeployAnswer | null;
+  evidence: string[];
+  missing: string[];
+  also_changed: { what: string; url: string }[];
+  asked: { op: string; by: string; what: string; url: string }[];
+  can_ask: boolean;
+}
+
 /** What starts a review of a person's pull request: the label, or every pull request. */
 export type ReviewTrigger = "label" | "every_pr";
 
@@ -2381,6 +2413,11 @@ export interface ReviewerConfig {
   tag_prefix: string;
   tag_batch_minutes: number;
   health_check: boolean;
+  /** Whose merged pull requests are watched after they deploy. */
+  after_deploy: "off" | "coderhelm" | "every";
+  /** 6, 24 or 72. */
+  after_deploy_hours: number;
+  after_deploy_auto_fix: boolean;
   verify_tests: boolean;
   /** New or changed behavior must come with new/updated tests (blocking finding). */
   require_tests: boolean;

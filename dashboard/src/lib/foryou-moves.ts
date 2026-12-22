@@ -55,7 +55,7 @@ export const STALE_DAYS = 30;
 const ADMIN_KINDS = new Set(["update_held", "merge_blocked"]);
 
 /** A broken main or deploy holds up everyone, not just you. */
-const BROKEN_KINDS = new Set(["main_red", "deploy_failed"]);
+const BROKEN_KINDS = new Set(["main_red", "deploy_failed", "change_worse"]);
 
 function isStale(since: string | null | undefined, now: number): boolean {
   const t = since ? Date.parse(since) : NaN;

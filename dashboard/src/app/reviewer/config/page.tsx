@@ -58,6 +58,9 @@ const SETUP_IDS: Partial<Record<Key, string>> = {
   tag_prefix: "tags.tag_prefix",
   tag_batch_minutes: "tags.tag_batch_minutes",
   health_check: "tags.health_check",
+  after_deploy: "tags.after_deploy",
+  after_deploy_hours: "tags.after_deploy_hours",
+  after_deploy_auto_fix: "tags.after_deploy_auto_fix",
   release_notes: "release_notes.enabled",
   reminders_enabled: "reminders.enabled",
   reminder_cooldown_hours: "reminders.cooldown_hours",
@@ -90,6 +93,9 @@ const DEFAULTS: ReviewerConfig = {
   tag_prefix: "v",
   tag_batch_minutes: 15,
   health_check: false,
+  after_deploy: "coderhelm",
+  after_deploy_hours: 24,
+  after_deploy_auto_fix: false,
   verify_tests: false,
   require_tests: false,
   auto_labels: false,
@@ -114,8 +120,22 @@ const DEFAULTS: ReviewerConfig = {
 
 type Key = keyof ReviewerConfig;
 
-/** Health check log groups the backend keeps per repo; more are dropped on save. */
+/** Log groups the backend keeps per repo; more are dropped on save. */
 const MAX_LOG_GROUPS = 20;
+
+/** Log groups CoderHelm reads for one change. */
+const READ_LOG_GROUPS = 4;
+
+const AFTER_DEPLOY = [
+  { value: "off", label: "None" },
+  { value: "coderhelm", label: "CoderHelm's" },
+  { value: "every", label: "All" },
+];
+const AFTER_DEPLOY_HOURS = [
+  { value: "6", label: "6 hours" },
+  { value: "24", label: "24 hours" },
+  { value: "72", label: "3 days" },
+];
 
 const MERGE_METHODS = [
   { value: "squash", label: "Squash" },
@@ -140,7 +160,7 @@ const SECTIONS = [
   { id: "tests", title: "Tests" },
   { id: "labels", title: "CI labels" },
   { id: "merge", title: "Auto-merge" },
-  { id: "after-merge", title: "Tags and health check" },
+  { id: "after-merge", title: "After merge" },
   { id: "release-notes", title: "Release notes" },
   { id: "reminders", title: "Review reminders" },
 ] as const;
@@ -161,7 +181,7 @@ const SECTION_KEYS: Record<SectionId, Key[]> = {
   tests: ["verify_tests", "require_tests"],
   labels: ["auto_labels", "auto_label_allow", "auto_label_requires", "auto_label_guide"],
   merge: ["auto_merge", "merge_method", "require_human_approval", "deploy_label", "deploy_workflows"],
-  "after-merge": ["auto_tag", "tag_mode", "tag_prefix", "tag_batch_minutes", "health_check", "health_log_groups"],
+  "after-merge": ["auto_tag", "tag_mode", "tag_prefix", "tag_batch_minutes", "health_check", "after_deploy", "after_deploy_hours", "after_deploy_auto_fix", "health_log_groups"],
   "release-notes": [
     "release_notes", "release_notes_branch", "release_notes_confluence_parent_id", "release_notes_confluence_container",
     "release_notes_confluence_space", "release_notes_email_webhook_url", "release_notes_email_webhook_secret",
@@ -223,7 +243,8 @@ function summaryLines(cfg: ReviewerConfig): string[] {
   const after: string[] = [];
   if (cfg.auto_tag) after.push("tags a release");
   if (cfg.health_check) after.push("watches the deploy");
-  if (after.length) lines.push(`After a merge it ${after.join(" and ")}.`);
+  if (cfg.after_deploy === "every") after.push("watches every change after it deploys");
+  if (after.length) lines.push(`After a merge it ${new Intl.ListFormat("en").format(after)}.`);
   if (cfg.release_notes) {
     const where = ["GitHub"];
     if (cfg.release_notes_confluence_parent_id) where.push("Confluence");
@@ -496,7 +517,7 @@ function ReviewerConfigPage() {
     <Page>
       <PageHeader
         title="Reviewer settings"
-        lead="What the pull request reviewer does. The review standards apply to all repositories; everything else is set one repository at a time, and a new repository starts with everything off."
+        lead="What the pull request reviewer does. The review standards apply to all repositories; everything else is set one repository at a time."
       />
 
       <div className="mt-6">
@@ -818,7 +839,7 @@ function ReviewerConfigPage() {
               )}
 
               {view === "after-merge" && (
-              <SettingsSection id="after-merge" title="Tags and health check" description="What happens once a pull request has merged.">
+              <SettingsSection id="after-merge" title="After merge" description="What happens once a pull request has merged.">
                 <SettingsRow
                   label="Tag after merge"
                   help="Cuts a release tag on the merged commit."
@@ -870,11 +891,42 @@ function ReviewerConfigPage() {
                   {...marks("health_check")}
                   layout="toggle"
                   control={({ labelId, helpId, inputId }) => <Switch id={inputId} checked={cfg.health_check} onChange={(v) => set("health_check", v)} labelledBy={labelId} describedBy={helpId} />}
+                />
+                <SettingsRow
+                  label="Watch changes after they deploy"
+                  help="Once a merged pull request is in production, CoderHelm says whether the problem it was for stopped and whether anything got worse. It never merges or reverts by itself."
+                  more={
+                    <p>
+                      It holds the errors in your logs against the same hours of earlier days, and reads your alerts and error tracker. When something got
+                      worse, the person who merged the change is told once, and can start a fix or open a revert.
+                    </p>
+                  }
+                  {...marks("after_deploy")}
+                  testId="after-deploy-setting"
+                  control={() => (
+                    <Segmented
+                      label="Whose merged pull requests to watch"
+                      options={AFTER_DEPLOY}
+                      value={cfg.after_deploy}
+                      onChange={(v) => set("after_deploy", v as ReviewerConfig["after_deploy"])}
+                    />
+                  )}
                 >
-                  {cfg.health_check && (
+                  {cfg.after_deploy !== "off" && (
+                    <>
+                    <Field as="custom" label="How long to watch" {...marks("after_deploy_hours")}>
+                      {() => (
+                        <Segmented
+                          label="How long to watch"
+                          options={AFTER_DEPLOY_HOURS}
+                          value={String(cfg.after_deploy_hours)}
+                          onChange={(v) => set("after_deploy_hours", Number(v))}
+                        />
+                      )}
+                    </Field>
                     <div className="min-w-0">
                       <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-medium text-fg">CloudWatch log groups to watch (optional)</p>
+                        <p className="text-sm font-medium text-fg">Log groups to read</p>
                         <RowMarks {...marks("health_log_groups")} />
                       </div>
                       {logGroups.length === 0 ? (
@@ -883,8 +935,8 @@ function ReviewerConfigPage() {
                             "Loading log groups…"
                           ) : (
                             <>
-                              No AWS account connected. <Link href="/settings/integrations/aws/" className={linkButton}>Connect one</Link> to pick log
-                              groups. The health check on CI works without it.
+                              No AWS account connected. <Link href="/settings/integrations/aws/" className={linkButton}>Connect one</Link> so
+                              CoderHelm can say whether errors rose. Alerts and the error tracker are read without it.
                             </>
                           )}
                         </p>
@@ -928,13 +980,27 @@ function ReviewerConfigPage() {
                           })()}
                           {cfg.health_log_groups.length > 0 && (
                             <p className="mt-1.5 text-xs text-fg-muted">
-                              {cfg.health_log_groups.length} of {MAX_LOG_GROUPS} chosen
+                              {cfg.health_log_groups.length} chosen
+                              {cfg.health_log_groups.length > READ_LOG_GROUPS && `. CoderHelm reads the first ${READ_LOG_GROUPS} for each change.`}
                               {cfg.health_log_groups.length >= MAX_LOG_GROUPS && ". Clear one to pick another."}
                             </p>
                           )}
                         </>
                       )}
                     </div>
+                    <div className="flex min-w-0 items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p id="after-deploy-auto-fix" className="text-sm font-medium text-fg">Start a fix when something got worse</p>
+                          <RowMarks {...marks("after_deploy_auto_fix")} />
+                        </div>
+                        <p id="after-deploy-auto-fix-help" className="mt-0.5 max-w-prose text-sm text-fg-muted">
+                          Off, a person starts it. On, CoderHelm starts one by itself, within your token limits, and opens a pull request for your team to review.
+                        </p>
+                      </div>
+                      <Switch checked={cfg.after_deploy_auto_fix} onChange={(v) => set("after_deploy_auto_fix", v)} labelledBy="after-deploy-auto-fix" describedBy="after-deploy-auto-fix-help" />
+                    </div>
+                    </>
                   )}
                 </SettingsRow>
               </SettingsSection>

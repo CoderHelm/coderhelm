@@ -6,7 +6,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { isHere } from "@/lib/presence";
-import { api, type JiraAppUpdate, type RunDetail, type RunMergeStanding, type Openspec, type UsageInfo, type PluginDef, type PassTrace, type AgentLog, errorStatus, planFieldsOf } from "@/lib/api";
+import { api, type AfterDeploy, type JiraAppUpdate, type RunDetail, type RunMergeStanding, type Openspec, type UsageInfo, type PluginDef, type PassTrace, type AgentLog, errorStatus, planFieldsOf } from "@/lib/api";
 import { Skeleton } from "@/components/skeleton";
 import { limitName, pauseLabel, pauseLine, reachedLimit } from "@/lib/usage";
 import { useToast } from "@/components/toast";
@@ -25,6 +25,7 @@ import { RunOutputs } from "./run-outputs";
 import { RuleProposals } from "@/components/team-rules";
 import { RunPreviewPanel } from "./run-preview";
 import { RunUiProofPanel } from "./run-ui-proof";
+import { AfterDeployPanel } from "@/components/after-deploy";
 import { holdNeedsPerson, waitingLine } from "@/lib/waiting-line";
 import { RunAnswered, RunQuestions } from "./run-questions";
 import { AsksHistory, WaitingOnYou, blockingCount, useRunApprovals } from "./agent-asks";
@@ -211,6 +212,8 @@ function RunDetailInner() {
   const [agentLog, setAgentLog] = useState<AgentLog | null>(null);
   const [agentLogFailed, setAgentLogFailed] = useState(false);
   const agentLogLoaded = useRef(false);
+  // What became of the merged change in production, as its panel read it.
+  const [afterDeploy, setAfterDeploy] = useState<AfterDeploy | null>(null);
   const { toast } = useToast();
   const { confirm } = useConfirm();
 
@@ -715,7 +718,18 @@ function RunDetailInner() {
   );
 
   let outcome: React.ReactNode;
-  if (done && unfinished) {
+  if (afterDeploy?.verdict === "got_worse" || afterDeploy?.verdict === "not_fixed") {
+    outcome = (
+      <OutcomeCard
+        tone="attention"
+        title={afterDeploy.verdict === "got_worse" ? "Merged, and something got worse after the deploy" : "Merged, but the problem still happens"}
+        testId="run-outcome"
+        actions={openPrButtons("secondary")}
+      >
+        <p>What CoderHelm saw is under After the deploy.</p>
+      </OutcomeCard>
+    );
+  } else if (done && unfinished) {
     outcome = (
       <OutcomeCard
         tone="attention"
@@ -1473,7 +1487,12 @@ function RunDetailInner() {
           detail={localDetail}
           onChanged={() => void reloadLocal()}
           usage={<UsageStats sides={usageBySide} href={tabHref("details")} />}
-          top={<WaitingOnYou data={asks} live={asksAreCurrent} note={run.policy_note} prompts={run.sign_in_prompts} canConnectForTeam={can("integrations")} />}
+          top={
+            <>
+              <WaitingOnYou data={asks} live={asksAreCurrent} note={run.policy_note} prompts={run.sign_in_prompts} canConnectForTeam={can("integrations")} />
+              <AfterDeployPanel repo={run.repo} pr={prNumber} canAct={canAct} onRead={setAfterDeploy} />
+            </>
+          }
           bottom={
             <>
               <RunPreviewPanel preview={run.preview} />
@@ -1490,6 +1509,7 @@ function RunDetailInner() {
         <div className="mt-6 space-y-6" data-testid="run-tab-overview">
           {/* What waits on a person comes first, before the steps and the numbers. */}
           <WaitingOnYou data={asks} live={asksAreCurrent} note={run.policy_note} prompts={run.sign_in_prompts} canConnectForTeam={can("integrations")} />
+          <AfterDeployPanel repo={run.repo} pr={prNumber} canAct={canAct} onRead={setAfterDeploy} />
           {/* One grid with or without the tasks card, so the cards and the row of numbers under them keep the page's gap-6. */}
           <div className={`grid gap-6 ${tasksCard ? "lg:grid-cols-[minmax(0,1fr)_18rem]" : ""}`}>
             <div className="min-w-0 lg:col-start-1">

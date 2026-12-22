@@ -238,7 +238,7 @@ const RELEASES = [
 
 const RELEASE_CONFIG = {
   enabled: true, label: "ch-review", killed: false, instructions: "", auto_merge: true, merge_method: "squash",
-  require_human_approval: true, auto_tag: true, tag_mode: "semver", tag_prefix: "v", tag_batch_minutes: 15, health_check: true,
+  require_human_approval: true, auto_tag: true, tag_mode: "semver", tag_prefix: "v", tag_batch_minutes: 15, health_check: true, after_deploy: "coderhelm", after_deploy_hours: 24, after_deploy_auto_fix: false,
   verify_tests: true, require_tests: false, auto_labels: false, auto_label_allow: "", auto_label_requires: "", auto_label_guide: "",
   release_notes: true, release_notes_branch: "", release_notes_confluence_space: "ENG", release_notes_confluence_parent_id: "100",
   release_notes_confluence_container: "Changelog", release_notes_email_webhook_url: "https://hooks.example.com/release", release_notes_email_webhook_secret_set: true,
