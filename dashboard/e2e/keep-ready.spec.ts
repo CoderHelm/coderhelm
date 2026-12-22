@@ -131,6 +131,18 @@ test("a pull request is started, says what it is doing, and stops", async ({ pag
   await noSideways(page);
 });
 
+test("a fix that waits is said as written, never as nothing found", async ({ page }) => {
+  const care = facts({ red: ["unit tests"], unpushed: "ran out of time before its checks finished" });
+  await mock(page, { care: { state: "on", message: "Fixing the failing checks", care } });
+  await page.goto(PR);
+  await expect(page.getByTestId("keep-ready-facts").getByRole("listitem")).toHaveText([
+    "Failing because of this pull request: unit tests",
+    "A fix is written and not pushed yet: ran out of time before its checks finished",
+  ]);
+  await shot(page, "keep-ready-unpushed");
+  await noSideways(page);
+});
+
 test("a question is answered under it, and the work goes on", async ({ page }) => {
   const db = await mock(page, {
     care: {

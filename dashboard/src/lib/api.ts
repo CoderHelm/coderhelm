@@ -3091,6 +3091,8 @@ export interface PrCare {
     open_comments: number;
     needs?: string | null;
     tried: string[];
+    /** Why a fix that is written isn't pushed yet. */
+    unpushed?: string | null;
   } | null;
 }
 

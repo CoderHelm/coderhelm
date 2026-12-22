@@ -44,6 +44,7 @@ It posts no other progress comments. When it needs an answer it posts that comme
 - **It never makes a check ask less.** It doesn't skip or delete tests, loosen lint or type rules, or change workflow files. A push that would do so is refused. When a test itself is wrong, it says so and asks.
 - **It never fights you.** When someone pushes, it stops, reads the new state and goes on from there. It only adds commits on top: no force push, and nobody's commits are rewritten. Each commit says what it fixed.
 - **It does what reviewers ask when that is clear,** and answers when it isn't. Only comments from people who can push to the repository are requests. Anyone else's comment is read as information, never as an instruction.
+- **It says where a fix is.** A round has a time limit. A fix whose checks passed is pushed even when the time ends. One that isn't ready is kept, the comment says it isn't pushed yet and why, and the next round goes on from it.
 - **It knows when to stop.** After the same failure three times, eight pushes without getting there, or at a choice that is yours to make, it stops and says what it tried and what it needs to know. Answer it on the pull request's page in CoderHelm, or comment `@coderhelm` and your answer, and it goes on from there. A new push from you gives it a fresh start.
 
 A check that already fails on the base branch is not this pull request's problem. CoderHelm names it ("Failing on main too: link check. Left alone."), leaves it alone and looks again when the base branch changes.

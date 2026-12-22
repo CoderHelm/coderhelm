@@ -158,11 +158,12 @@ export function KeepReadyCard({ repo, number, open = true, className = "" }: { r
           </div>
         </form>
       )}
-      {c && ends && (c.red.length > 0 || c.red_on_base.length > 0 || c.open_comments > 0) && (
+      {c && ends && (c.red.length > 0 || c.red_on_base.length > 0 || c.open_comments > 0 || (on && c.unpushed)) && (
         <ul className="mt-3 space-y-1 text-sm text-fg-secondary [overflow-wrap:anywhere]" data-testid="keep-ready-facts">
           {c.red.length > 0 && <li>Failing because of this pull request: {c.red.join(", ")}</li>}
           {c.red_on_base.length > 0 && <li>Failing on {c.base || "the base branch"} too: {c.red_on_base.join(", ")}. Left alone.</li>}
           {c.open_comments > 0 && <li>{c.open_comments === 1 ? "1 review comment to answer" : `${c.open_comments} review comments to answer`}</li>}
+          {on && c.unpushed && <li>A fix is written and not pushed yet: {c.unpushed}</li>}
         </ul>
       )}
       {c && c.tried.length > 0 && asks && (
