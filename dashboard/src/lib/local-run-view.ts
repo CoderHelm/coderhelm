@@ -934,7 +934,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           actions: [],
           extras: d.viewer_is_assignee ? [{ kind: "note", text: `In a terminal on the ${short}: coderhelm continue ${d.ticket}` }] : [],
         },
-        stages: [P(), C("wait", `Task ${task} of ${of}, interrupted`), R(), PR()],
+        stages: [P(), C("wait", at ? `${at}, interrupted` : "Interrupted"), R(), PR()],
         progress: prog("paused", { kind: "static", text: `Updated ${ago(d.updated_at)} from ${mac}` }),
       };
     case "taken_over":
