@@ -124,7 +124,7 @@ function reasonFor(code: Readiness | undefined, w: string): string {
     case "claude_missing": return "Claude Code isn't installed.";
     case "claude_signed_out": return "Claude is signed out for CoderHelm runs.";
     case "claude_plan_not_allowed": return "Your team doesn't allow CoderHelm runs on this kind of Claude account.";
-    case "claude_too_old": return "Claude Code is older than your team needs.";
+    case "claude_too_old": return "Claude Code is too old for runs on this machine.";
     case "claude_too_new": return "This Claude Code version has a known issue with CoderHelm runs.";
     case "sandbox_unavailable": return `The Claude sandbox can't start on this ${w}.`;
     case "no_github_link": return "Your GitHub account isn't linked.";

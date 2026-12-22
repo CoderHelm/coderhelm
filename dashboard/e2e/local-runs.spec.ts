@@ -424,7 +424,7 @@ test("admin: remove a machine after confirming", async ({ page }) => {
   const db = await mockLocal(page);
   await page.goto("/settings/local-runs");
   const row = page.getByTestId("local-machine-row").filter({ hasText: "jun-mbp" });
-  await expect(row).toContainText("Claude Code is older than your team needs.");
+  await expect(row).toContainText("Claude Code is too old for runs on this machine.");
   await row.getByRole("button", { name: "Remove machine" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Remove jun-mbp?");

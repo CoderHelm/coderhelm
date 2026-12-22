@@ -270,6 +270,7 @@ test("a round that ended for a reason says the reason, not that the machine went
     ["R-PRODUCTION-ENV", /looks like production/],
     ["R-SECRET-IN-CHANGE", /nothing was uploaded.*coderhelm logs names the file/],
     ["R-CLAUDE-CHANGED", /changed version/],
+    ["R-GIT-MOVED", /nothing was sent/],
   ]) {
     const v = localRunView(base("moved_to_cloud", { moved_at: at("15:28"), tasks_done: 2, end_code: code }));
     assert.match(v.outcome.why, words, code);
