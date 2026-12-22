@@ -30,6 +30,7 @@ import {
   voyagePageHref,
   waitKeys,
 } from "./words";
+import { RunPlaceChip as WhereItRuns } from "@/components/run-place";
 
 /** What the page does when a one-click way on is pressed. */
 export interface NeedActions {
@@ -380,6 +381,8 @@ function itemSub(item: Item, byId: Map<string, Item>): string {
 export function ItemRow({ item, v, byId, tab, select }: { item: Item; v: Voyage; byId: Map<string, Item>; tab?: string; select?: { checked: boolean; onChange: (on: boolean) => void; disabled?: boolean } }) {
   const n = unmet(item, byId);
   const sub = itemSub(item, byId);
+  // Once it has a run, where that run is; before, where it is set to run.
+  const runPlaceOf = item.run_id ? v.run_places?.[item.run_id] : undefined;
   return (
     <li className={`flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-hover ${select?.checked ? "bg-hover" : ""}`} data-testid="item-row" data-key={item.key} data-state={item.state}>
       {select && (
@@ -404,7 +407,7 @@ export function ItemRow({ item, v, byId, tab, select }: { item: Item; v: Voyage;
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {/* Done, or worked by hand in Jira: where it runs says nothing. */}
-        {!(isDone(item) || item.tracker_in_progress) && <RunPlaceChip item={item} runner={item.runner} pill />}
+        {!(isDone(item) || item.tracker_in_progress) && (runPlaceOf ? <WhereItRuns place={runPlaceOf} /> : <RunPlaceChip item={item} runner={item.runner} pill />)}
         <span className="min-w-32 text-right max-sm:min-w-0">
           <ItemStatePill state={item.state ?? "not_started"} label={itemPillLabel(item, n)} />
         </span>
