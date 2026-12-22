@@ -1651,6 +1651,18 @@ export const api = {
     const s = params.toString();
     return request<PrsPage>(`/api/prs${s ? `?${s}` : ""}`);
   },
+  /** Whether CoderHelm keeps this pull request ready to merge, and what it is doing there. */
+  getPrCare: (repo: string, number: number) =>
+    request<PrCare>(`/api/prs/care?repo=${encodeURIComponent(repo)}&number=${number}`),
+  /** Asks CoderHelm to keep it ready, or stops it at once. */
+  /** Starts it, stops it, or (with `answer`) answers what it was handed over with. */
+  setPrCare: (repo: string, number: number, keep: boolean, answer?: string) =>
+    request<PrCare>(`/api/prs/care`, { method: "POST", body: JSON.stringify({ repo, number, keep, answer }) }),
+  getPrCareSettings: () => request<PrCareSettings>(`/api/prs/care/settings`),
+  setPrCareMine: (on: boolean) => request<{ mine: boolean }>(`/api/prs/care/mine`, { method: "PUT", body: JSON.stringify({ on }) }),
+  /** Allows or forbids it on one repository. Admin. */
+  setPrCareRepo: (repo: string, allowed: boolean) =>
+    request<{ repo: string; allowed: boolean }>(`/api/prs/care/repo`, { method: "PUT", body: JSON.stringify({ repo, allowed }) }),
   /** One pull request: the path to merge, the wait ledger and the timeline. */
   getPr: (repo: string, number: number) =>
     request<PrDetail>(`/api/prs/detail?repo=${encodeURIComponent(repo)}&number=${number}`),
@@ -3068,6 +3080,36 @@ export interface PrRun {
   started_at?: string | null;
   ended_at?: string | null;
   url?: string;
+}
+
+/** What CoderHelm does on a pull request it was asked to get ready to merge. */
+export interface PrCare {
+  /** off: nobody asked. refused: this answer changed nothing, and `message` says why. */
+  state: "off" | "on" | "stopped" | "handed_over" | "finished" | "refused";
+  message: string;
+  reason?: string | null;
+  care?: {
+    status: string;
+    run_id?: string | null;
+    started_by: string;
+    started_at: string;
+    /** Checks red because of the pull request, and red on its base branch too. */
+    red: string[];
+    red_on_base: string[];
+    base: string;
+    open_comments: number;
+    needs?: string | null;
+    tried: string[];
+    /** Why a fix that is written isn't pushed yet. */
+    unpushed?: string | null;
+  } | null;
+}
+
+/** Keeping pull requests ready: the person's own switch and the repositories an admin turned it off for. */
+export interface PrCareSettings {
+  mine: boolean;
+  github_login?: string | null;
+  repos_off: string[];
 }
 
 export interface PrDetail {

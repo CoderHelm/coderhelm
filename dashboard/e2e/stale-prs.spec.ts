@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { keepReadyOff } from "./keep-ready-data";
 
 // Stale PRs, a tab of Code review (/reviewer/stale): the state and its one
 // action at the top, the lists (marked stale, would mark or close, recently
@@ -126,6 +127,7 @@ async function mockApi(
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "acme", status: "active", current: true }] });
     if (p === "/api/repos") return json(route, { repos: [{ name: "acme/web", enabled: true, ticket_source: "github" }, { name: "acme/api", enabled: true, ticket_source: "github" }] });
     if (p === "/api/aws-connections") return json(route, { connections: [] });
+    if (keepReadyOff(p)) return json(route, keepReadyOff(p));
     if (p === "/api/reviewer/org-config") return json(route, { instructions: "Never log secrets.", web_domains: [] });
     if (p === "/api/reviewer/stale/config" && method === "GET") {
       const team = db.team ?? DEFAULTS;

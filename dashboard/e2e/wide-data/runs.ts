@@ -449,6 +449,18 @@ function adminTicketDetail(id: string) {
   };
 }
 
+const TERMINAL = {
+  pieces: [
+    { id: "1790000001000-000001-00aa", kind: "start", command: "a", text: `npm test -- ${TOKEN}` },
+    { id: "1790000002000-000001-00aa", kind: "out", command: "a", text: `${TOKEN}${TOKEN}\n${TITLE}\n` },
+    { id: "1790000003000-000001-00aa", kind: "end", command: "a", text: "", exit: 1 },
+  ],
+  cursor: "1790000003000-000001-00aa",
+  more: false,
+  working: false,
+  kept_days: 30,
+};
+
 // ── Handler ───────────────────────────────────────────────────
 
 export const runsData: Handler = ({ method, path, url }) => {
@@ -464,6 +476,7 @@ export const runsData: Handler = ({ method, path, url }) => {
     if (sub === "/openspec") return OPENSPEC;
     if (sub === "/traces") return { traces: TRACES };
     if (sub === "/agent-log") return AGENT_LOG;
+    if (sub === "/terminal") return url.searchParams.get("after") ? { ...TERMINAL, pieces: [] } : TERMINAL;
     if (sub === "/outputs") return { outputs: [{ name: "reports/payments-reconciliation-merge-rate-by-contributor-across-every-repository.html", bytes: 1048576 }, { name: "tables.md", bytes: 900 }] };
     return undefined;
   }
