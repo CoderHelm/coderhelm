@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ApiError, api, type AnalyticsPeriod, type MergedPrCost, type PersonTouches, type WorkCost } from "@/lib/api";
 import { CardSkeleton } from "@/components/skeleton";
 import { ChartCard, ChartTip, SERIES, Table, axis, delta, shortDay } from "@/components/charts";
@@ -29,8 +29,11 @@ const touchCount = (t: PersonTouches) => `${t.prs_not_recorded ? "At least " : "
 
 const dayRange = (a: string, b: string) => (a === b ? shortDay(a) : `${shortDay(a)} to ${shortDay(b)}`);
 
-/** The average, or a dash while there are too few merged pull requests for one. */
-const average = (c: WorkCost) => (c.enough && c.tokens_per_pr != null ? tokens(c.tokens_per_pr) : "—");
+/** What stands where an average would, so a missing one never reads as zero. */
+const TOO_FEW = "Too few";
+
+/** The average, or "Too few" while there are too few merged pull requests for one. */
+const average = (c: WorkCost) => (c.enough && c.tokens_per_pr != null ? tokens(c.tokens_per_pr) : TOO_FEW);
 
 /**
  * What a merged pull request took, with the attempts that didn't merge
@@ -183,17 +186,20 @@ export function MergedPrCostView({ period, repo, span, vs }: { period: Analytics
       {t.runs > 0 && (
         <>
           {data.weeks.length > 0 && (
-            <Section title="By week" id="cost-weeks" description="Each pull request is in the week its first run started, with everything it took. A week with fewer than 5 merged pull requests has no average.">
+            <Section title="By week" id="cost-weeks" description="Each pull request is in the week its first run started, with everything it took. A week with fewer than 5 merged pull requests is marked too few: it has no average.">
               {weeks.length >= 3 ? (
                 <ChartCard title="Tokens per merged PR, by week" table={<WeekTable data={data} head={costHead} cells={costCells} />}>
-                  <div className="h-56" role="img" aria-label="Bar chart of tokens per merged pull request by week">
+                  <div className="h-56" role="img" aria-label={`Bar chart of tokens per merged pull request by week. ${plural(data.weeks.length - weeks.length, "week")} marked too few for an average.`}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={data.weeks.map((w) => ({ week: w.start, value: w.cost.enough ? w.cost.tokens_per_pr : null }))} barCategoryGap="20%">
+                      <BarChart data={data.weeks.map((w) => ({ week: w.start, value: w.cost.enough ? w.cost.tokens_per_pr : null, few: w.cost.enough ? null : 0, merged: w.cost.merged_prs }))} barCategoryGap="20%">
                         <CartesianGrid vertical={false} stroke={CHART.grid} />
                         <XAxis dataKey="week" tickFormatter={shortDay} {...axis} minTickGap={24} />
                         <YAxis width={44} tickFormatter={(v: number) => tokens(v)} {...axis} />
-                        <Tooltip cursor={{ fill: CHART.cursorFill }} content={<ChartTip format={(v) => `${tokens(v)} tokens`} labelFormat={(d) => `Week of ${shortDay(d)}`} />} />
-                        <Bar dataKey="value" name="Per merged PR" fill={SERIES.first} stroke={TOKENS.raised} strokeWidth={1} radius={[4, 4, 0, 0]} maxBarSize={36} />
+                        <Tooltip cursor={{ fill: CHART.cursorFill }} content={WeekTip} />
+                        <Bar dataKey="value" stackId="week" name="Per merged PR" fill={SERIES.first} stroke={TOKENS.raised} strokeWidth={1} radius={[4, 4, 0, 0]} maxBarSize={36} />
+                        <Bar dataKey="few" stackId="week" maxBarSize={36} isAnimationActive={false}>
+                          <LabelList dataKey="few" content={(p) => <TooFewMark {...(p as MarkAt)} upright={data.weeks.length > 6} />} />
+                        </Bar>
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -236,6 +242,47 @@ export function MergedPrCostView({ period, repo, span, vs }: { period: Analytics
         </>
       )}
     </div>
+  );
+}
+
+type MarkAt = { x?: number | string; y?: number | string; width?: number | string; value?: unknown };
+
+/** Marks a week without an average on the chart's baseline; upright where the weeks are too narrow for a line of text. */
+function TooFewMark({ x, y, width, value, upright }: MarkAt & { upright: boolean }) {
+  if (value !== 0) return null;
+  const cx = Number(x) + Number(width) / 2;
+  const by = Number(y) - 8;
+  if (!Number.isFinite(cx) || !Number.isFinite(by)) return null;
+  return (
+    <text
+      x={cx}
+      y={by}
+      fill={CHART.tick}
+      fontSize={CHART.fontSize}
+      textAnchor={upright ? "start" : "middle"}
+      dominantBaseline={upright ? "middle" : "auto"}
+      transform={upright ? `rotate(-90 ${cx} ${by})` : undefined}
+      data-testid="cost-week-too-few"
+    >
+      {TOO_FEW}
+    </text>
+  );
+}
+
+type WeekPoint = { value: number | null; merged: number };
+
+function WeekTip({ active, payload, label }: { active?: boolean; payload?: readonly { payload?: WeekPoint }[]; label?: string | number }) {
+  const at = payload?.[0]?.payload;
+  if (!at) return null;
+  const enough = at.value != null;
+  return (
+    <ChartTip
+      active={active}
+      label={String(label ?? "")}
+      labelFormat={(d) => `Week of ${shortDay(d)}`}
+      payload={[enough ? { name: "Per merged PR", value: at.value as number, color: SERIES.first } : { name: "Merged PRs, too few for an average", value: at.merged, color: CHART.tick }]}
+      format={enough ? (v) => `${tokens(v)} tokens` : undefined}
+    />
   );
 }
 

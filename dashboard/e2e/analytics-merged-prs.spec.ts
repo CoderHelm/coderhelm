@@ -113,7 +113,7 @@ test("a merged PR's cost counts the attempts that didn't merge, keeps Claude pla
   const repos = page.getByRole("table", { name: "What merged pull requests took, by repository" });
   await expect(repos.locator("tbody tr")).toHaveCount(3);
   // Four merged is not enough for an average.
-  await expect(repos.locator("tbody tr").nth(1).locator("td").nth(2)).toHaveText("—");
+  await expect(repos.locator("tbody tr").nth(1).locator("td").nth(2)).toHaveText("Too few");
   await expect(repos.locator("tbody tr").nth(2)).toContainText("No repository picked");
   const kinds = page.getByRole("table", { name: "What merged pull requests took, by kind of work" });
   await expect(kinds.locator("tbody tr td:first-child")).toHaveText(["Ticket runs", "Voyages", "Security fixes"]);
@@ -123,10 +123,13 @@ test("a merged PR's cost counts the attempts that didn't merge, keeps Claude pla
   await expect(heavy.first()).toContainText("1 attempt on the same ticket came first and didn't merge: 4M tokens. CI went red and took 3 rounds of fixes.");
   await expect(heavy.first().getByRole("link", { name: "#140" })).toHaveAttribute("href", "https://github.com/fernway/shop/pull/140");
   await expect(page.getByText("$")).toHaveCount(0);
+  // Two weeks have no average: the chart says so instead of leaving a gap that reads as zero.
+  await expect(page.getByTestId("cost-week-too-few")).toHaveText(["Too few", "Too few"]);
   await shot(page, "merged-pr-cost");
 
   await page.getByRole("button", { name: "Show table: Tokens per merged PR, by week" }).click();
   await expect(page.getByRole("table", { name: "What merged pull requests took, by week" }).locator("tbody tr").first()).toContainText("Nov 22 to Nov 28");
+  await expect(page.getByRole("table", { name: "What merged pull requests took, by week" }).locator("tbody tr").nth(3).locator("td").nth(2)).toHaveText("Too few");
 });
 
 test("a few merged PRs read as counts: no average, no change, no chart", async ({ page }) => {
@@ -167,4 +170,14 @@ test("no finished work and an older server each say so", async ({ page }) => {
   await mockApi(page, { error: "Not found" }, 404);
   await page.reload();
   await expect(page.getByText("This server doesn't report this yet. Update CoderHelm to see it.")).toBeVisible();
+});
+
+test("13 weeks on a phone: each week without an average is still marked", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const day = (n: number) => new Date(Date.UTC(2026, 8, 27 + n)).toISOString().slice(0, 10);
+  const weeks = Array.from({ length: 13 }, (_, i) => ({ start: day(i * 7), end: day(i * 7 + 6), cost: i % 3 === 0 ? cost(1, 2_000_000) : cost(6, 24_000_000 + i * 1_000_000) }));
+  await mockApi(page, { ...FULL, weeks });
+  await page.goto("/analytics?tab=merged-prs");
+  await expect(page.getByTestId("cost-week-too-few")).toHaveCount(5);
+  await shot(page, "merged-pr-cost-13-weeks");
 });
