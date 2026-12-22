@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ROUTES } from "../src/lib/routes";
+import { openPage } from "./open-page";
 import { mockWideApi } from "./wide-data";
 import { SAMPLE_QUERY } from "./wide-data/addresses";
 
@@ -110,9 +111,7 @@ for (const path of PAGES) {
     const problems: string[] = [];
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(path + (SAMPLE_QUERY[path] ?? ""));
-      await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
-      await expect(page.getByTestId("topbar")).toBeVisible();
+      await openPage(page, path + (SAMPLE_QUERY[path] ?? ""));
       await page.waitForTimeout(300);
       for (const b of await brokenWords(page)) {
         problems.push(`${path} at ${width}px: the ${b.kind} word "${b.word}" is split across lines in ${b.el}  "${b.text}"`);
