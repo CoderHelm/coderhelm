@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ApiError, api, type AnalyticsPeriod, type MergedPrCost, type PersonTouches, type WorkCost } from "@/lib/api";
 import { CardSkeleton } from "@/components/skeleton";
 import { ChartCard, ChartTip, SERIES, Table, axis, delta, shortDay } from "@/components/charts";
@@ -191,15 +191,15 @@ export function MergedPrCostView({ period, repo, span, vs }: { period: Analytics
                 <ChartCard title="Tokens per merged PR, by week" table={<WeekTable data={data} head={costHead} cells={costCells} />}>
                   <div className="h-56" role="img" aria-label={`Bar chart of tokens per merged pull request by week. ${plural(data.weeks.length - weeks.length, "week")} marked too few for an average.`}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={data.weeks.map((w) => ({ week: w.start, value: w.cost.enough ? w.cost.tokens_per_pr : null, few: w.cost.enough ? null : 0, merged: w.cost.merged_prs }))} barCategoryGap="20%">
+                      <BarChart data={data.weeks.map((w) => ({ week: w.start, value: w.cost.enough ? w.cost.tokens_per_pr : null, merged: w.cost.merged_prs }))} barCategoryGap="20%">
                         <CartesianGrid vertical={false} stroke={CHART.grid} />
                         <XAxis dataKey="week" tickFormatter={shortDay} {...axis} minTickGap={24} />
                         <YAxis width={44} tickFormatter={(v: number) => tokens(v)} {...axis} />
                         <Tooltip cursor={{ fill: CHART.cursorFill }} content={WeekTip} />
-                        <Bar dataKey="value" stackId="week" name="Per merged PR" fill={SERIES.first} stroke={TOKENS.raised} strokeWidth={1} radius={[4, 4, 0, 0]} maxBarSize={36} />
-                        <Bar dataKey="few" stackId="week" maxBarSize={36} isAnimationActive={false}>
-                          <LabelList dataKey="few" content={(p) => <TooFewMark {...(p as MarkAt)} upright={data.weeks.length > 6} />} />
-                        </Bar>
+                        <Bar dataKey="value" name="Per merged PR" fill={SERIES.first} stroke={TOKENS.raised} strokeWidth={1} radius={[4, 4, 0, 0]} maxBarSize={36} />
+                        {data.weeks.filter((w) => !w.cost.enough).map((w) => (
+                          <ReferenceLine key={w.start} x={w.start} stroke="none" label={(p: MarkAt) => <TooFewMark {...p} upright={data.weeks.length > 6} />} />
+                        ))}
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -245,13 +245,13 @@ export function MergedPrCostView({ period, repo, span, vs }: { period: Analytics
   );
 }
 
-type MarkAt = { x?: number | string; y?: number | string; width?: number | string; value?: unknown };
+type MarkAt = { viewBox?: unknown };
 
 /** Marks a week without an average on the chart's baseline; upright where the weeks are too narrow for a line of text. */
-function TooFewMark({ x, y, width, value, upright }: MarkAt & { upright: boolean }) {
-  if (value !== 0) return null;
-  const cx = Number(x) + Number(width) / 2;
-  const by = Number(y) - 8;
+function TooFewMark({ viewBox, upright }: MarkAt & { upright: boolean }) {
+  const at = viewBox as { x?: number; y?: number; height?: number } | undefined;
+  const cx = Number(at?.x);
+  const by = Number(at?.y) + Number(at?.height) - 8;
   if (!Number.isFinite(cx) || !Number.isFinite(by)) return null;
   return (
     <text
