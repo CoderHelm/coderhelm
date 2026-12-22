@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openPage } from "./open-page";
 import { mockWideApi } from "./wide-data";
 import { SAMPLE_QUERY } from "./wide-data/addresses";
 
@@ -30,9 +31,7 @@ const PHONE = 375;
 
 async function open(page: Page, path: string, width: number) {
   await page.setViewportSize({ width, height: 900 });
-  await page.goto(path + (SAMPLE_QUERY[path] ?? ""));
-  await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
-  await expect(page.getByTestId("topbar")).toBeVisible();
+  await openPage(page, path + (SAMPLE_QUERY[path] ?? ""));
   await page.waitForTimeout(300);
 }
 

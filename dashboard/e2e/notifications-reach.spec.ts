@@ -85,8 +85,8 @@ test.describe("docs shots", () => {
         on: true,
         items: [
           line("03", "needs_answer", "ACME-431 needs your answer", "CoderHelm asked a question.", 4),
-          line("02", "ci_failed_local", "CI failed on ACME-428", "Fixing it on your machine.", 38),
-          line("01", "pr_ready", "ACME-412: pull request open", "Written on your machine, checked by CoderHelm.", 300, true),
+          line("02", "failed", "ACME-428 stopped", "Open the run in CoderHelm.", 38),
+          line("01", "pr_ready_cloud", "ACME-412: pull request ready", "CoderHelm finished its work on it.", 300, true),
         ],
       },
     });
