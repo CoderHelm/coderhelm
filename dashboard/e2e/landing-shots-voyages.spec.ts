@@ -19,7 +19,7 @@ test("voyage: where it stands, what needs you and the plan's first step", async 
   await page.goto(`/voyages/detail?id=${VOYAGE_ID}`);
   await expect(page.getByTestId("forecast-card").first()).toBeVisible();
   await expect(page.getByTestId("plan-step").first()).toBeVisible();
-  await capture(page, "voyage", undefined, (await bottomOf(page.getByTestId("plan-step").first())) + 24);
+  await capture(page, "voyage", undefined, (await bottomOf(page.getByTestId("plan-step").first())) + 12);
 });
 
 test("voyages-empty: no voyage yet, an idea first, how it works and the templates", async ({ page }) => {
@@ -30,13 +30,6 @@ test("voyages-empty: no voyage yet, an idea first, how it works and the template
   await capture(page, "voyages-empty", undefined, (await bottomOf(page.getByTestId("templates"))) + 32);
 });
 
-test("voyage-template: New voyage shaped by a template, from an idea", async ({ page }) => {
-  await mockVoyages(page, { list: EMPTY_LIST });
-  await page.goto("/voyages/new?way=idea&template=new-endpoint-plus-ui");
-  await expect(page.getByTestId("from-template")).toBeVisible();
-  await capture(page, "voyage-template", undefined, (await bottomOf(page.getByTestId("idea-conversation"))) + 32);
-});
-
 test("voyage-breakdown: the milestones and items, one item open, before anything exists", async ({ page }) => {
   await mockVoyages(page);
   await page.goto("/voyages/new?id=v_saved");
@@ -44,7 +37,7 @@ test("voyage-breakdown: the milestones and items, one item open, before anything
   await row.getByTestId("item-title").click();
   await page.waitForTimeout(300);
   // Ends under milestone 2, the open item's own milestone.
-  await capture(page, "voyage-breakdown", undefined, (await bottomOf(page.locator('[data-testid="outline-item"][data-n="2.4"]'))) + 24);
+  await capture(page, "voyage-breakdown", undefined, (await bottomOf(page.locator('[data-testid="outline-item"][data-n="2.4"]'))) + 14);
 });
 
 test("voyage-people: who owes a yes, who declined and what nobody has", async ({ page }) => {

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { iso, machine, LINUX, me, mockLocal, policy, progress, runDetail, runLocal } from "./local-runs-mock";
+import { renameCompany } from "./shot-colors";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -261,6 +262,7 @@ test.describe("while the run is going", () => {
     await open(page);
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
     await page.setViewportSize({ width: 1440, height: 1000 });
+    await renameCompany(page);
     await page.waitForTimeout(400);
     const box = (await page.getByTestId("project-section").boundingBox())!;
     await page.screenshot({ path: `${SHOTS}/docs-your-machine-project.png`, fullPage: true, clip: { x: box.x - 16, y: box.y - 16, width: box.width + 32, height: box.height + 32 } });

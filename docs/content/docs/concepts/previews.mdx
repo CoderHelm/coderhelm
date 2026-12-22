@@ -3,7 +3,7 @@ title: Pull request previews
 description: How CoderHelm finds each pull request's preview, waits for it, gets through a protected one, and checks the changed pages on it.
 ---
 
-When a pull request changes something a person sees in the browser, CoderHelm checks it on the pull request's own preview before calling it ready: it waits for the preview of the exact commit at the head of the pull request, opens the changed pages at desktop and phone width, and puts the screenshots in the description. Most teams set nothing for this. CoderHelm reads the preview from wherever your host or your CI already publishes it.
+When a pull request changes something a person sees in the browser, CoderHelm checks it on the pull request's own preview before calling it ready: it waits for the preview of the exact commit at the head of the pull request, opens the changed pages at desktop and phone width, and puts the screenshots in the description. Most teams set nothing for this. CoderHelm reads the preview from wherever your host or your CI already publishes it. On the same preview, CoderHelm also clicks through each acceptance criterion and compares it with the base branch: see [UI proof](/concepts/ui-proof).
 
 ## Where CoderHelm finds the preview
 

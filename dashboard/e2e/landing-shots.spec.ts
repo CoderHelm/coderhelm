@@ -18,7 +18,6 @@ bothThemes();
 
 const DIR = process.env.LANDING_SHOTS_DIR;
 test.skip(!DIR, "LANDING_SHOTS_DIR not set");
-// The system font, as people see the dashboard, not the test server's fixed one.
 test.beforeEach(({ page }) => prepare(page));
 
 const SIZES = [
@@ -59,7 +58,9 @@ async function shoot(page: Page, name: string, ready: () => Promise<void>) {
 
 async function shootSection(page: Page, name: string, testId: string) {
   for (const s of SIZES) {
-    await page.setViewportSize({ width: s.width, height: s.height });
+    // On a screen tall enough for the whole page, so the bar at the top never
+    // lands across the section.
+    await page.setViewportSize({ width: s.width, height: 4000 });
     await plain(page);
     await renameCompany(page);
     await page.waitForTimeout(250);
