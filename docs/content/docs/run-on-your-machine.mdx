@@ -428,25 +428,26 @@ A teammate can give you an item in a [voyage](/getting-started/voyages#give-item
 
 ## Notifications
 
-CoderHelm tells you once about each change on your machine's runs:
+CoderHelm keeps each change on your machine's runs under the bell, and interrupts you only for what needs you. Runs in the cloud work the same way: see [Notifications](/concepts/notifications).
 
-- A plan is ready, or a run needs your answer.
+On your machine's runs, you hear when:
+
+- A run needs your answer, or stopped.
 - Your machine asks before starting a ticket.
-- A run started, stopped or moved to the cloud.
-- The pull request is open, or a fix is underway or pushed.
+- The pull request is open.
 - Your machine is off while work waits for it.
 - Your Claude plan hit its limit.
+
+A plan, a start, a fix or a move to the cloud stays under the bell, unless you turn it on for your computer or phone.
 
 One change never sends two messages.
 
 ### Where they show up
 
-Every notification lands in two places:
+- **Under the bell in CoderHelm**, always. The bell counts what you haven't read and lists the newest 50. It keeps everything for 30 days, whatever your settings, even in quiet hours.
+- **On your computer**, for what needs you and a finished pull request, as a normal notification from CoderHelm. Click it to open the run, signed in.
 
-- **On your computer**, as a normal notification from CoderHelm. Click it to open the run, signed in.
-- **Under the bell in CoderHelm.** The bell counts what you haven't read and lists the newest 50. It keeps everything for 30 days, whatever your settings, even in quiet hours.
-
-![The bell at the top right of CoderHelm, opened: two unread notifications, a question and a failed check, each with a blue dot, one read pull request notification, Mark all read, and a link to the notification settings](/images/local-runs/notifications-bell.png)
+![The bell at the top right of CoderHelm, opened: two unread notifications, a question and a run that stopped, each with a blue dot, one read pull request notification, Mark all read, and a link to the notification settings](/images/local-runs/notifications-bell.png)
 
 ### Choosing where each one goes
 
@@ -455,12 +456,12 @@ Every notification lands in two places:
 
 On Your machine, **Notifications on this Mac** shows whether the desktop app notifies you. **Change** opens its row.
 
-![Notifications: one row for each channel with its last delivery and Send a test, which moments go to the desktop app, browser and phone, email or the digest, quiet hours with a time zone, and the daily digest](/images/local-runs/notifications.png)
+![Notifications: one row for each channel with its last delivery and Send a test, which moments go to the desktop app, browser and phone or email, quiet hours with a time zone, and the daily digest](/images/local-runs/notifications.png)
 
-- **Desktop app.** Comes from the CoderHelm app on each of your machines that's on. Lock screens show only the ticket key and a fixed phrase. If no machine shows it within 10 minutes, it counts as undelivered. Plans, questions, waiting machines and plan limits are then emailed.
+- **Desktop app.** Comes from the CoderHelm app on each of your machines that's on. Lock screens show only the ticket key and a fixed phrase. If no machine shows it within 10 minutes, it counts as undelivered.
 - **Browser and phone.** Click **Turn on in this browser**. The browser asks only then. If it blocks CoderHelm, the row says where to allow it. On a Mac, also allow the browser in System Settings, Notifications. On iPhone or iPad with iOS 16.4 or later, add CoderHelm to your Home Screen first. Then turn them on from there.
-- **Email.** One email per moment. Each has an unsubscribe link for that moment only.
-- **Digest.** One email a day at your chosen time, with everything not sent on its own. No email when there's nothing.
+- **Email.** Only for a question or a stopped run that still needs you after 30 minutes, when you haven't seen it. At most two a day. [When you get an email](/concepts/notifications#when-you-get-an-email) says more.
+- **Digest.** Off until you turn it on. One email in the morning with what still needs you and pull requests you haven't looked at. No email when there's nothing.
 
 **Where you get them** shows each channel's last send and whether it arrived. When one failed, it says why. **Send a test** sends one now. For the desktop app, each machine has 15 seconds to answer:
 
@@ -471,9 +472,7 @@ On Your machine, **Notifications on this Mac** shows whether the desktop app not
 
 When macOS keeps notifications off on a Mac, the row says **Off in macOS**. **Open settings on my Mac** opens the right page in System Settings on that Mac. Or run `coderhelm notifications fix` there.
 
-When none of your machines can show notifications, CoderHelm emails at once instead of after 10 minutes.
-
-**Quiet hours** hold everything except moments someone is blocked on. Held notifications go to your digest, or arrive when quiet hours end. Your time zone comes from your browser, and you can change it.
+**Quiet hours** hold everything except moments that wait on you. Held notifications arrive when quiet hours end. Your time zone comes from your browser, and you can change it.
 
 A notification never approves anything. It opens the page where you decide. It carries only the ticket key, fixed words and a link. Slack messages to you aren't offered.
 
