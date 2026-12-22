@@ -1,3 +1,4 @@
+import type { RunPlace, RunningNow } from "./run-place";
 import { apiBase } from "@/lib/runtime-config";
 import type {
   AgentEvent, AgentKey, Approval, ApprovalCan, Choice, PolicyView, Preset, Rule, TestResult, Via,
@@ -616,9 +617,9 @@ export const api = {
    * The server reads a bounded number of runs per call, so a filtered page
    * can be short or empty while `next` is still set.
    */
-  listRuns: (cursor?: string, filters: { q?: string; status?: string; repo?: string; started_by?: string } = {}) =>
-    request<{ runs: RunListItem[]; next?: string | null }>(
-      `/api/runs${qs({ cursor, q: filters.q, status: filters.status, repo: filters.repo, started_by: filters.started_by })}`,
+  listRuns: (cursor?: string, filters: { q?: string; status?: string; repo?: string; started_by?: string; where?: string } = {}) =>
+    request<{ runs: RunListItem[]; next?: string | null; /** What runs now, by place; the first page only, and older backends leave it out. */ running?: RunningNow | null }>(
+      `/api/runs${qs({ cursor, q: filters.q, status: filters.status, repo: filters.repo, started_by: filters.started_by, where: filters.where })}`,
     ),
   /**
    * The command palette's search: a few runs, reviewed PRs, releases and plans
@@ -631,7 +632,8 @@ export const api = {
     request<{ events: JiraEvent[]; total: number }>(
       "/api/integrations/jira/events?limit=20",
     ),
-  getRun: (id: string) => request<RunDetail>(`/api/runs/${id}`),
+  /** `watching`: the run's page is in front of the person, so CoderHelm sends them no notification about it. */
+  getRun: (id: string, watching = false) => request<RunDetail>(`/api/runs/${id}${watching ? "?watching=true" : ""}`),
   getRunOpenspec: (id: string) => request<Openspec>(`/api/runs/${id}/openspec`),
   /** Files the run kept as its outputs (a skill's reports and tables). */
   getRunOutputs: (id: string) => request<{ outputs: RunOutput[] }>(`/api/runs/${id}/outputs`),
@@ -3387,6 +3389,8 @@ export interface Run {
 export interface RunListItem extends Run {
   /** Held by the team's monthly token limit: shown as paused, never as waiting on a person. Older backends leave it out. */
   pause?: RunPause | null;
+  /** Where it runs. Null while that isn't decided or known; older backends leave it out. */
+  place?: RunPlace | null;
 }
 
 /** What started a run, as the runs list filters it. */
@@ -4718,6 +4722,8 @@ export interface Task {
 
 /** A plan with its tasks, criteria, what waits on people and the start estimate. */
 export type FullPlan = Plan & {
+  /** Where the tasks' runs run, by run id; one that isn't decided or known is left out. Older backends send none. */
+  run_places?: Record<string, RunPlace>;
   tasks: Task[];
   criteria?: PlanCriterion[];
   needs?: NeedsItem[];
@@ -5034,6 +5040,7 @@ export interface AlertEventDetail {
     title?: string | null;
     pr_url?: string | null;
     created_at?: string | null;
+    place?: RunPlace | null;
   }[];
 }
 
