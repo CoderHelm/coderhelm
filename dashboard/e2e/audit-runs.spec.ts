@@ -1227,6 +1227,28 @@ test("a run whose change touches no screen shows no UI proof panel, and a limit 
   expect(asked).toEqual([]);
 });
 
+test("the filmed flow is offered as a test of the repository's own, and asked for only when pressed", async ({ page }) => {
+  await mockApi(page, { run: baseRun({ merge_standing: STANDING.needs_person_approval, checks: GREEN_CHECKS, preview: PREVIEW, ui_proof: UI_PROOF }) });
+  await stubShots(page);
+  await stubUiMedia(page);
+  const said: string[] = [];
+  await page.route(/\/api\/runs\/[^/]+\/messages$/, (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    said.push(JSON.parse(route.request().postData() ?? "{}").text);
+    return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+  });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  const keep = page.getByTestId("ui-proof-keep");
+  await expect(keep).toHaveText("Keep as a test");
+  expect(said).toEqual([]);
+  await shot(page, "run-ui-proof-keep");
+  await keep.click();
+  await expect(keep).toHaveText("Test asked for");
+  await expect(keep).toBeDisabled();
+  expect(said).toHaveLength(1);
+  expect(said[0]).toContain('end-to-end test, in the test setup this repository already has: "Place order opens the order page"\n1. Open');
+});
+
 test("UI proof off: a pull request that changes a page offers one video, and nothing else is shown", async ({ page }) => {
   const run = baseRun({ merge_standing: STANDING.needs_person_approval, checks: GREEN_CHECKS, preview: PREVIEW, ui_proof: null });
   await mockApi(page, { run });
