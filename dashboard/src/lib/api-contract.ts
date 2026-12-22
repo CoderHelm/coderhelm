@@ -6,7 +6,7 @@
 // Nothing here runs; it is checked by the compiler only.
 
 import type { OpenApiFields } from "./openapi-fields";
-import type { ActivityGroup, ActivityItem, AnswerRunResult, OverviewFile, ReviewMovedCode, ReviewReadingGroup, Plan, Review, ReviewOverview, ReviewSession, Run, RunAnswer, RunListItem, RunCheck, RunChecks, RunPrReview, RunDetail, RunDraftHold, RunDraftHoldReason, RunMergeStanding, RunPreview, RunPreviewCheck, RunPreviewShot, RunQuestion, RunTrigger, SessionCheck, SessionStep, SessionVerification, Task, api } from "./api";
+import type { ActivityGroup, ActivityItem, AnswerRunResult, OverviewFile, ReviewMovedCode, ReviewReadingGroup, Plan, Review, ReviewOverview, ReviewSession, Run, RunAnswer, RunListItem, RunCheck, RunChecks, RunPrReview, RunDetail, RunDraftHold, RunDraftHoldReason, RunMergeStanding, RunPreview, RunPreviewCheck, RunPreviewShot, RunQuestion, RunUiProof, RunUiProofAssertion, RunUiProofCriterion, RunUiProofGap, RunUiProofLeg, RunUiProofSide, RunTrigger, SessionCheck, SessionStep, SessionVerification, Task, api } from "./api";
 
 type Answer<K extends keyof typeof api> = Awaited<ReturnType<(typeof api)[K]>>;
 
@@ -40,6 +40,13 @@ export type RunMergeStandingContract = None<Undocumented<RunMergeStanding, "RunM
 export type RunPreviewContract = None<Undocumented<RunPreview, "RunPreview">>;
 export type RunPreviewCheckContract = None<Undocumented<RunPreviewCheck, "RunPreviewCheck">>;
 export type RunPreviewShotContract = None<Undocumented<RunPreviewShot, "RunPreviewShot">>;
+// The UI proof of the pull request's head: each criterion on the head and the base, with its frames, video and trace.
+export type RunUiProofContract = None<Undocumented<RunUiProof, "RunUiProof">>;
+export type RunUiProofCriterionContract = None<Undocumented<RunUiProofCriterion, "RunUiProofCriterion">>;
+export type RunUiProofLegContract = None<Undocumented<RunUiProofLeg, "RunUiProofLeg">>;
+export type RunUiProofAssertionContract = None<Undocumented<RunUiProofAssertion, "RunUiProofAssertion">>;
+export type RunUiProofSideContract = None<Undocumented<RunUiProofSide, "RunUiProofSide">>;
+export type RunUiProofGapContract = None<Undocumented<RunUiProofGap, "RunUiProofGap">>;
 
 // Plans and their tasks (the plan pages and the runs they start).
 export type PlansPageContract = None<Undocumented<Answer<"listPlans">, "PlansPage">>;

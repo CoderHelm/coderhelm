@@ -3508,6 +3508,84 @@ export interface RunPreview {
   e2e_covered: boolean;
 }
 
+/** One assertion of a UI proof scenario on one side. */
+export interface RunUiProofAssertion {
+  /** What a person sees, as the scenario says it. */
+  says: string;
+  /** True passed, false failed, null not run. */
+  passed: boolean | null;
+  /** Why it failed or wasn't run. */
+  error: string;
+  /** The frame at 1280 wide, cut to what the assertion is about (an https address); empty when none was kept. */
+  desktop: string;
+  /** The frame at 390 wide; empty when none was kept. */
+  phone: string;
+  /** The whole viewport at 1280 wide, the frame's context. */
+  desktop_full: string;
+  /** The whole viewport at 390 wide. */
+  phone_full: string;
+  /** Why a frame of it was hidden by the redaction ("an email address still showed after masking"); empty when none was. */
+  dropped: string;
+}
+
+/** One UI proof scenario on one side (head or base). */
+export interface RunUiProofLeg {
+  ran: boolean;
+  why: string;
+  assertions: RunUiProofAssertion[];
+  /** The video (MP4); empty when none was kept. */
+  video: string;
+  /** The decisive moment as a GIF (head only). */
+  gif: string;
+  /** The Playwright trace (zip). */
+  trace: string;
+  console_errors: string[];
+  failed_requests: string[];
+  secs: number;
+}
+
+/** One criterion's UI proof. */
+export interface RunUiProofCriterion {
+  criterion: string;
+  page: string;
+  verdict: "shown" | "already_true" | "head_only" | "fails" | "unverified" | (string & {});
+  verdict_text: string;
+  steps: string[];
+  head: RunUiProofLeg;
+  base: RunUiProofLeg;
+}
+
+/** Where one side of the UI proof ran. */
+export interface RunUiProofSide {
+  how: "preview" | "staging" | "base_preview" | "local_app" | "ci" | "none" | (string & {});
+  label: string;
+  why: string;
+}
+
+/** Something the UI proof didn't verify, and why. */
+export interface RunUiProofGap {
+  what: string;
+  why: string;
+}
+
+/** The UI proof of the pull request's head: each criterion clicked through in a browser on the head and the base. */
+export interface RunUiProof {
+  head: string;
+  base_ref: string;
+  /** The change touches a screen; false: nothing ran and `why` says why. */
+  screen: boolean;
+  why: string;
+  head_side: RunUiProofSide;
+  base_side: RunUiProofSide;
+  criteria: RunUiProofCriterion[];
+  unverified: RunUiProofGap[];
+  /** The "CoderHelm UI proof" check's title and conclusion on the pull request. */
+  title: string;
+  conclusion: "neutral" | "success" | "failure" | (string & {});
+  /** The repository requires the proof ("UI proof required"). */
+  required: boolean;
+}
+
 /** One reason a pull request stays a draft. */
 export interface RunDraftHoldReason {
   /** What holds it. */
@@ -3612,6 +3690,8 @@ export interface RunDetail extends Run {
   waiting_line?: string | null;
   /** Where the preview of a web change stands: its deploy, its end-to-end checks and the pages captured (missing on older backends). */
   preview?: RunPreview | null;
+  /** The UI proof of the pull request's head: scenarios per criterion on the head and the base, with frames, video, GIF and trace (missing on older backends). */
+  ui_proof?: RunUiProof | null;
   /** While the run waits for GitHub (its hourly limit, or GitHub not answering): when it goes on, in plain words. */
   github_wait?: string | null;
   /** The comment with those questions on the ticket or issue. */
@@ -4050,6 +4130,8 @@ export interface PreviewAccess {
   address?: string;
   /** Whether a secret is saved; the secret itself is never returned. */
   secret_set?: boolean;
+  /** "UI proof required": the CoderHelm UI proof check turns red when a criterion isn't shown passing on the head. */
+  ui_proof_required?: boolean;
 }
 
 export interface PreviewAccessInput {
@@ -4057,6 +4139,7 @@ export interface PreviewAccessInput {
   address: string;
   /** Left out to keep the saved secret (same kind only). */
   secret?: string;
+  ui_proof_required?: boolean;
 }
 
 export interface StagingCmsInput {

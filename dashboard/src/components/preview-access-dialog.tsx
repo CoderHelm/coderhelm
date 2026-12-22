@@ -5,6 +5,7 @@ import { api, type PreviewAccess, type PreviewAccessKind } from "@/lib/api";
 import { SecretInput } from "./field";
 import { ModalFooter } from "./modal";
 import { Select } from "./select";
+import { Switch } from "./settings/switch";
 import { inputClass, primaryButton, secondaryButton } from "./ui";
 
 // A repository's preview access. Most previews need nothing here: CoderHelm
@@ -41,7 +42,8 @@ export function previewSummary(a: PreviewAccess | null): string {
   if (!a.configured) return "Nothing set. CoderHelm finds each preview on its own.";
   const by: Record<string, string> = { header: "a header", query: "a query parameter", basic: "a user name and password" };
   const where = a.address ? "Address set" : "Found on its own";
-  return a.kind && a.kind !== "none" ? `${where}, protected by ${by[a.kind] ?? "a secret"}` : `${where}, not protected`;
+  const line = a.kind && a.kind !== "none" ? `${where}, protected by ${by[a.kind] ?? "a secret"}` : `${where}, not protected`;
+  return a.ui_proof_required ? `${line}. UI proof required` : line;
 }
 
 /**
@@ -69,9 +71,10 @@ export function PreviewAccessForm({
   // Query kind: `name=value`; password kind: user and password.
   const [single, setSingle] = useState("");
   const [user, setUser] = useState("");
+  const [required, setRequired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const ids = { address: useId(), kind: useId(), single: useId(), user: useId(), h0: useId(), h1: useId(), v0: useId(), v1: useId() };
+  const ids = { required: useId(), address: useId(), kind: useId(), single: useId(), user: useId(), h0: useId(), h1: useId(), v0: useId(), v1: useId() };
 
   // Reads what is saved; the secret is never sent back.
   useEffect(() => {
@@ -87,6 +90,7 @@ export function PreviewAccessForm({
         setSaved(a);
         setAddress(a.address ?? "");
         setKind(a.kind ?? "none");
+        setRequired(!!a.ui_proof_required);
       })
       .catch(() => setError("Couldn't load the preview access. Try again."));
   }, [repo]);
@@ -110,7 +114,7 @@ export function PreviewAccessForm({
     setError("");
     try {
       const s = secret();
-      const a = await api.savePreviewAccess(repo, { kind, address: address.trim(), secret: s || undefined });
+      const a = await api.savePreviewAccess(repo, { kind, address: address.trim(), secret: s || undefined, ui_proof_required: required });
       setSaved(a);
       onDirtyChange?.(false);
       onDone(a);
@@ -135,7 +139,7 @@ export function PreviewAccessForm({
 
   const dirty =
     !!saved &&
-    (address !== (saved.address ?? "") || kind !== (saved.kind ?? "none") || !!secret());
+    (address !== (saved.address ?? "") || kind !== (saved.kind ?? "none") || required !== !!saved.ui_proof_required || !!secret());
   // Told before the next keystroke or Escape is handled (a layout effect, not
   // a passive one), so the panel never closes over a change it hasn't heard of.
   useLayoutEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
@@ -233,6 +237,25 @@ export function PreviewAccessForm({
             Kept sealed, never shown again, and sent only to the preview&apos;s own host when CoderHelm opens its pages.
           </p>
         )}
+        <div className="flex items-start justify-between gap-4 border-t border-line pt-4">
+          <div className="min-w-0">
+            <p id={`${ids.required}-label`} className="text-sm font-medium text-fg">
+              UI proof required
+            </p>
+            <p id={`${ids.required}-help`} className="mt-1 text-xs text-fg-muted">
+              CoderHelm clicks through each acceptance criterion in a browser on the pull request and on its base. Off, the
+              CoderHelm UI proof check doesn&apos;t block merging and only reports. On, it&apos;s required to merge and fails when a criterion isn&apos;t shown working.
+            </p>
+          </div>
+          <Switch
+            id={ids.required}
+            checked={required}
+            onChange={setRequired}
+            labelledBy={`${ids.required}-label`}
+            describedBy={`${ids.required}-help`}
+            testId="preview-access-ui-proof-required"
+          />
+        </div>
         {error && (
           <p role="alert" className="text-sm text-bad">
             {error}
