@@ -594,8 +594,8 @@ const PREVIEW = {
     { name: "E2E on preview", outcome: "passed", url: "https://github.com/your-team/web/actions/runs/5" },
   ],
   shots: [
-    { page: "/books", width: "desktop", src: "https://github.com/your-team/web/blob/abc1234/shots/books-desktop.png?raw=true" },
-    { page: "/books", width: "phone", src: "https://github.com/your-team/web/blob/abc1234/shots/books-phone.png?raw=true" },
+    { page: "/books", width: "desktop", src: "https://github.com/your-team/web/blob/abc1234/shots/books-desktop.png" },
+    { page: "/books", width: "phone", src: "https://github.com/your-team/web/blob/abc1234/shots/books-phone.png" },
   ],
   why: "",
   e2e_required: true,
@@ -1035,29 +1035,18 @@ test("a GitHub issue run's id stays plain text: no Jira link is built for it", a
 // The proof of a made-up shop's cart change, shaped like a run of CoderHelm's
 // driver: the cart shows one total line, and Place order opens the order page.
 
-const UI_MEDIA = "https://github.com/your-team/web/blob/c0ffee1/pr-101/abc1234def56/ui-proof";
+const UI_MEDIA = "https://media.coderhelm.example/ui-proof";
 
-function uiAssert(s: number, side: "head" | "base", i: number, says: string, passed: boolean | null, error = "") {
-  const at = (w: string) => (passed === null ? "" : `${UI_MEDIA}/s${s}/${side}/a${i}-${w}.png?raw=true`);
-  return { says, passed, error, desktop: at("desktop"), phone: at("phone"), desktop_full: at("desktop-full"), phone_full: at("phone-full"), dropped: "" };
+function uiAssert(s: number, side: "head" | "base", i: number, says: string, passed: boolean | null, error = "", film: [number, number] = [0, 0]) {
+  const at = (w: string) => (passed === null ? "" : `s${s}/${side}/a${i}-${w}.png`);
+  return { says, does: [], passed, error, desktop: at("desktop"), phone: at("phone"), desktop_full: at("desktop-full"), phone_full: at("phone-full"), dropped: "", film_from: film[0], film_at: film[1] };
 }
 
 function uiLeg(s: number, side: "head" | "base", assertions: ReturnType<typeof uiAssert>[], extra: Record<string, unknown> = {}) {
-  return {
-    ran: true,
-    why: "",
-    assertions,
-    video: `${UI_MEDIA}/s${s}/${side}/video.mp4?raw=true`,
-    gif: side === "head" ? `${UI_MEDIA}/s${s}/${side}/moment.gif?raw=true` : "",
-    trace: s === 0 ? `${UI_MEDIA}/s${s}/${side}/trace.zip?raw=true` : "",
-    console_errors: [],
-    failed_requests: [],
-    secs: 9.4,
-    ...extra,
-  };
+  return { ran: true, why: "", assertions, video: "", film_secs: 0, trace: s === 0 ? `s${s}/${side}/trace.zip` : "", console_errors: [], failed_requests: [], secs: 9.4, ...extra };
 }
 
-const NOT_RUN = { ran: false, why: "", assertions: [], video: "", gif: "", trace: "", console_errors: [], failed_requests: [], secs: 0 };
+const NOT_RUN = { ran: false, why: "", assertions: [], video: "", film_secs: 0, trace: "", console_errors: [], failed_requests: [], secs: 0 };
 
 const UI_PROOF = {
   head: "abc1234def56",
@@ -1086,8 +1075,8 @@ const UI_PROOF = {
       verdict: "shown",
       verdict_text: "Works now: broken on `main`, works on this pull request.",
       steps: ["Open `/checkout`", "Type \"buyer@example.com\" in the field labelled \"Email\"", "Click the button \"Place order\"", "Expect: The order page opens", "Expect: The order is placed"],
-      head: uiLeg(1, "head", [uiAssert(1, "head", 0, "The order page opens", true), uiAssert(1, "head", 1, "The order is placed", true)], { console_errors: ["Failed to load the gift wrap options: 503"] }),
-      base: uiLeg(1, "base", [uiAssert(1, "base", 0, "The order page opens", false, "the address is http://staging.shop.example/checkout"), uiAssert(1, "base", 1, "The order is placed", null, "an earlier assertion failed")]),
+      head: uiLeg(1, "head", [uiAssert(1, "head", 0, "The order page opens", true, "", [0, 5.9]), uiAssert(1, "head", 1, "The order is placed", true, "", [6.3, 6.6])], { video: "s1/head/video.mp4", film_secs: 7.6, console_errors: ["Failed to load the gift wrap options: 503"] }),
+      base: uiLeg(1, "base", [uiAssert(1, "base", 0, "The order page opens", false, "the address is http://staging.shop.example/checkout", [0, 6.5]), uiAssert(1, "base", 1, "The order is placed", null, "an earlier assertion failed")], { video: "s1/base/video.mp4", film_secs: 6.7 }),
     },
     {
       criterion: "The order email is sent once",
@@ -1106,19 +1095,39 @@ const UI_PROOF = {
   title: "2 of 3 checked: both work on this pull request and were broken on `main`. 1 couldn't be checked.",
   conclusion: "neutral",
   required: false,
+  recording: false,
+  video: true,
+  asked_by: "",
+  video_asked: false,
+  limit: "",
+  made_on: "abc1234def56",
+  build_secs: 214,
+  tokens: 9200,
+  bytes: 640_000,
+  kept_until: "2099-01-21",
+  media_gone: false,
 };
 
 async function stubUiMedia(page: Page) {
-  // The frames live on the repository's private ref on GitHub: a stand-in here,
-  // or the frames of a recorded run of CoderHelm's driver when E2E_UI_PROOF_MEDIA names them.
+  // Each name's address is asked for once, then read from the store: a
+  // stand-in here, or a recorded run of CoderHelm's driver when
+  // E2E_UI_PROOF_MEDIA names its folder.
   const dir = process.env.E2E_UI_PROOF_MEDIA;
-  await page.route(/github\.com\/your-team\/web\/blob\/.*\/ui-proof\//, (route) => {
+  const asked: string[] = [];
+  await page.route(/\/api\/runs\/[^/]+\/ui-proof\/(media|video)$/, (route) => {
+    asked.push(`${route.request().method()} ${new URL(route.request().url()).pathname.split("/").pop()}`);
+    if (route.request().method() === "POST") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ asked: true }) });
+    const names = JSON.stringify(UI_PROOF).match(/s\d\/(?:head|base)\/[a-z0-9-]+\.(?:png|mp4|zip)/g) ?? [];
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ head: UI_PROOF.head, urls: Object.fromEntries(names.map((n) => [n, `${UI_MEDIA}/${n}`])) }) });
+  });
+  await page.route(/media\.coderhelm\.example\/ui-proof\//, (route) => {
     const rel = new URL(route.request().url()).pathname.split("/ui-proof/")[1] ?? "";
     const file = dir ? path.join(dir, rel) : "";
-    const type = rel.endsWith(".gif") ? "image/gif" : rel.endsWith(".mp4") ? "video/mp4" : rel.endsWith(".zip") ? "application/zip" : "image/png";
+    const type = rel.endsWith(".mp4") ? "video/mp4" : rel.endsWith(".zip") ? "application/zip" : "image/png";
     if (file && fs.existsSync(file)) return route.fulfill({ status: 200, contentType: type, body: fs.readFileSync(file) });
     return route.fulfill({ status: 200, contentType: "image/png", body: Buffer.from(PIXEL.split(",")[1], "base64") });
   });
+  return asked;
 }
 
 /** The panel alone, the page tall enough that nothing sticky covers it. */
@@ -1144,7 +1153,7 @@ test("the UI proof panel shows each criterion's before and after frames, with th
   const errors = watchConsole(page);
   await mockApi(page, { run: baseRun({ merge_standing: STANDING.needs_person_approval, checks: GREEN_CHECKS, preview: PREVIEW, ui_proof: UI_PROOF }) });
   await stubShots(page);
-  await stubUiMedia(page);
+  const asked = await stubUiMedia(page);
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
   const panel = page.getByTestId("run-ui-proof");
   await expect(panel).toHaveAttribute("data-conclusion", "neutral");
@@ -1160,19 +1169,28 @@ test("the UI proof panel shows each criterion's before and after frames, with th
   // The deciding frames, side by side, each opening the whole page.
   const frames = cart.locator('[data-testid="ui-proof-side"] [data-testid="ui-proof-frame"]');
   await expect(frames).toHaveCount(2);
-  await expect(frames.nth(0)).toHaveAttribute("src", `${UI_MEDIA}/s0/base/a2-desktop.png?raw=true`);
-  await expect(frames.nth(1)).toHaveAttribute("src", `${UI_MEDIA}/s0/head/a2-desktop.png?raw=true`);
-  await expect(cart.locator('[data-testid="ui-proof-side"] a').nth(1)).toHaveAttribute("href", `${UI_MEDIA}/s0/head/a2-desktop-full.png?raw=true`);
-  // The GIF, the videos and the traces are collapsed until asked for.
-  await expect(cart.getByTestId("ui-proof-gif")).toBeHidden();
-  await cart.getByText("The deciding moment, videos and traces").click();
-  await expect(cart.getByTestId("ui-proof-gif")).toHaveAttribute("src", `${UI_MEDIA}/s0/head/moment.gif?raw=true`);
-  await expect(cart.getByTestId("ui-proof-video").first()).toHaveAttribute("src", `${UI_MEDIA}/s0/head/video.mp4?raw=true`);
-  await expect(cart.getByRole("link", { name: "Download this pull request's trace" })).toHaveAttribute("href", `${UI_MEDIA}/s0/head/trace.zip?raw=true`);
-  await cart.getByText("The deciding moment, videos and traces").click();
+  await expect(frames.nth(0)).toHaveAttribute("src", `${UI_MEDIA}/s0/base/a2-desktop.png`);
+  await expect(frames.nth(1)).toHaveAttribute("src", `${UI_MEDIA}/s0/head/a2-desktop.png`);
+  await expect(cart.locator('[data-testid="ui-proof-side"] a').nth(1)).toHaveAttribute("href", `${UI_MEDIA}/s0/head/a2-desktop-full.png`);
+  // The one filmed flow is first: after the change, then before it, with a
+  // button for each check that ran.
+  const film = page.getByTestId("ui-proof-film");
+  await expect(film).toHaveCount(1);
+  await expect(film.getByTestId("ui-proof-video")).toHaveAttribute("src", `${UI_MEDIA}/s1/head/video.mp4`);
+  await expect(film.getByTestId("ui-proof-chapter")).toHaveCount(2);
+  await expect(film.getByTestId("ui-proof-chapter").nth(1)).toHaveText("The order is placedPassed at 0:06");
+  await film.getByRole("button", { name: "Before" }).click();
+  await expect(film.getByTestId("ui-proof-video")).toHaveAttribute("src", `${UI_MEDIA}/s1/base/video.mp4`);
+  await expect(film.getByTestId("ui-proof-chapter")).toHaveCount(1);
+  // What wasn't reached is said, never as failed or passed.
+  await expect(film.getByRole("list", { name: "What was checked" })).toContainText("The order is placedCouldn't be checked");
+  await film.getByRole("button", { name: "After" }).click();
+  await expect(cart.getByRole("link", { name: "Download this pull request's trace" })).toHaveAttribute("href", `${UI_MEDIA}/s0/head/trace.zip`);
+  await expect(page.getByTestId("ui-proof-use")).toHaveText("Used 4 minutes in the sandbox, 9K tokens, 0.6 MB kept. Pictures and videos are deleted on January 21.");
+  const reads = asked.length;
   // Phone width: the same frames at 390.
   await page.getByTestId("ui-proof-width").getByRole("button", { name: "Phone" }).click();
-  await expect(frames.nth(1)).toHaveAttribute("src", `${UI_MEDIA}/s0/head/a2-phone.png?raw=true`);
+  await expect(frames.nth(1)).toHaveAttribute("src", `${UI_MEDIA}/s0/head/a2-phone.png`);
   await page.getByTestId("ui-proof-width").getByRole("button", { name: "Desktop" }).click();
   // Every frame and what the browser said are there when opened.
   await cart.getByText("Every frame, 3 checks").click();
@@ -1186,23 +1204,50 @@ test("the UI proof panel shows each criterion's before and after frames, with th
   const open = page.getByTestId("ui-proof-unverified");
   await expect(open).toContainText("a mail job with no page");
   await expect(open).toContainText("a value typed into a masked field");
+  // Read when the page opened, never again: a new address would start the video over.
+  expect(asked).toEqual(Array(reads).fill("GET media"));
   await shot(page, "run-ui-proof");
   await panelShots(page, "run-ui-proof-panel");
   expect(errors).toEqual([]);
 });
 
-test("a run whose change touches no screen shows no UI proof panel, and media that isn't https is never shown", async ({ page }) => {
+test("a run whose change touches no screen shows no UI proof panel, and a limit or deleted media are said", async ({ page }) => {
   await mockApi(page, { run: baseRun({ ui_proof: { ...UI_PROOF, screen: false, why: "the change touches no screen", criteria: [], unverified: [] } }) });
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
   await expect(page.getByTestId("run-outcome")).toBeVisible();
   await expect(page.getByTestId("run-ui-proof")).toHaveCount(0);
-  const odd = { ...UI_PROOF, criteria: [{ ...UI_PROOF.criteria[0], head: { ...UI_PROOF.criteria[0].head, video: "javascript:alert(1)", gif: "http://plain.example/x.gif" } }] };
-  await mockApi(page, { run: baseRun({ ui_proof: odd }) });
+  await mockApi(page, { run: baseRun({ ui_proof: { ...UI_PROOF, criteria: [], unverified: [], limit: "the team has used its 10 UI proofs for today" } }) });
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
-  await expect(page.getByTestId("ui-proof-criterion")).toHaveCount(1);
-  await page.getByText("The deciding moment, videos and traces").click();
-  await expect(page.getByTestId("ui-proof-video")).toHaveCount(1);
-  await expect(page.getByTestId("ui-proof-gif")).toHaveCount(0);
+  await expect(page.getByTestId("ui-proof-limit")).toHaveText("Nothing was made: the team has used its 10 UI proofs for today.");
+  await mockApi(page, { run: baseRun({ ui_proof: { ...UI_PROOF, media_gone: true } }) });
+  const asked = await stubUiMedia(page);
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await expect(page.getByTestId("ui-proof-use")).toContainText("The pictures and videos were deleted after a month.");
+  await expect(page.getByTestId("ui-proof-video")).toHaveCount(0);
+  expect(asked).toEqual([]);
+});
+
+test("UI proof off: a pull request that changes a page offers one video, and nothing else is shown", async ({ page }) => {
+  const run = baseRun({ merge_standing: STANDING.needs_person_approval, checks: GREEN_CHECKS, preview: PREVIEW, ui_proof: null });
+  await mockApi(page, { run });
+  await stubShots(page);
+  const asked = await stubUiMedia(page);
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  const panel = page.getByTestId("run-ui-proof-ask");
+  await expect(panel).toContainText("Off for this repository.");
+  await shot(page, "run-ui-proof-off");
+  await panel.getByRole("button", { name: "Record a video" }).click();
+  await expect.poll(() => asked).toEqual(["POST video"]);
+  // Asked: said until it is made, with no second ask.
+  await mockApi(page, { run: { ...run, ui_proof: { ...UI_PROOF, criteria: [], unverified: [], video_asked: true } } });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await expect(panel).toContainText("records it once the checks on this pull request are green");
+  await expect(panel.getByRole("button")).toHaveCount(0);
+  // No page changed: not a word.
+  await mockApi(page, { run: { ...run, preview: { ...PREVIEW, stage: "not_needed" } } });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await expect(page.getByTestId("run-outcome")).toBeVisible();
+  await expect(panel).toHaveCount(0);
 });
 
 // The pictures for a person's review of the panel: E2E_FINAL_SHOTS names the folder.
@@ -1244,7 +1289,7 @@ test.describe("UI proof pictures", () => {
     await page.reload();
     await expect(page.getByTestId("run-ui-proof")).toBeVisible();
     const cart = page.getByTestId("ui-proof-criterion").nth(0);
-    for (const t of ["The deciding moment, videos and traces", "The scenario, 4 steps", "Every frame, 3 checks"]) await cart.getByText(t).click();
+    for (const t of ["The scenario, 4 steps", "Every frame, 3 checks"]) await cart.getByText(t).click();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
@@ -1272,7 +1317,7 @@ test.describe("UI proof pictures", () => {
     await open(page, one(UI_PROOF.criteria[2], [UI_PROOF.unverified[0]], "It couldn't be checked."));
     await panel(page, "state-not-verified-1440.png", 1440);
     // The redaction dropped the head's frame: an email address showed.
-    const dropped = { ...UI_PROOF.criteria[0], head: { ...UI_PROOF.criteria[0].head, gif: "", video: "", assertions: UI_PROOF.criteria[0].head.assertions.map((a, i) => (i === 2 ? { ...a, desktop: "", desktop_full: "", dropped: "an email address still showed after masking" } : a)) } };
+    const dropped = { ...UI_PROOF.criteria[0], head: { ...UI_PROOF.criteria[0].head, assertions: UI_PROOF.criteria[0].head.assertions.map((a, i) => (i === 2 ? { ...a, desktop: "", desktop_full: "", dropped: "an email address still showed after masking" } : a)) } };
     await open(page, one(dropped, [{ what: "Hidden for privacy", why: "the desktop frame of \"The cart shows one total line\" on this pull request: an email address still showed after masking" }, { what: "Hidden for privacy", why: "the video of \"The cart shows one total line\" on this pull request: an email address still showed after masking" }], "1 of 1 checked: it works on this pull request and was broken on `main`."));
     await expect(page.getByTestId("ui-proof-hidden")).toHaveText("Hidden: an email address still showed after masking.");
     await panel(page, "state-redaction-dropped-1440.png", 1440);

@@ -182,11 +182,11 @@ export interface OpenApiFields {
   RunTraceProof: "by" | "detail" | "state";
   RunTraceRow: "code" | "criterion" | "page" | "proof" | "source" | "tests";
   RunTrigger: "by" | "kind" | "label" | "ref" | "ref_url";
-  RunUiProof: "base_ref" | "base_side" | "conclusion" | "criteria" | "head" | "head_side" | "required" | "screen" | "title" | "unverified" | "why";
-  RunUiProofAssertion: "desktop" | "desktop_full" | "dropped" | "error" | "passed" | "phone" | "phone_full" | "says";
+  RunUiProof: "asked_by" | "base_ref" | "base_side" | "build_secs" | "bytes" | "conclusion" | "criteria" | "head" | "head_side" | "kept_until" | "limit" | "made_on" | "media_gone" | "recording" | "required" | "screen" | "title" | "tokens" | "unverified" | "video" | "video_asked" | "why";
+  RunUiProofAssertion: "desktop" | "desktop_full" | "does" | "dropped" | "error" | "film_at" | "film_from" | "passed" | "phone" | "phone_full" | "says";
   RunUiProofCriterion: "base" | "criterion" | "head" | "page" | "steps" | "verdict" | "verdict_text";
   RunUiProofGap: "what" | "why";
-  RunUiProofLeg: "assertions" | "console_errors" | "failed_requests" | "gif" | "ran" | "secs" | "trace" | "video" | "why";
+  RunUiProofLeg: "assertions" | "console_errors" | "failed_requests" | "film_secs" | "ran" | "secs" | "trace" | "video" | "why";
   RunUiProofSide: "how" | "label" | "why";
   RunWaitingOn: "action" | "detail" | "pause" | "since" | "url";
   RunWhere: never;

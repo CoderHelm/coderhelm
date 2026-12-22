@@ -33,7 +33,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       if (p === "/api/repos/your-team/web/preview-access") {
         if (method === "GET") return json(route, db.saved ?? { configured: false, repo: "your-team/web" });
         if (method === "PUT") {
-          db.saved = { configured: true, repo: "your-team/web", kind: body?.kind, address: body?.address, secret_set: body?.kind !== "none", ui_proof_required: !!body?.ui_proof_required };
+          db.saved = { configured: true, repo: "your-team/web", kind: body?.kind, address: body?.address, secret_set: body?.kind !== "none", ui_proof_required: !!body?.ui_proof_required, ui_proof: body?.ui_proof ?? "off", sign_in: body?.sign_in ?? null, account_set: !!body?.account };
           return json(route, db.saved);
         }
         if (method === "DELETE") {
@@ -96,24 +96,46 @@ for (const width of [375, 1440]) {
   });
 }
 
-test("UI proof required is off by default and saved when turned on", async ({ page }) => {
+test("UI proof is off until an admin picks a level, says what each level uses, and keeps the test account out of sight", async ({ page }) => {
   const db = await mockApi(page);
+  const shot = async (name: string) => {
+    const dir = process.env.E2E_FINAL_SHOTS;
+    if (!dir) return;
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${dir}/${name}-${width}.png` });
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+  };
   await page.goto("/settings/repos/");
   await page.getByRole("button", { name: /^your-team\/web:/ }).click();
   await page.getByRole("button", { name: "Set up preview access for your-team/web" }).click();
   const dialog = page.getByTestId("preview-access-dialog");
-  const toggle = dialog.getByTestId("preview-access-ui-proof-required");
-  await expect(toggle).toHaveAttribute("aria-checked", "false");
-  await expect(dialog.getByText(/Off, the\s+CoderHelm UI proof check doesn.t block merging/)).toBeVisible();
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-checked", "true");
-  const dir = process.env.E2E_FINAL_SHOTS;
-  if (dir) {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `${dir}/settings-1440.png` });
-    await page.setViewportSize({ width: 1280, height: 800 });
-  }
+  await expect(dialog.getByRole("radio", { name: /^Off/ })).toBeChecked();
+  await expect(dialog.getByTestId("preview-access-ui-proof-required")).toHaveCount(0);
+  // What it uses is said in tokens and minutes; money is only on the Budget page.
+  await expect(dialog.getByRole("group", { name: "UI proof" })).toContainText(/minutes/);
+  await expect(dialog.getByRole("group", { name: "UI proof" })).toContainText(/tokens/);
+  await expect(dialog.getByRole("group", { name: "UI proof" })).toContainText("It runs in the cloud and uses cloud time");
+  await expect(dialog).not.toContainText("$");
+  await dialog.getByRole("radio", { name: /^Off/ }).scrollIntoViewIfNeeded();
+  await shot("settings-off");
+  await dialog.getByRole("radio", { name: /^Screenshots and video/ }).check();
+  await dialog.getByTestId("preview-access-sign-in").click();
+  await dialog.getByLabel("Sign-in page").fill("/login");
+  await dialog.getByLabel("Label of the user field").fill("Email");
+  await dialog.getByLabel("Label of the password field").fill("Password");
+  await dialog.getByLabel("Words on the button").fill("Sign in");
+  await dialog.getByLabel("Words that show once signed in").fill("Your orders");
+  await dialog.getByLabel("Test account").fill("ui-tests@example.com");
+  await dialog.getByLabel("Its password").fill("made-up-pass-1");
+  await shot("settings-video");
   await page.getByTestId("repo-panel").getByRole("button", { name: "Save" }).click();
-  await expect.poll(() => db.calls.find((c) => c.method === "PUT")?.body?.ui_proof_required).toBe(true);
+  await expect(dialog).toBeHidden();
+  const put = db.calls.find((c) => c.method === "PUT")?.body;
+  expect(put).toMatchObject({ ui_proof: "video", ui_proof_required: false, sign_in: { page: "/login", button: "Sign in" }, account: { user: "ui-tests@example.com" } });
+  await page.getByRole("button", { name: "Change preview access for your-team/web" }).click();
+  await expect(dialog.getByRole("radio", { name: /^Screenshots and video/ })).toBeChecked();
+  await expect(dialog.getByLabel("Its password")).toHaveValue("");
 });

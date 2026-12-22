@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, useLayoutEffect } from "react";
-import { api, type PreviewAccess, type PreviewAccessKind } from "@/lib/api";
+import { api, type PreviewAccess, type PreviewAccessKind, type PreviewSignIn, type UiProofLevel } from "@/lib/api";
 import { SecretInput } from "./field";
 import { ModalFooter } from "./modal";
 import { Select } from "./select";
@@ -14,6 +14,9 @@ import { inputClass, primaryButton, secondaryButton } from "./ui";
 // can give: the preview's address when nothing publishes it, and the secret
 // a protected preview takes. The secret is never shown again and is sent
 // only to the preview's own host.
+//
+// UI proof is chosen here too: off unless an admin picks a level, with what
+// each level uses beside it, and a saved sign-in with a test account.
 
 const PLACEHOLDERS = ["{pr}", "{branch}", "{branch_slug}", "{sha}", "{short_sha}", "{owner}", "{repo}"];
 
@@ -36,6 +39,23 @@ const KINDS: { value: PreviewAccessKind; label: string }[] = [
   { value: "basic", label: "A user name and password" },
 ];
 
+/** Each level of UI proof and what it uses for a typical pull request, as measured. */
+export const PROOF_LEVELS: { value: UiProofLevel; label: string; help: string }[] = [
+  { value: "off", label: "Off", help: "Nothing runs and nothing is used." },
+  { value: "screenshots", label: "Screenshots", help: "A picture of each check. About 2 minutes of cloud time and 10K tokens for a pull request with two things to check." },
+  { value: "video", label: "Screenshots and video", help: "The same, and one short video of the main flow. About 36 seconds more, and no more tokens." },
+];
+
+const NO_SIGN_IN: PreviewSignIn = { page: "", user_field: "", password_field: "", button: "", signed_in: "" };
+
+const SIGN_IN_FIELDS: { key: keyof PreviewSignIn; label: string; placeholder: string }[] = [
+  { key: "page", label: "Sign-in page", placeholder: "/login" },
+  { key: "user_field", label: "Label of the user field", placeholder: "Email" },
+  { key: "password_field", label: "Label of the password field", placeholder: "Password" },
+  { key: "button", label: "Words on the button", placeholder: "Sign in" },
+  { key: "signed_in", label: "Words that show once signed in", placeholder: "Your orders" },
+];
+
 /** What is set in a line, for the repository panel's overview. */
 export function previewSummary(a: PreviewAccess | null): string {
   if (!a) return "";
@@ -43,7 +63,8 @@ export function previewSummary(a: PreviewAccess | null): string {
   const by: Record<string, string> = { header: "a header", query: "a query parameter", basic: "a user name and password" };
   const where = a.address ? "Address set" : "Found on its own";
   const line = a.kind && a.kind !== "none" ? `${where}, protected by ${by[a.kind] ?? "a secret"}` : `${where}, not protected`;
-  return a.ui_proof_required ? `${line}. UI proof required` : line;
+  const proof = a.ui_proof === "video" ? "UI proof with video" : a.ui_proof === "screenshots" ? "UI proof with screenshots" : "";
+  return proof ? `${line}. ${proof}${a.ui_proof_required ? ", required" : ""}` : line;
 }
 
 /**
@@ -72,9 +93,13 @@ export function PreviewAccessForm({
   const [single, setSingle] = useState("");
   const [user, setUser] = useState("");
   const [required, setRequired] = useState(false);
+  const [level, setLevel] = useState<UiProofLevel>("off");
+  const [signsIn, setSignsIn] = useState(false);
+  const [signIn, setSignIn] = useState<PreviewSignIn>(NO_SIGN_IN);
+  const [account, setAccount] = useState({ user: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const ids = { required: useId(), address: useId(), kind: useId(), single: useId(), user: useId(), h0: useId(), h1: useId(), v0: useId(), v1: useId() };
+  const ids = { proof: useId(), signs: useId(), account: useId(), required: useId(), address: useId(), kind: useId(), single: useId(), user: useId(), h0: useId(), h1: useId(), v0: useId(), v1: useId() };
 
   // Reads what is saved; the secret is never sent back.
   useEffect(() => {
@@ -84,6 +109,7 @@ export function PreviewAccessForm({
     setValues(["", ""]);
     setSingle("");
     setUser("");
+    setAccount({ user: "", password: "" });
     api
       .getPreviewAccess(repo)
       .then((a) => {
@@ -91,6 +117,9 @@ export function PreviewAccessForm({
         setAddress(a.address ?? "");
         setKind(a.kind ?? "none");
         setRequired(!!a.ui_proof_required);
+        setLevel(a.ui_proof ?? "off");
+        setSignsIn(!!a.sign_in);
+        setSignIn(a.sign_in ?? NO_SIGN_IN);
       })
       .catch(() => setError("Couldn't load the preview access. Try again."));
   }, [repo]);
@@ -114,7 +143,15 @@ export function PreviewAccessForm({
     setError("");
     try {
       const s = secret();
-      const a = await api.savePreviewAccess(repo, { kind, address: address.trim(), secret: s || undefined, ui_proof_required: required });
+      const a = await api.savePreviewAccess(repo, {
+        kind,
+        address: address.trim(),
+        secret: s || undefined,
+        ui_proof: level,
+        ui_proof_required: level !== "off" && required,
+        sign_in: signsIn ? signIn : null,
+        account: signsIn && (account.user.trim() || account.password) ? { user: account.user.trim(), password: account.password } : undefined,
+      });
       setSaved(a);
       onDirtyChange?.(false);
       onDone(a);
@@ -139,7 +176,9 @@ export function PreviewAccessForm({
 
   const dirty =
     !!saved &&
-    (address !== (saved.address ?? "") || kind !== (saved.kind ?? "none") || required !== !!saved.ui_proof_required || !!secret());
+    (address !== (saved.address ?? "") || kind !== (saved.kind ?? "none") || required !== !!saved.ui_proof_required || !!secret() ||
+      level !== (saved.ui_proof ?? "off") || signsIn !== !!saved.sign_in ||
+      (signsIn && (JSON.stringify(signIn) !== JSON.stringify(saved.sign_in ?? NO_SIGN_IN) || !!account.user || !!account.password)));
   // Told before the next keystroke or Escape is handled (a layout effect, not
   // a passive one), so the panel never closes over a change it hasn't heard of.
   useLayoutEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
@@ -237,25 +276,118 @@ export function PreviewAccessForm({
             Kept sealed, never shown again, and sent only to the preview&apos;s own host when CoderHelm opens its pages.
           </p>
         )}
-        <div className="flex items-start justify-between gap-4 border-t border-line pt-4">
-          <div className="min-w-0">
-            <p id={`${ids.required}-label`} className="text-sm font-medium text-fg">
-              UI proof required
-            </p>
-            <p id={`${ids.required}-help`} className="mt-1 text-xs text-fg-muted">
-              CoderHelm clicks through each acceptance criterion in a browser on the pull request and on its base. Off, the
-              CoderHelm UI proof check doesn&apos;t block merging and only reports. On, it&apos;s required to merge and fails when a criterion isn&apos;t shown working.
-            </p>
+        <fieldset className="space-y-3 border-t border-line pt-4" aria-describedby={`${ids.proof}-help`}>
+          <legend className="float-left mb-1 w-full text-sm font-medium text-fg">UI proof</legend>
+          <p id={`${ids.proof}-help`} className="clear-both text-xs text-fg-muted">
+            When a pull request changes what people see, CoderHelm clicks through it in a browser, before and after the
+            change, and lists what it checked. At most 3 times per pull request and 10 times a day for the team, and only
+            again when the changed pages change. It runs in the cloud and uses cloud time, also when the run itself is on
+            your own machine.
+          </p>
+          {PROOF_LEVELS.map((o) => (
+            <label key={o.value} className="flex cursor-pointer items-start gap-3 text-sm">
+              <input
+                type="radio"
+                name={ids.proof}
+                value={o.value}
+                checked={level === o.value}
+                onChange={() => setLevel(o.value)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-accent-solid"
+              />
+              <span className="min-w-0">
+                <span className="block text-fg">{o.label}</span>
+                <span className="block text-xs text-fg-muted">{o.help}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {level !== "off" && (
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p id={`${ids.required}-label`} className="text-sm font-medium text-fg">
+                Required to merge
+              </p>
+              <p id={`${ids.required}-help`} className="mt-1 text-xs text-fg-muted">
+                Off, the CoderHelm UI proof check only reports. On, it fails when something isn&apos;t shown working.
+              </p>
+            </div>
+            <Switch
+              id={ids.required}
+              checked={required}
+              onChange={setRequired}
+              labelledBy={`${ids.required}-label`}
+              describedBy={`${ids.required}-help`}
+              testId="preview-access-ui-proof-required"
+            />
           </div>
-          <Switch
-            id={ids.required}
-            checked={required}
-            onChange={setRequired}
-            labelledBy={`${ids.required}-label`}
-            describedBy={`${ids.required}-help`}
-            testId="preview-access-ui-proof-required"
-          />
-        </div>
+        )}
+        {(level !== "off" || signsIn) && (
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p id={`${ids.signs}-label`} className="text-sm font-medium text-fg">
+                  Sign in to the app first
+                </p>
+                <p id={`${ids.signs}-help`} className="mt-1 text-xs text-fg-muted">
+                  The same steps every time, with an account made for tests. It is never in the pictures or the video.
+                </p>
+              </div>
+              <Switch
+                id={ids.signs}
+                checked={signsIn}
+                onChange={setSignsIn}
+                labelledBy={`${ids.signs}-label`}
+                describedBy={`${ids.signs}-help`}
+                testId="preview-access-sign-in"
+              />
+            </div>
+            {signsIn && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {SIGN_IN_FIELDS.map((f) => (
+                  <div key={f.key} className={f.key === "signed_in" ? "sm:col-span-2" : undefined}>
+                    <label htmlFor={`${ids.signs}-${f.key}`} className="mb-1 block text-sm font-medium text-fg">
+                      {f.label}
+                    </label>
+                    <input
+                      id={`${ids.signs}-${f.key}`}
+                      type="text"
+                      value={signIn[f.key]}
+                      placeholder={f.placeholder}
+                      onChange={(e) => setSignIn((v) => ({ ...v, [f.key]: e.target.value }))}
+                      className={inputClass}
+                      autoComplete="off"
+                    />
+                  </div>
+                ))}
+                <div>
+                  <label htmlFor={`${ids.account}-user`} className="mb-1 block text-sm font-medium text-fg">
+                    Test account
+                  </label>
+                  <input
+                    id={`${ids.account}-user`}
+                    type="text"
+                    value={account.user}
+                    placeholder={saved?.account_set ? "Saved. Enter a new one to replace it." : "ui-tests@your-domain.example"}
+                    onChange={(e) => setAccount((v) => ({ ...v, user: e.target.value }))}
+                    className={inputClass}
+                    autoComplete="off"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`${ids.account}-password`} className="mb-1 block text-sm font-medium text-fg">
+                    Its password
+                  </label>
+                  <SecretInput
+                    id={`${ids.account}-password`}
+                    value={account.password}
+                    onChange={(e) => setAccount((v) => ({ ...v, password: e.target.value }))}
+                    placeholder={saved?.account_set ? "Saved" : ""}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-sm text-bad">
             {error}

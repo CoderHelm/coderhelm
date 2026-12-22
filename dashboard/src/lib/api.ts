@@ -635,6 +635,10 @@ export const api = {
   getRun: (id: string, watching = false) => request<RunDetail>(`/api/runs/${id}${watching ? "?watching=true" : ""}`),
   getRunOpenspec: (id: string) => request<Openspec>(`/api/runs/${id}/openspec`),
   /** Files the run kept as its outputs (a skill's reports and tables). */
+  /** An address for each of a run's UI proof pictures, videos and traces, good for an hour. */
+  getUiProofMedia: (id: string) => request<{ head: string; urls: Record<string, string> }>(`/api/runs/${encodeURIComponent(id)}/ui-proof/media`),
+  /** Ask for a video of this pull request alone. */
+  askUiProofVideo: (id: string) => request<{ asked: boolean }>(`/api/runs/${encodeURIComponent(id)}/ui-proof/video`, { method: "POST" }),
   getRunOutputs: (id: string) => request<{ outputs: RunOutput[] }>(`/api/runs/${id}/outputs`),
   getAgentLog: (id: string) => request<AgentLog>(`/api/runs/${id}/agent-log`),
   retryRun: (id: string) =>
@@ -3510,11 +3514,13 @@ export interface RunPreview {
 export interface RunUiProofAssertion {
   /** What a person sees, as the scenario says it. */
   says: string;
-  /** True passed, false failed, null not run. */
+  /** What is done right before it, in words. */
+  does: string[];
+  /** True passed, false failed, null couldn't check. */
   passed: boolean | null;
   /** Why it failed or wasn't run. */
   error: string;
-  /** The frame at 1280 wide, cut to what the assertion is about (an https address); empty when none was kept. */
+  /** The frame at 1280 wide, cut to what the assertion is about, by name (`getUiProofMedia` gives its address); empty when none was kept. */
   desktop: string;
   /** The frame at 390 wide; empty when none was kept. */
   phone: string;
@@ -3524,6 +3530,9 @@ export interface RunUiProofAssertion {
   phone_full: string;
   /** Why a frame of it was hidden by the redaction ("an email address still showed after masking"); empty when none was. */
   dropped: string;
+  /** Where its chapter starts and where its result shows in the video, in seconds. */
+  film_from: number;
+  film_at: number;
 }
 
 /** One UI proof scenario on one side (head or base). */
@@ -3533,8 +3542,8 @@ export interface RunUiProofLeg {
   assertions: RunUiProofAssertion[];
   /** The video (MP4); empty when none was kept. */
   video: string;
-  /** The decisive moment as a GIF (head only). */
-  gif: string;
+  /** The video's length in seconds. */
+  film_secs: number;
   /** The Playwright trace (zip). */
   trace: string;
   console_errors: string[];
@@ -3582,6 +3591,24 @@ export interface RunUiProof {
   conclusion: "neutral" | "success" | "failure" | (string & {});
   /** The repository requires the proof ("UI proof required"). */
   required: boolean;
+  /** It is being recorded now. */
+  recording: boolean;
+  /** A video was made (or is being made); false: pictures only. */
+  video: boolean;
+  /** Who asked for it on this pull request alone; empty when the repository's setting did. */
+  asked_by: string;
+  /** A person asked for a video that isn't made yet. */
+  video_asked: boolean;
+  /** Why nothing was made: a limit was reached. */
+  limit: string;
+  /** The commit it was made on. */
+  made_on: string;
+  build_secs: number;
+  tokens: number;
+  bytes: number;
+  /** The day the videos and pictures are deleted (`2027-01-21`). */
+  kept_until: string;
+  media_gone: boolean;
 }
 
 /** One reason a pull request stays a draft. */
@@ -4130,6 +4157,22 @@ export interface PreviewAccess {
   secret_set?: boolean;
   /** "UI proof required": the CoderHelm UI proof check turns red when a criterion isn't shown passing on the head. */
   ui_proof_required?: boolean;
+  /** What UI proof makes for a pull request that changes what people see. */
+  ui_proof?: UiProofLevel;
+  sign_in?: PreviewSignIn | null;
+  /** Whether a test account is saved for the sign-in; it is never returned. */
+  account_set?: boolean;
+}
+
+export type UiProofLevel = "off" | "screenshots" | "video";
+
+/** How UI proof signs in to the app: the same steps every time. */
+export interface PreviewSignIn {
+  page: string;
+  user_field: string;
+  password_field: string;
+  button: string;
+  signed_in: string;
 }
 
 export interface PreviewAccessInput {
@@ -4138,6 +4181,10 @@ export interface PreviewAccessInput {
   /** Left out to keep the saved secret (same kind only). */
   secret?: string;
   ui_proof_required?: boolean;
+  ui_proof?: UiProofLevel;
+  sign_in?: PreviewSignIn | null;
+  /** Left out to keep the saved test account. */
+  account?: { user: string; password: string };
 }
 
 export interface StagingCmsInput {
