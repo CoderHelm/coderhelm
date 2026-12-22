@@ -132,17 +132,21 @@ function AllFrames({ c, width, base: baseName }: { c: RunUiProofCriterion; width
   if (rows.length === 0) return null;
   return (
     <Disclosure summary={`Every frame, ${rows.length} check${rows.length === 1 ? "" : "s"}`}>
+      <div className="hidden gap-3 text-xs font-medium text-fg-secondary md:grid md:grid-cols-2" aria-hidden="true">
+        <span>Before: {baseName}</span>
+        <span>After: this pull request</span>
+      </div>
       <ol className="space-y-4">
         {rows.map(({ head, base }, i) => (
           <li key={i} className="space-y-2" data-testid="ui-proof-assertion">
             <p className="text-sm text-fg">
               {i + 1}. {head.says}{" "}
-              <span className={result(head).className}>this pull request {result(head).word}</span>
               {base ? (
                 <>
-                  , <span className={result(base).className}>{baseName} {result(base).word}</span>
+                  <span className={result(base).className}>{baseName} {result(base).word}</span>,{" "}
                 </>
               ) : null}
+              <span className={result(head).className}>this pull request {result(head).word}</span>
             </p>
             {head.error && <p className="text-xs text-fg-muted [overflow-wrap:anywhere]">{head.error}</p>}
             <div className="grid items-start gap-3 md:grid-cols-2">

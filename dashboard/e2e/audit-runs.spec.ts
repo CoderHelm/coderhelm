@@ -1252,6 +1252,8 @@ test.describe("UI proof pictures", () => {
     await page.setViewportSize({ width: 1440, height: Math.ceil((box?.y ?? 0) + (box?.height ?? 0) + 120) });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(800);
+    // The players have read their length before the picture is taken.
+    await page.waitForFunction(() => [...document.querySelectorAll("video")].every((v) => v.readyState >= 1 && v.duration > 0));
     await cart.screenshot({ path: path.join(dir, "run-panel-expanded-1440.png") });
 
     // Passes on the head, failed on the base.
