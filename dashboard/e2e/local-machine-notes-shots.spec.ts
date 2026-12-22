@@ -12,8 +12,8 @@ test.beforeEach(({ page }) => prepare(page));
 const NOTES = [
   { kind: "proxy_not_set_up", detail: "proxy.acme.dev:3128", line: "Your shell uses an HTTPS proxy (proxy.acme.dev:3128) that CoderHelm wasn't given.", fix: "Runs pass it on to Claude. To make it the runner's own too, run: coderhelm setup --proxy <url>", warn: true },
   { kind: "custom_ca", line: "Runs trust your organization's own certificate authority.", fix: "If a run can't reach a registry, check the CA file still exists: coderhelm setup --ca <file>", warn: false },
-  { kind: "keychain_dialog", line: "Claude's sign-in for runs is in your login keychain.", fix: "If macOS asks whether claude may use it, choose Always Allow. A run that meets that dialog waits, then stops at the stall limit.", warn: false },
-  { kind: "commits_unsigned", line: "You sign your own commits; commits a run makes aren't signed.", fix: "Nothing to do: a run never waits for Touch ID or a signing app. CoderHelm signs what it pushes as itself.", warn: false },
+  { kind: "keychain_dialog", line: "macOS may ask whether claude can use your login keychain, where Claude's sign-in for runs is kept.", fix: "If it asks, choose Always Allow. A run waits for that answer; after 15 minutes without one it stops and CoderHelm's cloud carries on.", warn: true },
+  { kind: "commits_unsigned", line: "Commits CoderHelm pushes are signed and show Verified on GitHub.", fix: "Runs never use your own signing key, so 1Password or Touch ID never holds one up.", warn: false },
   { kind: "kept_awake", line: "This Mac stays awake while a run goes, when it's plugged in.", fix: "A closed lid still sleeps most Macs; the run picks up when it wakes.", warn: false },
 ];
 
