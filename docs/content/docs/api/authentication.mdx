@@ -36,7 +36,7 @@ A scope is a capability from the team's [role table](/concepts/roles#capabilitie
 | --- | --- | --- |
 | `view` | Read runs, plans, reviews, repositories and usage. Every key has it. | All `GET` endpoints |
 | `start_runs` | [Start runs](/concepts/start-a-run/#from-the-api). | `POST /api/runs/start` |
-| `runs` | Retry and cancel runs, and answer a run's questions. | `POST /api/runs/{run_id}/retry`, `POST /api/runs/{run_id}/answer`, `POST /api/runs/{run_id}/cancel` |
+| `runs` | Retry or cancel runs, answer their questions and send them messages. | `POST /api/runs/{run_id}/retry`, `POST /api/runs/{run_id}/answer`, `POST /api/runs/{run_id}/messages`, `POST /api/runs/{run_id}/cancel` |
 | `plans` | Create plans and run them. | `POST /api/plans`, `POST /api/plans/{plan_id}/approve-and-execute` |
 
 Each endpoint page names the scope it needs. A key without it gets `403` with the code `missing_scope` and the scope in `scope`.

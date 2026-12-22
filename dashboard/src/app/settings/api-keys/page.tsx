@@ -309,7 +309,7 @@ function KeyRow({ apiKey: k, scopeLabels, onRevoke }: { apiKey: ApiKey; scopeLab
   );
 }
 
-/** "Retry, re-run, re-review, cancel…" is a scope's full help; its chip shows the first words. */
+/** "Retry or cancel runs, answer…" is a scope's full help; its chip shows the first words. */
 function shortScope(label: string): string {
   const first = label.split(/[,:(]/)[0].trim();
   return first.length > 28 ? `${first.slice(0, 27)}…` : first;

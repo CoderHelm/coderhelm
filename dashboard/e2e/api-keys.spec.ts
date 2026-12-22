@@ -67,7 +67,7 @@ async function mockApi(page: Page, me: Record<string, unknown> = { role: "admin"
         scopes: [
           { key: "view", label: "See and search runs, plans, reviews, analytics, repos, tests and settings", always: true, allowed: true },
           { key: "plans", label: "Create, edit, approve and run plans and templates", always: false, allowed: true, works: true },
-          { key: "runs", label: "Retry, re-run, re-review, cancel, close or reopen runs", always: false, allowed: db.me.role !== "custom", works: true },
+          { key: "runs", label: "Retry or cancel runs, answer their questions and send them messages", always: false, allowed: db.me.role !== "custom", works: true },
           { key: "start_runs", label: "Start runs from a task in words or a ticket", always: false, allowed: true, works: true },
         ],
         github_linked: db.me.github_login != null,
