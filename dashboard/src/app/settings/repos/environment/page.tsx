@@ -265,7 +265,7 @@ function InUse({ view }: { view: CloudEnvView }) {
   const now = view.in_use;
   const on = !!view.saved || !!(view.default && !isEmpty(view.default));
   const words = !on
-    ? "Runs copy your CI job, and start the Postgres, MySQL or Redis it uses."
+    ? "Runs copy your CI job. Services such as Postgres start once you save an environment."
     : now
       ? `Runs use: ${envSummary(now.env)}.`
       : last && !last.over

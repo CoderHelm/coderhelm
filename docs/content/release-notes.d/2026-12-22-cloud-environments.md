@@ -7,7 +7,7 @@ summary: Set the language versions, services, setup steps and secrets a reposito
 link: /concepts/cloud-environments/
 ---
 
-- **Nothing to set for most teams.** Cloud runs already copy the CI job that runs your tests. They now also start the Postgres, MySQL or Redis that job uses.
+- **Nothing to set for most teams.** Cloud runs still copy the CI job that runs your tests, and nothing changes for a repository without a saved environment. Postgres, MySQL and Redis start once you save one; the page fills in the ones your CI uses.
 - **Your own setup.** Open a repository in **Settings**, **Repositories**, then **Cloud environment**. It starts from what CoderHelm read in your repository: change language versions, services, system packages, setup steps, values, checks and machine size, and try it before you save. A team default covers every repository.
 - **Built ahead.** Your setup runs once on the default branch, and every command starts from what it left. It is built again when your lock files or the setup change.
 - **A bad setup never stops runs.** They keep the last environment that worked, and the team is told once, with the lines that matter. Every version is kept, and any of them comes back with one click.

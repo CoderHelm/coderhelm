@@ -5,7 +5,7 @@ description: What a repository's commands run in when CoderHelm works in the clo
 
 When CoderHelm works on a ticket in the cloud, it runs your repository's own install, build and tests. A cloud environment is what those commands run in: language versions, services such as Postgres, setup steps, values and secrets.
 
-Most teams set nothing. CoderHelm copies the CI job that runs your tests and, when that job uses Postgres, MySQL or Redis, starts them too. Save an environment when CI can't tell it enough, or when you want runs to start with everything installed.
+Most teams set nothing. CoderHelm copies how the CI job that runs your tests installs and runs them. Save an environment when your tests need a service such as Postgres, when CI can't tell CoderHelm enough, or when you want runs to start with everything installed. Services start only in a repository with a saved environment, its own or the team's default.
 
 Runs on a person's own machine use that machine. Nothing here changes them.
 
@@ -59,6 +59,8 @@ A secret has at least 8 characters. Only admins see or change cloud environments
 ## Keeping teams apart
 
 What was built for one team is stored under that team's own folder. A build gets a short-lived link to its own repository's environment and to nothing else. CoderHelm checks that the file is the one it kept before unpacking it.
+
+On a self-hosted install, updating to this version adds one private, encrypted S3 bucket for these files. It stays empty, and costs nothing, until a team saves an environment.
 
 ## Limits
 
