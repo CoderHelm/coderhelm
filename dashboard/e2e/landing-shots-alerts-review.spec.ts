@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { SHOTS_DIR, capture, prepare, captureArea, topOf, bottomOf } from "./landing-shots-kit";
+import { keepReadyOff } from "./keep-ready-data";
 
 // Pictures for coderhelm.com: a production alert turned into a fix PR, and
 // the reviewer at work on the team's pull requests. Made up data only (team
@@ -297,6 +298,7 @@ test("review: the reviewer's pull requests on acme/web and acme/api", async ({ p
       return json(route, { team: off, team_saved: false, repo: null, effective: off, defaults: off });
     }
     if (p === "/api/reviewer/stale") return json(route, { plan: null, plans: [], log: [], kept_open: [] });
+    if (keepReadyOff(p)) return json(route, keepReadyOff(p));
     if (p === "/api/reviewer/org-config") return json(route, { instructions: "" });
     if (p === "/api/releases/pending") return json(route, { waiting: [], blocked: [] });
     if (p === "/api/reviewer/review") {

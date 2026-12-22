@@ -819,7 +819,7 @@ The last line names only the keys that work on the picked run. Leaving never sto
 
 **When you interrupt a run** on this machine, Claude stops where it is, at once and without a connection. Its work, its conversation and its copy stay, and the time it waits doesn't count against the run's limits. Write to it with `s`, or press `c` to let it go on as it was. While it waits, another ticket can use its place. If this machine restarts meanwhile, the run waits for your yes here and never goes on by itself.
 
-**When you cancel a run** that works on this machine, Claude stops within half a minute. The branch, an open pull request and the ticket stay as they are. Work the run hadn't sent yet is kept as a patch in `~/.coderhelm/kept`, and the run's log says how to apply it to your clone. When it can't be made into a patch, the run's whole copy is kept there instead.
+**When you cancel a run** that works on this machine, Claude stops within half a minute. The branch, an open pull request and the ticket stay as they are. Work the run hadn't sent yet is kept as a patch in `~/.coderhelm/kept`, and the run's log says how to apply it to your clone. When it can't be made into a patch, all of the run's files are kept there instead.
 
 **Watch**
 
