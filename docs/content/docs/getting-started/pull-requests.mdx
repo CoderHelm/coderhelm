@@ -15,9 +15,9 @@ The picker under the title sets the scope. **All repos** is the default; open it
 
 ![The repo picker open, with All repos first and each owner's repositories under its name](/images/pull-requests/prs-scope.png)
 
-When the installation spans more than one owner, the picker groups the repositories under each owner and offers **All acme repos** at the top of each group. The owner then shows in front of the name on the picker, for example "acme / web". With one owner, only the repository name shows.
+When the installation spans more than one owner, the picker groups the repositories under each owner and offers **All fernway repos** at the top of each group. The owner then shows in front of the name on the picker, for example "fernway / web". With one owner, only the repository name shows.
 
-The scope is part of the page's address: one repository is `?repo=acme/web`, and **All repos** has nothing added. An older link with `?org=acme` still opens, on every repository under that owner. The **Overview** tab has the same picker and keeps the same address, so moving between the tabs keeps the scope. A link to a filtered list opens on the same scope, views and filters.
+The scope is part of the page's address: one repository is `?repo=fernway/web`, and **All repos** has nothing added. An older link with `?org=fernway` still opens, on every repository under that owner. The **Overview** tab has the same picker and keeps the same address, so moving between the tabs keeps the scope. A link to a filtered list opens on the same scope, views and filters.
 
 ![The list scoped to one repository](/images/pull-requests/prs-repo.png)
 
@@ -41,25 +41,25 @@ Every pull request has exactly one state. CoderHelm checks the states in this or
 
 | State | Example sentence on the row |
 | --- | --- |
-| Merged | Merged by @octocat. |
-| Closed | Closed by @octocat, not merged. |
+| Merged | Merged by @dana-ortiz. |
+| Closed | Closed by @dana-ortiz, not merged. |
 | In merge queue | In the merge queue: 2 of 5. |
 | Left the queue | Left the merge queue: tests failed on the merge commit; CoderHelm is fixing them. |
 | CoderHelm working | Checks fail on lint: CoderHelm is fixing them, round 2. |
-| Needs a decision | CoderHelm stopped: needs @octocat to pick how old stock counts move over. |
-| Draft | Draft: @octocat hasn't marked it ready. |
-| Waiting on another PR | Waiting on acme/api#418 to merge first. |
-| Conflicts | Conflicts with main: @octocat to resolve them. |
-| Checks failing | Checks fail on lint (required check): @octocat to fix them, or ask CoderHelm. |
-| Changes requested | Changes requested by @octocat: the author to answer them. |
+| Needs a decision | CoderHelm stopped: needs @dana-ortiz to pick how old stock counts move over. |
+| Draft | Draft: @dana-ortiz hasn't marked it ready. |
+| Waiting on another PR | Waiting on fernway/api#418 to merge first. |
+| Conflicts | Conflicts with main: @dana-ortiz to resolve them. |
+| Checks failing | Checks fail on lint (required check): @dana-ortiz to fix them, or ask CoderHelm. |
+| Changes requested | Changes requested by @dana-ortiz: the author to answer them. |
 | Re-review needed | Needs your re-review: 4 commits since you asked for changes. |
 | Needs a reviewer | Needs a reviewer: none asked yet (repo rule: 1 approval). |
-| Needs review | Needs 1 approval (repo rule): @octocat asked 2 days ago. |
-| Needs a code owner | Needs a code owner (CODEOWNERS): @acme/bookstore-payments. |
+| Needs review | Needs 1 approval (repo rule): @dana-ortiz asked 2 days ago. |
+| Needs a code owner | Needs a code owner (CODEOWNERS): @fernway/payments. |
 | Open threads | 2 open threads hold the merge (repo rule). |
 | Checks running | Checks running: 9 of 12 done (required check). |
 | Ready, auto-merge on | Ready: merges itself when the queue picks it up. |
-| Ready to merge | Ready to merge: every requirement is met; @octocat merges. |
+| Ready to merge | Ready to merge: every requirement is met; @dana-ortiz merges. |
 | Unknown: not synced | GitHub hasn't said yet whether it merges cleanly. |
 
 **Ready** and **Ready to merge** appear only when every requirement is met: approvals, checks, conflicts and threads. A pull request whose data hasn't synced yet shows as **Unknown: not synced**. It is never hidden or counted as something else.
@@ -68,7 +68,7 @@ Each state has its own shape as well as its colour, and its words beside it, so 
 
 ## CoderHelm on a row
 
-CoderHelm appears in the same rows as people, never in a separate list. When CoderHelm wrote a pull request, its author shows as **CoderHelm** with an **AI** label and the person it works for, for example "CoderHelm · AI · for @octocat". CoderHelm's face is a hexagon, so it never passes for a person's avatar. While CoderHelm works, the row says what it is doing and which round it is on, so a loop is easy to tell from progress. When CoderHelm stops, the pull request moves to **Needs a decision**, naming the person and the one thing they decide.
+CoderHelm appears in the same rows as people, never in a separate list. When CoderHelm wrote a pull request, its author shows as **CoderHelm** with an **AI** label and the person it works for, for example "CoderHelm · AI · for @dana-ortiz". CoderHelm's face is a hexagon, so it never passes for a person's avatar. While CoderHelm works, the row says what it is doing and which round it is on, so a loop is easy to tell from progress. When CoderHelm stops, the pull request moves to **Needs a decision**, naming the person and the one thing they decide.
 
 ## Saved views
 

@@ -52,15 +52,16 @@ test("install without GitHub linked: no warning up top, step 2 and the waiting l
   await expect(cmds.getByTitle("coderhelm watch", { exact: true })).toHaveCount(0);
   await cmds.getByTestId("machine-commands-toggle").click();
   await expect(cmds).toHaveAttribute("data-open", "true");
-  await expect(cmds.getByTestId("machine-command")).toHaveCount(11);
+  await expect(cmds.getByTestId("machine-command")).toHaveCount(19);
   await expect(cmds).toContainText("coderhelm logs <ticket> --full");
-  // The three most used lead the list; no prompt sign before any command.
+  // Grouped by what a person wants to do, then the rest; no prompt sign before any command.
+  await expect(cmds.getByTestId("machine-command-group").locator("h3")).toHaveText(["Watch", "Steer", "Take over", "Answer asks", "This machine", "From Claude Code", "From the browser"]);
   const first = await cmds.getByTestId("machine-command").locator("code").allTextContents();
-  expect(first.slice(0, 3)).toEqual(["coderhelm runs", "coderhelm logs <ticket>", "coderhelm pause"]);
+  expect(first.slice(0, 3)).toEqual(["coderhelm attach", "coderhelm watch", "coderhelm logs <ticket> -f"]);
   await expect(cmds.getByTestId("machine-command-list")).not.toContainText("$");
   // Each row's copy button is named for what it copies, reachable by keyboard, and says Copied.
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  const copy = cmds.getByRole("button", { name: "Copy coderhelm runs", exact: true });
+  const copy = cmds.getByRole("button", { name: "Copy coderhelm attach", exact: true });
   await copy.focus();
   await expect(copy).toHaveCSS("opacity", "1");
   await page.keyboard.press("Enter");
@@ -85,12 +86,15 @@ test("install with GitHub linked: step 2 is ready, no GitHub note anywhere", asy
   await expect(page.getByTestId("setup-step-2")).toHaveAttribute("data-state", "done");
   await expect(page.getByTestId("machine-commands")).toHaveAttribute("data-open", "true");
   await page.getByTestId("open-machine").click();
-  // On the machine's own page the commands are reference: closed until opened.
+  // On the machine's own page: watch, steer, take over and answer asks open; the rest one click away.
   const cmds = page.getByTestId("control-centre").getByTestId("machine-commands");
-  await expect(cmds).toHaveAttribute("data-open", "false");
-  await cmds.getByTestId("machine-commands-toggle").click();
   await expect(cmds).toHaveAttribute("data-open", "true");
-  for (const c of ["coderhelm runs", "coderhelm watch", "coderhelm logs <ticket>", "coderhelm status", "coderhelm pause", "coderhelm resume", "coderhelm start <ticket>", "coderhelm diagnose", "coderhelm update", "/coderhelm:runs"]) {
+  for (const c of ["coderhelm attach", "coderhelm watch", 'coderhelm say <run> "..."', "coderhelm takeover <ticket>", "coderhelm giveback <ticket>", "coderhelm asks"]) {
+    await expect(cmds.getByTitle(c, { exact: true })).toBeVisible();
+  }
+  await expect(cmds.getByTitle("coderhelm pause", { exact: true })).toHaveCount(0);
+  await cmds.getByTestId("machine-commands-more-toggle").click();
+  for (const c of ["coderhelm status", "coderhelm pause", "coderhelm resume", "coderhelm start <ticket>", "coderhelm diagnose", "coderhelm update", "/coderhelm:runs"]) {
     await expect(cmds.getByTitle(c, { exact: true })).toBeVisible();
   }
   await expect(cmds).toContainText("Click a desktop notification to open it.");
@@ -495,6 +499,17 @@ test("about this Mac: what can stop a run, the ones that can stop it first; noth
   await expect(items.first()).toHaveAttribute("data-testid", "machine-note-proxy_not_set_up");
   await expect(items.first()).toContainText("Needs a look:");
   await expect(card).toContainText("coderhelm setup --proxy <url>");
+  // What can stop a run is under its own heading; the rest is good to know.
+  await expect(card.getByTestId("machine-notes-stop")).toContainText("What can stop a run while you\u2019re away");
+  await expect(card.getByTestId("machine-notes-stop").locator("li")).toHaveCount(1);
+  await expect(card.getByTestId("machine-notes-know")).toContainText("Good to know");
+  await expect(card.getByTestId("machine-notes-know").locator("li")).toHaveCount(2);
+  // Nothing that can stop a run: no such heading, and none for the rest either.
+  db.me = me({ machines: [machine({ notes: [NOTES[0], { kind: "commits_unsigned", detail: "1Password", line: "Commits CoderHelm pushes are signed and show Verified on GitHub.", fix: "Runs never use your own signing key, so 1Password or Touch ID never holds one up.", warn: false }] }), LINUX] });
+  await page.reload();
+  await expect(page.getByTestId("machine-notes")).toContainText("Commits CoderHelm pushes are signed and show Verified on GitHub.");
+  await expect(page.getByTestId("machine-notes")).not.toContainText("What can stop a run");
+  await expect(page.getByTestId("machine-notes")).not.toContainText("Good to know");
   db.me = me();
   await page.reload();
   await expect(page.getByTestId("control-centre")).toBeVisible();

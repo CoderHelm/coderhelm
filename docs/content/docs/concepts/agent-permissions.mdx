@@ -81,7 +81,7 @@ A rule matches on any of these. Leave one empty to match anything.
 
 Some examples:
 
-- **Keep Linear read only in the web app**: in the repository `acme/web`, deny MCP tools on `linear` named `create_*`.
+- **Keep Linear read only in the web app**: in the repository `fernway/web`, deny MCP tools on `linear` named `create_*`.
 - **Let the coder update issues anywhere**: for the Coder agent, allow tools named `update_issue` on `linear`.
 - **Never let anyone publish from a chat**: on the team, deny tools of risk "reaches people" for the Plan chat agent.
 - **Never touch production data**: a locked team rule that denies the data source `prod-db`.
@@ -124,9 +124,9 @@ In a chat, the agent stops and says what it wants to do. Approving the card send
 Some connections sign each person in, like Figma, Linear or Sanity. When an agent needs one you haven't connected, it asks you to sign in:
 
 - **In a chat**, a card says something like "Sign in to Figma to let me read this file". **Connect** opens the connection's own sign-in in a small window. When you're done, the window closes and the conversation carries on by itself. **Not now** means you won't be asked about that connection again in this conversation.
-- **On a run**, the same prompt shows on the run page and in your Slack or Teams channel, with a link. The run carries on without the connection, and the next run uses it.
+- **On a run**, the same prompt shows on the run page under **Could help this run** and in your Slack or Teams channel, with a link. The run carries on without the connection, and the next run uses it. A run suggests a connection only when its ticket names it or links to it. An error tracker such as Sentry is also suggested when the ticket is about errors it would hold: a crash, an exception, a stack trace or server errors.
 
-If a connection the whole team shares isn't set up, an admin gets a link straight to it. Anyone else is told to ask an admin.
+If a connection the whole team shares isn't set up, an admin gets a **Connect** button straight to it. Anyone else is told to ask an admin, with no button.
 
 You're asked once per connection in each conversation or run.
 

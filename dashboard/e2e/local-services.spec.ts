@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { iso, machine, me, mockLocal, policy, progress, runDetail, runLocal, LINUX } from "./local-runs-mock";
+import { partPicture } from "./shot-colors";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -18,7 +19,7 @@ async function shot(page: Page, name: string, part: string) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${DIR}/${name}.png`, fullPage: true });
-  await page.locator(part).first().screenshot({ path: `${DIR}/${name}-part.png` });
+  await partPicture(page, page.locator(part).first(), `${DIR}/${name}-part.png`);
 }
 
 test.use({ viewport: { width: 1440, height: 1000 } });

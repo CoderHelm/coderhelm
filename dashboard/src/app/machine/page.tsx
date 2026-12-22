@@ -518,7 +518,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
       )}
 
       <div className="mt-6">
-        <OnYourMachine connected collapsed />
+        <OnYourMachine connected />
       </div>
     </div>
   );
@@ -573,31 +573,42 @@ function Outcome({ o }: { o: RecentRun["outcome"] }) {
   }
 }
 
-/** What the runner noticed about this machine that can stop an unattended run: the ones that can stop it first, then the ones worth knowing. Shown only when there is something. */
+/** What the runner noticed about this machine: what can stop a run while you're away under its own heading, then what's only worth knowing. Shown only when there is something. The words are the server's, so an older runner reads the same. */
 function MachineNotes({ machine }: { machine: Machine }) {
-  const notes = [...(machine.notes ?? [])].filter((n) => n.line).sort((a, b) => Number(!!b.warn) - Number(!!a.warn));
+  const notes = (machine.notes ?? []).filter((n) => n.line);
   if (!notes.length) return null;
+  const stop = notes.filter((n) => n.warn);
+  const know = notes.filter((n) => !n.warn);
   const word = machine.os === "macos" ? "this Mac" : "this machine";
+  const row = (n: (typeof notes)[number]) => (
+    <li key={n.kind} className="flex min-w-0 gap-3 px-4 py-3" data-testid={`machine-note-${n.kind}`}>
+      <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.warn ? "bg-warn" : "bg-line-strong"}`} />
+      <span className="min-w-0">
+        <span className="block text-sm text-fg [overflow-wrap:anywhere]">
+          {n.warn && <span className="sr-only">Needs a look: </span>}
+          {n.line}
+        </span>
+        {n.fix && <span className="mt-0.5 block text-xs text-fg-muted [overflow-wrap:anywhere]">{n.fix}</span>}
+      </span>
+    </li>
+  );
   return (
     <section aria-labelledby="notes-h" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="machine-notes">
       <div className="border-b border-line px-4 py-3">
         <h2 id="notes-h" className="text-sm font-semibold text-fg">About {word}</h2>
-        <p className="mt-0.5 text-xs text-fg-muted">What can stop a run while you&rsquo;re away.</p>
       </div>
-      <ul className="divide-y divide-line">
-        {notes.map((n) => (
-          <li key={n.kind} className="flex min-w-0 gap-3 px-4 py-3" data-testid={`machine-note-${n.kind}`}>
-            <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.warn ? "bg-warn" : "bg-line-strong"}`} />
-            <span className="min-w-0">
-              <span className="block text-sm text-fg [overflow-wrap:anywhere]">
-                {n.warn && <span className="sr-only">Needs a look: </span>}
-                {n.line}
-              </span>
-              {n.fix && <span className="mt-0.5 block text-xs text-fg-muted [overflow-wrap:anywhere]">{n.fix}</span>}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {stop.length > 0 && (
+        <div data-testid="machine-notes-stop">
+          <p className="px-4 pt-3 text-xs font-medium text-fg-muted">What can stop a run while you&rsquo;re away</p>
+          <ul className="divide-y divide-line">{stop.map(row)}</ul>
+        </div>
+      )}
+      {know.length > 0 && (
+        <div data-testid="machine-notes-know" className={stop.length ? "border-t border-line" : undefined}>
+          {stop.length > 0 && <p className="px-4 pt-3 text-xs font-medium text-fg-muted">Good to know</p>}
+          <ul className="divide-y divide-line">{know.map(row)}</ul>
+        </div>
+      )}
     </section>
   );
 }

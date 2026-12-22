@@ -33,6 +33,7 @@ import { useJiraSite } from "@/lib/use-jira-site";
 import { HelpLink } from "@/components/support";
 import { Tabs } from "@/components/tabs";
 import { localRunView, type RunFacts } from "@/lib/local-run-view";
+import { RunTerminal } from "@/components/local/run-terminal";
 import { LocalOutcome, LocalOverview, LocalStatus, LocalTimeline, TeamWorkLine, useLocalRun } from "./local-run";
 import { RunPlanLine } from "./run-plan";
 import { StatTile } from "@/components/stat-tile";
@@ -1264,7 +1265,7 @@ function RunDetailInner() {
         }
         lead={
           <span className="[overflow-wrap:anywhere]">
-            {repoChosen(run.repo) ? run.repo : "Choosing a repository…"}
+            {repoChosen(run.repo) ? run.repo : (placement?.repos?.length ?? 0) > 1 ? "Choosing repositories…" : "Choosing a repository…"}
             {run.trigger ? (
               <>
                 {" · "}
@@ -1360,6 +1361,7 @@ function RunDetailInner() {
             question={run.status === "needs_input" && !!run.questions?.length ? <RunQuestions run={run} canAnswer={canAct} limitTitle={limitTitle} onAnswered={() => { void fetchRun(); void reloadLocal(); }} /> : undefined}
           />
         ) : outcome}
+        {localDetail && <RunTerminal detail={localDetail} me={localMe} canAct={canAct} />}
       </div>
 
       <Tabs

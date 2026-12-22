@@ -72,7 +72,24 @@ export interface RepoFeature {
   settings_href: string;
   switch_on: { run_id: string; setting_id: string } | null;
   needs: string | null;
+  /** Who chose the main switch's value, and when (`by` is empty for a value saved before CoderHelm recorded who). */
+  chosen?: { by: string; at: string; how: "person" | "earlier" } | null;
   settings: FeatureSetting[];
+}
+
+/** The "Yours" chip's tooltip: who chose it and when, where that is known. */
+export function yoursTitle(f: Pick<RepoFeature, "chosen">): string {
+  const keep = "Setup keeps it unless you change it.";
+  const c = f.chosen;
+  if (c?.how === "person" && c.by) {
+    const day = c.at ? ` on ${new Date(c.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : "";
+    return `${c.by} chose this${day}, different from what Setup recommends. ${keep}`;
+  }
+  if (c?.how === "earlier") {
+    const day = c.at ? ` on ${new Date(c.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : "";
+    return `Saved${day}, before CoderHelm recorded who chose it, and different from what Setup recommends. ${keep}`;
+  }
+  return `A person chose this, different from what Setup recommends. ${keep}`;
 }
 
 export interface RepoView {
@@ -295,6 +312,10 @@ export function checkRepoView(r: unknown): RepoView {
       settings_href: localHref(f.settings_href, FEATURE_HREF[feature] ?? "/settings"),
       switch_on: sw,
       needs: typeof f.needs === "string" && f.needs ? f.needs : null,
+      chosen:
+        isObj(f.chosen) && (f.chosen.how === "person" || f.chosen.how === "earlier")
+          ? { by: str(f.chosen.by), at: str(f.chosen.at), how: f.chosen.how }
+          : null,
       settings: Array.isArray(f.settings)
         ? f.settings.filter(isObj).map((s) => ({
             setting_id: str(s.setting_id),

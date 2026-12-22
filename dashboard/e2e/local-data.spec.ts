@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { iso, me, mockLocal, policy, runDetail } from "./local-runs-mock";
 import { EVIDENCE_STATES, PROOF } from "./local-evidence-data";
 import { skipLanding } from "./needs-data";
+import { renameCompany } from "./shot-colors";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -166,6 +167,7 @@ const DIR = process.env.DATA_SHOTS_DIR;
 
 /** A full-page picture cut to one section, so the sticky header never covers it. */
 async function part(page: Page, id: string, path: string) {
+  await renameCompany(page);
   await page.waitForTimeout(400);
   const box = await page.locator(`#${id}`).boundingBox();
   const y = await page.evaluate(() => window.scrollY);

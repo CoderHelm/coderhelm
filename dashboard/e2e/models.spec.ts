@@ -156,7 +156,7 @@ test("each role says whether it follows the recommended model or who picked it, 
   await shot(page, "models-origins-390.png");
 });
 
-test("a team that saved Opus 5.5 and Sonnet 5.5 keeps them, with 5.6 on the list", async ({ page }) => {
+test("a team that picked Opus 5.5 and Sonnet 5.5 keeps them, with 5.6 on the list", async ({ page }) => {
   const db = await mockApi(page, { saved: { api_key: "sk-ant-api03-invented-test-key-x7Qd", primary_model: "claude-sonnet-5-5", heavy_model: "claude-opus-5-5" } });
   await page.goto("/settings/models/");
   await expectSelectValue(select(page, "Simple tickets & light steps"), "claude-sonnet-5-5");

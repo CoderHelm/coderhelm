@@ -13,7 +13,7 @@ When your laptop is asleep, off, busy or not ready, a ticket waits for it by def
 
 ![Your machine before setup: three steps, the install command for macOS, Linux and Windows (WSL), and a status line that flips to Connected by itself](/images/local-runs/install.png)
 
-You need macOS or Linux, and Claude Code. On Windows, use WSL2. Setup takes two minutes. The examples use an invented team, Acme, with Dana Ortiz and her MacBook.
+You need macOS or Linux, and Claude Code. On Windows, use WSL2. Setup takes two minutes. The examples use an invented team, Fernway, with Dana Ortiz and her MacBook.
 
 1. **Open Your machine.** It's in the menu, right after For you.
 
@@ -53,11 +53,11 @@ You need macOS or Linux, and Claude Code. On Windows, use WSL2. Setup takes two 
    $ cd ~/code/checkout && coderhelm setup
    Opening your browser to connect this machine to CoderHelm...
    Code: 4821
-   Connected as Dana Ortiz (Acme).
+   Connected as Dana Ortiz (Fernway).
 
    *  Which repos run on this Mac?
-   |  > [x] acme/checkout  ~/code/checkout  (this folder)
-   |    [x] acme/api       ~/code/api
+   |  > [x] fernway/checkout  ~/code/checkout  (this folder)
+   |    [x] fernway/api       ~/code/api
    |  space ticks, a ticks all, enter to accept, esc to leave
    +
    ```
@@ -201,6 +201,12 @@ Your machine plans its runs too, before any code. The plan uses your Claude plan
 
 While it plans, the run page shows the plan's steps ticking off live, with time and tokens. Claude's full session stays on your machine.
 
+### A ticket that changes several repositories
+
+A ticket whose plan changes more than one repository runs on your Mac too, when your Mac is ready for every one of them: each one picked on your Mac, with its copy ready there, and your GitHub access able to read it. Your Mac plans it, then makes one copy of each repository side by side under the run's folder and writes the code in all of them in one go. CoderHelm checks each repository's change again on its own and opens one pull request per repository, linked to each other, as it does for a run in the cloud.
+
+If your Mac isn't ready for one of them, the whole run codes in CoderHelm's cloud at once, and the run page names that repository and why, like "Your Mac isn't ready for orders-api" or "orders-api isn't picked on your Mac". It never waits for your Mac for a ticket across repositories. While it reads such a ticket, the run page says "Choosing repositories", then "Your Mac takes the plan and code for storefront and orders-api next" once your Mac is ready for both.
+
 ### Which models a run on your machine uses
 
 Runs use your team's models from **Settings**, **AI models**. To use your own, pick **Planning model** and **Coding model** on Your machine.
@@ -227,7 +233,7 @@ You'll find **Run on** here:
 
 An admin may pick any machine whose owner allows the kind. Anyone may pick their own machine. Everyone else sees only the team default. CoderHelm checks the choice again when the work starts.
 
-In the API and MCP, the choice is `where`: `cloud` or `machine:<id>`. `GET /api/local-runs/run-on?kind=security&repo=acme/web` lists the choices.
+In the API and MCP, the choice is `where`: `cloud` or `machine:<id>`. `GET /api/local-runs/run-on?kind=security&repo=fernway/web` lists the choices.
 
 ### Move a run before its coding starts
 
@@ -235,11 +241,11 @@ CoderHelm decides where a run codes once its plan is done. If it chose the cloud
 
 - **Run it on my Mac instead**, at the top of the run page, if the ticket is assigned to you.
 - **Move to a machine** next to it lists the same machines as **Run on**, with their status and why one can't be picked. An admin can pick any machine whose owner allows that kind of work. Anyone can pick their own.
-- In a terminal, `coderhelm move ACME-412 --to here` moves it to that machine. `--to mine` lets CoderHelm pick one of your machines, and `--to "Mac Studio"` names one.
+- In a terminal, `coderhelm move FWY-412 --to here` moves it to that machine. `--to mine` lets CoderHelm pick one of your machines, and `--to "Mac Studio"` names one.
 
 The run's Activity says who moved it where. The top of the run page says **Moving to Sam's Mac Studio before coding starts** until the machine has it. The cloud stops before writing any code and keeps its plan, so the machine starts from the same plan. If the machine can't take it (it's offline, busy or doesn't have the repo), or the cloud had already started coding, Activity says why and the cloud goes on.
 
-It works the other way too. A run still waiting for your machine goes to the cloud with **Run it in the cloud instead** or `coderhelm move ACME-412 --to cloud`, and Activity says who moved it.
+It works the other way too. A run still waiting for your machine goes to the cloud with **Run it in the cloud instead** or `coderhelm move FWY-412 --to cloud`, and Activity says who moved it.
 
 ### What the run page shows
 
@@ -247,7 +253,7 @@ It works the other way too. A run still waiting for your machine goes to the clo
 
 The top of the run page says where the code gets written, and why. A reason reads like "This repo isn't picked on your Mac". Until the plan is done, you can pick **Run it in the cloud instead**. The assignee can also pick **Run it on my Mac instead**.
 
-A run's first step, reading the ticket and its comments and picking the repo, always happens on CoderHelm's servers, before anything is decided about where the plan and the code go. While it does, the top of the run page says **Reading the ticket**, and "Choosing a repository" while a Jira ticket's repo isn't picked: no machine is named before its repo is known. Once the repo is picked and your Mac is ready for it, it adds "Your Mac takes the plan and code next" (or "Your Mac codes it after the plan" when CoderHelm writes the plan), or the assignee's name for someone else's Mac. Otherwise it names no place yet; the place shows once the plan starts.
+A run's first step, reading the ticket and its comments and picking the repo, always happens on CoderHelm's servers, before anything is decided about where the plan and the code go. While it does, the top of the run page says **Reading the ticket**, and "Choosing a repository" while a Jira ticket's repo isn't picked ("Choosing repositories" for a ticket that names several): no machine is named before its repo is known. Once the repo is picked and your Mac is ready for it, it adds "Your Mac takes the plan and code next" (or "Your Mac codes it after the plan" when CoderHelm writes the plan), or the assignee's name for someone else's Mac. Otherwise it names no place yet; the place shows once the plan starts.
 
 The plan is written on your machine or in the cloud. The code is written on your machine. The second check and the pull request are always CoderHelm's. **Why here** gives the reason in one line.
 
@@ -272,7 +278,7 @@ Each state says what happened and what you can do:
 
 ## Take a run over, and give it back
 
-To finish a run yourself, choose **Take over on my machine**, or run `coderhelm takeover ACME-412`. Claude stops at its next check-in. Then:
+To finish a run yourself, choose **Take over on my machine**, or run `coderhelm takeover FWY-412`. Claude stops at its next check-in. Then:
 
 - The run's copy stays on your machine, with the work so far committed. It opens in VS Code, Cursor or Finder.
 - You get the command to carry on, such as `cd ~/.coderhelm/work/run_412 && claude --resume <session>`. It also shows as a notification.
@@ -281,11 +287,11 @@ To finish a run yourself, choose **Take over on my machine**, or run `coderhelm 
 
 ![A taken-over run: With you, its copy on Dana's MacBook, and Give it back](/images/local-runs/taken-over.png)
 
-When you're done, choose **Give it back**, or run `coderhelm giveback ACME-412`. Your commits and uncommitted edits go back, after a check for secrets. CoderHelm carries on from your changes and removes the copy. An asleep machine sends them when it wakes.
+When you're done, choose **Give it back**, or run `coderhelm giveback FWY-412`. Your commits and uncommitted edits go back, after a check for secrets. CoderHelm carries on from your changes and removes the copy. An asleep machine sends them when it wakes.
 
 ### Start from your current work
 
-Already started a ticket? Run `coderhelm start ACME-412 --from-here` inside your clone. It shows your branch and changed files, and asks once. The run starts from your branch and uncommitted changes, on this machine, within a day. CoderHelm takes a snapshot, so your branch and files are never touched.
+Already started a ticket? Run `coderhelm start FWY-412 --from-here` inside your clone. It shows your branch and changed files, and asks once. The run starts from your branch and uncommitted changes, on this machine, within a day. CoderHelm takes a snapshot, so your branch and files are never touched.
 
 ## Follow-ups on your pull request
 
@@ -378,9 +384,9 @@ A run saves its work to CoderHelm every 10 minutes, and again when the machine w
 
 ### About this Mac
 
-Your machine lists what could stop a run while you're away, and what to do. A dot marks the ones that can:
+Your machine lists what the runner noticed about the machine, and what to do. What can stop a run while you're away comes first, under its own heading and marked with a dot; the rest is under **Good to know**:
 
-![About this Mac: an HTTPS proxy CoderHelm wasn't given, marked first, then the company certificate authority, Claude's sign-in in the keychain, unsigned run commits and keeping the Mac awake](/images/local-runs/about-this-mac.png)
+![About this Mac: what can stop a run while you're away (an HTTPS proxy CoderHelm wasn't given, a keychain question macOS may ask), then good to know (the company certificate authority, pushed commits signed and Verified, keeping the Mac awake)](/images/local-runs/about-this-mac.png)
 
 | What it says | What to do |
 | --- | --- |
@@ -388,10 +394,10 @@ Your machine lists what could stop a run while you're away, and what to do. A do
 | Runs trust your organization's own certificate authority. | If a run can't reach a registry, check the CA file: `coderhelm setup --ca <file>` |
 | This Mac is managed by your organization. | If CoderHelm stops after a restart, ask IT to allow its background item. |
 | CoderHelm's background item isn't running. | Turn it on in System Settings, General, Login Items, or run `coderhelm setup`. |
-| Claude's sign-in for runs is in your login keychain. | If macOS asks whether claude may use it, choose **Always Allow**. Otherwise a run waits, then stops at the stall limit. |
+| macOS may ask whether claude can use your login keychain, where Claude's sign-in for runs is kept. | Choose **Always Allow**. A run waits for that answer; after your team's stall time without one (15 minutes by default) it stops and CoderHelm's cloud carries on. |
 | Runs read files from your Documents folder, which macOS guards. | Choose **Allow** when macOS asks, or keep the repo outside Documents, Desktop and Downloads. |
 | Your SSH keys need a passphrase and none is loaded in the agent. | Runs clone over HTTPS, so they're fine. If your setup pulls over SSH, run `ssh-add --apple-use-keychain` once. |
-| You sign your own commits; commits a run makes aren't signed. | Nothing. A run never waits for Touch ID or a signing app. |
+| Commits CoderHelm pushes are signed and show Verified on GitHub. | Nothing. Runs never use your own signing key, so 1Password, Touch ID or your signing app never holds one up. |
 | This Mac stays awake while a run goes, when it's plugged in. | A closed lid still sleeps most Macs; the run picks up when it wakes. |
 | CoderHelm couldn't check free disk space: the disk didn't say. | What the line names (for example, run `claude --version` or `df -h ~` in a terminal). Nothing is held back meanwhile, and CoderHelm checks again within 10 minutes. |
 
@@ -474,7 +480,7 @@ Each run works in its own copy of the repo, never your folder. Your branch and u
 - It can't push to GitHub. CoderHelm checks the work in a clean copy and pushes it, with you as the author.
 - Through CoderHelm, with your permissions, it can read the app map, code search, team knowledge, team rules and the plan.
 
-**Production settings stop a run before it starts.** If a setting setup brought looks like production, the run goes to CoderHelm's cloud. The cloud never has your files. Examples are a host named for production, a live Stripe key or `NODE_ENV=production`. Your machine notifies you. `coderhelm logs ACME-412` names the file and setting, never the value. If it's safe, mark it once with `coderhelm safe acme/web NODE_ENV`.
+**Production settings stop a run before it starts.** If a setting setup brought looks like production, the run goes to CoderHelm's cloud. The cloud never has your files. Examples are a host named for production, a live Stripe key or `NODE_ENV=production`. Your machine notifies you. `coderhelm logs FWY-412` names the file and setting, never the value. If it's safe, mark it once with `coderhelm safe fernway/web NODE_ENV`.
 
 ### What a run knows, and what it can ask for
 
@@ -550,7 +556,7 @@ A run never writes the team's memory. It can only suggest something, such as "th
 - The change itself.
 - For CI fixes and tests: the command, its exit code and the last 40 lines of output, 8 KB at most.
 
-**Values from your local files never leave your machine.** Your `.env`, local config and run environment stay private. Any value there that could be a secret goes out as `[hidden]`. A change that would commit such a value isn't uploaded. The run goes to the cloud, and `coderhelm logs ACME-412` names the file and line. Output is cleaned on your machine and checked again by CoderHelm. Claude sessions are never saved anywhere.
+**Values from your local files never leave your machine.** Your `.env`, local config and run environment stay private. Any value there that could be a secret goes out as `[hidden]`. A change that would commit such a value isn't uploaded. The run goes to the cloud, and `coderhelm logs FWY-412` names the file and line. Output is cleaned on your machine and checked again by CoderHelm. Claude sessions are never saved anywhere.
 
 ## Data from local runs
 
@@ -597,7 +603,7 @@ Postgres and MySQL work. Queries are read only three ways:
 
 A query returns at most 200 rows and 64 KB. A round gets 20 queries. Your team's hidden fields stay hidden, and you can hide more.
 
-The host must be on your team's list, such as `localhost` or `*.dev.acme.internal`. The runner checks where the name really points, so a dev name leading to production is refused. Hosts with `prod` in the name are refused by default.
+The host must be on your team's list, such as `localhost` or `*.dev.fernway.internal`. The runner checks where the name really points, so a dev name leading to production is refused. Hosts with `prod` in the name are refused by default.
 
 For each query, CoderHelm gets its shape with values replaced by `?`. It also gets the row count, the columns and the time, never a row. It shows on the run as a note for reviewers, never as a pass. Your machine keeps its query list for 7 days.
 
@@ -636,7 +642,7 @@ From your Claude account
 
 On this machine
   aws-readonly      on   your Claude settings, all 4 tools are marked read only
-  orders-db         off  your Claude settings for acme/web, it looks like a database that can change live data (execute_sql)
+  orders-db         off  your Claude settings for fernway/web, it looks like a database that can change live data (execute_sql)
 
 From this repository
   none
@@ -693,10 +699,10 @@ The same from a terminal:
 
 | Command | What it does |
 | --- | --- |
-| `coderhelm project` | How each repo runs here. `coderhelm project show acme/web` for one. |
+| `coderhelm project` | How each repo runs here. `coderhelm project show fernway/web` for one. |
 | `coderhelm project scan` | Looks for your clones, in Documents, Desktop and Downloads too. |
-| `coderhelm project link acme/web ~/code/web` | Uses this clone for the repo. |
-| `coderhelm project use acme/web` | Saves what was found. Flags change it: `--clone`, `--own-copy`, `--bring FILE`, `--no-files`, `--setup CMD`, `--no-setup`, `--check CMD`, `--workdir DIR`, `--shell login` or `runner`, `--port-var NAME`, `--no-port`. |
+| `coderhelm project link fernway/web ~/code/web` | Uses this clone for the repo. |
+| `coderhelm project use fernway/web` | Saves what was found. Flags change it: `--clone`, `--own-copy`, `--bring FILE`, `--no-files`, `--setup CMD`, `--no-setup`, `--check CMD`, `--workdir DIR`, `--shell login` or `runner`, `--port-var NAME`, `--no-port`. |
 | `coderhelm project clean` | Removes run copies older than a day that no run holds. |
 
 ## Local services
@@ -749,31 +755,58 @@ Then choose Colima as the engine. Your team can require such an engine, or Docke
 
 ## Your runs in a terminal
 
-Follow runs in a terminal on their machine. These commands read only the local runner:
+Watch, steer and take over runs from a terminal on a machine with CoderHelm installed. **Your machine** lists these commands under **From your terminal**, grouped the same way, each with a copy button. A run's own page, while it works on a machine, shows **Follow or steer it from your terminal** with the commands filled in for that run: `coderhelm attach`, `coderhelm say` and, on your own run, `coderhelm takeover`. On a teammate's run it shows only what works from your machine, attach and say, and nothing when CoderHelm isn't installed on one of yours.
 
-| Command | What it shows |
+**Watch**
+
+| Command | What it does |
 | --- | --- |
-| `coderhelm runs` | What runs now, what waits for your yes, and what ran lately, with links. `--json` for scripts. |
-| `coderhelm logs ACME-412` | One run's log, by ticket key or run id, followed while it runs. `-f` keeps following. It never shows your prompts. `--no-follow` prints and stops. `--full` shows Claude's raw stream. |
-| `coderhelm watch` | Every run here, live, until you press Ctrl-C. |
+| `coderhelm attach [run]` | Follows a run live and talks to it: each line you type goes to the run. With no run named, pick one with the arrow keys. Ctrl-C leaves and the run goes on. |
+| `coderhelm watch` | Every run on this machine, live. On a terminal, pick a run with the arrow keys (or j and k): Enter follows it live and lets you talk to it, `s` tells it something, `t` takes it over, `y` starts a ticket waiting for your yes, `l` shows its log, `o` opens its page, `m` moves it, `q` leaves. |
+| `coderhelm logs FWY-412 -f` | One run's log, by ticket key or run id, followed while it runs. It never shows your prompts. `--no-follow` prints and stops. `--full` shows Claude's raw stream. |
+| `coderhelm runs` | What runs here, what waits for your yes, what ran lately and your team's runs, with links. `--json` for scripts. |
 
-```text title="coderhelm runs, then coderhelm logs ACME-412"
+**Steer**
+
+| Command | What it does |
+| --- | --- |
+| `coderhelm say <run> "..."` | Tells a run what to do differently. It reads the message at its next step and changes course without starting over. |
+| `coderhelm move FWY-412 --to cloud` | Moves a run before its coding starts: `--to here`, `mine`, `cloud` or a machine's name. |
+| `coderhelm start FWY-412 --from-here` | Starts it from your branch and your uncommitted changes here. |
+
+**Take over**
+
+| Command | What it does |
+| --- | --- |
+| `coderhelm takeover FWY-412` | The run's copy opens on this machine and Claude resumes there, for you to carry on. |
+| `coderhelm giveback FWY-412` | Your changes go back, committed or not, and CoderHelm goes on. |
+
+**Answer asks**
+
+| Command | What it does |
+| --- | --- |
+| `coderhelm asks` | What runs are asking you to allow. |
+| `coderhelm allow <ask> once` | Answers one: `once`, `always` or `deny`. |
+
+The rest, `status`, `pause`, `resume`, `update` and `diagnose`, sit under **More commands** on Your machine. [Steer a run](/concepts/steer-a-run) says more about messages, and [Take a run over](#take-a-run-over-and-give-it-back) about taking over.
+
+```text title="coderhelm runs, then coderhelm logs FWY-412"
 $ coderhelm runs
-ACME-412  Let shoppers save a cart for later
-  acme/web · running · 2 of 5 tasks · 16 min · 41k tokens
+FWY-412  Let shoppers save a cart for later
+  fernway/web · running · 2 of 5 tasks · 16 min · 41k tokens
   https://app.coderhelm.com/runs/detail?id=run_412
-ACME-417  Fix the cart badge count
-  acme/web · waiting for your yes
+FWY-417  Fix the cart badge count
+  fernway/web · waiting for your yes
   https://app.coderhelm.com/runs/detail?id=run_417
-ACME-415  Add an address book
-  acme/web · done, sent to CoderHelm · 4 of 4 tasks · 23 min · 58k tokens
+FWY-415  Add an address book
+  fernway/web · done, sent to CoderHelm · 4 of 4 tasks · 23 min · 58k tokens
   https://app.coderhelm.com/runs/detail?id=run_415
 
 One run's log: coderhelm logs <ticket>. All of them live: coderhelm watch
 
-$ coderhelm logs ACME-412
-ACME-412 Let shoppers save a cart for later · round 1 · https://app.coderhelm.com/runs/detail?id=run_412
-14:02:11  start   Round 1 of ACME-412 started on this machine (initial), 5 plan tasks
+$ coderhelm logs FWY-412
+FWY-412 Let shoppers save a cart for later · round 1 · https://app.coderhelm.com/runs/detail?id=run_412
+14:02:11  start   Round 1 of FWY-412 started on this machine (initial), 5 plan tasks
 14:02:14  step    Claude Code 2.4.0 started
 14:02:40  step    Plan task 1 started
 14:06:12  step    Edited web/src/cart/savedCarts.ts, web/src/cart/cartSlice.ts
@@ -795,12 +828,12 @@ To control the machine:
 
 | Command | What it does |
 | --- | --- |
-| `coderhelm status` | The machine's state, the Claude account runs use, what runs now, and whether each repo is ready. `--json`, `--follow` and `--repo acme/web` also work. |
+| `coderhelm status` | The machine's state, the Claude account runs use, what runs now, and whether each repo is ready. `--json`, `--follow` and `--repo fernway/web` also work. |
 | `coderhelm pause` / `coderhelm resume` | Pause sends new tickets to the cloud until you resume. |
-| `coderhelm start ACME-412` | Says yes to a ticket waiting for you, with **Ask before each start** on. |
+| `coderhelm start FWY-412` | Says yes to a ticket waiting for you, with **Ask before each start** on. |
 | `coderhelm diagnose` | Builds a problem report and shows it in full. It sends it only if you say yes. `--save-only` keeps it on the machine. |
-| `coderhelm update` | Applies a verified update now. During a run it waits. `--rollback` goes back one version. |
-| `coderhelm safe acme/web NODE_ENV` | Marks a setting that looks like production as safe for that repo here. `coderhelm safe` lists them. `--remove` takes one back. |
+| `coderhelm update` | Applies a verified update now, always to the installed runner (the one the background service runs), whichever `coderhelm` you typed. Any other copy of the runner on your PATH becomes a link to it. During a run it waits. `--rollback` goes back one version. |
+| `coderhelm safe fernway/web NODE_ENV` | Marks a setting that looks like production as safe for that repo here. `coderhelm safe` lists them. `--remove` takes one back. |
 
 ## For admins
 
@@ -853,8 +886,8 @@ The team's audit log records machines connecting, runs moving, blocked actions a
 | This Claude Code version has a known issue with CoderHelm runs. | `claude update`, or install the version your team names |
 | The Claude sandbox can't start on this machine. | `coderhelm fix` |
 | Link your GitHub account first. | Link GitHub on Your machine, then allow the machine again |
-| You can't read acme/web on GitHub. | Ask for access to the repo, or turn it off for this machine |
-| acme/web needs pnpm 9. | Install it, for example `corepack enable && corepack prepare pnpm@9 --activate` |
+| You can't read fernway/web on GitHub. | Ask for access to the repo, or turn it off for this machine |
+| fernway/web needs pnpm 9. | Install it, for example `corepack enable && corepack prepare pnpm@9 --activate` |
 | Less than 5 GB free. | Free some disk space |
 | The disk filled up during the run. | Free some space. The run saved its work and goes on in the cloud. |
 | Your team requires disk encryption. | Turn on FileVault on macOS, or disk encryption on Linux |
@@ -870,21 +903,21 @@ Other commands, beyond the two tables in [Your runs in a terminal](#your-runs-in
 | `coderhelm` | The machine's state and the one thing to do next. |
 | `coderhelm setup` | Connects this machine and asks setup's questions. See [Set it up](#set-it-up) for its options. |
 | `coderhelm repos` | The repos that run here, then unpicked clones found here. `--all` lists every repo you can access. `--json` for scripts. |
-| `coderhelm add` | Runs the current folder's repo here, in your clone. Name a folder, `~/code/web`, or a repo, `acme/web`. `link` does the same. |
-| `coderhelm remove acme/web` | Stops running a repo here, so it runs in the cloud. Inside a repo's folder, the name is optional. `unlink` does the same. |
+| `coderhelm add` | Runs the current folder's repo here, in your clone. Name a folder, `~/code/web`, or a repo, `fernway/web`. `link` does the same. |
+| `coderhelm remove fernway/web` | Stops running a repo here, so it runs in the cloud. Inside a repo's folder, the name is optional. `unlink` does the same. |
 | `coderhelm settings` | Opens the settings editor. `list`, `get <setting>`, `set keep-awake off` and `--json` work from scripts. |
 | `coderhelm settings mcp` | Your MCP servers in runs here. `on <server>`, `off <server>` and `reset <server>` change one. |
 | `coderhelm completion --install` | Installs tab completion for zsh, bash and fish. The installer already does this. `coderhelm completion zsh` prints the script. |
 | `coderhelm logs` | The runner's own log. It holds no code and no Claude session. |
 | `coderhelm data add` | Adds your own dev database for runs here. `coderhelm data show` shows it. See [Your own dev database](#your-own-dev-database-on-your-machine). |
 | `coderhelm asks` / `coderhelm allow <ask> once` | What runs are asking you, and your answer: `once`, `always` or `deny`. See [What a run may do](#what-a-run-may-do-and-when-it-asks-you). |
-| `coderhelm takeover ACME-412` / `coderhelm giveback ACME-412` | Takes a run over here, and gives it back. See [Take a run over](#take-a-run-over-and-give-it-back). |
-| `coderhelm move ACME-412 --to here` | Moves a run to this machine before its coding starts (`--to mine`, `--to cloud`, or a machine's name). See [Move a run before its coding starts](#move-a-run-before-its-coding-starts). |
-| `coderhelm start ACME-412 --from-here` | Starts a run from your branch and uncommitted changes. |
+| `coderhelm takeover FWY-412` / `coderhelm giveback FWY-412` | Takes a run over here, and gives it back. See [Take a run over](#take-a-run-over-and-give-it-back). |
+| `coderhelm move FWY-412 --to here` | Moves a run to this machine before its coding starts (`--to mine`, `--to cloud`, or a machine's name). See [Move a run before its coding starts](#move-a-run-before-its-coding-starts). |
+| `coderhelm start FWY-412 --from-here` | Starts a run from your branch and uncommitted changes. |
 | `coderhelm notifications` | Whether macOS shows CoderHelm's notifications. `test` sends one. `fix` asks macOS or opens System Settings, then waits. |
 | `coderhelm notify test` | Shows one notification of each kind. |
 | `coderhelm claude-login` | Signs Claude in for runs, or switches the account they use. |
-| `coderhelm uninstall` | Disconnects this machine and deletes its repo copies, CoderHelm's Claude folder and the runner. |
+| `coderhelm uninstall` | Disconnects this machine and deletes its repo copies, CoderHelm's Claude folder and the runner. CoderHelm marks the machine removed at once and its runs go to the cloud. If CoderHelm can't be reached then, a machine not heard from in 7 days is treated as gone on its own. |
 
 The settings `coderhelm settings set` takes:
 

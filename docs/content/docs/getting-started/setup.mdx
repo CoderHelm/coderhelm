@@ -13,7 +13,7 @@ Running Setup is an admin capability by default, and a [custom role](/concepts/r
 | --- | --- | --- |
 | **What you do** | Pick the repositories and click once | Pick the repositories, then choose Use, Keep or Edit for each recommendation |
 | **Your own settings** | A value someone chose for a repository stays (you can switch this off); one the repository argues against is listed first as worth a look | You see each one next to the recommendation |
-| **Settings that close or merge** | Start as a preview that changes nothing until you switch it on | You see what each would have done; auto-merge turns on only when you pick Use for it |
+| **Settings that close or merge** | Stale pull request closing starts as a preview that changes nothing until you switch it on; auto-merge is on (it follows the repository's own rules) | You see what each would have done |
 | **When it finishes** | A results page with what changed, what was kept and what waits as a preview | A results page with what changed on each repository |
 
 **Do it for me** is the recommended choice. Use **Review each setting** when you want to see every value before anything changes.
@@ -36,7 +36,9 @@ Reading uses tokens from your team's monthly budget. The estimate shows as soon 
 
 ## Your settings are not overwritten by surprise
 
-Only a value someone chose for that repository counts as yours: one saved for the repository itself, the repository named in a team list (such as the security policy's or the Tests page's repositories), or a team-wide value someone changed from its default. A repository missing from a team list, a default, and a value an earlier Setup run wrote on its own are not choices.
+Only a value someone chose for that repository counts as yours: one a person changed on the repository's settings page, the repository named in a team list (such as the security policy's or the Tests page's repositories), or a team-wide value someone changed from its default. A repository missing from a team list, a default, a value the settings page saved only because the form carried it, and a value an earlier Setup run wrote on its own are not choices. The reviewer settings record who chose each value and when; the **Yours** mark names them. A value saved before CoderHelm recorded this counts as chosen only when it differs from the default of its time, and says so.
+
+A value nobody chose follows CoderHelm's current default, so when a default changes (auto-merge and review reminders are on by default), every repository where nobody picked otherwise gets it.
 
 - In **Do it for me**, **Keep what someone chose** is on by default: everything else takes the recommendation. A choice the repository's own files argue against (for example, test results off while a workflow runs tests) is kept and listed first as **Worth a look**, with the file. Switching it off reads **Replace mine with recommended**, and the page warns you before you start.
 - In **Review each setting**, the choice at the top of the Review step is **Keep my settings**, **Use recommended everywhere** or **Decide one by one**. When applying would replace a value someone chose, the page lists each one and asks before it applies.
@@ -47,10 +49,10 @@ A setting someone changes by hand after Setup applied it is marked **Custom**. L
 
 Some settings close, merge or post things: closing stale pull requests, merging when checks pass, and opening security fix pull requests. Their recommendation shows what they would have done over the last 14 days, for example how many pull requests would have been marked stale and closed.
 
-Anything that closes or merges starts as a preview, in both ways of running Setup:
-
 - Stale pull request closing is turned on in Preview only: it lists what it would mark and close, and changes nothing on GitHub.
-- Auto-merge is only recommended where branch protection requires checks, with how many pull requests it would have merged in the last 14 days. No choice at the top turns it on, not even **Use recommended everywhere**: it stays off until you pick **Use** for it in Review, or switch it on from the results.
+- Auto-merge is on for every repository. CoderHelm merges its own pull request once the repository's own rules are met: the approvals the branch requires and every check green. It never bypasses branch protection or required reviews; when the repository needs a person's approval, it waits for it. People's pull requests also wait for a person's approval unless you turn that off. The evidence says how many pull requests it would have merged in the last 14 days.
+- Release tags turn on where the repository already uses release tags and no workflow cuts them or runs on a new tag (a tag from CoderHelm would start that workflow, often a deploy); otherwise the reason names the workflow. Release notes turn on where the repository has release tags.
+- Review reminders are on, and post only to a Slack or Teams channel connected for the repository; with none, the feature says so and nothing is posted.
 - Security fix pull requests follow your security policy's schedule, and the evidence names it.
 
 **Switch on** on the results page turns a preview into the real setting in one click. It is recorded like any other change, so **Undo** puts it back as a preview.
@@ -76,7 +78,9 @@ When a CoderHelm release adds a recommendation, Setup lists it under **New recom
 
 The badge counts new recommendations plus repositories not set up yet.
 
-A newly connected repository starts as **Not set up**. The team setting **Set up new repos on their own** (off by default) applies the choices from your last reviewed run to new repositories and lists what it changed on the Setup page.
+Setup reads every connected repository by itself: right after it is connected, and once a day for any it hasn't read in the last 30 days. Each read applies the recommendations to the repository's own settings that nobody chose (tests, CI labels, security fixes, release tags and notes, and the rest), never a team-wide switch and never a value someone chose. Its AI read counts against the team's token limits and is skipped when the team is over them, as for any run. The run shows up in the Setup history as automatic, with **Undo**.
+
+The team setting **Set up new repos on their own** (off by default) applies the choices from your last reviewed run to new repositories instead.
 
 ## What each repository has on
 
@@ -86,7 +90,7 @@ Open a repository's row on the Setup page to see every feature: on, a preview, o
 
 | State | Meaning |
 | --- | --- |
-| **Not set up** | Setup has never run on this repository |
+| **Not set up** | Setup hasn't read this repository yet; it does so by itself shortly after the repository is connected |
 | **Set up** | Every setting matches what Setup last applied |
 | **Custom** | Someone changed a setting by hand after Setup applied it |
 | **Update available** | A CoderHelm release added recommendations this repository hasn't reviewed |
