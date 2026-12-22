@@ -261,7 +261,7 @@ test("a finished run shows its pull request, steps, documents and tasks without 
   // and nothing ticked, a finished run says where the work is, not empty boxes.
   await expect(page.getByTestId("run-tasks-count")).toHaveText("Done in pull request #101");
   await expect(page.getByText("Tasks", { exact: true })).toBeVisible();
-  await expect(page.getByTestId("stat-time")).toContainText("12m 34s");
+  await expect(page.getByTestId("stat-time")).toContainText("20m 0s");
   // Token parts are technical detail: not on the overview.
   await expect(page.getByText("Read from cache")).toHaveCount(0);
   await shot(page, "runs-detail-completed");
@@ -852,12 +852,12 @@ test("a failed run shows what went wrong with one retry, and a refused retry say
     actionStatus: 429,
   });
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
-  // A plain headline and the next step; the raw error waits behind Technical details.
+  // A plain headline and the next step; the raw error waits behind Details.
   const outcome = page.getByTestId("run-outcome");
-  await expect(outcome).toContainText("CoderHelm couldn't ship this run");
+  await expect(outcome).toContainText("CoderHelm couldn't finish this run");
   await expect(outcome).toContainText("It stopped during the test step: Tests failed.");
   await expect(outcome.getByText(/ci\.example\.com/)).toBeHidden();
-  await outcome.getByText("Technical details").click();
+  await outcome.getByText("Details", { exact: true }).click();
   await expect(outcome.getByText(/ci\.example\.com/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(1);
   await shot(page, "runs-detail-failed");
@@ -995,7 +995,7 @@ test("a finished run with an old error says it's done; the old error waits in Ac
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
   await expect(page.getByTestId("run-outcome")).toContainText("Pull request #101 is ready for review");
   await expect(page.getByText(/TypeError/)).toHaveCount(0);
-  await expect(page.getByText("CoderHelm couldn't ship this run")).toHaveCount(0);
+  await expect(page.getByText("CoderHelm couldn't finish this run")).toHaveCount(0);
   await openTab(page, "Activity");
   await expect(page.getByText("A problem earlier in this run")).toBeVisible();
 });

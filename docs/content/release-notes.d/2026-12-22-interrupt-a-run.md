@@ -1,6 +1,6 @@
 ---
 date: 2026-12-22
-title: "Runner 0.1.15: interrupt a run and tell it what to do instead"
+title: "Runner 0.1.20: interrupt a run and tell it what to do instead"
 short: Interrupt a run on your machine
 area: Your machine
 summary: Press i to stop a run where it is without losing its work, tell it something, and let it go on in the same conversation.

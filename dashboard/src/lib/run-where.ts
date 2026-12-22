@@ -8,7 +8,7 @@ import type { RunOn, RunOnOption } from "./run-on";
 export interface WhereWords {
   /** `none`: the run reads its ticket and nothing is decided, so no place is said. */
   place: "local" | "cloud" | "none";
-  /** "Codes on your Mac (Dana's MacBook) after the plan", "Runs in CoderHelm's cloud". */
+  /** "Codes on your Mac after the plan", "Runs in CoderHelm's cloud". */
   line: string;
   /** One line of why, when it isn't plain. */
   reason: string | null;
@@ -27,13 +27,13 @@ function deviceWord(p: Placement, viewerOnMac: boolean): string {
   return p.mine && viewerOnMac ? "Mac" : "machine";
 }
 
-export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: boolean; /** The viewer's own machine's reason, when it isn't ready (lib/machine-status.ts). */ ownReason?: string } = {}): WhereWords {
+export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: boolean; /** The viewer has more than one machine: its name tells them apart. */ several?: boolean; /** The viewer's own machine's reason, when it isn't ready (lib/machine-status.ts). */ ownReason?: string } = {}): WhereWords {
   const dev = deviceWord(p, !!opts.viewerOnMac);
   const first = (p.person_name || "").split(" ")[0] || "the assignee";
   const theirs = p.mine ? `your ${dev}` : `${first}'s ${dev}`;
   const their = p.mine ? "your" : `${first}'s`;
   const place: "local" | "cloud" = p.executor === "local" ? "local" : "cloud";
-  const named = p.machine_name ? (p.mine ? `your ${dev} (${p.machine_name})` : p.machine_name) : theirs;
+  const named = p.machine_name ? (p.mine ? (opts.several ? `your ${dev} (${p.machine_name})` : theirs) : p.machine_name) : theirs;
 
   // A run across several repositories names them ("storefront and orders-api").
   const several = (p.repos ?? []).length > 1 ? repoNames(p.repos ?? []) : null;
@@ -51,7 +51,7 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
           ? `${cap(who)} ${p.next.plans ? `takes the plan and code for ${several} next` : `codes ${several} after the plan`}`
           : `${cap(who)} ${p.next.plans ? "takes the plan and code next" : "codes it after the plan"}`
         : null;
-    const action: WhereWords["action"] = p.choosing_repo ? null : p.can_cloud && p.next ? { to: "cloud", label: "Run it in the cloud instead" } : p.can_local ? { to: "local", label: `Run it on my ${dev}` } : null;
+    const action: WhereWords["action"] = p.choosing_repo ? null : p.can_cloud && p.next ? { to: "cloud", label: "Run it in the cloud instead" } : p.can_local ? { to: "local", label: `Move to my ${dev}` } : null;
     return { place: p.next && !p.choosing_repo ? "local" : "none", line: "Reading the ticket", reason: next, fix: null, action, pick: null };
   }
 
@@ -66,9 +66,9 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   if (p.stage !== "decided" && opts.done) line = place === "cloud" ? "Stopped before coding; it would have run in CoderHelm's cloud" : `Stopped before coding; it would have run on ${named}`;
   else if (place === "cloud") line = opts.done ? "Ran in CoderHelm's cloud" : "Runs in CoderHelm's cloud";
   else if (p.stage !== "decided") line = `Codes on ${named} after the plan`;
-  else if (opts.done) line = `Ran on ${p.machine_name || theirs}`;
-  else if (p.waits) line = `Waiting for ${p.machine_name || theirs}`;
-  else line = `Running on ${p.machine_name || theirs}`;
+  else if (opts.done) line = `Ran on ${named}`;
+  else if (p.waits) line = `Waiting for ${named}`;
+  else line = `Running on ${named}`;
 
   const waitTail = p.wait_minutes ? `; it waits up to ${p.wait_minutes} minutes, then CoderHelm's cloud` : "; it waits for it. Run in the cloud now, or pick another machine";
   const not = (s: string) => (place === "local" && p.waits && !opts.done ? `${s}${waitTail}` : s);
@@ -128,7 +128,7 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   const action: WhereWords["action"] = opts.done
     ? null
     : p.can_local
-      ? { to: "local", label: `Run it on my ${dev} instead` }
+      ? { to: "local", label: `Move to my ${dev}` }
       : p.can_cloud
         ? { to: "cloud", label: "Run it in the cloud instead" }
         : null;

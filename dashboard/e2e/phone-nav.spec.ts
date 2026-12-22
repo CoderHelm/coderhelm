@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { NAV_SECTIONS, PHONE_BAR_KEYS, phoneBar, phoneLabel, type NavSection } from "../src/lib/nav";
+import { openPage } from "./open-page";
 import { mockWideApi } from "./wide-data";
 
 // The dashboard on a phone. Every page a menu item opens is drawn at 375px
@@ -65,8 +66,7 @@ for (const route of ROUTES) {
 
     for (const width of [320, 375]) {
       await page.setViewportSize({ width, height: 740 });
-      await page.goto(route);
-      await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
+      await openPage(page, route);
       await expect(page.getByTestId("phone-bar")).toBeVisible();
       await page.waitForTimeout(250);
       const over = await sidewaysBy(page);

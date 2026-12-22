@@ -1,13 +1,14 @@
 "use client";
 
-import { runHref, isGithubUrl, ticketUrl } from "@/lib/links";
+import { runHref, isGithubUrl, issueUrl, prUrl, ticketUrl } from "@/lib/links";
 import { useCan } from "@/hooks/use-can";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { isHere } from "@/lib/presence";
 import { api, type JiraAppUpdate, type RunDetail, type RunMergeStanding, type Openspec, type UsageInfo, type PluginDef, type PassTrace, type AgentLog, errorStatus, planFieldsOf } from "@/lib/api";
 import { Skeleton } from "@/components/skeleton";
-import { limitName, pauseLabel, pauseLine, reachedLimit, usageBreakdown, usageTotal } from "@/lib/usage";
+import { limitName, pauseLabel, pauseLine, reachedLimit } from "@/lib/usage";
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
 import { Callout } from "@/components/callout";
@@ -33,7 +34,7 @@ import { WorkUsedLine } from "@/components/work-used";
 import { useJiraSite } from "@/lib/use-jira-site";
 import { HelpLink } from "@/components/support";
 import { Tabs } from "@/components/tabs";
-import { localRunView, type RunFacts } from "@/lib/local-run-view";
+import { localRunView, machineInText, type LocalRunState, type RunFacts } from "@/lib/local-run-view";
 import { RunTerminal } from "@/components/local/run-terminal";
 import { LocalOutcome, LocalOverview, LocalStatus, LocalTimeline, TeamWorkLine, useLocalRun } from "./local-run";
 import { RunPlanLine } from "./run-plan";
@@ -50,6 +51,10 @@ import { checkWait, checksSentence, runTimeline, spanSeconds, stillToCome } from
 import { ChecksPanel, FilesChanged, noFilesNote, RunTimeline } from "./run-timeline";
 import { AgentLogPanel, BuildDigest } from "./agent-log";
 import { RunActivity } from "./run-activity";
+import { UsageDetails, UsageStats } from "./run-usage";
+import { WaitsForList } from "./waits-for";
+import { usageSides } from "@/lib/run-usage";
+import { changesNamed, changeWords, failedEnding, firstSentence, mendText, noChangeFinding, waitsFor, wholeLine, type WaitingChange } from "@/lib/run-ending";
 import { VerdictPill } from "@/app/reviewer/labels";
 import { reviewHref } from "@/app/reviewer/session/session";
 import { planCheckResult, taskPath } from "@/lib/plan-check";
@@ -234,9 +239,14 @@ function RunDetailInner() {
   // would only ever see them fail. Unknown role (still loading) hides them too.
   const canAct = can("runs");
 
+  const watchedAt = useRef(0);
   const fetchRun = useCallback(() => {
     if (!runId) return;
-    api.getRun(runId)
+    // Every 15 seconds while someone uses the tab, the read says they are
+    // looking at the run; a tab left open still refreshes, without saying it.
+    const watching = isHere() && Date.now() - watchedAt.current >= 15_000;
+    if (watching) watchedAt.current = Date.now();
+    api.getRun(runId, watching)
       .then((r) => {
         setRun(r);
         setLoadError(null);
@@ -353,11 +363,16 @@ function RunDetailInner() {
             tasks: taskItems.map((t) => t.text),
             closed_by: run.closed_by ?? null,
             closed_at: run.closed_at ?? null,
+            current_pass: run.current_pass ?? null,
+            plan_where: planFieldsOf(run).plan_where ?? null,
+            cloud_tokens: Object.values(usageOf(run)).reduce((n, v) => n + v, 0),
           }
         : null,
     [run, taskItems],
   );
-  const { detail: localDetail, placement, me: localMe, reload: reloadLocal, team: teamWork } = useLocalRun(runId, localFacts, !!run && (isActive(run.status) || run.status === "needs_input"));
+  const { detail: localRun, placement, me: localMe, reload: reloadLocal, team: teamWork } = useLocalRun(runId, localFacts, !!run && (isActive(run.status) || run.status === "needs_input"));
+  // A run that ended is told by how it ended, whatever its machine last reported.
+  const localDetail = localRun && run && endedPastMachine(run.status, localRun.state) ? null : localRun;
   const localView = useMemo(() => (localDetail ? localRunView(localDetail) : null), [localDetail]);
 
   if (!runId) {
@@ -592,11 +607,15 @@ function RunDetailInner() {
   const hasPr = !!run.pr_number || !!run.pr_url || runPrs.length > 0 || (run.pr_urls?.length ?? 0) > 0;
   // One answer for the steps and the sentence: they can't disagree.
   const currentStep = PASS_LABEL[activePass(runSteps({ currentPass: run.current_pass, status: run.status, passHistory: run.pass_history, hasPr }), run.current_pass)] ?? null;
+  const activeIsTriage = (run.current_pass ?? "").startsWith("triage");
   // The timeline, the run's time, and what is still to come.
   const prNumber = run.pr_number ?? runPrs[0]?.pr_number ?? null;
   const prWords = prNumber ? `Pull request #${prNumber}` : "The pull request";
   // Held by the monthly token limit: it starts again by itself, so it never reads as needing a person.
   const pause = run.status === "needs_input" && run.waiting_on?.pause ? run.waiting_on.pause : null;
+  // What a run set to wait for another change waits for, and what a plan that found nothing to do found.
+  const waiting = waitsFor(run as RunDetail & { waiting_change?: WaitingChange | null });
+  const finding = noChangeFinding(run);
   const steps = runTimeline({
     status: run.status,
     current_pass: run.current_pass,
@@ -609,13 +628,18 @@ function RunDetailInner() {
     hold: hold?.kind ?? null,
     questions: run.status === "needs_input" ? run.questions?.length ?? 0 : 0,
     // A paused run's line carries the time in the viewer's zone, not the gateway's UTC.
-    waitingOn: pause ? pauseLine(pause) : run.status === "needs_input" ? run.waiting_on?.action ?? null : null,
+    waitingOn: pause ? pauseLine(pause) : run.status === "needs_input" && run.waiting_on?.action ? wholeLine(run.waiting_on.action, run.waiting_on.detail) : null,
     paused: !!pause,
     closedBy: run.closed_by,
+    error: run.error,
+    finished: !!finding,
+    waitsFor: waiting.length ? changeList(waiting.map((c) => changeWords(c, run.repo))) : null,
   });
   const upcoming = stillToCome({ status: run.status, current_pass: run.current_pass, pass_history: run.pass_history, hasPr });
   const ticking = isActive(run.status) || run.status === "needs_input";
-  const runSecs = ticking ? spanSeconds(run.created_at, null, now) : run.duration_s ?? null;
+  // The record's time can be its last stretch alone: never less than its steps took.
+  const stepSecs = steps.reduce((sum, s) => sum + (s.pass !== "end" && s.ended_at ? spanSeconds(s.started_at, s.ended_at) ?? 0 : 0), 0);
+  const runSecs = ticking ? spanSeconds(run.created_at, null, now) : Math.max(run.duration_s ?? 0, stepSecs) || run.duration_s || null;
   const elapsed = runSecs ? (ticking ? `${sharedDuration(runSecs)} so far` : `Took ${sharedDuration(runSecs)}`) : "";
   const checks = run.checks && (run.checks.items?.length || run.checks.counts) ? run.checks : null;
   const reviewLine = run.pr_review?.review_sk ? (
@@ -643,7 +667,12 @@ function RunDetailInner() {
   const sourceWord = run.ticket_source === "jira" ? "Jira ticket" : run.ticket_source === "alert" ? "Alert" : "Issue";
   // "your-team/web#1234" in "your-team/web" says the repo twice: show "Issue #1234".
   const ticketShort = run.ticket_id && run.repo && run.ticket_id.startsWith(`${run.repo}#`) ? `#${run.ticket_id.slice(run.repo.length + 1)}` : run.ticket_id;
-  const totalTokens = usageTotal(usageOf(run));
+  const usageBySide = usageSides({
+    cloud: usageOf(run),
+    usage: localRun?.usage,
+    tokensLocal: localRun?.tokens_local,
+    person: localRun ? { first: localRun.assignee.first, mine: localRun.viewer_is_assignee } : null,
+  });
   const openPrButtons = (variant: "primary" | "secondary") =>
     prLinks.map((l) => (
       <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className={`${buttonClass(variant)} gap-1.5`}>
@@ -800,22 +829,41 @@ function RunDetailInner() {
         </div>
       </OutcomeCard>
     );
-  } else if (run.status === "no_change") {
+  } else if (run.status === "no_change" || finding) {
     // The plan found the code already does it: the reason, in full, is the
     // outcome, with what it checked and the decision on an open pull request.
+    // A person who cancelled it as it finished still reads what it found.
     const nc = run.no_change;
     const pr = nc?.open_pr;
+    // The pull request that already did it, when the reason names it.
+    const did = changesNamed(finding ?? "", run.repo, run.ticket_id).filter((c) => c.pr && c.pr !== pr?.number && prUrl(c.repo, c.pr));
+    const issue = run.ticket_source === "github" ? /^([\w.-]+\/[\w.-]+)#(\d+)$/.exec(run.ticket_id ?? "") : null;
+    const ticketLink = issue ? issueUrl(issue[1], issue[2]) : ticketUrl(run.ticket_id, jiraSite);
     outcome = (
       <OutcomeCard
         tone="neutral"
-        title="No change needed"
+        title={did.length === 1 ? `No change needed: pull request #${did[0].pr} already did it` : "No change needed"}
         testId="run-outcome"
-        who="none"
+        next="Close the ticket if this covers it. If something is still missing, say what on the ticket, then retry."
         actions={
           <>
+            {did.map((c, i) => (
+              <a key={`${c.repo}#${c.pr}`} href={prUrl(c.repo, c.pr) ?? undefined} target="_blank" rel="noopener noreferrer" className={`${i === 0 ? primaryButton : secondaryButton} gap-1.5`} data-testid="no-change-did">
+                Open pull request #{c.pr}
+                <ExternalLinkIcon />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ))}
             {pr?.url && (
               <a href={pr.url} target="_blank" rel="noopener noreferrer" className={secondaryButton} data-testid="no-change-pr-link">
                 Open #{pr.number}
+              </a>
+            )}
+            {ticketLink && (
+              <a href={ticketLink} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} gap-1.5`} data-testid="no-change-ticket">
+                {issue ? "Open the issue on GitHub" : "Open the ticket in Jira"}
+                <ExternalLinkIcon />
+                <span className="sr-only"> (opens in a new tab)</span>
               </a>
             )}
             {retryAs("secondary")}
@@ -824,8 +872,9 @@ function RunDetailInner() {
       >
         <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]" data-testid="no-change">
           <div data-testid="no-change-reason" className="text-fg">
-            <Markdown>{nc?.reason || "The plan found the code already does what was asked."}</Markdown>
+            <Markdown>{finding || "The plan found the code already does what was asked."}</Markdown>
           </div>
+          {run.status === "cancelled" && <p className="text-fg-muted" data-testid="no-change-cancelled">This run was cancelled just as its plan finished. This is what the plan found.</p>}
           {!!nc?.checks?.length && (
             <>
               <p className="text-sm font-medium text-fg">What it checked</p>
@@ -928,22 +977,49 @@ function RunDetailInner() {
       );
     }
   } else if (run.status === "failed") {
+    const why = run.error ? sanitizeError(run.error) : "";
+    const ending = failedEnding({
+      error: why,
+      current_pass: run.current_pass,
+      repo: run.repo,
+      ticket_id: run.ticket_id,
+      pr_number: prNumber,
+      hasPr,
+      checks: run.checks,
+      canRetry: canAct && canRetry,
+      step: currentStep,
+    });
+    const first = ending.waits.find((c) => c.pr && prUrl(c.repo, c.pr));
     outcome = (
-      <Problem
+      <OutcomeCard
+        tone={ending.kind === "waits" || ending.kind === "limit" ? "waiting" : "danger"}
+        title={ending.title}
         testId="run-outcome"
-        title="CoderHelm couldn't ship this run"
-        details={run.error ? sanitizeError(run.error) : undefined}
-        action={
+        next={ending.next}
+        details={why ? mendText(why) : undefined}
+        actions={
           <>
-            {retryButton}
+            {first && (
+              <a href={prUrl(first.repo, first.pr) ?? undefined} target="_blank" rel="noopener noreferrer" className={`${primaryButton} gap-1.5`} data-testid="ending-open-change">
+                Open pull request #{first.pr}
+                <ExternalLinkIcon />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
+            {first ? retryAs("secondary") : retryButton}
             {openPrButtons("secondary")}
             {helpLink}
           </>
         }
       >
-        <span data-testid="run-failure-reason">{failureSentence(run.error, currentStep)}</span>{" "}
-        {canAct && canRetry ? "Retry to run it again, or get help if it keeps happening." : "Ask someone with member access to retry it, or get help."}
-      </Problem>
+        {ending.why && (
+          <p className="[overflow-wrap:anywhere]" data-testid="run-failure-reason">
+            {ending.why}
+          </p>
+        )}
+        <WaitsForList changes={ending.waits} />
+        {reviewLine && <div className="pt-1">{reviewLine}</div>}
+      </OutcomeCard>
     );
   } else if (run.status === "closed") {
     outcome = (
@@ -966,6 +1042,9 @@ function RunDetailInner() {
       </OutcomeCard>
     );
   } else {
+    // Where the named thing is done, when that isn't the run's own pull request.
+    const waitUrl = run.waiting_on?.url ?? "";
+    const elsewhere = waitUrl && !prLinks.some((l) => waitUrl.startsWith(l.url)) ? waitUrl : null;
     // `body` is one sentence; `content` is a block of its own (a form, a list).
     // `who`: whether a person must act now ("you") or nothing is needed ("none").
     const look: { tone: OutcomeTone; title: string; body: React.ReactNode; content?: React.ReactNode; actions?: React.ReactNode; next?: React.ReactNode; who?: "you" | "none" | "self" } =
@@ -1144,21 +1223,21 @@ function RunDetailInner() {
               ? {
                   // A named wait: what to do, why, and where.
                   tone: "waiting",
-                  title: run.waiting_on.action,
+                  title: wholeLine(run.waiting_on.action, run.waiting_on.detail),
                   who: "you",
                   body: run.waiting_on.detail ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{sanitizeError(run.waiting_on.detail)}</span> : null,
                   actions: (
                     <>
-                      {prLinks.length > 0
-                        ? openPrButtons("primary")
-                        : run.waiting_on.url && (
-                            <a href={run.waiting_on.url} target="_blank" rel="noopener noreferrer" className={`${buttonClass("primary")} gap-1.5`}>
-                              Open
-                              <ExternalLinkIcon />
-                              <span className="sr-only"> (opens in a new tab)</span>
-                            </a>
-                          )}
-                      {retryButton}
+                      {/* One main button: where the named thing is done; the pull request beside it when it isn't there. */}
+                      {elsewhere && (
+                        <a href={elsewhere} target="_blank" rel="noopener noreferrer" className={`${buttonClass("primary")} gap-1.5`} data-testid="waiting-on-open">
+                          {isGithubUrl(elsewhere) ? "Open on GitHub" : "Open"}
+                          <ExternalLinkIcon />
+                          <span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      )}
+                      {openPrButtons(elsewhere ? "secondary" : "primary")}
+                      {retryAs(elsewhere || prLinks.length ? "secondary" : "primary")}
                     </>
                   ),
                 }
@@ -1167,7 +1246,8 @@ function RunDetailInner() {
                   tone: "waiting",
                   title: "CoderHelm needs more detail",
                   who: "you",
-                  body: run.error ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{sanitizeError(run.error)}</span> : "Add the missing detail to the ticket, then retry.",
+                  body: run.error ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{sanitizeError(run.error)}</span> : null,
+                  next: "Add the missing detail to the ticket, then retry.",
                   actions: retryButton,
                 }
               : run.status === "retried" && run.answers?.length
@@ -1178,12 +1258,23 @@ function RunDetailInner() {
                   content: <RunAnswered run={run} />,
                   actions: undefined,
                 }
+              : run.status === "awaiting_change"
+                ? {
+                    // Held until another ticket's pull request merges: which, and where that work is.
+                    tone: "waiting",
+                    title: `Waiting for ${waiting.length ? changeList(waiting.map((c) => changeWords(c, run.repo))) : "another change"} to merge`,
+                    who: "none",
+                    body: "This ticket builds on work that isn't merged yet.",
+                    content: <WaitsForList changes={waiting} />,
+                    next: "This run goes on by itself once it merges.",
+                    actions: undefined,
+                  }
               : run.status === "awaiting_setup"
                 ? { tone: "waiting", title: "Waiting for AWS access", body: "The team's AWS role can't read what this run needs yet. Settings shows the one update to apply; once it's applied, this run starts again by itself and finishes.", actions: undefined }
               : run.status === "needs_outside_change"
                 ? { tone: "attention", title: "The fix is a change outside the code", body: "The code works as designed. What to change, and where, is below.", actions: undefined }
                 : run.status === "cancelled"
-                  ? { tone: "neutral", title: "This run was cancelled", body: "Nothing more happens unless you retry it.", actions: retryButton }
+                  ? { tone: "neutral", title: "This run was cancelled", body: `Nothing more happens unless you retry it.${run.branch ? ` Its work so far is on branch ${run.branch}.` : ""}`, actions: retryButton }
                   : live && blocking > 0
                     ? {
                         tone: "waiting",
@@ -1203,7 +1294,7 @@ function RunDetailInner() {
                     ? {
                         tone: "live",
                         title: run.status === "running" ? "CoderHelm is working on this" : "About to start",
-                        body: run.status === "running" && currentStep ? `Now on the ${currentStep.toLowerCase()} step. This page updates by itself.` : "This page updates by itself.",
+                        body: run.status === "running" && currentStep ? `${activeIsTriage ? "Now reading the ticket" : `Now on the ${currentStep.toLowerCase()} step`}. This page updates by itself.` : "This page updates by itself.",
                         who: "none",
                         actions:
                           canAct && run.status === "running" ? (
@@ -1314,9 +1405,10 @@ function RunDetailInner() {
       )}
 
       {/* Where it codes. A run on a machine has its own panel saying so (the
-          header's machine chip, its headline and "Why here"): not twice. */}
-      {placement && !(localDetail && placement.executor === "local") && (
-        <RunWhere runId={run.run_id} repo={repoChosen(run.repo) ? run.repo : undefined} placement={placement} done={!asksAreCurrent} onChanged={() => void reloadLocal()} />
+          header's machine chip, its headline and "Why here"), and so has a run
+          in the cloud that can move to the viewer's Mac: not twice. */}
+      {placement && !(localDetail && (placement.executor === "local" || localView?.outcome.actions.some((a) => a.id === "local"))) && (
+        <RunWhere runId={run.run_id} repo={repoChosen(run.repo) ? run.repo : undefined} placement={placement} done={!asksAreCurrent} several={(localMe?.machines ?? []).filter((m) => m.state !== "removed" && m.state !== "left").length > 1} onChanged={() => void reloadLocal()} />
       )}
 
       {topLine && (
@@ -1348,6 +1440,8 @@ function RunDetailInner() {
         status={run.status}
         plan={planFieldsOf(run).plan_where}
         models={planFieldsOf(run).models}
+        own={localRun?.viewer_is_assignee ? machineInText(localRun) : undefined}
+        past={!["running", "pending", "queued"].includes(run.status) || (!!run.current_pass && !/^(?:triage|plan)/.test(run.current_pass))}
         canMove={canAct && !!localMe?.machines.length && (localDetail ? localDetail.viewer_is_assignee : true)}
         onChanged={() => { void fetchRun(); void reloadLocal(); }}
       />
@@ -1362,7 +1456,7 @@ function RunDetailInner() {
             question={run.status === "needs_input" && !!run.questions?.length ? <RunQuestions run={run} canAnswer={canAct} limitTitle={limitTitle} onAnswered={() => { void fetchRun(); void reloadLocal(); }} /> : undefined}
           />
         ) : outcome}
-        {localDetail && <RunTerminal detail={localDetail} me={localMe} canAct={canAct} />}
+        {localDetail && <RunTerminal detail={localDetail} canAct={canAct} />}
       </div>
 
       <Tabs
@@ -1378,6 +1472,7 @@ function RunDetailInner() {
         <LocalOverview
           detail={localDetail}
           onChanged={() => void reloadLocal()}
+          usage={<UsageStats sides={usageBySide} href={tabHref("details")} />}
           top={<WaitingOnYou data={asks} live={asksAreCurrent} note={run.policy_note} prompts={run.sign_in_prompts} canConnectForTeam={can("integrations")} />}
           bottom={
             <>
@@ -1463,22 +1558,12 @@ function RunDetailInner() {
               )}
 
               {/* Lined up with the text inside the cards above (their px-4). */}
-              <dl className="flex flex-wrap gap-x-6 gap-y-2 px-4 text-sm" title={usageBreakdown(usageOf(run))} aria-label="About this run" data-testid="run-stats">
+              <dl className="flex flex-wrap gap-x-6 gap-y-2 px-4 text-sm" aria-label="About this run" data-testid="run-stats">
                 <div className="flex items-baseline gap-2" data-testid="stat-time">
                   <dt className="text-fg-muted">Time</dt>
                   <dd className="tabular-nums text-fg">{runSecs ? sharedDuration(runSecs) : "—"}</dd>
                 </div>
-                <div className="flex flex-wrap items-baseline gap-x-2" data-testid="stat-usage">
-                  <dt className="text-fg-muted">AI usage</dt>
-                  <dd className="text-fg">
-                    {totalTokens > 0 ? `${formatTokens(totalTokens)} tokens` : "None yet"}
-                    {totalTokens > 0 && (
-                      <Link href={tabHref("details")} className="ml-2 text-fg-muted underline underline-offset-4 hover:text-fg">
-                        See the breakdown
-                      </Link>
-                    )}
-                  </dd>
-                </div>
+                <UsageStats sides={usageBySide} href={tabHref("details")} />
                 {run.branch && (
                   <div className="flex min-w-0 items-baseline gap-2">
                     <dt className="text-fg-muted">Branch</dt>
@@ -1626,7 +1711,7 @@ function RunDetailInner() {
                 d={localDetail}
                 onlyLocal
                 testId="log-machine-steps"
-                title={`On ${localDetail.machine?.name ?? `${localDetail.assignee.first}'s machine`}`}
+                title={`On ${machineInText(localDetail)}`}
                 note="The steps the machine reported, as they happen. Its full Claude session stays on the machine, for security."
               />
             </div>
@@ -1649,16 +1734,7 @@ function RunDetailInner() {
 
       {tab === "details" && (
         <div className="mt-6 space-y-8" data-testid="run-tab-details">
-          <section aria-labelledby="tokens-heading" className="space-y-3">
-            <SectionHeading id="tokens-heading">Tokens</SectionHeading>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" title={usageBreakdown(usageOf(run))}>
-              <StatTile label="Total tokens" value={formatTokens(totalTokens)} />
-              <StatTile label="New input" value={formatTokens(run.tokens_in)} />
-              <StatTile label="Read from cache" value={formatTokens(run.cache_read_tokens)} />
-              <StatTile label="Written to cache" value={formatTokens(run.cache_write_tokens)} />
-              <StatTile label="Output" value={formatTokens(run.tokens_out)} />
-            </div>
-          </section>
+          <UsageDetails sides={usageBySide} />
 
           {traces.length > 0 && (
             <section aria-labelledby="steps-heading" className="space-y-3">
@@ -1811,12 +1887,13 @@ function standingLink(standing: RunMergeStanding) {
   return null;
 }
 
-type OutcomeTone = "success" | "waiting" | "attention" | "live" | "neutral" | "info";
+type OutcomeTone = "success" | "waiting" | "attention" | "danger" | "live" | "neutral" | "info";
 
 const OUTCOME_LOOK: Record<OutcomeTone, { box: string; dot: string }> = {
   success: { box: "border-good-line bg-good-soft", dot: "bg-good-solid" },
   waiting: { box: "border-warn-line bg-warn-soft", dot: "bg-warn-solid" },
   attention: { box: "border-severe-line bg-severe-soft", dot: "bg-severe-solid" },
+  danger: { box: "border-bad-line bg-bad-soft", dot: "bg-bad-solid" },
   live: { box: "border-info-line bg-info-soft", dot: "bg-info-solid animate-pulse motion-reduce:animate-none" },
   neutral: { box: "border-line bg-surface", dot: "bg-fg-muted" },
   info: { box: "border-accent-line bg-accent-soft", dot: "bg-accent-solid" },
@@ -1834,6 +1911,7 @@ function OutcomeCard({
   testId,
   next,
   who,
+  details,
 }: {
   tone: OutcomeTone;
   title: string;
@@ -1844,6 +1922,8 @@ function OutcomeCard({
   next?: React.ReactNode;
   /** A person must act now ("you"), nothing is needed ("none"), or it starts again by itself ("self"). */
   who?: "you" | "none" | "self";
+  /** The long text (what a check printed, the planner's words), folded behind "Details". */
+  details?: string;
 }) {
   const look = OUTCOME_LOOK[tone];
   return (
@@ -1852,7 +1932,7 @@ function OutcomeCard({
         <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${look.dot}`} />
         <div className="min-w-0 flex-1 space-y-1 text-sm text-fg-secondary">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="min-w-0 text-base font-semibold text-fg-strong [overflow-wrap:anywhere]">{title}</p>
+            <h2 className="min-w-0 text-base font-semibold text-fg-strong [overflow-wrap:anywhere]">{title}</h2>
             {who === "you" && (
               <span className="whitespace-nowrap rounded-full border border-warn-line bg-warn-soft px-2 text-xs font-medium leading-5 text-warn-strong" data-testid="run-who">
                 Needs a person
@@ -1877,6 +1957,7 @@ function OutcomeCard({
             </p>
           )}
           {actions && <div className="flex flex-wrap items-center gap-2 pt-2">{actions}</div>}
+          {details && <TechnicalDetails text={details} summary="Details" />}
         </div>
       </div>
     </section>
@@ -2044,21 +2125,18 @@ function PassPipeline({ traces, open, onToggle }: { traces: PassTrace[]; open: b
   );
 }
 
-/** The first sentence or line of a message, ending in a full stop, at most 240 characters. */
-function firstSentence(msg: string): string {
-  // Links stay in the technical details: a long one would push the card wide.
-  const line = msg.trim().split(/\n/)[0].replace(/https?:\/\/\S+/g, "").replace(/[\s:;,(]+$/, "").trim();
-  const cut = line.match(/^(.{20,}?[.!?])(\s|$)/)?.[1] ?? line;
-  const short = cut.length > 240 ? `${cut.slice(0, 239).trimEnd()}…` : cut;
-  return /[.!?…]$/.test(short) ? short : `${short}.`;
+/** "SHOP-204", "SHOP-204 and SHOP-205", "A, B and C". */
+function changeList(names: string[]): string {
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? "";
 }
 
-/** What stopped a failed run, in its own words: the run's error, never a pointer elsewhere on the page. */
-function failureSentence(error: string | null | undefined, step: string | null): string {
-  const where = step ? ` during the ${step.toLowerCase()} step` : "";
-  const why = error ? sanitizeError(error) : "";
-  return why ? `It stopped${where}: ${firstSentence(why)}` : `It stopped${where} without saying why; the technical details have what it logged.`;
+/** The run is over (or waits on something else) while its machine's last word still says it works. */
+function endedPastMachine(status: string, state: LocalRunState): boolean {
+  return ["failed", "cancelled", "no_change", "covered_by_pr", "awaiting_change", "needs_outside_change"].includes(status) && !MACHINE_SAYS_WHY.includes(state);
 }
+
+/** What the machine's side says that explains the end better than the run's own words. */
+const MACHINE_SAYS_WHY: LocalRunState[] = ["blocked_command", "recheck_failed", "refused", "held_files", "device_removed", "plan_limit", "missing_toolchain", "claude_signed_out", "closed_unmerged", "reverted", "ci_differs", "taken_over"];
 
 function sanitizeError(msg: string): string {
   // Strip model IDs and internal service names

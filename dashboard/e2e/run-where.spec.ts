@@ -58,7 +58,7 @@ test.describe("where the run codes", () => {
     await page.getByTestId("run-where-move").click();
     await expect(page.getByTestId("run-where-line")).toHaveText("Runs in CoderHelm's cloud");
     await expect(page.getByTestId("run-where-reason")).toHaveText(/You chose cloud/);
-    await expect(page.getByTestId("run-where-move")).toHaveText("Run it on my Mac instead");
+    await expect(page.getByTestId("run-where-move")).toHaveText("Move to my Mac");
     expect(db.calls.find((c) => c.method === "POST" && c.path.endsWith("/local/where"))?.body).toEqual({ where: "cloud" });
   });
 
@@ -69,7 +69,7 @@ test.describe("where the run codes", () => {
   });
 
   test("a run on the assignee's Mac says so once, in its own panel", async ({ page }) => {
-    await mockLocal(page, { run: runDetail(), local: runLocal({ placement: placement({ stage: "decided", executor: "local", why: "machine_ready", mine: false }) }) });
+    await mockLocal(page, { run: runDetail(), local: runLocal({ can_choose_local: false, placement: placement({ stage: "decided", executor: "local", why: "machine_ready", mine: false }) }) });
     await page.goto("/runs/detail?id=run_412&tab=overview");
     await expect(page.getByTestId("local-headline")).toHaveText("Running on Dana's MacBook");
     await expect(page.getByTestId("run-where")).toHaveCount(0);
@@ -109,7 +109,7 @@ test.describe("where the run codes", () => {
       run: runDetail({ status: "failed", current_pass: "plan", pass_history: [{ pass: "plan" }], error: "The repository's default branch couldn't be read.\nat fetch_ref (git.rs:88)" }),
     });
     // The failure card says its own reason, never "the reason above" (the line above is where it codes).
-    await expect(page.getByTestId("run-failure-reason")).toHaveText("It stopped during the plan step: The repository's default branch couldn't be read.");
+    await expect(page.getByTestId("run-failure-reason")).toHaveText("The repository's default branch couldn't be read.");
     await expect(page.getByTestId("run-outcome")).not.toContainText("reason above");
     await expect(page.getByTestId("run-where-line")).toHaveText("Stopped before coding; it would have run in CoderHelm's cloud");
     await expect(page.getByTestId("run-where-reason")).toHaveText(/The ticket isn't assigned to you/);
@@ -164,7 +164,7 @@ test.describe("where the run codes", () => {
 
   test("a run across repositories on the Mac says one copy each", async ({ page }) => {
     await open(page, notLocal(placement({ stage: "decided", executor: "local", why: "machine_ready", repos: [...several, "fernway/ledger"] })));
-    await expect(page.getByTestId("run-where-line")).toHaveText("Running on Dana's MacBook");
+    await expect(page.getByTestId("run-where-line")).toHaveText("Running on your Mac (Dana's MacBook)");
     await expect(page.getByTestId("run-where-reason")).toHaveText(/One copy each of storefront, orders-api and ledger/);
     await shot(page, "where-several-on-mac");
   });

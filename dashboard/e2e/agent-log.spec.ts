@@ -164,10 +164,11 @@ test.describe("buildLog", () => {
     expect(splitIntent("This is a sentence.").heading).toBeNull();
   });
 
-  test("the Overview drops the per-tool notes and keeps the rest", () => {
+  test("the Overview drops the per-tool notes and keeps CoderHelm's own under Details", () => {
     const steps = runTimeline({ status: "completed", pass_history: logRun().pass_history, progress_notes: logRun().progress_notes, hasPr: true });
     const notes = steps.flatMap((s) => s.notes.map((n) => n.message));
-    expect(notes).toEqual(["Plan check: 3 of 3 tasks done"]);
+    expect(notes).toEqual([]);
+    expect(steps.flatMap((s) => s.details?.map((n) => n.message) ?? [])).toEqual(["Plan check: 3 of 3 tasks done"]);
   });
 });
 
@@ -356,7 +357,8 @@ test("the Overview shows the build in three lines instead of a note per tool", a
   await expect(digest).toContainText("Changed 3 files (+28 −3)");
   await expect(digest).toContainText("Checks passed on the 2nd run");
   await expect(page.getByTestId("run-timeline")).not.toContainText("Tool: ");
-  await expect(page.getByTestId("run-step").filter({ hasText: "Built the change" })).toContainText("1 note");
+  await expect(page.getByTestId("run-timeline")).toContainText("Details: CoderHelm's own notes");
+  await expect(page.getByText("Plan check: 3 of 3 tasks done")).toBeHidden();
   await shot(page, "agent-log-overview");
   await digest.getByRole("link", { name: "Open the agent log" }).click();
   await expect(page).toHaveURL(/tab=log.*step=toolu_build_/);

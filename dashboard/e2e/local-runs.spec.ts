@@ -321,18 +321,18 @@ test("Give to CoderHelm without a machine offers Run on my machine (set up)", as
 });
 
 const RUN_CASES: [string, string, string][] = [
-  ["r05-running", "Running on Dana's MacBook", "Running"],
-  ["r04-queued", "Next on Dana's MacBook, after the run before it", "Queued"],
-  ["r03-offline-at-assign", "Waiting for Dana's MacBook: asleep or off", "Waiting"],
+  ["r05-running", "Running on your Mac", "Running"],
+  ["r04-queued", "Next on your Mac, after the run before it", "Queued"],
+  ["r03-offline-at-assign", "Waiting for your Mac: asleep or off", "Waiting"],
   ["r07-needs-answer", "Claude has a question for you", "Needs you"],
   ["r09-moved-to-cloud", "Moved to CoderHelm's cloud", "Running"],
   ["r12-blocked-command", "Claude needed a command that isn't allowed here", "Stopped"],
-  ["r16-claude-signed-out", "Claude Code is signed out on Dana's MacBook", "Waiting"],
+  ["r16-claude-signed-out", "Claude Code is signed out on your Mac", "Waiting"],
   ["r17-repo-not-allowed", "Running in the cloud: acme/web stays off laptops", "Running"],
   ["r19-team-paused", "Local runs are paused for the team", "Running"],
-  ["r20-plan-limit", "Dana's Claude plan hit its limit", "Paused"],
+  ["r20-plan-limit", "Your Claude plan hit its limit", "Paused"],
   ["r21-recheck-failed", "Tests failed on CoderHelm", "Checks failed"],
-  ["r22-review-fixes", "Fixing 2 review findings on Dana's MacBook", "Fixing"],
+  ["r22-review-fixes", "Fixing 2 review findings on your Mac", "Fixing"],
   ["held-files", "This change also edits a file the plan didn't name", "Needs you"],
   ["refused", "CoderHelm didn't accept this change", "Not accepted"],
   ["r25-finished", "PR #1287 opened", "PR open"],
@@ -356,7 +356,7 @@ test("run page: the live checklist has one live dot, and says the session isn't 
   const prog = page.getByTestId("local-progress");
   await expect(prog).toContainText("Task 2 of 5");
   await expect(prog.locator(".animate-pulse")).toHaveCount(1);
-  await expect(page.getByTestId("local-here")).toContainText("Dana's MacBook");
+  await expect(page.getByTestId("local-here")).toContainText("Your Mac");
   await expect(page.getByTestId("local-side-reach")).toContainText("Credentials and keys");
   await expect(page.getByTestId("local-session-note")).toHaveText("The full session isn’t kept, for security. Progress is above.");
   await expect(page.getByText("Open in terminal")).toHaveCount(0);
@@ -370,7 +370,7 @@ test("run page: Run in the cloud now asks the server to move it", async ({ page 
 
 test("run page: waiting for the machine by default says why, with Run in the cloud now and Pick another machine", async ({ page }) => {
   await openRunState(page, "waits-default-not-ready");
-  await expect(page.getByTestId("local-headline")).toHaveText("Waiting for Dana's MacBook: not ready: disk encryption");
+  await expect(page.getByTestId("local-headline")).toHaveText("Waiting for your Mac: not ready: disk encryption");
   await expect(page.getByTestId("local-outcome")).toContainText("Nothing moves to the cloud on its own");
   await expect(page.getByText("Wait 10 min, then the cloud")).toHaveCount(0);
   await expect(page.getByTestId("local-actions").getByRole("button", { name: "Run in the cloud now" })).toBeVisible();
@@ -384,12 +384,12 @@ test("run page: waiting for the machine by default says why, with Run in the clo
     }
   }
   await openRunState(page, "waits-default-asleep");
-  await expect(page.getByTestId("local-headline")).toHaveText("Waiting for Dana's MacBook: asleep or off");
+  await expect(page.getByTestId("local-headline")).toHaveText("Waiting for your Mac: asleep or off");
 });
 
 test("run page: ask before each start, then Start", async ({ page }) => {
   const db = await openRunState(page, "awaiting-start");
-  await expect(page.getByTestId("local-headline")).toHaveText("Start ACME-412 on Dana's MacBook?");
+  await expect(page.getByTestId("local-headline")).toHaveText("Start ACME-412 on your Mac?");
   await expect(page.getByTestId("local-outcome")).toContainText("coderhelm start ACME-412");
   await page.getByTestId("local-actions").getByRole("button", { name: "Start" }).click();
   await expect.poll(() => db.calls.some((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/start")).toBe(true);
@@ -436,7 +436,7 @@ test("admin: remove a machine after confirming", async ({ page }) => {
 test("phone: the run page puts the progress first and stays inside the screen", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await openRunState(page, "r05-running");
-  await expect(page.getByTestId("local-headline")).toContainText("Running on Dana's MacBook");
+  await expect(page.getByTestId("local-headline")).toContainText("Running on your Mac");
   await expect(page.getByTestId("local-progress")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -464,7 +464,7 @@ test("notifications: each channel's last delivery, a test, the grid without a ch
   await expect(desktop.getByTestId("channel-status")).toHaveText(/^Last sent \d{1,2}:\d{2}\s?[AP]M · delivered$/);
   expect(db.calls.some((c) => c.method === "POST" && c.path === "/api/local-runs/notifications/test" && (c.body as { channel?: string }).channel === "desktop")).toBe(true);
   // A change saves the grid.
-  await page.getByRole("checkbox", { name: "Pull request ready: Email" }).check();
+  await page.getByRole("checkbox", { name: "Started on my machine: Desktop app" }).check();
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/notifications").length).toBe(2);
 });
 
@@ -473,7 +473,7 @@ test("notifications: the browser and phone channel when the install sends Web Pu
   await page.goto("/settings/notifications");
   await expect(page.getByRole("table").getByRole("columnheader", { name: "Browser and phone" })).toBeVisible();
   await expect(page.getByTestId("notify-health-push")).toContainText("iPhone, Safari");
-  await expect(page.getByRole("checkbox", { name: "Plan ready for you: Browser and phone" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Needs your answer: Browser and phone" })).toBeChecked();
 });
 
 test("a notice's link opens the right page signed in: the answer box for a question", async ({ page }) => {

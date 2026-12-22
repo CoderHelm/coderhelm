@@ -1,8 +1,10 @@
 "use client";
 
-// Notifications for runs on your own machine: where they reach you (one row
-// per channel, with one status and one action), which moments go where,
-// quiet hours in your time zone, and the daily digest. Shown when the server
+// Notifications for your runs, on your machine or in the cloud: where they
+// reach you (one row per channel, with one status and one action), which
+// moments go where, quiet hours in your time zone, and the daily digest.
+// Email is offered only for what needs the person: the server sends it when
+// they haven't seen it, at most twice a day. Shown when the server
 // answers. A notification never approves anything; every one opens the
 // signed-in page.
 //
@@ -23,19 +25,25 @@ import { ApiError } from "@/lib/api";
 import { localApi, type Channel, type ChannelHealth, type LocalNotify, type MacOff, type Moment, type TestStatus } from "@/lib/local-runs";
 import { browserName, deviceLabel, dismissedSteps, macAllowLine, pushApi, pushState, PushError, turnOnPush, unblockSteps, type PushState } from "@/lib/push";
 
-const MOMENTS: { key: Moment; label: string; urgent?: boolean; only?: Channel[] }[] = [
-  { key: "plan_ready", label: "Plan ready for you", urgent: true },
-  { key: "needs_answer", label: "Needs your answer", urgent: true },
-  { key: "ask_start", label: "Ask before starting on my machine", urgent: true, only: ["desktop"] },
-  { key: "started", label: "Started on my machine" },
-  { key: "pr_ready", label: "Pull request ready" },
-  { key: "review_findings", label: "Review findings on my PR" },
-  { key: "ci_failed", label: "CI failed on my PR" },
-  { key: "fixed", label: "A fix pushed to my PR" },
-  { key: "machine_off", label: "My machine is off and work is waiting", urgent: true },
-  { key: "limit", label: "Claude plan limit hit", urgent: true },
-  { key: "moved_to_cloud", label: "Moved to the cloud" },
-  { key: "failed", label: "Stopped or refused" },
+// Where each moment may go (the server's `Moment::channels`): progress is
+// never an email and never in the digest.
+const NOW: Channel[] = ["desktop", "push"];
+const KEPT: Channel[] = [...NOW, "digest"];
+const NEEDS_YOU: Channel[] = [...KEPT, "email"];
+
+const MOMENTS: { key: Moment; label: string; urgent?: boolean; to: Channel[] }[] = [
+  { key: "needs_answer", label: "Needs your answer", urgent: true, to: NEEDS_YOU },
+  { key: "failed", label: "Stopped or refused", to: NEEDS_YOU },
+  { key: "pr_ready", label: "Pull request ready", to: KEPT },
+  { key: "ask_start", label: "Ask before starting on my machine", urgent: true, to: ["desktop"] },
+  { key: "machine_off", label: "My machine is off and work is waiting", urgent: true, to: KEPT },
+  { key: "limit", label: "Claude plan limit hit", urgent: true, to: NOW },
+  { key: "plan_ready", label: "Plan ready", to: NOW },
+  { key: "started", label: "Started on my machine", to: NOW },
+  { key: "review_findings", label: "Review findings on my PR", to: NOW },
+  { key: "ci_failed", label: "CI failed on my PR", to: NOW },
+  { key: "fixed", label: "A fix pushed to my PR", to: NOW },
+  { key: "moved_to_cloud", label: "Moved to the cloud", to: NOW },
 ];
 
 const CHANNELS: { key: Channel; label: string }[] = [
@@ -416,7 +424,7 @@ export function LocalNotifySettings() {
     }
   };
 
-  const channels = CHANNELS.filter((c) => c.key !== "push" || push);
+  const channels = CHANNELS.filter((c) => (c.key !== "push" || push) && (c.key !== "digest" || n.digest.on));
   const healthOf = (c: ChannelHealth["channel"]): ChannelHealth => health.find((h) => h.channel === c) ?? { channel: c, target: "", state: "none" };
   const desktop = healthOf("desktop");
   const pushH = healthOf("push");
@@ -449,7 +457,7 @@ export function LocalNotifySettings() {
     <div className="space-y-10" data-testid="local-notify">
       <section aria-labelledby="where-h" className="min-w-0">
         <h2 id="where-h" className="text-sm font-semibold text-fg">Where you get them</h2>
-        <p className="mt-1 max-w-prose text-sm text-fg-muted">Each place CoderHelm can reach you about runs on your machine, and the last thing it sent there. Every notification also stays under the bell at the top of CoderHelm.</p>
+        <p className="mt-1 max-w-prose text-sm text-fg-muted">Each place CoderHelm can reach you about your runs, and the last thing it sent there. Every notification also stays under the bell at the top of CoderHelm.</p>
         <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
           <ChannelRow
             channel="desktop"
@@ -537,6 +545,7 @@ export function LocalNotifySettings() {
 
           <ChannelRow channel="email" name="Email" status={<ChannelStatus h={email} />} action={email.target ? testButton("email") : undefined}>
             <p className="break-words">{email.target || "Your account has no email address."}</p>
+            {email.target && <p>Only when a run still needs you after 30 minutes and you haven&rsquo;t opened CoderHelm since. Never more than two a day.</p>}
             <Reason h={email} />
           </ChannelRow>
         </ul>
@@ -544,7 +553,7 @@ export function LocalNotifySettings() {
 
       <section aria-labelledby="what-h" className="min-w-0">
         <h2 id="what-h" className="text-sm font-semibold text-fg">What you get</h2>
-        <p className="mt-1 max-w-prose text-sm text-fg-muted">Pick which moments reach you, and where. Urgent ones are the ones someone is waiting on. Each message opens CoderHelm, signed in.</p>
+        <p className="mt-1 max-w-prose text-sm text-fg-muted">Pick which moments reach you, and where. Urgent ones are the ones waiting on you. Everything is under the bell, whatever you pick.</p>
         <div className="relative mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
           <table className="w-full text-sm">
             <thead>
@@ -566,7 +575,7 @@ export function LocalNotifySettings() {
                   </td>
                   {channels.map((c) => (
                     <td key={c.key} className="px-2 py-2.5 text-center sm:px-4">
-                      {!m.only || m.only.includes(c.key) ? (
+                      {m.to.includes(c.key) ? (
                         <input
                           type="checkbox"
                           aria-label={`${m.label}: ${c.label}`}
@@ -590,7 +599,7 @@ export function LocalNotifySettings() {
       <SettingsSection id="when" title="When">
         <SettingsRow
           label="Quiet hours"
-          help="Nothing but urgent moments between these times. Urgent ones are the ones someone is blocked on."
+          help="Nothing but urgent moments between these times."
           control={(ids) => (
             <div className="flex flex-wrap items-center gap-2">
               <Switch id={ids.inputId} labelledBy={ids.labelId} checked={n.quiet.on} disabled={saving} onChange={(on) => void save({ ...n, quiet: { ...n.quiet, on } }, "Quiet hours")} />
@@ -603,14 +612,14 @@ export function LocalNotifySettings() {
         <SettingsRow
           layout="toggle"
           label="Let urgent ones through"
-          help="A plan, a question, a start to approve, a machine that's off or a paused run still reaches you in quiet hours."
+          help="A question, an approval, a machine that's off or a paused run still reaches you in quiet hours."
           control={(ids) => (
             <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={n.quiet.urgent_through} disabled={saving || !n.quiet.on} onChange={(v) => void save({ ...n, quiet: { ...n.quiet, urgent_through: v } }, "Urgent ones")} />
           )}
         />
         <SettingsRow
           label="Daily digest"
-          help="One email with everything that wasn't sent on its own. Skipped when there is nothing."
+          help="One email a day with what still needs you and pull requests you haven't looked at. Skipped when there is nothing."
           control={(ids) => (
             <div className="flex flex-wrap items-center gap-2">
               <Select aria-label="Digest time" value={n.digest.at} disabled={saving || !n.digest.on} onChange={(at) => void save({ ...n, digest: { ...n.digest, at } }, "Digest time")} options={HOURS} className="w-24" />

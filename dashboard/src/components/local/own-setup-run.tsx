@@ -16,14 +16,14 @@ const SEVERITY: Record<Severity, { tone: "danger" | "waiting" | "muted"; label: 
 };
 
 /** "Local review, on Dana's MacBook": each note, fixed or left and why. */
-export function LocalReviewPanel({ review, machine, first }: { review: LocalReview; machine: string; first: string }) {
+export function LocalReviewPanel({ review, machine, whose }: { review: LocalReview; machine: string; /** "your", or "Dana's". */ whose: string }) {
   const n = review.findings.length;
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface" aria-labelledby="local-review-h" data-testid="local-review">
       <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-3">
         <h2 id="local-review-h" className="text-sm font-semibold text-fg">Local review, on {machine}</h2>
         <p className="text-xs text-fg-muted" data-testid="local-review-meta">
-          {n ? notesWord(n) : "No notes"} · {tokensWord(review.tokens)} on {first}&rsquo;s plan
+          {n ? notesWord(n) : "No notes"} · {tokensWord(review.tokens)} on {whose} Claude plan
         </p>
       </div>
       {n > 0 ? (
@@ -85,15 +85,16 @@ function Row({ icon, title, sub }: { icon: ReactNode; title: ReactNode; sub: Rea
 }
 
 /** "From Dana's setup": what the run used of the person's own setup, by name only. */
-export function SideFromSetup({ used, first }: { used: SetupUsed; first: string }) {
+export function SideFromSetup({ used, who }: { used: SetupUsed; /** "you", or the person's first name. */ who: string }) {
+  const whose = who === "you" ? "your" : `${who}'s`;
   if (usedIsEmpty(used) && !used.dropped.length) return null;
   const changed = [...used.skills, ...used.agents].filter((i) => i.changed);
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="from-setup-h" data-testid="local-side-setup">
-      <h2 id="from-setup-h" className="text-sm font-semibold text-fg">From {first}&rsquo;s setup</h2>
+      <h2 id="from-setup-h" className="text-sm font-semibold text-fg">From {whose} setup</h2>
       <ul className="mt-3 space-y-2.5">
         {used.skills.map((s) => (
-          <Row key={`s-${s.name}`} icon={<LayersIcon />} title={`Skill: ${s.name}`} sub={`From ${first}'s Claude`} />
+          <Row key={`s-${s.name}`} icon={<LayersIcon />} title={`Skill: ${s.name}`} sub={`From ${whose} Claude`} />
         ))}
         {used.agents.map((a) => (
           <Row key={`a-${a.name}`} icon={<UsersIcon />} title={`Helper agent: ${a.name}`} sub="Its own tools cut to the run's" />
@@ -113,7 +114,7 @@ export function SideFromSetup({ used, first }: { used: SetupUsed; first: string 
       </ul>
       {changed.length > 0 && (
         <p className="mt-3 text-xs text-fg-muted" data-testid="local-side-setup-changed">
-          {changed.map((c) => c.name).join(", ")} changed since {first} turned {changed.length === 1 ? "it" : "them"} on, and passed the check again.
+          {changed.map((c) => c.name).join(", ")} changed since {who} turned {changed.length === 1 ? "it" : "them"} on, and passed the check again.
         </p>
       )}
       {used.dropped.length > 0 && (
@@ -126,7 +127,7 @@ export function SideFromSetup({ used, first }: { used: SetupUsed; first: string 
         </ul>
       )}
       <p className="mt-3 border-t border-line pt-3 text-xs text-fg-muted" data-testid="local-side-setup-cloud">
-        {used.mcp.length > 0 ? `The cloud and the reviewer can't call ${first}'s MCP servers or repeat what they returned.` : "The cloud and the reviewer don't have these."} The pull request says so.
+        {used.mcp.length > 0 ? `The cloud and the reviewer can't call ${whose} MCP servers or repeat what they returned.` : "The cloud and the reviewer don't have these."} The pull request says so.
       </p>
     </section>
   );
