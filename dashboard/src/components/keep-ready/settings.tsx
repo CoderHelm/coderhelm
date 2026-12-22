@@ -1,24 +1,46 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, type PrCareSettings } from "@/lib/api";
 import { SettingsRow, SettingsSection, Switch } from "@/components/settings";
 import { useToast } from "@/components/toast";
+import { linkButton } from "@/components/ui";
 
-/** Whether one repository lets people ask for it (admins). Saves by itself. */
-export function KeepReadyRepoSetting({ repo, readOnly = false }: { repo: string; readOnly?: boolean }) {
+/** The two settings, or null while loading and on an install that doesn't serve them yet. */
+function useCareSettings(repo?: string) {
   const [s, setS] = useState<PrCareSettings | null>(null);
-  const [saving, setSaving] = useState(false);
-  const { toast } = useToast();
-
   useEffect(() => {
     let live = true;
-    // An older install doesn't serve it: nothing to set.
     api.getPrCareSettings().then((v) => live && setS(v), () => live && setS(null));
     return () => {
       live = false;
     };
   }, [repo]);
+  return [s, setS] as const;
+}
+
+/** Where to set it for all your own pull requests. Nothing on an install without it. */
+export function KeepReadyAccountLink() {
+  const [s] = useCareSettings();
+  if (!s) return null;
+  return (
+    <>
+      {" "}
+      What CoderHelm does on your own pull requests is in{" "}
+      <Link href="/settings/pull-requests" className={linkButton}>
+        Your account
+      </Link>
+      .
+    </>
+  );
+}
+
+/** Whether one repository lets people ask for it (admins). Saves by itself. */
+export function KeepReadyRepoSetting({ repo, readOnly = false }: { repo: string; readOnly?: boolean }) {
+  const [s, setS] = useCareSettings(repo);
+  const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
 
   if (!s) return null;
   const same = (r: string) => r.toLowerCase() === repo.toLowerCase();

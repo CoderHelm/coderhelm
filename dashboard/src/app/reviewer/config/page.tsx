@@ -12,7 +12,7 @@ import { ChannelPicker, channelsPayload, channelsSummary, draftFrom, draftValid,
  * (saved webhooks are never sent back, only changes). */
 type ReviewerConfig = ApiReviewerConfig & { channels: ChannelsDraft };
 import { RoleGuard } from "@/components/role-guard";
-import { KeepReadyRepoSetting } from "@/components/keep-ready/settings";
+import { KeepReadyAccountLink, KeepReadyRepoSetting } from "@/components/keep-ready/settings";
 import { RepoCombobox } from "@/components/repo-combobox";
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -550,11 +550,8 @@ function ReviewerConfigPage() {
               <Link href="/reviewer/stale?view=settings" className={linkButton}>
                 Stale PRs
               </Link>{" "}
-              tab. What CoderHelm does on your own pull requests is in{" "}
-              <Link href="/settings/pull-requests" className={linkButton}>
-                Your account
-              </Link>
-              .
+              tab.
+              <KeepReadyAccountLink />
             </p>
             </>
           ) : (

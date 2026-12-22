@@ -12,9 +12,8 @@ type Role = "viewer" | "member" | "billing" | "admin" | "owner";
 // lowest role that can change it, and the page heading it leads to. This is
 // the spec for the hub: an item added to the hub without a row here fails.
 const ITEMS: { title: string; href: string; view: Role; edit: Role; heading: string | RegExp; crumb?: string }[] = [
-  // Your account: Notifications, Pull requests and Security, each an entry of its own.
+  // Your account: Notifications and Security, each an entry of its own.
   { title: "Notifications", href: "/settings/notifications", view: "viewer", edit: "viewer", heading: "Notifications", crumb: "Notifications" },
-  { title: "Pull requests", href: "/settings/pull-requests", view: "viewer", edit: "viewer", heading: "Pull requests", crumb: "Pull requests" },
   { title: "Security", href: "/settings/security", view: "viewer", edit: "viewer", heading: "Security", crumb: "Security" },
   { title: "Members and roles", href: "/settings/team", view: "viewer", edit: "admin", heading: "Members and roles" },
   { title: "API keys", href: "/settings/api-keys", view: "admin", edit: "admin", heading: "API keys" },

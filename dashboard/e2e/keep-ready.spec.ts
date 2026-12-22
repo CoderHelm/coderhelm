@@ -37,6 +37,8 @@ interface Db {
   role: string;
   sent: { path: string; body: unknown }[];
   gate: string;
+  /** An install whose server doesn't have it yet. */
+  old: boolean;
 }
 
 async function mock(page: Page, over: Partial<Db> = {}): Promise<Db> {
@@ -47,6 +49,7 @@ async function mock(page: Page, over: Partial<Db> = {}): Promise<Db> {
     role: "admin",
     sent: [],
     gate: "waiting_ci",
+    old: false,
     ...over,
   };
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
@@ -54,6 +57,7 @@ async function mock(page: Page, over: Partial<Db> = {}): Promise<Db> {
   await page.route((url) => url.hostname === "localhost" && /^\/(api|auth)\//.test(url.pathname), async (route) => {
     const req = route.request();
     const p = new URL(req.url()).pathname;
+    if (db.old && p.startsWith("/api/prs/care")) return json(route, { error: "not found" }, 404);
     if (req.method() !== "GET") {
       const body = JSON.parse(req.postData() || "{}");
       db.sent.push({ path: p, body });
@@ -216,4 +220,38 @@ test("an admin forbids it on a repository, and a member can't", async ({ page })
   db.role = "member";
   await page.reload();
   await expect(allow).toBeDisabled();
+});
+
+test("on an install whose server doesn't have it yet, nothing of it shows and nothing fails", async ({ page }) => {
+  const broken: string[] = [];
+  page.on("pageerror", (e) => broken.push(e.message));
+  const db = await mock(page, { old: true });
+  const asked = (path: string) => page.waitForResponse((r) => new URL(r.url()).pathname === path);
+
+  let answer = asked("/api/prs/care");
+  await page.goto(PR);
+  expect((await answer).status()).toBe(404);
+  await expect(page.getByTestId("auto-merge-off")).toBeVisible();
+  await expect(page.getByTestId("keep-ready")).toHaveCount(0);
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
+
+  answer = asked("/api/prs/care/settings");
+  await page.goto("/reviewer/config?scope=all");
+  await answer;
+  await expect(page.getByTestId("per-repo-note")).toBeVisible();
+  await expect(page.getByTestId("per-repo-note")).not.toContainText("Your account");
+
+  answer = asked("/api/prs/care/settings");
+  await page.goto(`/reviewer/config?repo=${REPO}`);
+  await answer;
+  await expect(page.getByTestId("keep-ready-repo")).toHaveCount(0);
+
+  await page.goto("/settings/notifications");
+  await expect(page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Security" })).toBeVisible();
+  await expect(page.locator('a[href^="/settings/pull-requests"]')).toHaveCount(0);
+
+  await page.goto("/settings/pull-requests");
+  await expect(page.getByText("This install doesn't have this yet. It comes with its next update.")).toBeVisible();
+  expect(db.sent).toEqual([]);
+  expect(broken).toEqual([]);
 });
