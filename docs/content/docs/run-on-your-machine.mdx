@@ -800,6 +800,7 @@ The last line names only the keys that work on the picked run. Leaving never sto
 | Command | What it does |
 | --- | --- |
 | `coderhelm say <run> "..."` | Tells a run what to do differently. It reads the message at its next step and changes course without starting over. |
+| `coderhelm retry FWY-409` | Tries the ticket's newest run again when it failed or was cancelled, like **Retry** on its page. It goes where it went before; `--here` or `--cloud` picks. `--json` is for scripts. |
 | `coderhelm cancel <run>` | Ends a run. It says first what that does and asks. `--yes` skips the question, `--json` is for scripts. |
 | `coderhelm move FWY-412 --to cloud` | Moves a run before its coding starts: `--to here`, `mine`, `cloud` or a machine's name. |
 | `coderhelm start FWY-412 --from-here` | Starts it from your branch and your uncommitted changes here. |
