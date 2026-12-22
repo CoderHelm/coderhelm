@@ -10,7 +10,7 @@ import { Problem } from "@/components/problem";
 import { useToast } from "@/components/toast";
 import { inputClass } from "@/components/ui";
 import { drawPiece, plainText, useRunTerminal, type ScreenEvent, type TerminalPiece } from "@/lib/run-terminal";
-import { useTakeover, useTyping } from "@/lib/run-takeover";
+import { useTyping, type useTakeover } from "@/lib/run-takeover";
 import { terminalTheme } from "@/lib/terminal-theme";
 import { HeldTerminal } from "./held-terminal";
 import { RunTakeover } from "./run-takeover";
@@ -31,7 +31,7 @@ const FEWEST_ROWS = 12;
 /** Text without its last newline, which is written with what comes next: a terminal keeps an empty row after it. */
 const unended = (text: string) => text.replace(/\n$/, "");
 
-export function RunLiveTerminal({ runId, live, endedAt }: { runId: string; live: boolean; endedAt?: string | null }) {
+export function RunLiveTerminal({ runId, takeover, live, endedAt }: { runId: string; takeover: ReturnType<typeof useTakeover>; live: boolean; endedAt?: string | null }) {
   const box = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
   const search = useRef<SearchAddon | null>(null);
@@ -56,7 +56,7 @@ export function RunLiveTerminal({ runId, live, endedAt }: { runId: string; live:
     drawn.current += text;
     setEmpty(false);
   }, []);
-  const { hold, setHold, reload } = useTakeover(runId, live);
+  const { hold, setHold, reload } = takeover;
   // The machine's screen since it was drawn from its start, for a terminal that opens later.
   const screen = useRef<ScreenEvent[]>([]);
   const watcher = useRef<((e: ScreenEvent) => void) | null>(null);
@@ -180,7 +180,7 @@ export function RunLiveTerminal({ runId, live, endedAt }: { runId: string; live:
         <CopyButton text={() => plainText(drawn.current)} label="Copy all" />
         {!found && <p className="w-full text-sm text-fg-muted" role="status">Nothing in the terminal matches.</p>}
       </div>
-      {empty && (state === "done" || state === "live") && (
+      {empty && !hold?.active && (state === "done" || state === "live") && (
         <p className="rounded-lg border border-line bg-surface px-4 py-6 text-sm text-fg-muted" data-testid="run-terminal-empty">
           {state === "live"
             ? "No command has run yet. Installs, checks and every other command will show here as they print."

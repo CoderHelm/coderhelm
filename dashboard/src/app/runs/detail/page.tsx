@@ -51,6 +51,8 @@ import { ChecksPanel, FilesChanged, noFilesNote, RunTimeline } from "./run-timel
 import { AgentLogPanel, BuildDigest } from "./agent-log";
 import { RunActivity } from "./run-activity";
 import { RunLiveTerminal } from "./run-live-terminal";
+import { holdWords } from "./run-takeover";
+import { useTakeover } from "@/lib/run-takeover";
 import { UsageDetails, UsageStats } from "./run-usage";
 import { WaitsForList } from "./waits-for";
 import { usageSides } from "@/lib/run-usage";
@@ -365,6 +367,9 @@ function RunDetailInner() {
         : null,
     [run, taskItems],
   );
+  // A person may have a cloud run: every tab says so, not only the terminal.
+  const takeover = useTakeover(runId, !!run && isActive(run.status));
+  const held = takeover.hold?.active ? takeover.hold : null;
   const { detail: localRun, placement, me: localMe, reload: reloadLocal, team: teamWork } = useLocalRun(runId, localFacts, !!run && (isActive(run.status) || run.status === "needs_input"));
   // A run that ended is told by how it ended, whatever its machine last reported.
   const localDetail = localRun && run && endedPastMachine(run.status, localRun.state) ? null : localRun;
@@ -1286,6 +1291,23 @@ function RunDetailInner() {
                             </button>
                           ) : undefined,
                       }
+                  : live && held
+                    ? {
+                        tone: "waiting",
+                        title: holdWords(held).title,
+                        body:
+                          held.stage !== "held"
+                            ? holdWords(held).line
+                            : held.yours
+                              ? "CoderHelm waits until you give it back, in the Terminal tab."
+                              : "CoderHelm waits until it is given back.",
+                        actions:
+                          canAct && run.status === "running" ? (
+                            <button type="button" onClick={cancel} disabled={busy !== null} className={dangerButton}>
+                              {busy === "cancel" ? "Cancelling…" : "Cancel run"}
+                            </button>
+                          ) : undefined,
+                      }
                   : live
                     ? {
                         tone: "live",
@@ -1698,7 +1720,7 @@ function RunDetailInner() {
         </div>
       )}
 
-      {tab === "terminal" && <RunLiveTerminal runId={runId} live={isActive(run.status)} endedAt={run.updated_at} />}
+      {tab === "terminal" && <RunLiveTerminal runId={runId} takeover={takeover} live={isActive(run.status)} endedAt={run.updated_at} />}
 
       {tab === "log" && (
         <section aria-labelledby="agent-log-heading" className="mt-6 min-w-0" data-testid="run-tab-log">

@@ -110,6 +110,7 @@ test.describe("taking a cloud run over", () => {
     await page.keyboard.press("Enter");
     await expect.poll(() => typedText(db)).toBe("git status\r");
     expect(new Set(db.typed.map((t) => t.id)).size).toBe(db.typed.length);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await shot(page, "takeover-held-1440");
   });
 
@@ -127,6 +128,9 @@ test.describe("taking a cloud run over", () => {
     await mockApi(page, db);
     await open(page);
     await expect(page.getByTestId("takeover")).toContainText("Dana Ortiz has this run");
+    await expect(page.getByTestId("run-outcome")).toContainText("Dana Ortiz has this run");
+    await expect(page.getByText("CoderHelm is working on this")).toHaveCount(0);
+    await expect(page.getByTestId("run-terminal-empty")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Give it back" })).toHaveCount(0);
     await expect(screen(page)).toContainText("merges two baskets");
     await page.getByTestId("held-terminal-screen").click();
