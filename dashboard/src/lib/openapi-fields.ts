@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "1990852347fe3f33ed21e8a845ccb4aaada72dea";
+export const OPENAPI_REF = "2b2f5df0229711953fae2e8770301fcecf57b251";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -21,8 +21,6 @@ export interface OpenApiFields {
   Backfill: "complete";
   CapacityList: "capacity";
   CapacityTile: "kind" | "label" | "of" | "text" | "tone" | "value";
-  CareAnswer: "care" | "message" | "reason" | "state";
-  CareRequest: "answer" | "keep" | "number" | "repo";
   Check: "met" | "source" | "text";
   CiUploadResult: "ok";
   CodegenEnvMissing: "command" | "repo" | "vars";
