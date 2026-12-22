@@ -107,7 +107,7 @@ Some checks run only on CI: a visual comparison, a browser test against the prev
 
 The run page then shows one note: the check, its error without storage links, what CoderHelm tried and who acts next.
 
-**Retry** on a run that stopped on a red check goes straight back to that check on the same pull request. It reads the results already on the pull request's latest commit instead of running them again, plans and builds nothing again, and starts from the fixes already tried.
+**Retry** on a run that stopped on a red check goes straight back to that check on the same pull request. It reads the results already on the pull request's latest commit instead of running them again, plans and builds nothing again, and starts from the fixes already tried. Its counts start afresh: the pushes, the fixes per failing test, and the rule that stops a fix loop when the same failure keeps coming back. What the earlier fixes learned is kept, so none of them is pushed again.
 
 ## Tests are never loosened
 
