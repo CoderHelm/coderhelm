@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { mockOverview } from "./prs-overview-mock";
+import { partPicture, renameCompany } from "./shot-colors";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -42,9 +43,10 @@ test("docs pictures of the overview", async ({ page }) => {
   const kept = page.getByTestId("overview-kept");
   await kept.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  await kept.screenshot({ path: path.join(docs!, "kept-desktop.png") });
+  await partPicture(page, kept, path.join(docs!, "kept-desktop.png"));
   // Insights, the first one opened on its pull requests.
   const ins = page.getByTestId("overview-insights");
+  await renameCompany(page);
   await ins.getByTestId("insight-toggle").first().click();
   await page.waitForTimeout(300);
   // The whole page with a clip, so the sticky bar at the top never covers the heading.

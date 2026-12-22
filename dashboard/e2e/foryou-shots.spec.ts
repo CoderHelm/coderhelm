@@ -66,6 +66,8 @@ test("desktop screenshots: For you and its states", async ({ page }) => {
   await page.getByTestId("fy-section-working").scrollIntoViewIfNeeded();
   await shot(page, "desktop-after-give");
 
+  // Its message has gone, so it doesn't lie over the panel's title.
+  await expect(page.getByTestId("toast")).toHaveCount(0, { timeout: 20_000 });
   await pickFromMenu(page, page, "Customize", "More for this page");
   await expect(page.getByTestId("fy-customize")).toBeVisible();
   await shot(page, "desktop-customize");

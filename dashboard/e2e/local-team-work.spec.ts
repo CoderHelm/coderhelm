@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page, type Route } from "@playwright/test";
 import { iso, machine, me, mockLocal, runDetail, runLocal } from "./local-runs-mock";
 import { captureArea, prepare, SHOTS_DIR as LANDING } from "./landing-shots-kit";
+import { partPicture } from "./shot-colors";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -33,7 +34,7 @@ async function shot(page: Page, name: string, part?: Locator) {
     await page.screenshot({ path: `${DIR}/${name}-${size}.png` });
     // Cropped from the grown screen: nothing fixed (the header, the phone's
     // tab bar) lands across it.
-    if (part) await part.screenshot({ path: `${DIR}/${name}-${size}-crop.png` });
+    if (part) await partPicture(page, part, `${DIR}/${name}-${size}-crop.png`);
   }
   await page.setViewportSize(SIZES.desktop);
 }

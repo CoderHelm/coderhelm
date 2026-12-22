@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 // The light colors and the invented company of the pictures on coderhelm.com
 // and in the docs. Shared by landing-shots-kit.ts and theme-shots.ts; kept
@@ -96,48 +96,114 @@ export async function mirrorColors(page: Page) {
   }, [ZINC, LIGHT_TOKENS] as const);
 }
 
-// The invented company in the pictures on coderhelm.com. The specs' data says
-// "acme" (shared with the dashboard's own tests); just before each picture the
-// words on the page are renamed, so the site shows a believable company. Ticket
-// keys ACME-123 become FWY-123.
+// The invented company in every picture, in the docs and on coderhelm.com. The
+// specs' data says "acme" (shared with the dashboard's own tests); just before
+// each picture the words on the page are renamed, so one believable shop is
+// shown everywhere. Ticket keys ACME-123 become FWY-123.
 const RENAME: [RegExp, string][] = [
   [/ACME-(?=\d)/g, "FWY-"],
   [/ACME/g, "FERNWAY"],
   [/Acme/g, "Fernway"],
   [/acme/g, "fernway"],
+  [/Northwind/g, "Fernway"],
+  [/northwind/g, "fernway"],
+  [/BOOK-(?=\d)/g, "FWY-"],
+  [/bookstore/g, "store"],
+  [/octocat/g, "dana-ortiz"],
 ];
+// The first letters in the avatars beside those names.
+const INITIALS: Record<string, [RegExp, string]> = { A: [/fernway/i, "F"], N: [/fernway/i, "F"], O: [/dana-ortiz/i, "D"] };
+const OLD = "acme|northwind|BOOK-\\d|bookstore|octocat";
+
+/** Puts back what renameCompany changed, so a spec can go on finding its own words. */
+export async function restoreCompany(page: Page) {
+  for (const frame of page.frames())
+    await frame
+      .evaluate(() => {
+        const w = window as unknown as { __renamed?: (() => void)[] };
+        for (const undo of (w.__renamed ?? []).reverse()) undo();
+        w.__renamed = [];
+      })
+      .catch(() => {});
+}
 
 /** Renames the made up company in every frame's text and form values. */
 export async function renameCompany(page: Page) {
   const pairs = RENAME.map(([re, to]) => [re.source, to] as const);
   for (const frame of page.frames()) {
     await frame
-      .evaluate((pairs) => {
+      .evaluate(({ pairs, initials, old }) => {
+        const has = new RegExp(old, "i");
+        const w = window as unknown as { __renamed?: (() => void)[] };
+        const undo = (w.__renamed ??= []);
+        // Sets a value and keeps the way back, unless the page changed it since.
+        const set = <K extends string>(on: Record<K, string | null>, key: K, to: string) => {
+          const was = on[key];
+          on[key] = to;
+          undo.push(() => {
+            if (on[key] === to) on[key] = was;
+          });
+        };
         const swap = (t: string) => pairs.reduce((acc, [re, to]) => acc.replace(new RegExp(re, "g"), to), t);
         const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           const t = n.nodeValue ?? "";
-          if (/acme/i.test(t)) n.nodeValue = swap(t);
+          if (has.test(t)) set(n as unknown as Record<"nodeValue", string | null>, "nodeValue", swap(t));
         }
         // The team's avatar shows its first letter beside its name.
         for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-initial='A']"))) el.setAttribute("data-initial", "F");
         for (const el of Array.from(document.querySelectorAll<HTMLElement>("span, div"))) {
-          if (el.children.length !== 0 || el.textContent?.trim() !== "A") continue;
+          const letter = initials.find(([from]) => el.children.length === 0 && el.textContent?.trim() === from);
+          if (!letter) continue;
           // Its name is within a few levels, in a short block such as the team switcher.
           for (let up: HTMLElement | null = el.parentElement, i = 0; up && i < 3; up = up.parentElement, i++) {
             const t = up.textContent ?? "";
-            if (t.length < 80 && /fernway/i.test(t)) {
-              el.textContent = "F";
+            if (t.length < 80 && new RegExp(letter[1], "i").test(t)) {
+              set(el.firstChild as unknown as Record<"nodeValue", string | null>, "nodeValue", letter[2]);
               break;
             }
           }
         }
         for (const el of Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea"))) {
-          if (/acme/i.test(el.value)) el.value = swap(el.value);
-          if (/acme/i.test(el.placeholder)) el.placeholder = swap(el.placeholder);
+          if (has.test(el.value)) set(el as unknown as Record<"value", string | null>, "value", swap(el.value));
+          if (has.test(el.placeholder)) set(el as unknown as Record<"placeholder", string | null>, "placeholder", swap(el.placeholder));
         }
-      }, pairs)
+      }, { pairs, initials: Object.entries(INITIALS).map(([from, [near, to]]) => [from, near.source, to] as const), old: OLD })
       .catch(() => {});
   }
   await page.waitForTimeout(100);
+}
+
+/**
+ * A picture of one part of a page with the page's own space around it, so no
+ * word or border sits on the picture's edge. Bars that stay on screen (the
+ * header, the phone's tab bar) are left out, never drawn across it.
+ */
+export async function partPicture(page: Page, part: Locator, path: string, pad = 20) {
+  await part.scrollIntoViewIfNeeded();
+  await renameCompany(page);
+  await page.waitForTimeout(300);
+  const clip = await part.evaluate((el, pad) => {
+    const r = el.getBoundingClientRect();
+    const x = Math.max(0, r.x + window.scrollX - pad);
+    const y = Math.max(0, r.y + window.scrollY - pad);
+    return { x, y, width: Math.min(document.documentElement.clientWidth - x, r.right + window.scrollX + pad - x), height: r.bottom + window.scrollY + pad - y };
+  }, pad);
+  await page.evaluate(() => {
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("body *"))) {
+      const pos = getComputedStyle(el).position;
+      if (pos === "fixed" || pos === "sticky") el.dataset.shotHidden = el.style.visibility || "-";
+    }
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-shot-hidden]"))) el.style.visibility = "hidden";
+  });
+  try {
+    await page.screenshot({ path, fullPage: true, clip });
+  } finally {
+    await page.evaluate(() => {
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-shot-hidden]"))) {
+        el.style.visibility = el.dataset.shotHidden === "-" ? "" : (el.dataset.shotHidden ?? "");
+        delete el.dataset.shotHidden;
+      }
+    });
+  }
 }

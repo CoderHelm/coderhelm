@@ -5,6 +5,7 @@ import { openForYou } from "./foryou-data";
 import { mockWideApi } from "./wide-data/index";
 import { RUN_ID } from "./wide-data/ids";
 import { captureArea, prepare, SHOTS_DIR as LANDING } from "./landing-shots-kit";
+import { partPicture } from "./shot-colors";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -150,7 +151,8 @@ async function shot(page: Page, name: string, el?: ReturnType<Page["locator"]>) 
   fs.mkdirSync(SHOTS, { recursive: true });
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   await page.waitForTimeout(300);
-  await (el ?? page).screenshot({ path: path.join(SHOTS, `${name}.png`) });
+  if (el) await partPicture(page, el, path.join(SHOTS, `${name}.png`), 10);
+  else await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
   // The whole screen at desktop and phone width, for the shot check.
   const vp = page.viewportSize()!;
   for (const [w, h] of [[1280, 900], [390, 844]] as const) {
@@ -237,7 +239,7 @@ test.describe("Team rules", () => {
     await page.getByRole("textbox", { name: "Rule" }).fill("Never add a dependency without saying why.");
     await page.getByRole("checkbox", { name: "acme/api" }).check();
     await page.getByRole("button", { name: "Save" }).click();
-    expect(db.patched).toEqual([{ id: "r3", body: { text: "Never add a dependency without saying why.", repos: ["acme/api"] } }]);
+    await expect.poll(() => db.patched).toEqual([{ id: "r3", body: { text: "Never add a dependency without saying why.", repos: ["acme/api"] } }]);
     await expect(list).toContainText("Never add a dependency without saying why.");
 
     // Remove.

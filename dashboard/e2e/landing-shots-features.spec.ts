@@ -168,8 +168,9 @@ test("strategies: every strategy, its budget and why it moved", async ({ page })
   await page.goto("/learning?view=details&section=strategies");
   const board = page.getByTestId("strategy-board");
   await expect(board).toBeVisible();
-  // The first row of agents: the coder and the reviewer, ending on a whole card.
-  await capture(page, "strategies", undefined, (await bottomOf(page.getByTestId("strategy-agent-coder"))) + 16);
+  // The first row of agents, the coder and the reviewer, down to the last
+  // strategy still in use.
+  await captureArea(page, "strategies", page.getByTestId("strategy-board"), await topOf(page.getByTestId("strategy-agent-coder")), await bottomOf(page.getByTestId("strategy-coder-model_stronger")), 12);
 });
 
 // The Learning overview: the share of its work the team kept against the
