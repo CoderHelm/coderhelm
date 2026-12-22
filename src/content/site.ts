@@ -2289,9 +2289,9 @@ const runOnYourMachine: Page = {
           type: "table",
           head: ["Part of the run", "Where it runs"],
           rows: [
-            ["Plan", "CoderHelm reads the ticket and the code and writes the plan, as for any ticket."],
+            ["Plan", "Claude Code on your machine reads the code and writes the plan. CoderHelm reads the ticket and picks the repository."],
             ["Code", "Claude Code on your machine, in a new worktree of your clone or its own copy of the repo, never your checkout."],
-            ["Check", "CoderHelm checks the work again in a clean copy before anything reaches GitHub."],
+            ["Check", "Your machine runs your checks in a fresh copy of the finished commit and reviews the change. CoderHelm scans it for secrets, and your repository's own CI decides."],
             ["Pull request", "CoderHelm opens it as its GitHub App, with you as the author."],
           ],
         },
@@ -2372,8 +2372,8 @@ const runOnYourMachine: Page = {
           type: "faq",
           items: [
             { q: "Which Claude plans work?", a: "Claude Code signed in with a personal Claude plan, a Team or Enterprise seat, an API key, or Amazon Bedrock or Vertex, whichever your team's admin allows. CoderHelm runs use their own Claude settings folder, so your own hooks, plugins and history stay yours." },
-            { q: "Who plans the work, and who checks it?", a: "CoderHelm plans every ticket and checks the work again, as it does for a ticket in its cloud. Your own Claude Code writes the code from that plan, on your machine." },
-            { q: "What does it cost?", a: "The code is written with your own Claude plan's tokens, not the team's, and the run page shows the tokens each run used. If your plan hits its limit, the run says so and you choose: run it in the cloud now, or wait for the reset." },
+            { q: "Who plans the work, and who checks it?", a: "Your own Claude Code plans, writes, tests and reviews the change on your machine. CoderHelm scans it, opens the pull request, and your repository's own CI decides. Real merge conflicts, rebuilt lockfiles and the checks of a ticket across several repositories still run in CoderHelm's cloud. A team that wants a second look can have the cloud run the checks again." },
+            { q: "What does it cost?", a: "The planning, coding and review use your own Claude plan's tokens. They never count toward your team's CoderHelm budget, and the run page shows the tokens each run used. If your plan hits its limit, the run says so and you choose: run it in the cloud now, or wait for the reset." },
             { q: "Which computers does it run on?", a: "macOS and Linux. On Windows, use WSL2. It needs Claude Code and a GitHub account linked to CoderHelm." },
             { q: "Does it change the files I'm working on?", a: "No. Each run works in its own copy: a new worktree of your clone at the base branch, or CoderHelm's own clone. Your branch and uncommitted work are never touched. Local files you choose, like .env.local, are copied in and never uploaded." },
             { q: "Can our admins turn it off or narrow it?", a: "Yes. In Settings, Agent approvals, Local runs, an admin chooses Off, Allowed or Preferred, for some repos and people, sees every machine on the team, and can pause all local runs at once." },

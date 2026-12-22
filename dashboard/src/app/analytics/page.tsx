@@ -18,6 +18,7 @@ import { ChartCard, ChartTip, SERIES, Table, axis, delta, shortDay } from "@/com
 import { DecisionsSection } from "./decisions";
 import { SecuritySection } from "./security";
 import { InfraSecuritySection } from "./infra-security";
+import { MachineUseSection } from "./machine-use";
 import { TokenTiles, TokenUseSection } from "./token-use";
 import { CHART } from "@/lib/tokens";
 import { runHref } from "@/lib/links";
@@ -327,7 +328,12 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
           <p className="mt-10 rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">No comparison for this period yet.</p>
         ))}
 
-      {tab === "tokens" && <TokenUseSection tu={data.token_use} span={span} vs={vs} />}
+      {tab === "tokens" && (
+        <>
+          <TokenUseSection tu={data.token_use} span={span} vs={vs} />
+          <MachineUseSection mu={data.machine_use} span={span} vs={vs} />
+        </>
+      )}
 
       {tab === "reliability" && (
         <>

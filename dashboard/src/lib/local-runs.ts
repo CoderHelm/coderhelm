@@ -421,6 +421,8 @@ export interface LocalRunsPolicy {
   data?: DataPolicy;
   /** The local self-review before upload; on by default. Advisory. */
   local_review?: boolean;
+  /** "Check again in the cloud": the cloud also runs a finished change's checks in its sandbox. Off by default. */
+  cloud_recheck?: boolean;
   /** "People's own setup": on unless an admin turns it off. */
   own_setup?: SetupPolicy;
   /** "People's own MCP servers": on unless an admin turns it off or names the only servers allowed. */

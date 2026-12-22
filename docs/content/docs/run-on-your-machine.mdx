@@ -259,7 +259,25 @@ The top of the run page says where the code gets written, and why. A reason read
 
 A run's first step, reading the ticket and its comments and picking the repo, always happens on CoderHelm's servers, before anything is decided about where the plan and the code go. While it does, the top of the run page says **Reading the ticket**, and "Choosing a repository" while a Jira ticket's repo isn't picked ("Choosing repositories" for a ticket that names several): no machine is named before its repo is known. Once the repo is picked and your Mac is ready for it, it adds "Your Mac takes the plan and code next" (or "Your Mac codes it after the plan" when CoderHelm writes the plan), or the assignee's name for someone else's Mac. Otherwise it names no place yet; the place shows once the plan starts.
 
-The plan is written on your machine or in the cloud. The code is written on your machine. The second check and the pull request are always CoderHelm's. **Why here** gives the reason in one line.
+The plan is written on your machine or in the cloud. The code is written on your machine. CoderHelm opens the pull request. **Why here** gives the reason in one line.
+
+### What runs where
+
+A run on your machine does its reading, thinking and checking there, on your own Claude plan. CoderHelm's cloud keeps the small steps that need the server.
+
+| On your machine | In CoderHelm's cloud |
+| --- | --- |
+| Reading the code and writing the plan. If the plan lacks something, your machine is asked once more. | Reading the ticket and picking its repository |
+| Writing the code | Deciding which machine takes the run |
+| The checks your repository's CI runs, once more in a fresh copy of the finished commit, with the change's tests run without the change too | Scanning the change for secrets, protected paths and size |
+| Reviewing the change, for security too | Opening and updating the pull request |
+| Fixes for red CI and review comments | Watching your repository's own CI, and merging by your team's rules |
+
+**Your repository's CI decides.** What your machine found shows on the pull request as its own result, never as a CI pass. When no CI job covers a check, the pull request says so, and CoderHelm merges it only after someone else approves it. A check that failed on your machine and that no CI job runs is merged by a person.
+
+**Check again in the cloud** is a team setting, off by default. With it on, CoderHelm's cloud runs the checks once more before the pull request opens. An older CoderHelm on your machine doesn't make the fresh copy, so the cloud runs the checks for it and the run's log says so. Runners update themselves between runs.
+
+A real merge conflict, and a lockfile rebuilt after a dependency changed, still happen in the cloud. So do the checks of a ticket that changes several repositories. If your team uses CoderHelm's reviewer, it reviews these pull requests as it does anyone's.
 
 While the run works, the plan's tasks tick off as your machine reports. You answer Claude's questions on the run page, from any device.
 
@@ -274,7 +292,7 @@ Each state says what happened and what you can do:
 | Dana's MacBook stopped reporting | The machine went quiet, maybe asleep. The cloud carries on from its last save. | Send to cloud now, or Keep waiting |
 | Claude has a question for you | The run waits for your answer. | Answer it |
 | Dana's Claude plan hit its limit | Claude stopped until the plan resets. | Run in cloud now, or Wait for the reset |
-| Tests failed on CoderHelm | They passed on the machine but failed in a clean copy. Nothing was pushed. | Fix on my machine, or Fix in the cloud |
+| Tests failed on CoderHelm | The cloud checked the work again (an older runner, or **Check again in the cloud** is on) and it failed. Nothing was pushed. | Fix on my machine, or Fix in the cloud |
 | This change also edits a file the plan didn't name | Nothing is pushed until you choose. | Keep them, or drop each file |
 | CoderHelm didn't accept this change | It changes what runs can't change, or adds what looks like a secret. Nothing was pushed. | Fix in the cloud, or on your machine |
 | Moved to CoderHelm's cloud | The machine slept past the wait. Nothing was lost. | Open on my machine |
@@ -296,6 +314,10 @@ When you're done, choose **Give it back**, or run `coderhelm giveback FWY-412`. 
 ### Start from your current work
 
 Already started a ticket? Run `coderhelm start FWY-412 --from-here` inside your clone. It shows your branch and changed files, and asks once. The run starts from your branch and uncommitted changes, on this machine, within a day. CoderHelm takes a snapshot, so your branch and files are never touched.
+
+### Tokens on your Claude plan
+
+The tokens a run uses on your machine are kept apart from what it uses in the cloud. They never count toward a run's limit, a daily limit, your team's monthly budget or a bill, and a cloud limit never pauses work already on your machine. The run page shows both places. **Analytics, Token use** shows them for the team and for you, by day and by month, in their own series and never added to cloud use.
 
 ## Follow-ups on your pull request
 
@@ -619,7 +641,7 @@ Claude fixes the notes it agrees with and says why it left the rest. The run pag
 
 ![The local review on the run page: three notes, one fixed by the run, two left with their file, line and severity](/images/local-runs/local-review.png)
 
-The local review is advice. It never approves or blocks. CoderHelm's reviewer still reviews the pull request, and skips what's already fixed. Learning never scores local notes. To save the tokens, turn off **Review my change before it uploads** in the machine's settings.
+The local review is advice. It never approves or blocks. If your team uses CoderHelm's reviewer, it still reviews the pull request, and skips what's already fixed. Learning never scores local notes. To save the tokens, turn off **Review my change before it uploads** in the machine's settings.
 
 ## Use my MCP servers
 
@@ -849,6 +871,7 @@ The settings:
 - **Runs on people's machines**: Off, Allowed or Preferred. Off keeps everything in the cloud. Allowed and Preferred turn it on after setup, and each person can turn it off. Choose the repos and people it applies to.
 - **When the machine is asleep, off, busy or not ready**: wait for the machine (the default); wait, then the cloud; or the cloud at once.
 - **Claude accounts allowed**: Team or Enterprise seats, API keys, Bedrock or Vertex, and personal plans.
+- **Check again in the cloud**: whether CoderHelm's cloud runs a finished change's checks once more before the pull request opens. Off by default: the machine checks a fresh copy, and your repository's CI decides.
 - **Follow-through**: where follow-ups go, and the daily local rounds per pull request and per person. Also how long a round waits behind another ticket, 30 minutes by default.
 - **Sessions, fixes and versions**: whether repo copies are kept between runs, and whether fix rounds may run on machines. Also the lowest Claude Code and runner versions. A machine below them gets no tickets, and its owner sees the fix.
 - **Isolation**: Claude Code's sandbox. A team that picks a container keeps runs in the cloud, since containers aren't available yet.
