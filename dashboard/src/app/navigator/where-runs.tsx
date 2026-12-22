@@ -7,21 +7,24 @@
 import { CloudIcon, LaptopIcon } from "@/components/icons";
 import { Ico, WhereChip } from "@/components/local/parts";
 import { SectionHeading } from "@/components/page";
-import type { CourseItem } from "@/lib/navigator";
+import { itemPlace, type CourseItem } from "@/lib/navigator";
+import { placeWords } from "@/lib/run-place";
 
 export function WhereRuns({ items }: { items: CourseItem[] }) {
-  const on = items.filter((i) => i.runs_on);
+  const on = items.flatMap((i) => {
+    const place = i.runs_on ? itemPlace(i) : null;
+    return place ? [{ task: i.runs_on!.task, offline: i.runs_on!.offline, place }] : [];
+  });
   if (!on.length) return null;
-  const local = on.filter((i) => i.runs_on!.executor === "local");
-  const cloud = on.filter((i) => i.runs_on!.executor === "cloud");
-  const byMachine = new Map<string, { person: string; running: number; waiting: number; offline: boolean }>();
+  const local = on.filter((i) => i.place.place === "local");
+  const cloud = on.filter((i) => i.place.place === "cloud");
+  const byMachine = new Map<string, { running: number; waiting: number; offline: boolean }>();
   for (const i of local) {
-    const r = i.runs_on!;
-    const name = r.machine_name || `${r.person_name ?? "Someone"}'s machine`;
-    const e = byMachine.get(name) ?? { person: r.person_name ?? "", running: 0, waiting: 0, offline: false };
-    if (r.task) e.running += 1;
+    const name = placeWords({ ...i.place, waits: false })!.label;
+    const e = byMachine.get(name) ?? { running: 0, waiting: 0, offline: false };
+    if (i.task && !i.place.waits) e.running += 1;
     else e.waiting += 1;
-    e.offline = e.offline || !!r.offline;
+    e.offline = e.offline || !!i.offline;
     byMachine.set(name, e);
   }
   return (
@@ -46,7 +49,7 @@ export function WhereRuns({ items }: { items: CourseItem[] }) {
         </ul>
       )}
       <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-        Where it runs: <WhereChip place="local" label="Machine name" /> a person&rsquo;s laptop, <WhereChip place="cloud" label="CoderHelm cloud" /> CoderHelm&rsquo;s cloud.
+        Where it runs: <WhereChip place="local" label="Your Mac" /> a person&rsquo;s own machine, <WhereChip place="cloud" label="Cloud" /> CoderHelm&rsquo;s cloud.
       </p>
     </section>
   );
