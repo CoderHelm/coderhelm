@@ -156,6 +156,7 @@ export type MachineNoteKind =
   | "ssh_passphrase"
   | "commits_unsigned"
   | "kept_awake"
+  | "services_need_update"
   /** A check the runner couldn't make: the line says which and why. */
   | "unchecked";
 
