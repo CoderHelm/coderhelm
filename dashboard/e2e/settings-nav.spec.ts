@@ -31,11 +31,11 @@ test.describe("the list and its search, as data", () => {
     }
     // Two levels at most: a tab is never the parent of another tab.
     for (const i of SETTINGS_ITEMS) if (i.navUnder) expect(SETTINGS_ITEMS.find((p) => p.href === i.navUnder)?.navUnder, i.href).toBeUndefined();
-    // 16 entries for anyone: hosted has Billing and no install pages, a
+    // 17 entries for anyone: hosted has Billing and no install pages, a
     // self-hosted install the install pages and no Billing. Notifications and
     // Security are entries of their own, so notifications are found at once.
-    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.selfHostOnly).length).toBe(16);
-    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.billing).length).toBe(16);
+    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.selfHostOnly).length).toBe(17);
+    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.billing).length).toBe(17);
     // What moved out of Settings is no longer in its list.
     for (const href of ["/skills", "/connections", "/settings/connected-apps", "/settings/alerts", "/alerts/routes"]) expect(settingsItemFor(href), href).toBeUndefined();
   });
@@ -184,8 +184,16 @@ test("on a short window the menu says how many more are below, and a tab page ma
   await page.goto("/settings/notifications");
   const more = page.getByTestId("settings-more-below");
   await expect(more).toHaveText(/^\d+ more below$/);
+  // Each press goes to the next group out of view, so fewer are left, down to the last entry.
+  const left = async () => ((await more.count()) ? parseInt(await more.innerText(), 10) : 0);
+  const before = await left();
   await more.click();
-  await expect(menu(page).getByRole("link", { name: "Webhooks" })).toBeInViewport();
+  await expect.poll(left).toBeLessThan(before);
+  const last = menu(page).getByRole("link", { name: "Webhooks" });
+  await expect(async () => {
+    if (await more.count()) await more.click({ timeout: 1000 });
+    await expect(last).toBeInViewport({ timeout: 1000 });
+  }).toPass();
   // A tab page marks its entry, and the entry is scrolled into view.
   await page.goto("/settings/deliveries");
   await expect(menu(page).getByRole("link", { name: "Webhooks" })).toHaveAttribute("aria-current", "page");

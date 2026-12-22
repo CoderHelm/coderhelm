@@ -4,7 +4,7 @@ import { normalizePath, type Crumb } from "@/lib/routes";
 import { CardIcon } from "./billing/card-icon";
 import {
   BellIcon, BookIcon, CpuIcon, LaptopIcon, DatabaseIcon, GitBranchIcon, KeyIcon, LifeBuoyIcon,
-  LockIcon, PenIcon, PlanIcon, PluginIcon, RepeatIcon, ShieldCheckIcon, ShieldIcon, TargetIcon, UsersIcon, WrenchIcon,
+  LockIcon, PenIcon, PlanIcon, PluginIcon, ChatIcon, RepeatIcon, ShieldCheckIcon, ShieldIcon, TargetIcon, UsersIcon, WrenchIcon,
 } from "./icons";
 
 /** Keys for the small "current value" line some items show on the hub. */
@@ -94,6 +94,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     label: "Connections",
     items: [
       { href: "/settings/integrations", title: "Integrations", description: "GitHub, Jira, AWS, chat and MCP servers, and whether each works.", keywords: "github jira aws slack teams websites domains mcp servers connected accounts sentry linear notion", icon: <PluginIcon />, view: "view_integrations", edit: "integrations", status: "integrations" },
+      { href: "/settings/chat", title: "Slack and Teams", description: "Let people give CoderHelm work from a channel, and link your own account.", keywords: "slack microsoft teams chat channel mention bot thread link account", icon: <ChatIcon />, view: "view_integrations", edit: "integrations" },
       { href: "/data-sources", title: "Data sources", description: "Live systems CoderHelm may read while it works. Read only.", keywords: "database read only reviewer team tools", icon: <DatabaseIcon />, view: "data_sources", edit: "data_sources", status: "dataSources" },
       { href: "/settings/webhooks", title: "Webhooks", description: "Send CoderHelm's events to your own systems, and see every delivery.", keywords: "outgoing endpoint events signing secret", icon: <RepeatIcon />, view: "webhooks", edit: "webhooks", tabs: "webhooks" },
       { href: "/settings/deliveries", title: "Deliveries", description: "Every event in and message out, and the ones that failed.", keywords: "failed webhook email messages log", icon: <RepeatIcon />, view: "integrations", edit: "integrations", status: "deliveries", navUnder: "/settings/webhooks", tabs: "webhooks" },

@@ -1,0 +1,66 @@
+---
+title: Slack and Teams
+description: Give CoderHelm work from a Slack or Microsoft Teams channel, answer its questions, approve its plan and stop it, all in one thread.
+---
+
+Mention CoderHelm in a channel with a task and it starts the work. It answers in that thread with one message, and keeps that message up to date as the run moves: the plan, a question, the pull request, the result.
+
+It is off until an admin connects it. The alert channels you may already have under **Integrations** are separate and keep working as they are.
+
+## In a channel
+
+| You write or press | What happens |
+| --- | --- |
+| `@CoderHelm keep the postcode when an address is edited` | A run starts as you. In a thread, CoderHelm reads the thread first, as background. |
+| `… in fernway/web` | That repository is used. Without one, CoderHelm uses the channel's repository or works it out from the task, and says which. |
+| `… plan first` | The run writes a plan and waits for your OK before it codes. |
+| A reply in the run's thread | It reaches the run as a [message](/concepts/steer-a-run/), or answers its question. No mention needed. |
+| **Approve plan**, **Send answers** or **Stop** | The button does it there. `stop` as a reply works too. |
+| **Change repository** | Only the person who asked can. The run starts again in the new repository, and the old one stops. |
+
+CoderHelm speaks only when it is mentioned or in a run's own thread. When something can't be done, only you see why.
+
+## Who can do what
+
+- **Your account is linked once.** The first time you mention CoderHelm, it sends you a private link. You sign in to CoderHelm and then to Slack or Microsoft, which proves the account is yours. A name or an email address alone never links anyone.
+- **You act as yourself.** What you start, answer, approve or stop follows your [role](/concepts/roles/), counts toward your team's [token limits](/concepts/token-limits/), and is in the audit log.
+- **Guests and people from other companies can't use it.** That is checked with Slack or Microsoft every time.
+- **Shared channels start off.** A channel with people from another company is used only after an admin turns it on.
+- **Other people's words are background.** What others wrote in the thread helps CoderHelm understand the task. It never gives permission or changes a setting.
+
+## Connect Slack
+
+You need someone who can add apps to your Slack workspace, and a CoderHelm member who may change integrations.
+
+1. Open **Settings**, **Slack and Teams** and press **Connect Slack**. If there is an **Add to Slack** button, press it and skip to step 4.
+2. Press **Create it in Slack**. Slack opens with the app's settings filled in. Choose your workspace and create it.
+3. On the app's **Basic Information** page, copy the app ID, client ID, client secret and signing secret into CoderHelm. Press **Save the keys**, then **Add to Slack**.
+4. In Slack, type `/invite @CoderHelm` in each channel you want to use.
+
+The app can read messages in the channels it is invited to, post its own, see who a person is in the workspace, and see the names of the channels.
+
+## Connect Microsoft Teams
+
+You need someone who can register apps in Microsoft Entra, create an Azure Bot, and upload an app in Teams.
+
+1. Open **Settings**, **Slack and Teams** and press **Connect Microsoft Teams**. The steps show the two addresses you need below.
+2. In Microsoft Entra, register an app for accounts in your organization only, with the **Redirect URI** from CoderHelm (type Web). Add a client secret and copy its value.
+3. In Azure, create an **Azure Bot** of type Single Tenant with that app. Paste the **Messaging endpoint** in its configuration, and add the Microsoft Teams channel.
+4. Copy the application ID, tenant ID and client secret into CoderHelm and press **Connect**. CoderHelm tries them with Microsoft before it saves them.
+5. Press **Download the app**. In Teams, choose **Apps**, **Manage your apps**, **Upload an app**, and add it to a team.
+
+In a team it was added to, the app can read channel messages and see who a person is. It has no access to other teams or private chats.
+
+## Channels and repositories
+
+Under **Channels** you see every channel CoderHelm was added to. Turn one off and CoderHelm answers nobody there. Choose a repository and work from that channel goes there, unless someone names another.
+
+## Disconnect
+
+**Disconnect** forgets the keys, the channels and everyone's linked accounts. In Slack it also removes the app from the workspace. In Teams, remove the app from your teams yourself. Runs that already started keep going.
+
+Anyone can unlink their own account on the same page.
+
+## Self-hosted
+
+Self-hosted installs connect the same way, with your own Slack app or Teams bot. Slack and Microsoft must be able to reach your install's API address over HTTPS.
