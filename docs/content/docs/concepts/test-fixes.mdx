@@ -107,6 +107,8 @@ Some checks run only on CI: a visual comparison, a browser test against the prev
 
 The run page then shows one note: the check, its error without storage links, what CoderHelm tried and who acts next.
 
+**Retry** on a run that stopped on a red check goes straight back to that check on the same pull request. It reads the results already on the pull request's latest commit instead of running them again, plans and builds nothing again, and starts from the fixes already tried.
+
 ## Tests are never loosened
 
 A change that makes a test ask less of the app gets one round to put the test back, and then the pull request is blocked. That means removing an assertion, skipping a test or marking it as expected to fail, swapping an exact matcher for a looser one, lowering an expected count, or catching a failing assertion. The one exception is when a lookup shows the expectation itself was wrong, for example because the data or the product changed on purpose. The agent must cite that lookup.

@@ -11,3 +11,4 @@ link: https://docs.coderhelm.com/concepts/test-fixes/#when-ci-stays-red
 - **It remembers what it tried.** Every pushed fix and CI's answer to it are kept on the run. The next round starts from that list and never pushes the same change twice.
 - **It stops for real reasons only.** The check passes, the same failure survives several different fixes, a person must do a named step, or a token limit or the ceiling of automatic pushes is reached. It never stops because one step ran out of time.
 - **One clear note.** The run page says what failed, what was tried and who acts next, with no storage links and no notes that contradict each other.
+- **Retry goes to what was red.** Retry on a run that stopped on a red check goes straight back to it on the same pull request, from the fixes already tried, without planning or building again.
