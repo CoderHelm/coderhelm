@@ -1266,7 +1266,7 @@ function RunDetailInner() {
         }
         lead={
           <span className="[overflow-wrap:anywhere]">
-            {repoChosen(run.repo) ? run.repo : "Choosing a repository…"}
+            {repoChosen(run.repo) ? run.repo : (placement?.repos?.length ?? 0) > 1 ? "Choosing repositories…" : "Choosing a repository…"}
             {run.trigger ? (
               <>
                 {" · "}

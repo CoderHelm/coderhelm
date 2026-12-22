@@ -675,6 +675,10 @@ export interface Placement {
   next?: { plans: boolean } | null;
   /** While it reads the ticket: its repo isn't picked yet, so no machine can be named. */
   choosing_repo?: boolean;
+  /** The repositories the run works in when it spans several (`owner/name`, its own first): its plan's, else the ones its ticket names. Absent or empty: one. */
+  repos?: string[];
+  /** A run across several repositories that codes in the cloud because the machine isn't ready for one of them: that repository (`why` says what it lacks). */
+  blocked_repo?: string;
 }
 
 /** `GET /api/runs/{id}/local`, read once: the local side (null for a run local runs never touched) and where it codes. */
