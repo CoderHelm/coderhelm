@@ -156,6 +156,10 @@ test("a repository chooses whose changes are watched, and automatic fixes start 
   expect(db.posts[0].body).toMatchObject({ after_deploy: "every", after_deploy_hours: 72, after_deploy_auto_fix: false, health_log_groups: ["/ecs/shop-api"] });
   await row.getByRole("button", { name: "None", exact: true }).click();
   await expect(auto).toHaveCount(0);
+  // Hours set through the API or setup still read as the choice they are.
+  db.config = { ...db.config, after_deploy: "every", after_deploy_hours: 48 };
+  await page.reload();
+  await expect(row.getByRole("button", { name: "48 hours" })).toHaveAttribute("aria-pressed", "true");
 });
 
 const MERGED = pr({

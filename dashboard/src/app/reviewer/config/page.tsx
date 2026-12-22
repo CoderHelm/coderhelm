@@ -137,6 +137,9 @@ const AFTER_DEPLOY_HOURS = [
   { value: "72", label: "3 days" },
 ];
 
+/** The three choices, and the hours already set when setup or the API set others. */
+const hoursOptions = (h: number) => (AFTER_DEPLOY_HOURS.some((o) => o.value === String(h)) ? AFTER_DEPLOY_HOURS : [...AFTER_DEPLOY_HOURS, { value: String(h), label: `${h} hours` }]);
+
 const MERGE_METHODS = [
   { value: "squash", label: "Squash" },
   { value: "merge", label: "Merge commit" },
@@ -918,7 +921,7 @@ function ReviewerConfigPage() {
                       {() => (
                         <Segmented
                           label="How long to watch"
-                          options={AFTER_DEPLOY_HOURS}
+                          options={hoursOptions(cfg.after_deploy_hours)}
                           value={String(cfg.after_deploy_hours)}
                           onChange={(v) => set("after_deploy_hours", Number(v))}
                         />
