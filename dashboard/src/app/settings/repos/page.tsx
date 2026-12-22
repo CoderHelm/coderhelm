@@ -534,6 +534,16 @@ function RepoPanel({
           {showSetup && (
             <>
               <PanelSection
+                title="Cloud environment"
+                help="Versions, services such as Postgres, setup steps and secrets. CoderHelm copies your CI job when you set nothing."
+                action={
+                  <Link href={`/settings/repos/environment?repo=${encodeURIComponent(repo.name)}`} className={buttonClass("secondary", "sm")} aria-label={`Open the cloud environment of ${repo.name}`}>
+                    Open
+                  </Link>
+                }
+                testId="repo-cloud-env"
+              />
+              <PanelSection
                 title="Staging content"
                 help="Lets CoderHelm update the staging CMS content your end-to-end tests read. Never production."
                 action={setupButton(!!staging?.configured, "Staging content", "staging")}

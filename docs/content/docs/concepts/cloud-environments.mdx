@@ -1,0 +1,68 @@
+---
+title: Cloud environments
+description: What a repository's commands run in when CoderHelm works in the cloud, how CoderHelm works it out from your repository, and how to change it, try it and take it back.
+---
+
+When CoderHelm works on a ticket in the cloud, it runs your repository's own install, build and tests. A cloud environment is what those commands run in: language versions, services such as Postgres, setup steps, values and secrets.
+
+Most teams set nothing. CoderHelm copies the CI job that runs your tests and, when that job uses Postgres, MySQL or Redis, starts them too. Save an environment when CI can't tell it enough, or when you want runs to start with everything installed.
+
+Runs on a person's own machine use that machine. Nothing here changes them.
+
+## Set one up
+
+Open **Settings**, **Repositories**, pick the repository, then **Cloud environment**.
+
+1. **Look at what CoderHelm read.** The page starts from your CI job, compose file, version files and lock files. **Where this came from** names the file behind each line, and **Not included** lists what CoderHelm can't start itself.
+2. **Change what you need.** See the table below.
+3. **Try it without saving.** CoderHelm builds it from your default branch and shows each step and check. Runs don't use a try.
+4. **Save.** CoderHelm builds it. Runs use it once a build works.
+
+| Part | What it is |
+|---|---|
+| **Language versions** | Node, Python, Go, Java, Ruby, Rust, Bun or Deno, such as `22` or `3.12`. |
+| **Services** | One each of Postgres, MySQL and Redis, beside every command. Postgres can take a version. A host name such as `db` works when your settings don't say `localhost`. |
+| **System packages** | Ubuntu package names, such as `libpq-dev`. |
+| **Setup steps** | Commands run once, in order, on your default branch: install packages, fill a test database. A step can run in a folder, for a repository with several apps. |
+| **Values** | Plain settings every command sees. |
+| **Checks** | Commands that show the environment works, such as `npm test`. |
+| **Machine size** | Small, medium or large. A larger one costs more for every minute it runs. |
+
+### A default for the whole team
+
+**Default cloud environment** holds what every repository starts from. A repository's own versions, values and services win over the default's, its packages are added, and its steps run after the default's. Each repository picks up a changed default with its next run.
+
+## How it is built
+
+CoderHelm runs your steps on the default branch, then keeps what they left behind: the tools, the installed packages and the services' data. Each command of a run starts from that.
+
+- **It is built again** when you save, and when a run finds that the default branch's lock files changed. That run uses the environment there is; the new one is for the next.
+- **A failed build changes nothing.** Runs keep the last one that worked. The team is told once, with the step that failed and its last lines.
+- **A failing check doesn't stop it.** If setup worked and a check fails, the check fails on your default branch as it is. The page shows it, and runs can use the environment.
+- **A pull request with its own lock files** gets the setup steps run again on top, except the ones that need a secret.
+- **A ticket in several repositories** uses each repository's own environment.
+- **An environment that wasn't built again for 30 days** is removed and built again when a run next needs it.
+
+Every version you save is kept under **History**. **Go back to this** saves an earlier one again.
+
+## Secrets
+
+A setup step sometimes needs a token, for example to install from a private package registry. Save it under **Secrets** and tick it on the step that needs it.
+
+- Only the steps you tick get it, and only when CoderHelm builds your default branch.
+- The commands of a run, a pull request's code and the agent never get it, whoever started the run.
+- It is stored encrypted. Nobody can read it back, on the page or through the API.
+- It is hidden from the build's output. If a step leaves it in a file, such as a token written to `.npmrc`, the build fails and names the file, and nothing is kept.
+
+A secret has at least 8 characters. Only admins see or change cloud environments, and every change is in the audit log.
+
+## Keeping teams apart
+
+What was built for one team is stored under that team's own folder. A build gets a short-lived link to its own repository's environment and to nothing else. CoderHelm checks that the file is the one it kept before unpacking it.
+
+## Limits
+
+- Postgres, MySQL and Redis run as programs. Containers and compose files aren't started; the page lists any it found.
+- An environment holds at most 4 GB, compressed.
+- A build may take 40 minutes.
+- Your team's [allowed hosts](/concepts/agent-permissions#the-sandbox) apply to setup steps too. Language versions come from GitHub and each language's own download site, and system packages from Ubuntu's archive. When the list refuses one, the page names it, so you can allow it.
