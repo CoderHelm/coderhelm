@@ -9,7 +9,7 @@ import { RoleGuard } from "@/components/role-guard";
 import { Callout } from "@/components/callout";
 import { Skeleton } from "@/components/skeleton";
 import { StatusText, Time } from "@/components/list";
-import { primaryButton, secondaryButton } from "@/components/ui";
+import { linkButton, primaryButton, secondaryButton } from "@/components/ui";
 import { ExternalLinkIcon } from "@/components/icons";
 import { Problem } from "@/components/problem";
 import { Page, PageHeader, cardClass } from "@/components/page";
@@ -17,6 +17,7 @@ import { statusLook, stopperName } from "../status";
 import { GATE_ACTION_LABEL } from "../gate-control";
 import { isSessionId, sessionHref } from "../session/session";
 import { prUrlOrRepo } from "@/lib/links";
+import { KeepReadyCard } from "@/components/keep-ready/card";
 
 // One PR's auto-merge: what it waits on, who stopped it, every stop and
 // re-arm, and one button to stop or re-arm it. The PR's status comment links
@@ -171,10 +172,16 @@ function GatePage() {
         }
       />
 
+      <KeepReadyCard repo={gate.repo} number={gate.pr_number} open={!finished} />
+
       {!gate.auto_merge && (
-        <Callout variant="neutral" title="Auto-merge is off for this repo">
-          <p>There is nothing to stop or re-arm. Turn it on in the repo&apos;s Reviewer settings.</p>
-        </Callout>
+        <p className="text-sm text-fg-muted" data-testid="auto-merge-off">
+          Auto-merge is off for this repo. Turn it on in{" "}
+          <Link href={`/reviewer/config?repo=${encodeURIComponent(gate.repo)}#merge`} className={linkButton}>
+            Reviewer settings
+          </Link>
+          .
+        </p>
       )}
 
       {stopped && g?.stopped && (
@@ -232,9 +239,9 @@ function GatePage() {
         </section>
       )}
 
-      <section className={cardClass} aria-labelledby="gate-checklist-title">
-        <h2 id="gate-checklist-title" className="text-sm font-medium text-fg">What it waits on</h2>
-        {checklist.length ? (
+      {checklist.length > 0 && (
+        <section className={cardClass} aria-labelledby="gate-checklist-title">
+          <h2 id="gate-checklist-title" className="text-sm font-medium text-fg">What it waits on</h2>
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {checklist.map((c, i) => {
               const m = MARKS[c.mark] ?? MARKS.waiting;
@@ -247,16 +254,12 @@ function GatePage() {
               );
             })}
           </ul>
-        ) : (
-          <p className="mt-1 text-sm text-fg-muted">
-            {g ? "Nothing to show yet for this commit." : "Auto-merge hasn't started on this pull request yet."}
-          </p>
-        )}
-      </section>
+        </section>
+      )}
 
-      <section className={cardClass} aria-labelledby="gate-history-title">
-        <h2 id="gate-history-title" className="text-sm font-medium text-fg">Stops and re-arms</h2>
-        {controls.length ? (
+      {controls.length > 0 && (
+        <section className={cardClass} aria-labelledby="gate-history-title">
+          <h2 id="gate-history-title" className="text-sm font-medium text-fg">Stops and re-arms</h2>
           <ol className="mt-2 flex flex-col divide-y divide-line text-sm" data-testid="gate-history">
             {controls.map((c, i) => (
               <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 text-fg-muted">
@@ -270,10 +273,8 @@ function GatePage() {
               </li>
             ))}
           </ol>
-        ) : (
-          <p className="mt-1 text-sm text-fg-muted">No one has stopped or re-armed it.</p>
-        )}
-      </section>
+        </section>
+      )}
     </Page>
   );
 }

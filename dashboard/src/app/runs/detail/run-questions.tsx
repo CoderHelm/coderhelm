@@ -3,7 +3,8 @@
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { api, ApiError, type RunAnswer, type RunDetail, type RunQuestion } from "@/lib/api";
-import { buttonClass, fullWidthOnPhone, inputClass, linkButton, primaryButton } from "@/components/ui";
+import { AnswerBox } from "@/components/answer-box";
+import { buttonClass, fullWidthOnPhone, linkButton, primaryButton } from "@/components/ui";
 import { ExternalLinkIcon } from "@/components/icons";
 import { Time } from "@/components/list";
 import { useToast } from "@/components/toast";
@@ -21,9 +22,6 @@ import { AwsGrantQuestion } from "./aws-grant-question";
  * when it does.
  */
 type WithDefault = RunQuestion & { default_answer?: string | null; default_at?: string | null };
-
-/** The longest answer the gateway takes. */
-const MAX_ANSWER = 4000;
 
 function ticketWord(source?: string) {
   return source === "jira" ? "Jira ticket" : "issue";
@@ -159,10 +157,20 @@ export function RunQuestions({
                 </p>
               )}
               {canAnswer && (
-                <div className="mt-3">
-                  <label htmlFor={boxId} className="mb-1 block text-sm font-medium text-fg">
-                    {many ? `Your answer to question ${i + 1}` : "Your answer"}
-                  </label>
+                <AnswerBox
+                  id={boxId}
+                  boxRef={i === 0 ? firstBox : undefined}
+                  label={many ? `Your answer to question ${i + 1}` : undefined}
+                  placeholder={many ? "Leave blank if you don't know" : undefined}
+                  value={answers[q.id] ?? ""}
+                  onChange={(v) => {
+                    setAnswers((a) => ({ ...a, [q.id]: v }));
+                    if (error) setError(null);
+                  }}
+                  errorId={error ? errorId : undefined}
+                  invalid={!!error && !written.length}
+                  disabled={busy}
+                >
                   {!!q.suggestions?.length && (
                     <div
                       className="mb-2 flex flex-wrap items-center gap-2"
@@ -186,26 +194,7 @@ export function RunQuestions({
                       ))}
                     </div>
                   )}
-                  <textarea
-                    id={boxId}
-                    ref={i === 0 ? firstBox : undefined}
-                    rows={3}
-                    maxLength={MAX_ANSWER}
-                    value={answers[q.id] ?? ""}
-                    onChange={(e) => {
-                      setAnswers((a) => ({ ...a, [q.id]: e.target.value }));
-                      if (error) setError(null);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit();
-                    }}
-                    aria-describedby={error ? errorId : undefined}
-                    aria-invalid={error && !written.length ? true : undefined}
-                    disabled={busy}
-                    placeholder={many ? "Leave blank if you don't know" : "Type your answer"}
-                    className={`${inputClass} min-h-20 resize-y`}
-                  />
-                </div>
+                </AnswerBox>
               )}
             </li>
           );
