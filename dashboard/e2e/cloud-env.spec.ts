@@ -51,7 +51,7 @@ const SAVED = {
   saved: saved(3),
   version: 3,
   secrets: [SECRET],
-  in_use: { env: ENV, commit: "4be1c02aa", at: iso(300), bytes: 410_000_000 },
+  in_use: { env: { ...ENV, steps: ENV.steps.slice(0, 1) }, commit: "4be1c02aa", at: iso(300), bytes: 410_000_000 },
   builds: [FAILED],
 };
 
@@ -116,41 +116,84 @@ async function shots(page: Page, name: string) {
   await page.setViewportSize({ width: 1440, height: 1000 });
 }
 
-test("with nothing saved the page shows what was read, tries it, then saves it", async ({ page }) => {
+test("with nothing saved the page is a short summary that can be tried, edited and saved", async ({ page }) => {
   const api = await mock(page, EMPTY);
   await page.goto(PAGE);
-  await expect(page.getByTestId("cloud-env-in-use")).toContainText("Runs copy your CI job");
-  await expect(page.getByLabel("node version")).toHaveValue("22");
-  await expect(page.getByText("elasticsearch")).toBeVisible();
-  await page.getByText("Where this came from").click();
-  await expect(page.getByText(".github/workflows/ci.yml").first()).toBeVisible();
+  const box = page.getByTestId("cloud-env-summary");
+  await expect(box).toContainText("Node 22, Postgres 16, 1 system package, 2 setup steps, 1 value, 1 check, medium machine");
+  await expect(box).toContainText("Runs copy your CI job now. Services such as Postgres start only once an environment is saved.");
+  await expect(box).toContainText("Postgres running");
+  await expect(box).toContainText("elasticsearch");
+  await expect(page.getByTestId("cloud-env-editor")).toHaveCount(0);
+  await expect(page.locator("main input, main textarea")).toHaveCount(0);
   await shots(page, "cloud-env-proposed");
+  await box.getByText("Read from .github/workflows/ci.yml").click();
+  await expect(box.getByRole("listitem").first()).toContainText("Node 22 from .github/workflows/ci.yml");
+  await box.getByText("Read from .github/workflows/ci.yml").click();
 
-  await page.getByRole("button", { name: "Try it without saving" }).click();
-  await expect(page.getByTestId("cloud-env-build")).toHaveAttribute("data-stage", "ready", { timeout: 15_000 });
+  await page.getByRole("button", { name: "Try it" }).click();
+  const result = page.getByTestId("cloud-env-build");
+  await expect(result).toHaveAttribute("data-stage", "ready", { timeout: 15_000 });
   await expect(page.getByText("Tried, not saved")).toBeVisible();
   await shots(page, "cloud-env-tried");
   expect(api.sent.map((s) => s.what)).toEqual(["POST /api/cloud-env/try"]);
+
+  await page.getByRole("button", { name: "Edit" }).click();
+  // The result stays above the form it belongs to.
+  const [above, form] = [await result.boundingBox(), await page.getByTestId("cloud-env-editor").boundingBox()];
+  expect(above!.y + above!.height).toBeLessThanOrEqual(form!.y);
+  await shots(page, "cloud-env-edit");
+  for (const row of await page.getByTestId("cloud-env-step").all()) {
+    const [field, remove] = [await row.getByLabel("Folder").boundingBox(), await row.getByRole("button", { name: /^Remove/ }).boundingBox()];
+    expect(Math.abs(field!.y + field!.height / 2 - (remove!.y + remove!.height / 2))).toBeLessThanOrEqual(1);
+  }
 
   await page.getByLabel("node version").fill("x");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("cloud-env-error")).toContainText("isn't a version for node");
   await page.getByLabel("node version").fill("24");
+  await expect(box).toContainText("Node 24");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("cloud-env-in-use")).toContainText("until this is built");
+  await expect(box).toContainText("until this is built");
+  await expect(page.getByTestId("cloud-env-editor")).toHaveCount(0);
   const body = api.sent.at(-1)!.body as { env: typeof ENV; repo: string; version: number };
   expect(body.repo).toBe("fernway/shop");
   expect(body.env.tools.node).toBe("24");
   expect(body.env.steps[1]).toEqual(PROPOSAL.env.steps[1]);
 });
 
+test("the form holds only what is set, and Add brings in the rest", async ({ page }) => {
+  const only = { tools: { node: "22" }, packages: [], services: [], steps: [], env: {}, size: null, checks: ["npm test"] };
+  await mock(page, { ...EMPTY, saved: saved(1, { env: only }), version: 1 });
+  await page.goto(PAGE);
+  await page.getByRole("button", { name: "Edit" }).click();
+  const form = page.getByTestId("cloud-env-editor");
+  await expect(form.getByRole("heading")).toHaveText(["Language versions", "Checks"]);
+  await expect(form.getByLabel("Machine size")).toBeHidden();
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Service", "System packages", "Setup step", "Value"]);
+  await page.screenshot({ path: path.join(SHOTS_DIR, "cloud-env-add-1280.png") });
+  await page.getByRole("menuitem", { name: "Setup step" }).click();
+  await expect(form.getByTestId("cloud-env-step").getByLabel("Name")).toBeFocused();
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("menuitem", { name: "System packages" }).click();
+  await expect(form.getByLabel("System packages")).toBeFocused();
+  await form.getByText("Machine size: medium").click();
+  await expect(form.getByLabel("Machine size")).toBeVisible();
+  await shots(page, "cloud-env-edit-short");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.getByTestId("cloud-env-summary")).toContainText("Node 22, 1 check, medium machine");
+});
+
 test("a failed build says runs keep the one that worked, with its last lines", async ({ page }) => {
   await mock(page, SAVED);
   await page.goto(PAGE);
-  const box = page.getByTestId("cloud-env-in-use");
+  const box = page.getByTestId("cloud-env-summary");
   await expect(box).toContainText("runs keep the one that worked");
   await expect(box).toContainText("gift_notes");
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await expect(box).toContainText("Runs now use: Node 22, Postgres 16, 1 system package, 1 setup step");
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
   await shots(page, "cloud-env-failed");
 });
 
@@ -167,13 +210,16 @@ test("a secret goes in and is only ever a name after that", async ({ page }) => 
   const api = await mock(page, EMPTY);
   await page.goto(PAGE);
   const box = page.getByTestId("cloud-env-secrets");
-  await expect(box).toContainText("Your CI job uses PACKAGES_TOKEN");
-  await box.getByLabel("Name").fill("PACKAGES_TOKEN");
+  await expect(box).toContainText("Your CI uses PACKAGES_TOKEN");
+  await box.getByRole("button", { name: "Add PACKAGES_TOKEN" }).click();
+  await expect(box.getByLabel("Name")).toHaveValue("PACKAGES_TOKEN");
+  await shots(page, "cloud-env-secret");
   await box.getByLabel("Value", { exact: true }).fill("fixture-not-a-real-value");
   await box.getByRole("button", { name: "Save secret" }).click();
-  await expect(box.getByLabel("Value", { exact: true })).toHaveValue("");
+  await expect(box.getByLabel("Value", { exact: true })).toHaveCount(0);
   await expect(box.getByRole("button", { name: "Remove PACKAGES_TOKEN" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText("fixture-not-a-real-value");
+  await page.getByRole("button", { name: "Edit" }).click();
   await expect(page.getByTestId("cloud-env-step").first().getByRole("checkbox")).not.toBeChecked();
   expect(api.sent[0].body).toEqual({ repo: "fernway/shop", name: "PACKAGES_TOKEN", value: "fixture-not-a-real-value" });
 });
@@ -182,8 +228,8 @@ test("the team's default has no builds of its own, and a repository links to its
   await mock(page, { repo: "", saved: null, version: 0, secrets: [] });
   await page.goto("/settings/repos/environment");
   await expect(page.getByRole("heading", { name: "Default cloud environment" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Try it without saving" })).toHaveCount(0);
-  await expect(page.getByTestId("cloud-env-in-use")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Try it" })).toHaveCount(0);
+  await expect(page.getByTestId("cloud-env-summary")).toContainText("No default is set");
   await shots(page, "cloud-env-default");
   await page.goto("/settings/repos?repo=fernway%2Fshop");
   await expect(page.getByTestId("repo-cloud-env").getByRole("link", { name: "Open the cloud environment of fernway/shop" })).toHaveAttribute("href", /environment\/?\?repo=fernway%2Fshop/);

@@ -127,3 +127,6 @@ export function envSummary(e: CloudEnv): string {
     ...count(e.checks.length, "check", "checks"),
   ].join(", ");
 }
+
+/** A line of what was read, with a language's own name: "node 22" is "Node 22". */
+export const reasonText = (what: string) => what.replace(/^(\w+)(?= [\d.]+$)/, (w) => LANGUAGE_NAMES[w] ?? w);

@@ -13,10 +13,12 @@ Runs on a person's own machine use that machine. Nothing here changes them.
 
 Open **Settings**, **Repositories**, pick the repository, then **Cloud environment**.
 
-1. **Look at what CoderHelm read.** The page starts from your CI job, compose file, version files and lock files. **Where this came from** names the file behind each line, and **Not included** lists what CoderHelm can't start itself.
-2. **Change what you need.** See the table below.
-3. **Try it without saving.** CoderHelm builds it from your default branch and shows each step and check. Runs don't use a try.
+1. **Look at what CoderHelm found.** The page opens with a short summary, such as "Node 22, Postgres 16, 2 setup steps, 1 check, medium machine". It says what runs use now, what saving would change, which files it was read from, and what CoderHelm can't start itself. Open the line of files to see what came from each.
+2. **Try it.** CoderHelm builds it from your default branch and shows each step and check under the summary. Nothing is saved, and runs don't use a try.
+3. **Edit, if something is wrong or missing.** The form shows the parts that are set. **Add** brings in the others.
 4. **Save.** CoderHelm builds it. Runs use it once a build works.
+
+These are the parts:
 
 | Part | What it is |
 |---|---|
@@ -47,7 +49,7 @@ Every version you save is kept under **History**. **Go back to this** saves an e
 
 ## Secrets
 
-A setup step sometimes needs a token, for example to install from a private package registry. Save it under **Secrets** and tick it on the step that needs it.
+A setup step sometimes needs a token, for example to install from a private package registry. Under **Secrets**, select **Add** and save it. Then select **Edit** and tick it on the step that needs it. When your CI uses a token, the page names it.
 
 - Only the steps you tick get it, and only when CoderHelm builds your default branch.
 - The commands of a run, a pull request's code and the agent never get it, whoever started the run.

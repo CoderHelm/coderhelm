@@ -9,24 +9,33 @@ import { List, Time } from "@/components/list";
 import { buttonClass, secondaryButton } from "@/components/ui";
 import { cloudEnvApi, type CloudEnvView, type EnvSecret } from "@/lib/cloud-env";
 
-/** The saved secrets by name, and a form to add or replace one. A value is never shown again. */
+/** The saved secrets by name, with the form to add or replace one folded away. A value is never shown again. */
 export function EnvSecrets({ repo, secrets, seen, onChange }: { repo: string; secrets: EnvSecret[]; seen: string[]; onChange: (v: CloudEnvView) => void }) {
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const { confirm } = useConfirm();
   const { toast } = useToast();
   const missing = seen.filter((n) => !secrets.some((s) => s.name === n));
 
+  const show = (first = "") => {
+    setName(first);
+    setValue("");
+    setError("");
+    setOpen(true);
+  };
+
   const save = async () => {
     setBusy(true);
     setError("");
     try {
       onChange(await cloudEnvApi.putSecret(repo, name.trim(), value));
+      setOpen(false);
       setName("");
       setValue("");
-      toast("Secret saved");
+      toast("Secret saved. Pick the setup steps that get it.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't save the secret. Try again.");
     } finally {
@@ -66,11 +75,17 @@ export function EnvSecrets({ repo, secrets, seen, onChange }: { repo: string; se
           ))}
         </List>
       )}
-      {missing.length > 0 && (
-        <p className="text-sm text-fg-muted">
-          Your CI job uses {missing.join(", ")}. Add one only if a setup step needs it, such as a token for a private package registry.
-        </p>
+      {!open && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-fg-muted wrap-anywhere">
+            {missing.length > 0 ? `Your CI uses ${missing.join(", ")}` : secrets.length ? "Saving a name again replaces its value." : "None saved."}
+          </p>
+          <button type="button" onClick={() => show(missing[0])} aria-label={missing.length ? `Add ${missing[0]}` : "Add a secret"} className={buttonClass("secondary", "sm")}>
+            Add
+          </button>
+        </div>
       )}
+      {open && (
       <form
         className="grid items-start gap-3 sm:grid-cols-2"
         onSubmit={(e) => {
@@ -82,12 +97,19 @@ export function EnvSecrets({ repo, secrets, seen, onChange }: { repo: string; se
         <Field as="custom" label="Value" help="Saving a name again replaces its value." error={error || undefined}>
           {(ids) => <SecretInput {...ids} value={value} onChange={(e) => setValue(e.target.value)} />}
         </Field>
-        <div>
+        <p className="max-w-prose text-sm text-fg-muted sm:col-span-2">
+          Only the setup steps you pick get it, only when your default branch is built. The commands of a run, a pull request and the agent never see it.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
           <button type="submit" disabled={busy || !name.trim() || !value} className={secondaryButton}>
             {busy ? "Saving…" : "Save secret"}
           </button>
+          <button type="button" onClick={() => setOpen(false)} disabled={busy} className={buttonClass("ghost")}>
+            Cancel
+          </button>
         </div>
       </form>
+      )}
     </div>
   );
 }
