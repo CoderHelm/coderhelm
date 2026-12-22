@@ -55,7 +55,7 @@ test("waiting for another ticket shows the ticket, its pull request and where th
   const row = page.getByTestId("waits-for-row");
   await expect(row).toContainText("Gift notes: the note form and the confirmation page");
   await expect(row.getByRole("link", { name: /Pull request #307/ })).toBeVisible();
-  await expect(row).toContainText(/CI/);
+  await expect(row).toContainText("Waiting for checks");
   await expect(card).toContainText("This run goes on by itself once it merges.");
 });
 
