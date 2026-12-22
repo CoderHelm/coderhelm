@@ -109,8 +109,8 @@ export function AutoTasksSection() {
         )}
         {!data && !error && <ListSkeleton rows={2} label="Loading tasks" />}
         {data && (
-          <div className={`${cardClass} flex items-center justify-between gap-4`} data-testid="auto-switch">
-            <div className="min-w-0">
+          <div className={`${cardClass} flex flex-wrap items-center justify-between gap-x-4 gap-y-2`} data-testid="auto-switch">
+            <div className="min-w-0 flex-1 basis-56">
               <p id="auto-switch-label" className="text-sm font-medium text-fg">
                 Let tasks start runs by themselves
               </p>
@@ -119,12 +119,10 @@ export function AutoTasksSection() {
                   ? data.switched_by
                     ? `Turned on by ${data.switched_by}.`
                     : "On for the whole team."
-                  : data.can_switch
-                    ? "Off for the whole team, so nothing starts by itself."
-                    : "Off for the whole team, so nothing starts by itself. An admin turns it on."}
+                  : "Off for the whole team, so nothing starts by itself."}
               </p>
             </div>
-            {data.can_switch && <Switch checked={data.on} disabled={switching} labelledBy="auto-switch-label" onChange={(v) => void setSwitch(v)} />}
+            {data.can_switch ? <Switch checked={data.on} disabled={switching} labelledBy="auto-switch-label" onChange={(v) => void setSwitch(v)} /> : <p className="shrink-0 text-sm text-fg-muted">Only an admin can change this</p>}
           </div>
         )}
         {data && tasks.length === 0 && (

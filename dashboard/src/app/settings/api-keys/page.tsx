@@ -39,6 +39,7 @@ import {
   smallDangerButton,
 } from "@/components/ui";
 import { Select } from "@/components/select";
+import { KeyRepos } from "@/components/key-repos";
 
 export default function ApiKeysPageGuarded() {
   return (
@@ -268,6 +269,13 @@ function KeyRow({ apiKey: k, scopeLabels, onRevoke }: { apiKey: ApiKey; scopeLab
       meta={[
         <Code key="hint">{k.hint}</Code>,
         `${k.rate_limit_per_minute.toLocaleString()} requests a minute`,
+        ...(k.repos?.length
+          ? [
+              <span key="repos" title={k.repos.join(", ")}>
+                Starts runs in {k.repos.length === 1 ? k.repos[0] : `${k.repos.length} repositories`}
+              </span>,
+            ]
+          : []),
         used ? `Last used ${used}` : "Never used",
         k.expires_at ? `Expires ${formatDate(k.expires_at)}` : "Never expires",
         <span key="made" title={k.created_by}>
@@ -325,6 +333,10 @@ function CreateKeyModal({
   const [scopes, setScopes] = useState<string[]>([]);
   const [expiry, setExpiry] = useState("90");
   const [rate, setRate] = useState(String(list.limits.default_rate_per_minute));
+  // null: every repository the person can read on GitHub.
+  const mustPick = list.github_linked === false;
+  const [repos, setRepos] = useState<string[] | null>(mustPick ? [] : null);
+  const startsRuns = scopes.includes("start_runs");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -334,9 +346,10 @@ function CreateKeyModal({
       setScopes([]);
       setExpiry("90");
       setRate(String(list.limits.default_rate_per_minute));
+      setRepos(mustPick ? [] : null);
       setError("");
     }
-  }, [open, list.limits.default_rate_per_minute]);
+  }, [open, mustPick, list.limits.default_rate_per_minute]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -347,6 +360,7 @@ function CreateKeyModal({
         `Pick a rate limit from ${list.limits.min_rate_per_minute} to ${list.limits.max_rate_per_minute} requests a minute.`,
       );
     }
+    if (startsRuns && repos?.length === 0) return setError("Pick at least one repository this key may start runs in.");
     setSaving(true);
     setError("");
     try {
@@ -356,6 +370,7 @@ function CreateKeyModal({
           scopes,
           expires_in_days: expiry === "never" ? null : Number(expiry),
           rate_limit_per_minute: n,
+          ...(startsRuns && repos ? { repos } : {}),
         }),
       );
     } catch (err) {
@@ -439,6 +454,17 @@ function CreateKeyModal({
             })}
           </ul>
         </fieldset>
+
+        {startsRuns && (
+          <KeyRepos
+            value={repos}
+            onChange={(v) => {
+              setRepos(v);
+              setError("");
+            }}
+            mustPick={mustPick}
+          />
+        )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field id={`${ids}-expiry`} label="Expires after">

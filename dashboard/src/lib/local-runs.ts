@@ -783,6 +783,8 @@ export interface LocalNotify {
   time_zone?: string;
   /** Bumped on every save; a save that read an older one is refused. */
   version: number;
+  /** The defaults these were made from; sent back as it came. Missing from an older server. */
+  defaults?: number;
 }
 
 /** One channel's last delivery and last failure. */
@@ -962,7 +964,8 @@ export const localApi = {
   answerAsk: (runId: string, askId: string, answer: "once" | "always" | "deny") =>
     request<Ask>(`/api/runs/${enc(runId)}/local/asks/${enc(askId)}`, { method: "POST", body: JSON.stringify({ answer }) }),
   /** The bell's lines; null from a server without the inbox. */
-  inbox: () => maybe(request<Inbox>("/api/local-runs/inbox").then(shaped<Inbox>((i) => Array.isArray(i.items)))),
+  /** `active`: someone is using CoderHelm in this tab. */
+  inbox: (active = false) => maybe(request<Inbox>(`/api/local-runs/inbox${active ? "?active=true" : ""}`).then(shaped<Inbox>((i) => Array.isArray(i.items)))),
   /** Marks lines read; none named marks them all. */
   inboxRead: (ids: string[] = []) =>
     request<Inbox>("/api/local-runs/inbox/read", { method: "POST", body: JSON.stringify({ ids }) }).then(shaped<Inbox>((i) => Array.isArray(i.items))),

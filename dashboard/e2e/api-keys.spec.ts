@@ -14,6 +14,7 @@ interface Key {
   name: string;
   hint: string;
   scopes: string[];
+  repos?: string[];
   rate_limit_per_minute: number;
   created_at: string;
   created_by: string;
@@ -67,16 +68,20 @@ async function mockApi(page: Page, me: Record<string, unknown> = { role: "admin"
           { key: "view", label: "See and search runs, plans, reviews, analytics, repos, tests and settings", always: true, allowed: true },
           { key: "plans", label: "Create, edit, approve and run plans and templates", always: false, allowed: true },
           { key: "runs", label: "Retry, re-run, re-review, cancel, close or reopen runs", always: false, allowed: db.me.role !== "custom" },
+          { key: "start_runs", label: "Start runs from a task in words or a ticket", always: false, allowed: true },
         ],
+        github_linked: db.me.github_login != null,
         limits: { default_rate_per_minute: 600, min_rate_per_minute: 10, max_rate_per_minute: 3000, max_expiry_days: 365, max_keys: 50 },
       });
     }
+    if (p === "/api/runs/start/options") return json(route, { repos: ["storefront", "orders-api", "warehouse"].map((r) => ({ repo: `fernway/${r}`, about: "" })), stopped: null });
     if (p === "/api/api-keys" && method === "POST") {
       const made = key("01jbnew0000000000000000000", String(body?.name), {
         scopes: ["view", ...((body?.scopes as string[]) ?? [])],
         rate_limit_per_minute: Number(body?.rate_limit_per_minute),
         expires_at: body?.expires_in_days ? iso(-60 * 24 * Number(body.expires_in_days)) : null,
         last_used_at: null,
+        repos: (body?.repos as string[]) ?? [],
       });
       db.keys.unshift(made);
       return json(route, { key: made, token: TOKEN });
@@ -226,4 +231,45 @@ test.describe("at 390px", () => {
     expect(wide).toBeLessThanOrEqual(0);
     await shot(page, "api-keys-390.png");
   });
+});
+
+test("a key that starts runs can be held to chosen repositories", async ({ page }) => {
+  const db = await mockApi(page, { role: "admin", github_login: "dana" });
+  await page.goto("/settings/api-keys/");
+  await page.getByRole("button", { name: "Create key" }).first().click();
+  const panel = page.getByRole("dialog");
+  await panel.getByLabel("Name").fill("Nightly docs");
+  // The choice is about starting runs, so it is there only with that scope.
+  await expect(panel.getByTestId("key-repos")).toHaveCount(0);
+  await panel.getByRole("checkbox", { name: /start_runs/ }).check();
+  await expect(panel.getByRole("radio", { name: /Every repository you can read/ })).toBeChecked();
+  await panel.getByRole("radio", { name: "Only the ones I pick" }).check();
+  await panel.getByRole("button", { name: "Create key" }).click();
+  await expect(panel.getByRole("alert")).toContainText("Pick at least one repository");
+  await panel.getByRole("checkbox", { name: "fernway/storefront" }).check();
+  await panel.getByTestId("key-repos").scrollIntoViewIfNeeded();
+  await shot(page, "api-key-repos-1440.png");
+  await panel.getByRole("button", { name: "Create key" }).click();
+  await expect(page.getByTestId("new-api-key")).toBeVisible();
+  expect(db.calls.find((c) => c.method === "POST")?.body).toMatchObject({ scopes: ["start_runs"], repos: ["fernway/storefront"] });
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("list", { name: "Active keys" })).toContainText("Starts runs in fernway/storefront");
+});
+
+test("with no GitHub account linked, a key that starts runs needs its repositories picked", async ({ page }) => {
+  const db = await mockApi(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/settings/api-keys/");
+  await page.getByRole("button", { name: "Create key" }).first().click();
+  const panel = page.getByRole("dialog");
+  await panel.getByLabel("Name").fill("Nightly docs");
+  await panel.getByRole("checkbox", { name: /start_runs/ }).check();
+  await expect(panel.getByTestId("key-repos")).toContainText("You have no GitHub account linked");
+  await expect(panel.getByRole("radio")).toHaveCount(0);
+  await panel.getByRole("button", { name: "Create key" }).click();
+  await expect(panel.getByRole("alert")).toContainText("Pick at least one repository");
+  expect(db.calls.filter((c) => c.method === "POST")).toHaveLength(0);
+  await panel.getByRole("checkbox", { name: "fernway/orders-api" }).check();
+  await panel.getByTestId("key-repos").scrollIntoViewIfNeeded();
+  await shot(page, "api-key-repos-390.png");
 });

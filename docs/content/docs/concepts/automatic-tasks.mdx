@@ -3,7 +3,7 @@ title: Automatic tasks
 description: Have CoderHelm start a task by itself, on a schedule, when something happens on GitHub or in your alerts, or when your own system calls.
 ---
 
-An automatic task is a job you write once and CoderHelm starts by itself. Open **Skills**, then **Automatic tasks**. Everyone on the team sees every task there, with what it started, next to the team's [scheduled skill runs](/concepts/skills/#scheduled-skill-runs).
+An automatic task is a job you write once and CoderHelm starts by itself. Open **Runs**, then **Automatic tasks**. Everyone on the team sees every task there, with what it started, next to the team's [scheduled skill runs](/concepts/skills/#scheduled-skill-runs).
 
 Automatic tasks are off for a team until an admin turns on **Let tasks start runs by themselves**.
 
@@ -19,13 +19,15 @@ Press **New task**, say what CoderHelm should do and in which repository, and ch
 | An alert fires | Optionally words its title must have. |
 | Your own system calls it | Nothing. You get an address and a signing secret when you save. |
 
-The run gets what started it (the issue, the pull request, the alert or the body of the call) as background to read. That text never gives permission or changes a setting.
+The run is asked to do what you wrote in the task, always. What started it (the issue, the pull request, the alert or the body of the call) goes along as background, marked as written by someone else. Words in it can't add to the task, give permission or change a setting.
+
+**Only someone who can write to the repository on GitHub sets off a task there.** Anyone can open an issue in a public repository, so what counts is who put the label on or merged the pull request, asked of GitHub at that moment. A label from anyone else, or from an app, starts nothing, and the history says so.
 
 A new task is saved turned off. Press **Test** to see every check a start makes, with nothing started. **Try it: write a plan only** starts one run that writes its plan and waits for you. Then press **Turn on**.
 
 ## Whose permissions it has
 
-A task runs as the person who made it, checked at each start. Only they can change it, turn it on or see its secret. An admin can turn off or delete anyone's task. If its owner leaves the team, their tasks turn off. If they lose access to the repository, nothing starts and the history says why.
+A task runs as the person who made it, in the one repository it names, checked at each start. Only they can change it, turn it on or see its secret. An admin can turn off or delete anyone's task. If its owner leaves the team, their tasks turn off. If they lose access to the repository, nothing starts and the history says why.
 
 ## Limits
 
@@ -57,13 +59,15 @@ curl "$CODERHELM_TASK_URL" \
   --data-binary "$BODY"
 ```
 
-`202` means CoderHelm has the call. The same `webhook-id` again starts nothing new, so retry with the same one.
+`202` means CoderHelm has the call. Give each call its own `webhook-id`, and use the same one when you retry: a call CoderHelm already has starts nothing more.
+
+The signature covers the id, the timestamp and the body, so none of them can be changed on the way, and a copied call is refused.
 
 | Status | Meaning |
 | --- | --- |
 | `202` | Taken. The task's history says what came of it. |
 | `401` | The address or signature is wrong, or the timestamp is more than five minutes off. |
-| `409` | The task, or the team's switch, is off. |
+| `409` | This `webhook-id` was already received, or the task or the team's switch is off. |
 | `413` | The body is over 64 KB. |
 | `429` | More than 30 calls in a minute. |
 

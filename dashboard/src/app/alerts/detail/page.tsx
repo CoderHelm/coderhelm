@@ -19,6 +19,7 @@ import { Code } from "@/components/settings";
 import { Disclosure } from "@/components/disclosure";
 import { KIND_LABEL, OutcomeBadge, humanize, outcomeDetail } from "../outcome";
 import { runHref } from "@/lib/links";
+import { RunPlaceChip } from "@/components/run-place";
 
 export default function AlertDetailGuarded() {
   return (
@@ -179,6 +180,7 @@ function AlertDetail() {
                 chips={
                   <>
                     <RunStatusBadge status={r.status} />
+                    <RunPlaceChip place={r.place} />
                     {own?.run_id === r.run_id && <Chip tone="success">Started by this alert</Chip>}
                   </>
                 }

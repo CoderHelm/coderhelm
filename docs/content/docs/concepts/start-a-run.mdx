@@ -60,6 +60,6 @@ The answer has the run's id and its page:
 
 `status` is `queued` for a new run, `already_running` when the ticket has a run going, and `pr_open` when it has an open pull request. When the repository can't be told from the task, the answer is `409` with the code `choose_repo`, why, and the `candidates`. Send the call again with one of them as `repo`.
 
-The run belongs to the person who made the key and has their permissions, never more. It counts toward the team's [token limits](/concepts/token-limits/) like any other run. Follow it with `GET /api/runs/{run_id}` or a [webhook](/api/webhooks/).
+The run belongs to the person who made the key and has their permissions, never more. When you make a key with `start_runs`, you can also pick the repositories it may start runs in. Someone with no GitHub account linked has to, because CoderHelm can't ask GitHub which ones are theirs. A start in any other repository answers `403` with the code `repo_not_allowed`. It counts toward the team's [token limits](/concepts/token-limits/) like any other run. Follow it with `GET /api/runs/{run_id}` or a [webhook](/api/webhooks/).
 
 To start the same work again and again without a program of your own, set up an [automatic task](/concepts/automatic-tasks/).

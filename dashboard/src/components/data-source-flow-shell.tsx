@@ -27,7 +27,7 @@ export function FlowShell({
   steps: { id: string; label: string }[];
 }) {
   return (
-    <div className={pageWidthClass}>
+    <div data-page="" className={pageWidthClass}>
       <Link href={back.href} className={`inline-flex min-h-6 items-center gap-1 rounded text-sm text-fg-muted hover:text-fg ${focusRing}`}>
         <span aria-hidden="true" className="inline-flex rotate-180 scale-90">
           <ChevronRightIcon />

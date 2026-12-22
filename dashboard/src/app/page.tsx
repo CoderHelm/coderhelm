@@ -1,7 +1,7 @@
 "use client";
 
 import { useCan } from "@/hooks/use-can";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, type CloseResult, type CloseRunRequest, type Run, type RunListItem } from "@/lib/api";
 import { RUN_GROUP_STATUSES, runCanClose, runListLook } from "@/components/run-status";
@@ -12,10 +12,12 @@ import { focusRing, linkButton, primaryButton, secondaryButton } from "@/compone
 import { Page, PageHeader } from "@/components/page";
 import { EmptyState } from "@/components/empty-state";
 import { Code } from "@/components/settings/code";
-import { PlayIcon } from "@/components/icons";
+import { CloudIcon, LaptopIcon, PlayIcon } from "@/components/icons";
 import { RunTriggerLine, startedByOptions, startedByValue } from "@/components/run-trigger";
 import { Select } from "@/components/select";
 import { StartBox } from "@/components/start-box";
+import { RunPlaceChip } from "@/components/run-place";
+import { runningParts, whereValue, type RunningNow } from "@/lib/run-place";
 import {
   GROUP_LABEL,
   List,
@@ -83,20 +85,28 @@ export default function RunsPageWithParams() {
 
 function RunsPage() {
   // The address holds the search, so a search can be shared or reloaded.
-  const [params, setParams] = useListParams({ q: "", status: "all", repo: "", started_by: "" });
+  const [params, setParams] = useListParams({ q: "", status: "all", repo: "", started_by: "", where: "" });
   const { q, repo } = params;
   const startedBy = startedByValue(params.started_by);
+  const where = whereValue(params.where);
   // Older links carry exact statuses (`?status=failed`); those still filter.
   const tab: StatusTab = (TABS as string[]).includes(params.status) ? (params.status as StatusTab) : "all";
   const status = tab === "all" ? (params.status === "all" ? "" : params.status) : RUN_GROUP_STATUSES[tab];
   const teamRepos = useTeamRepos();
-  const filtered = !!(q || status || repo || startedBy);
-  const clear = () => setParams({ q: "", status: "all", repo: "", started_by: "" });
+  const filtered = !!(q || status || repo || startedBy || where);
+  const clear = () => setParams({ q: "", status: "all", repo: "", started_by: "", where: "" });
 
+  // What runs now, by place: the server counts it with the first page.
+  const [running, setRunning] = useState<RunningNow | null>(null);
   const { items: runs, next, loading, loadingMore, error, moreFailed, loadMore, reload } = usePagedList<RunListItem>(
-    (cursor) => api.listRuns(cursor, { q, status, repo, started_by: startedBy || undefined }).then((d) => ({ items: d.runs, next: d.next })),
-    [q, status, repo, startedBy],
+    (cursor) => api.listRuns(cursor, { q, status, repo, started_by: startedBy || undefined, where: where || undefined }).then((d) => {
+        if (!cursor) setRunning(d.running ?? null);
+        return { items: d.runs, next: d.next };
+      }),
+    [q, status, repo, startedBy, where],
   );
+
+  const runningNow = runningParts(running);
 
   const groups = groupRunsByTicket(runs);
 
@@ -178,16 +188,6 @@ function RunsPage() {
       <PageHeader
         title="Runs"
         lead="Everything CoderHelm is working on or has finished, across your projects."
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Link href="/skills/schedules" className={secondaryButton}>
-              Automatic tasks
-            </Link>
-            <Link href="/plans/new" className={secondaryButton}>
-              Write a plan
-            </Link>
-          </div>
-        }
       />
       {can("start_runs") && <StartBox />}
       <ListToolbar
@@ -205,17 +205,50 @@ function RunsPage() {
           options: TABS.map((t) => ({ value: t, label: GROUP_LABEL[t], tone: t === "all" ? undefined : TAB_TONE[t] })),
         }}
         filters={
-          <Select
-            aria-label="Started by"
-            data-testid="started-by-filter"
-            value={startedBy}
-            onChange={(v) => setParams({ started_by: v })}
-            options={STARTED_BY_OPTIONS}
-            className={`bg-raised ${startedBy ? "border-line-emphasis" : ""}`}
-          />
+          <>
+            <Select
+              aria-label="Where it runs"
+              data-testid="where-filter"
+              value={where}
+              onChange={(v) => setParams({ where: v })}
+              options={[
+                { value: "", label: "All places" },
+                { value: "local", label: running?.macs === false ? "On machines" : "On Macs", icon: <LaptopIcon /> },
+                { value: "cloud", label: "In the cloud", icon: <CloudIcon /> },
+              ]}
+              className={`bg-raised ${where ? "border-line-emphasis" : ""}`}
+            />
+            <Select
+              aria-label="Started by"
+              data-testid="started-by-filter"
+              value={startedBy}
+              onChange={(v) => setParams({ started_by: v })}
+              options={STARTED_BY_OPTIONS}
+              className={`bg-raised ${startedBy ? "border-line-emphasis" : ""}`}
+            />
+          </>
         }
         repo={{ value: repo, onChange: (v) => setParams({ repo: v }), repos: teamRepos }}
         onClear={filtered ? clear : undefined}
+        summary={
+          runningNow.length > 0 && (
+            <span data-testid="running-now">
+              Right now:{" "}
+              {runningNow.map((p, i) => (
+                <Fragment key={p.key}>
+                  {i > 0 && ", "}
+                  <button
+                    type="button"
+                    onClick={() => setParams({ status: "active", where: p.where })}
+                    className={`rounded text-fg-secondary underline decoration-line-emphasis underline-offset-4 hover:text-fg hover:decoration-fg-muted ${focusRing}`}
+                  >
+                    {p.text}
+                  </button>
+                </Fragment>
+              ))}
+            </span>
+          )
+        }
       />
       {loading ? (
         <ListSkeleton label="Loading runs" />
@@ -230,6 +263,8 @@ function RunsPage() {
             ? "None of the most recent runs match. Load more to search older runs."
             : startedBy
               ? "No runs were started that way. Try another choice in Started by."
+              : where
+                ? "No runs ran there. Try All places."
               : "Try a ticket number, part of a title, or a repo."}
         </ListEmpty>
       ) : runs.length === 0 ? (
@@ -362,7 +397,9 @@ function ticketWords(run: Run, showRepo: boolean): string | null {
 
 function RunItem({ group, showRepo, select, spacer }: { group: RunGroup; showRepo: boolean; select?: RowSelect; spacer?: boolean }) {
   const [latest, ...earlier] = group.attempts;
-  const look = runListLook(latest.status, latest.pause);
+  // Held for a machine that is off: the place says so, and the row isn't "Running".
+  const held = !!latest.place?.waits;
+  const look = held ? { ...runListLook(latest.status, latest.pause), tone: "waiting" as const, live: false, label: "Waiting" } : runListLook(latest.status, latest.pause);
   const title = runTitle(latest);
   const ticket = ticketWords(latest, showRepo);
   const isPlugin = latest.ticket_source === "plugin";
@@ -398,7 +435,8 @@ function RunItem({ group, showRepo, select, spacer }: { group: RunGroup; showRep
       ]}
       chips={
         <>
-          <StatusText look={look} />
+          {!held && <StatusText look={look} />}
+          <RunPlaceChip place={latest.place} />
           {earlier.length > 0 && <span className="text-xs text-fg-muted">Tried {group.attempts.length} times</span>}
         </>
       }
@@ -416,6 +454,7 @@ function RunItem({ group, showRepo, select, spacer }: { group: RunGroup; showRep
                   {runTitle(run)}
                 </Link>
                 <StatusText look={runListLook(run.status, run.pause)} />
+                <RunPlaceChip place={run.place} />
                 <Time iso={run.created_at} className="text-fg-muted" />
                 {run.duration_s ? <span className="text-fg-muted">took {formatDuration(run.duration_s)}</span> : null}
               </li>

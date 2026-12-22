@@ -90,7 +90,7 @@ async function mockApi(page: Page): Promise<Backend> {
 
 test("an admin picks a skill and a time, presses Run now and reads the run's report on its page", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/skills/schedules/");
+  await page.goto("/automatic-tasks/");
   await expect(page.getByRole("heading", { name: "Scheduled skill runs" })).toBeVisible();
   await expect(page.getByText("No schedules yet.")).toBeVisible();
 
@@ -149,7 +149,7 @@ test("an admin picks a skill and a time, presses Run now and reads the run's rep
   await expect(page.locator("iframe[data-testid=run-output-view]")).toHaveAttribute("sandbox", "");
 
   // The schedule's history links the run and its report.
-  await page.goto("/skills/schedules/");
+  await page.goto("/automatic-tasks/");
   await page.getByRole("button", { name: "Show runs" }).click();
   const runs = page.getByTestId("schedule-runs");
   await expect(runs).toContainText("Completed");
@@ -161,7 +161,7 @@ const SHOTS = process.env.SHOTS_DIR ?? "";
 
 test("the model budget per run is set in tokens, never dollars", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/skills/schedules/");
+  await page.goto("/automatic-tasks/");
   await page.getByRole("button", { name: "New schedule" }).click();
   const form = page.getByRole("form", { name: "Schedule" });
   await form.getByRole("combobox", { name: "Skill" }).click();

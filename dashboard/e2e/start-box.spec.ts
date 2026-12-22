@@ -223,8 +223,9 @@ test("a viewer reads the runs without the box", async ({ page }) => {
 
 test("an automatic task is set up, tested without starting anything, and turned on", async ({ page }) => {
   const db = await mock(page);
-  await page.goto("/skills/schedules/");
+  await page.goto("/automatic-tasks/");
   await expect(page.getByTestId("auto-switch")).toContainText("Off for the whole team");
+  await expect(page.getByRole("switch", { name: "Let tasks start runs by themselves" })).toBeEnabled();
   await shot(page, "auto-tasks-empty");
   await page.getByRole("button", { name: "New task" }).click();
   const form = page.getByTestId("auto-task-form");
@@ -255,7 +256,7 @@ test("an automatic task is set up, tested without starting anything, and turned 
 
 test("a signed call's secret shows once", async ({ page }) => {
   await mock(page, { on: true });
-  await page.goto("/skills/schedules/");
+  await page.goto("/automatic-tasks/");
   await page.getByRole("button", { name: "New task" }).click();
   const form = page.getByTestId("auto-task-form");
   await form.getByLabel("Name").fill("Release notes");
@@ -283,7 +284,7 @@ test("everyone sees what each task did; only its owner changes it", async ({ pag
       task({ id: "t2", name: "Docs for new labels", trigger: { kind: "event", event: "issue_labeled", repo: "", filter: "needs-docs" }, mine: false, can_stop: false, owner_name: "Lee Park", on: false, off_why: "It failed three times in a row, so CoderHelm turned it off.", next: null }),
     ],
   });
-  await page.goto("/skills/schedules/?task=t1");
+  await page.goto("/automatic-tasks/?task=t1");
   const [mine, theirs] = [page.locator("#task-t1"), page.locator("#task-t2")];
   await expect(mine.getByTestId("auto-history")).toContainText("The team's token limit is used up.");
   await expect(mine.getByRole("link", { name: "Open the run" })).toHaveAttribute("href", /id=01RUN/);
@@ -291,5 +292,18 @@ test("everyone sees what each task did; only its owner changes it", async ({ pag
   await expect(theirs).toContainText("CoderHelm turned this off");
   await expect(theirs.getByRole("button")).toHaveText(["Show history"]);
   await expect(page.getByRole("switch")).toHaveCount(0);
+  await expect(page.getByTestId("auto-switch")).toContainText("Only an admin can change this");
+  await shot(page, "auto-tasks-member");
+});
+
+test("automatic tasks sit under Runs, and the old address still opens them", async ({ page }) => {
+  await mock(page, { on: true, tasks: [task(), task({ id: "t2", name: "Docs for new labels", trigger: { kind: "event", event: "issue_labeled", repo: "", filter: "needs-docs" }, mine: false, owner_name: "Lee Park", next: null })] });
+  await page.goto("/skills/schedules/?task=t1");
+  await expect(page).toHaveURL(/\/automatic-tasks\/?\?task=t1/);
+  await expect(page.locator("#task-t1")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Runs", exact: true }).and(page.locator("[aria-current]")).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Knowledge", exact: true }).and(page.locator("[aria-current]"))).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: /breadcrumb/i })).toContainText("Runs");
+  await expect(page.getByTestId("auto-switch").getByRole("switch")).toBeChecked();
   await shot(page, "auto-tasks-list");
 });

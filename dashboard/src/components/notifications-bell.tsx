@@ -1,7 +1,8 @@
 "use client";
 
-// The bell in the top bar: every notification CoderHelm sent you about runs
-// on your machine, newest first, with the unread count on the bell. It is
+// The bell in the top bar: every notification CoderHelm sent you about your
+// runs, on your machine or in the cloud, newest first, with the unread count
+// on the bell. It is
 // the one place they always land, whatever reached your computer, phone or
 // email (the server keeps a line for each moment before it looks at the
 // channels), so nothing depends on an OS permission or a machine being on.
@@ -10,7 +11,7 @@
 // Read every minute while the tab is in front, when the window comes back
 // into focus, and when the page changes (at most every 30 seconds). Hidden
 // when the server has no inbox, and when the team doesn't run tickets on
-// people's machines and nothing was ever kept.
+// people's machines and no run told you anything yet.
 
 import { inboxVerdict } from "@/hooks/use-machine-status";
 import Link from "next/link";
@@ -20,6 +21,7 @@ import { BellIcon, GearIcon } from "./icons";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { buttonClass, focusRing } from "./ui";
 import { localApi, type Inbox, type InboxItem } from "@/lib/local-runs";
+import { isHere } from "@/lib/presence";
 import { relativeTime } from "@/lib/team";
 
 const EVERY_MS = 60_000;
@@ -45,7 +47,8 @@ export function NotificationsBell() {
 
   const load = useCallback(() => {
     last.current = Date.now();
-    localApi.inbox().then(
+    // While someone uses CoderHelm, what waits to be emailed to them isn't needed.
+    localApi.inbox(isHere()).then(
       (i) => {
         setInbox(i);
         // The menu's "Your Mac" reads the person's answer from here, on every page.
@@ -167,7 +170,7 @@ export function NotificationsBell() {
           <div className="px-4 py-8 text-center" data-testid="notifications-empty">
             <p className="text-sm font-medium text-fg">No notifications yet</p>
             <p className="mx-auto mt-1 max-w-xs text-sm text-fg-muted">
-              When a run on your machine needs you, opens a pull request or stops, it shows here and on your computer.
+              When a run needs you, has a pull request ready or stops, it shows here.
             </p>
           </div>
         ) : (
