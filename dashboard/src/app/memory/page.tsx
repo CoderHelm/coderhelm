@@ -661,10 +661,10 @@ function TryIt({ repo }: { repo: string }) {
                     <p className="mt-1 text-xs text-warn">Pinned, so always included</p>
                   </li>
                 ))}
-                {result.recalled.map(({ memory: m, score }) => (
+                {result.recalled.map(({ memory: m, score, similarity }) => (
                   <li key={m.id} className="rounded-md border border-line bg-inset p-3">
                     <p className="text-sm text-fg">{m.content}</p>
-                    <p className="mt-1 text-xs text-fg-muted">{topicLabel(m.topic)} · {where(m)} · match {Math.round(Math.min(1, score / 0.08) * 100)}%</p>
+                    <p className="mt-1 text-xs text-fg-muted">{topicLabel(m.topic)} · {where(m)} · match {Math.round(Math.min(1, similarity ?? score / 0.08) * 100)}%</p>
                   </li>
                 ))}
               </ol>

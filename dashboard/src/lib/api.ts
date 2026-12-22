@@ -5473,7 +5473,8 @@ export interface MemoryProposalList {
 
 export interface MemoryPreview {
   pinned: MemoryItem[];
-  recalled: { memory: MemoryItem; score: number }[];
+  /** `similarity`: how close it is to the text, 0 to 1 (a server from before it sends only `score`). */
+  recalled: { memory: MemoryItem; score: number; similarity?: number }[];
 }
 
 export interface AgentProfile {
