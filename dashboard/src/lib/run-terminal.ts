@@ -11,11 +11,29 @@ import { streamPost } from "@/lib/stream-client";
 export interface TerminalPiece {
   id: string;
   /** A command began, printed, or ended; or a note about the terminal itself. */
-  kind: "start" | "out" | "end" | "note";
+  kind: "start" | "out" | "end" | "note" | "typed";
   /** The command it belongs to: two can run at once. */
   command: string;
   text: string;
   exit?: number | null;
+}
+
+/** What the machine of a person who has the run printed. */
+export interface ScreenEvent {
+  hold: string;
+  text: string;
+  /** Where the line being written starts: a new stream goes on from there. */
+  at: number;
+  /** From the start of the screen: clear it first. */
+  fresh: boolean;
+  /** The last line comes again: clear that line first. */
+  again: boolean;
+}
+
+interface Held {
+  onScreen: (e: ScreenEvent) => void;
+  /** Someone took the run over, or gave it back. */
+  onHold: () => void;
 }
 
 interface TerminalPage {
@@ -44,6 +62,8 @@ export function drawPiece(p: TerminalPiece, names: Map<string, string>, last: st
   const name = names.get(p.command);
   const back = last && last !== p.command && name ? `${dim(`(${name})`)}\n` : "";
   if (p.kind === "out") return back + p.text;
+  // What a person who had the run entered: `command` is who.
+  if (p.kind === "typed") return p.text.split("\n").map((l) => `${dim(`${p.command} typed:`)} ${l}\n`).join("");
   // A kind from a newer server than this page.
   if (p.kind !== "end") return "";
   const failed = typeof p.exit === "number" && p.exit !== 0;
@@ -57,9 +77,9 @@ export function plainText(drawn: string): string {
 }
 
 /** Reads one stream until it ends: "end", "again", "refused", or "lost" when the connection dropped. */
-async function readStream(runId: string, after: string, onPieces: (p: TerminalPiece[], cursor: string) => void, signal: AbortSignal): Promise<string> {
+async function readStream(runId: string, after: string, onPieces: (p: TerminalPiece[], cursor: string) => void, held: { place: { hold: string; at: number }; on: Held }, signal: AbortSignal): Promise<string> {
   const { token } = await request<{ token: string }>("/api/runs/terminal/token", { method: "POST", signal });
-  const post = await streamPost(token, { run_id: runId, after });
+  const post = await streamPost(token, { run_id: runId, after, hold: held.place.hold || undefined, screen_at: held.place.at });
   const res = await fetch(`${streamBase()}/api/runs/terminal/stream`, { method: "POST", headers: post.headers, body: post.body, signal });
   if (res.status === 401) return "refused";
   if (!res.ok || !res.body) return "lost";
@@ -88,6 +108,12 @@ async function readStream(runId: string, after: string, onPieces: (p: TerminalPi
         if (type === "pieces" && data) {
           const page = JSON.parse(data) as { pieces: TerminalPiece[]; cursor: string };
           onPieces(page.pieces, page.cursor);
+        } else if (type === "screen" && data) {
+          const e = JSON.parse(data) as ScreenEvent;
+          held.place = { hold: e.hold, at: e.at };
+          held.on.onScreen(e);
+        } else if (type === "hold") {
+          held.on.onHold();
         } else if (type === "end" || type === "again" || type === "refused") {
           // Anything else is from a newer server than this page.
           return type;
@@ -123,13 +149,16 @@ const wait = (ms: number, signal: AbortSignal) =>
  * drops. A hidden tab holds no stream; it catches up when it is looked at.
  * Each piece reaches `onPieces` once.
  */
-export function useRunTerminal(runId: string, live: boolean, onPieces: (p: TerminalPiece[]) => void) {
+export function useRunTerminal(runId: string, live: boolean, onPieces: (p: TerminalPiece[]) => void, on: Held) {
   const [state, setState] = useState<TerminalState>("loading");
   const [attempt, setAttempt] = useState(0);
   const cursor = useRef("");
   const seen = useRef(new Set<string>());
   const take = useRef(onPieces);
   take.current = onPieces;
+  // One object for the page's life: where its copy of the machine's screen is.
+  const held = useRef({ place: { hold: "", at: 0 }, on });
+  held.current.on = on;
 
   useEffect(() => {
     let stop = new AbortController();
@@ -151,7 +180,7 @@ export function useRunTerminal(runId: string, live: boolean, onPieces: (p: Termi
           // Three streams that failed at once: read it page by page instead.
           if (failures < 3) {
             setState("live");
-            const how = await readStream(runId, cursor.current, (p, at) => { failures = 0; add(p, at); }, signal);
+            const how = await readStream(runId, cursor.current, (p, at) => { failures = 0; add(p, at); }, held.current, signal);
             if (signal.aborted) return;
             if (how === "refused") return setState("signed-out");
             if (how === "lost") {

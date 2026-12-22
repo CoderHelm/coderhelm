@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/skeleton";
 import { useToast } from "@/components/toast";
 import { ApprovalCard } from "@/components/agent-approval";
 import { AgentSwitches, AutonomyAndPresets, PauseBanner, RecentDecisions, RulesTable, SandboxSettings, TestCall, type Undo } from "./sections";
+import { TakeoverSettings } from "./takeover";
 
 type Tab = "approvals" | "agents" | "advanced";
 const TABS: { value: Tab; label: string }[] = [
@@ -215,6 +216,7 @@ function AgentPermissions() {
           <>
             <AgentSwitches view={view} edit={edit} repos={repos} onChange={change} />
             <AutonomyAndPresets view={view} edit={edit} onChange={change} />
+            <TakeoverSettings edit={edit} />
           </>
         )}
         {tab === "advanced" && (

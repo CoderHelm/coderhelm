@@ -2,16 +2,22 @@
 
 import "@xterm/xterm/css/xterm.css";
 import type { SearchAddon } from "@xterm/addon-search";
-import type { ITheme, Terminal } from "@xterm/xterm";
+import type { Terminal } from "@xterm/xterm";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { JumpToLatest } from "@/components/follow-scroll";
 import { Problem } from "@/components/problem";
+import { useToast } from "@/components/toast";
 import { inputClass } from "@/components/ui";
-import { drawPiece, plainText, useRunTerminal, type TerminalPiece } from "@/lib/run-terminal";
+import { drawPiece, plainText, useRunTerminal, type ScreenEvent, type TerminalPiece } from "@/lib/run-terminal";
+import { useTakeover, useTyping } from "@/lib/run-takeover";
+import { terminalTheme } from "@/lib/terminal-theme";
+import { HeldTerminal } from "./held-terminal";
+import { RunTakeover } from "./run-takeover";
 
 // The Terminal tab of a cloud run: every command it ran and what each
-// printed, in one terminal, the same while it works and after. Read only.
+// printed, in one terminal, the same while it works and after. Read only: a
+// person who takes the run over types in a terminal of their own above it.
 
 /** The most lines kept on screen: more than the terminal the gateway keeps of a run. */
 const LINES = 100_000;
@@ -24,35 +30,6 @@ const FEWEST_ROWS = 12;
 
 /** Text without its last newline, which is written with what comes next: a terminal keeps an empty row after it. */
 const unended = (text: string) => text.replace(/\n$/, "");
-
-/** The dashboard's own colors, read where they are written (tokens.css). */
-function theme(el: HTMLElement): ITheme {
-  const css = getComputedStyle(el);
-  const v = (name: string) => css.getPropertyValue(`--ch-${name}`).trim();
-  return {
-    background: v("canvas"),
-    foreground: v("fg-secondary"),
-    cursor: v("canvas"),
-    cursorAccent: v("canvas"),
-    selectionBackground: v("line-emphasis"),
-    black: v("control"),
-    brightBlack: v("fg-muted"),
-    white: v("fg-secondary"),
-    brightWhite: v("fg-strong"),
-    red: v("bad"),
-    brightRed: v("bad-strong"),
-    green: v("good"),
-    brightGreen: v("good-strong"),
-    yellow: v("warn"),
-    brightYellow: v("warn-strong"),
-    blue: v("accent"),
-    brightBlue: v("accent-strong"),
-    magenta: v("done"),
-    brightMagenta: v("done-strong"),
-    cyan: v("info"),
-    brightCyan: v("info-strong"),
-  };
-}
 
 export function RunLiveTerminal({ runId, live, endedAt }: { runId: string; live: boolean; endedAt?: string | null }) {
   const box = useRef<HTMLDivElement>(null);
@@ -79,7 +56,23 @@ export function RunLiveTerminal({ runId, live, endedAt }: { runId: string; live:
     drawn.current += text;
     setEmpty(false);
   }, []);
-  const { state, retry } = useRunTerminal(runId, live, onPieces);
+  const { hold, setHold, reload } = useTakeover(runId, live);
+  // The machine's screen since it was drawn from its start, for a terminal that opens later.
+  const screen = useRef<ScreenEvent[]>([]);
+  const watcher = useRef<((e: ScreenEvent) => void) | null>(null);
+  const onScreen = useCallback((e: ScreenEvent) => {
+    if (e.fresh) screen.current = [];
+    screen.current.push(e);
+    watcher.current?.(e);
+  }, []);
+  const subscribe = useCallback((on: (e: ScreenEvent) => void) => {
+    screen.current.forEach(on);
+    watcher.current = on;
+    return () => { watcher.current = null; };
+  }, []);
+  const { state, retry } = useRunTerminal(runId, live || !!hold?.active, onPieces, { onScreen, onHold: reload });
+  const { toast } = useToast();
+  const { type, resize, stay } = useTyping(runId, (message) => { toast(message, "error"); reload(); });
 
   useEffect(() => {
     const el = box.current;
@@ -100,7 +93,7 @@ export function RunLiveTerminal({ runId, live, endedAt }: { runId: string; live:
           fontFamily: css.fontFamily,
           fontSize: parseFloat(css.fontSize),
           lineHeight: 1.4,
-          theme: theme(el),
+          theme: terminalTheme(el),
         });
         const fit = new f.FitAddon();
         const find = new s.SearchAddon();
@@ -171,6 +164,8 @@ export function RunLiveTerminal({ runId, live, endedAt }: { runId: string; live:
       ) : state === "failed" || broken ? (
         <Problem title="Couldn't load the terminal." compact onRetry={broken ? () => window.location.reload() : retry}>Check your connection and try again.</Problem>
       ) : null}
+      {hold && <RunTakeover runId={runId} hold={hold} onHold={setHold} onStay={() => { stay(); reload(); }} />}
+      {hold?.active && hold.stage === "held" && <HeldTerminal key={hold.since} yours={hold.yours} subscribe={subscribe} onType={type} onSize={resize} />}
       <div className={`flex flex-wrap items-center gap-3 ${empty ? "hidden" : ""}`}>
         <p className="w-full min-w-0 text-sm text-fg-muted sm:w-auto sm:flex-1" role="status" data-testid="run-terminal-state">{words}</p>
         <input
