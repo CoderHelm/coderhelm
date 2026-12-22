@@ -271,13 +271,17 @@ A run on your machine does its reading, thinking and checking there, on your own
 | Writing the code | Deciding which machine takes the run |
 | The checks your repository's CI runs, once more in a fresh copy of the finished commit, with the change's tests run without the change too | Scanning the change for secrets, protected paths and size |
 | Reviewing the change, for security too | Opening and updating the pull request |
-| Fixes for red CI and review comments | Watching your repository's own CI, and merging by your team's rules |
+| Fixes for red CI and review comments, and real merge conflicts | Making the merge commit from what your machine settled |
+| Lockfiles rebuilt after a dependency changed | Comparing the new lockfile with the public registry |
+| The checks of each repository, when a ticket changes several | Watching your repository's own CI, and merging by your team's rules |
 
 **Your repository's CI decides.** What your machine found shows on the pull request as its own result, never as a CI pass. When no CI job covers a check, the pull request says so, and CoderHelm merges it only after someone else approves it. A check that failed on your machine and that no CI job runs is merged by a person.
 
 **Check again in the cloud** is a team setting, off by default. With it on, CoderHelm's cloud runs the checks once more before the pull request opens. An older CoderHelm on your machine doesn't make the fresh copy, so the cloud runs the checks for it and the run's log says so. Runners update themselves between runs.
 
-A real merge conflict, and a lockfile rebuilt after a dependency changed, still happen in the cloud. So do the checks of a ticket that changes several repositories. If your team uses CoderHelm's reviewer, it reviews these pull requests as it does anyone's.
+A few things still run in the cloud: a lockfile CoderHelm can't compare with a public registry (yarn, Poetry, or a private registry), and red CI fixes on a ticket that changes several repositories. An older CoderHelm on your machine also leaves real merge conflicts to the cloud until it updates. The run's log says when a step ran there, and why.
+
+If your team uses CoderHelm's reviewer, it reviews these pull requests as it does anyone's.
 
 While the run works, the plan's tasks tick off as your machine reports. You answer Claude's questions on the run page, from any device.
 
