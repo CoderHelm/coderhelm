@@ -109,7 +109,7 @@ export interface OpenApiFields {
   PlanTask: "acceptance_criteria" | "approved_at" | "approved_by" | "attempts" | "cost_usd" | "covers" | "created_at" | "depends_on" | "description" | "destination" | "drift" | "issue_number" | "issue_url" | "jira_project" | "jira_ticket_key" | "jira_ticket_url" | "last_activity_at" | "needs" | "order" | "plan_id" | "pr_url" | "prs" | "rejected_at" | "rejected_by" | "repo" | "run_id" | "run_tokens" | "runs" | "state" | "state_detail" | "state_reason" | "status" | "task_id" | "ticket_filed" | "title";
   PlanToApprove: "covers_text" | "files" | "item_id" | "item_key" | "position" | "runs_on" | "steps" | "title" | "tokens";
   PlanWhere: "choice" | "folder" | "machine" | "on" | "reason" | "reason_words" | "state";
-  PlanWithTasks: "attempts" | "chat_id" | "cost_usd" | "counts" | "created_at" | "criteria" | "criteria_count" | "criteria_met" | "description" | "destination" | "estimate" | "executed_at" | "executed_by" | "last_activity_at" | "mcp_servers" | "needs" | "needs_count" | "plan_id" | "repo" | "run_tokens" | "state" | "status" | "success_criteria" | "summary" | "task_count" | "tasks" | "title" | "tokens_in" | "tokens_out" | "updated_at" | "voyage_id" | "voyage_suggestion";
+  PlanWithTasks: "attempts" | "chat_id" | "cost_usd" | "counts" | "created_at" | "criteria" | "criteria_count" | "criteria_met" | "description" | "destination" | "estimate" | "executed_at" | "executed_by" | "last_activity_at" | "mcp_servers" | "needs" | "needs_count" | "plan_id" | "repo" | "run_tokens" | "state" | "status" | "success_criteria" | "summary" | "task_count" | "tasks" | "title" | "tokens_in" | "tokens_out" | "updated_at" | "voyage_id" | "voyage_suggestion" | "run_places";
   PlansPage: "next" | "next_cursor" | "plans";
   Point: "deliveries" | "end" | "failed" | "ok" | "p50_ms" | "p95_ms" | "previous_deliveries" | "start" | "success_rate";
   PrMode: never;
@@ -174,7 +174,7 @@ export interface OpenApiFields {
   RunPreviewCheck: "name" | "outcome" | "url";
   RunPreviewShot: "page" | "src" | "width";
   RunQuestion: "aws_grant" | "decision" | "evidence" | "id" | "question" | "suggestions" | "why";
-  RunSummary: "cost_usd" | "created_at" | "current_pass" | "duration_s" | "pause" | "pr_number" | "pr_url" | "repo" | "run_id" | "status" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "trigger";
+  RunSummary: "cost_usd" | "created_at" | "current_pass" | "duration_s" | "pause" | "pr_number" | "pr_url" | "repo" | "run_id" | "status" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "trigger" | "place";
   RunSupersededPr: "closed" | "closed_by" | "number" | "repo" | "title" | "url";
   RunToolingFailure: "command" | "error" | "tried";
   RunTrace: "head" | "rows";
@@ -185,7 +185,7 @@ export interface OpenApiFields {
   RunWaitingOn: "action" | "detail" | "pause" | "since" | "url";
   RunWhere: never;
   Runner: "kind" | "label" | "presence" | "user";
-  RunsPage: "next" | "runs" | "scanned";
+  RunsPage: "next" | "runs" | "scanned" | "running";
   Said: "followup_run_id" | "message" | "route" | "run_id" | "said";
   Say: "text";
   Scope: "at_start" | "changes" | "now" | "proposal_waiting";
@@ -229,7 +229,7 @@ export interface OpenApiFields {
   UsageFeature: "cache_read_tokens" | "cache_write_tokens" | "feature" | "label" | "tokens_in" | "tokens_out" | "total_tokens";
   UsageLimit: "kind" | "max" | "projected_at" | "used" | "warn_level";
   UsageModel: "cache_hit_rate" | "cache_read_tokens" | "cache_write_tokens" | "calls" | "model" | "tokens_in" | "tokens_out" | "total_tokens";
-  Voyage: "can" | "created_at" | "decision_count" | "done_at" | "forecast" | "from_jira_epic" | "goal" | "health" | "health_note" | "id" | "items" | "lanes" | "laptop_tokens" | "made_from_plan" | "milestones" | "needs_you" | "out_of_scope" | "owner" | "owner_name" | "priority" | "questions" | "reading" | "recent_decisions" | "repos" | "requirements" | "risks" | "scope" | "settings" | "shape" | "since_yesterday" | "so_far" | "sources" | "started_at" | "state" | "sync" | "template" | "title" | "tokens" | "turns" | "viewer" | "waits_on" | "waves";
+  Voyage: "can" | "created_at" | "decision_count" | "done_at" | "forecast" | "from_jira_epic" | "goal" | "health" | "health_note" | "id" | "items" | "lanes" | "laptop_tokens" | "made_from_plan" | "milestones" | "needs_you" | "out_of_scope" | "owner" | "owner_name" | "priority" | "questions" | "reading" | "recent_decisions" | "repos" | "requirements" | "risks" | "scope" | "settings" | "shape" | "since_yesterday" | "so_far" | "sources" | "started_at" | "state" | "sync" | "template" | "title" | "tokens" | "turns" | "viewer" | "waits_on" | "waves" | "run_places";
   VoyageList: "can_reorder" | "capacity" | "counts" | "done_recently" | "jira_epics" | "next_cursor" | "voyages";
   VoyageState: never;
   VoyageSuggestion: "reason" | "signals";
