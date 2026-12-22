@@ -118,8 +118,8 @@ export interface AllowedDomain {
   on: boolean;
 }
 
-/** `tool`: a tool of the person's own MCP server not marked read only; the subject is `server/tool` and its arguments. */
-export type AskKind = "command" | "domain" | "tool";
+/** `tool`: a tool of the person's own MCP server not marked read only; the subject is `server/tool` and its arguments. `setup`: their setup command for one commit; only the machine's owner answers, once. */
+export type AskKind = "command" | "domain" | "tool" | "setup";
 export type AskAnswer = "pending" | "once" | "always" | "deny" | "expired";
 
 /** A run asking the person for something its rules don't allow (`runner_api::asks::Ask`). */
