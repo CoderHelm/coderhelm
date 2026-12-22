@@ -1148,7 +1148,7 @@ test("the UI proof panel shows each criterion's before and after frames, with th
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
   const panel = page.getByTestId("run-ui-proof");
   await expect(panel).toHaveAttribute("data-conclusion", "neutral");
-  await expect(panel.getByText("Check: neutral")).toBeVisible();
+  await expect(panel.getByText("Doesn't block merging")).toBeVisible();
   await expect(page.getByTestId("ui-proof-title")).toContainText("2 of 3 checked: both work on this pull request and were broken on main.");
   const criteria = page.getByTestId("ui-proof-criterion");
   await expect(criteria).toHaveCount(3);
@@ -1165,19 +1165,19 @@ test("the UI proof panel shows each criterion's before and after frames, with th
   await expect(cart.locator('[data-testid="ui-proof-side"] a').nth(1)).toHaveAttribute("href", `${UI_MEDIA}/s0/head/a2-desktop-full.png?raw=true`);
   // The GIF, the videos and the traces are collapsed until asked for.
   await expect(cart.getByTestId("ui-proof-gif")).toBeHidden();
-  await cart.getByText("The decisive moment, videos and traces").click();
+  await cart.getByText("The deciding moment, videos and traces").click();
   await expect(cart.getByTestId("ui-proof-gif")).toHaveAttribute("src", `${UI_MEDIA}/s0/head/moment.gif?raw=true`);
   await expect(cart.getByTestId("ui-proof-video").first()).toHaveAttribute("src", `${UI_MEDIA}/s0/head/video.mp4?raw=true`);
   await expect(cart.getByRole("link", { name: "Download this pull request's trace" })).toHaveAttribute("href", `${UI_MEDIA}/s0/head/trace.zip?raw=true`);
-  await cart.getByText("The decisive moment, videos and traces").click();
+  await cart.getByText("The deciding moment, videos and traces").click();
   // Phone width: the same frames at 390.
   await page.getByTestId("ui-proof-width").getByRole("button", { name: "Phone" }).click();
   await expect(frames.nth(1)).toHaveAttribute("src", `${UI_MEDIA}/s0/head/a2-phone.png?raw=true`);
   await page.getByTestId("ui-proof-width").getByRole("button", { name: "Desktop" }).click();
   // Every frame and what the browser said are there when opened.
-  await cart.getByText("Every frame, 3 assertions").click();
+  await cart.getByText("Every frame, 3 checks").click();
   await expect(cart.getByTestId("ui-proof-assertion")).toHaveCount(3);
-  await cart.getByText("Every frame, 3 assertions").click();
+  await cart.getByText("Every frame, 3 checks").click();
   const order = criteria.nth(1);
   await order.getByText("What the browser reported on this pull request, 1").click();
   await expect(order.getByText("Failed to load the gift wrap options: 503")).toBeVisible();
@@ -1200,7 +1200,7 @@ test("a run whose change touches no screen shows no UI proof panel, and media th
   await mockApi(page, { run: baseRun({ ui_proof: odd }) });
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
   await expect(page.getByTestId("ui-proof-criterion")).toHaveCount(1);
-  await page.getByText("The decisive moment, videos and traces").click();
+  await page.getByText("The deciding moment, videos and traces").click();
   await expect(page.getByTestId("ui-proof-video")).toHaveCount(1);
   await expect(page.getByTestId("ui-proof-gif")).toHaveCount(0);
 });
@@ -1220,6 +1220,7 @@ test.describe("UI proof pictures", () => {
   async function panel(page: Page, file: string, width: number) {
     const el = page.getByTestId("run-ui-proof");
     await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
     const box = await el.boundingBox();
     await page.setViewportSize({ width, height: Math.ceil((box?.y ?? 0) + (box?.height ?? 0) + 120) });
@@ -1243,8 +1244,9 @@ test.describe("UI proof pictures", () => {
     await page.reload();
     await expect(page.getByTestId("run-ui-proof")).toBeVisible();
     const cart = page.getByTestId("ui-proof-criterion").nth(0);
-    for (const t of ["The decisive moment, videos and traces", "The scenario, 4 steps", "Every frame, 3 assertions"]) await cart.getByText(t).click();
+    for (const t of ["The deciding moment, videos and traces", "The scenario, 4 steps", "Every frame, 3 checks"]) await cart.getByText(t).click();
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
     const box = await cart.boundingBox();
     await page.setViewportSize({ width: 1440, height: Math.ceil((box?.y ?? 0) + (box?.height ?? 0) + 120) });

@@ -31,9 +31,9 @@ const VERDICT: Record<string, { label: string; tone: Tone }> = {
 };
 
 const CHECK: Record<string, { label: string; tone: Tone }> = {
-  neutral: { label: "Check: neutral", tone: "neutral" },
-  success: { label: "Check: passing", tone: "success" },
-  failure: { label: "Check: failing", tone: "danger" },
+  neutral: { label: "Doesn't block merging", tone: "neutral" },
+  success: { label: "Required to merge: passing", tone: "success" },
+  failure: { label: "Required to merge: not passing", tone: "danger" },
 };
 
 function result(a: RunUiProofAssertion): { word: string; className: string } {
@@ -131,7 +131,7 @@ function AllFrames({ c, width, base: baseName }: { c: RunUiProofCriterion; width
   const rows = c.head.assertions.map((a, i) => ({ head: a, base: c.base.assertions[i] }));
   if (rows.length === 0) return null;
   return (
-    <Disclosure summary={`Every frame, ${rows.length} assertion${rows.length === 1 ? "" : "s"}`}>
+    <Disclosure summary={`Every frame, ${rows.length} check${rows.length === 1 ? "" : "s"}`}>
       <ol className="space-y-4">
         {rows.map(({ head, base }, i) => (
           <li key={i} className="space-y-2" data-testid="ui-proof-assertion">
@@ -180,11 +180,11 @@ function Criterion({ c, i, width, baseName, baseTitle, headTitle }: { c: RunUiPr
       {(hasMedia || c.steps.length > 0 || c.head.assertions.length > 0 || errors.length > 0) && (
         <div className="space-y-2">
           {hasMedia && (
-            <Disclosure summary="The decisive moment, videos and traces">
+            <Disclosure summary="The deciding moment, videos and traces">
               {gif && (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element -- a GIF kept in the repository on GitHub */}
-                  <img src={gif} alt={`The decisive moment: ${c.criterion}`} loading="lazy" className="h-auto w-full max-w-xl rounded-md border border-line" data-testid="ui-proof-gif" />
+                  <img src={gif} alt={`The deciding moment: ${c.criterion}`} loading="lazy" className="h-auto w-full max-w-xl rounded-md border border-line" data-testid="ui-proof-gif" />
                 </>
               )}
               <Media leg={c.head} side="this pull request" />

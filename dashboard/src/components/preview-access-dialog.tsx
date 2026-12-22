@@ -244,7 +244,7 @@ export function PreviewAccessForm({
             </p>
             <p id={`${ids.required}-help`} className="mt-1 text-xs text-fg-muted">
               CoderHelm clicks through each acceptance criterion in a browser on the pull request and on its base. Off, the
-              CoderHelm UI proof check is neutral and only reports. On, it fails when a criterion isn&apos;t shown passing.
+              CoderHelm UI proof check doesn&apos;t block merging and only reports. On, it&apos;s required to merge and fails when a criterion isn&apos;t shown working.
             </p>
           </div>
           <Switch

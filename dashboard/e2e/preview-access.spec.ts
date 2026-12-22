@@ -104,7 +104,7 @@ test("UI proof required is off by default and saved when turned on", async ({ pa
   const dialog = page.getByTestId("preview-access-dialog");
   const toggle = dialog.getByTestId("preview-access-ui-proof-required");
   await expect(toggle).toHaveAttribute("aria-checked", "false");
-  await expect(dialog.getByText(/Off, the\s+CoderHelm UI proof check is neutral/)).toBeVisible();
+  await expect(dialog.getByText(/Off, the\s+CoderHelm UI proof check doesn.t block merging/)).toBeVisible();
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   const dir = process.env.E2E_FINAL_SHOTS;
