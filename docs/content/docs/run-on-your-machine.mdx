@@ -143,7 +143,11 @@ curl -fsSL https://coderhelm.example.com/api/runner/install.sh | sh -s -- --serv
 - Assigned to you, with your machine ready: it runs on your machine.
 - Your machine is asleep, off, busy or not ready: your choice under [When your laptop is off](#when-your-laptop-is-off) decides. By default the ticket waits for it.
 - Assigned to someone else: it runs where they run their tickets.
-- Nobody assigned, a repo your team keeps in the cloud, or local runs off: it runs in the cloud.
+- Nobody assigned, a repo your team keeps in the cloud, or local runs off: it runs in the cloud. With nobody assigned, the run page says so: "Planned in CoderHelm's cloud: no assignee was found for ACME-412 in Jira".
+
+**Every start asks who the ticket is assigned to now.** The label, Give, For you, Navigator, Retry, Start over, an answer, Start from the dashboard, `coderhelm start`, the MCP tools, a Voyages item and a run CoderHelm starts again by itself all go through the same step. It asks Jira or GitHub who the ticket is assigned to now, so a ticket reassigned since its last run follows its new assignee. If the tracker doesn't answer within a few seconds, the run goes where the run before it went, else where the ticket's newest earlier run went. A run that continues keeps the place it started in.
+
+**Starting your own ticket by hand means your Mac.** When you press Retry, Start over or Start on a ticket assigned to you, the run goes to your machine, even with **Tickets assigned to you** paused. A choice you made for that run (the cloud, or one machine) stands.
 
 **Give to CoderHelm** shows where the ticket will run. You can pick **Run on my machine** or **Run in cloud** for that ticket. You can also pick where its plan is written.
 
