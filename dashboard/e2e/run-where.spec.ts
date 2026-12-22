@@ -135,6 +135,40 @@ test.describe("where the run codes", () => {
     await shot(page, "where-reading-pending");
   });
 
+  // A ticket across several repositories.
+  const several = ["fernway/storefront", "fernway/orders-api"];
+
+  test("a Jira ticket naming several repositories is choosing repositories", async ({ page }) => {
+    await open(page, notLocal(readingPlace({ choosing_repo: true, repos: several })), { run: readingRun });
+    await expect(page.getByTestId("run-where-line")).toHaveText("Reading the ticket");
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/Choosing repositories/);
+    await expect(page.getByText("Choosing repositories…")).toBeVisible();
+    await expect(page.getByTestId("run-where")).not.toContainText(/cloud|Mac/i);
+    await shot(page, "where-reading-repositories");
+  });
+
+  test("the Mac next for several repositories names them, and the one it isn't ready for sends it to the cloud", async ({ page }) => {
+    const db = await open(page, notLocal(readingPlace({ executor: "local", why: "machine_ready", ...MAC, can_cloud: true, next: { plans: true }, repos: several })), {
+      run: { ...readingRun, repo: "fernway/storefront" },
+    });
+    await expect(page.getByTestId("run-where")).toHaveAttribute("data-place", "local");
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/Your Mac \(Dana's MacBook\) takes the plan and code for storefront and orders-api next/);
+    await shot(page, "where-reading-several-your-mac");
+    // Decided after the plan: the Mac isn't ready for one of them.
+    db.local = notLocal(placement({ stage: "decided", executor: "cloud", why: "machine_not_ready", repos: several, blocked_repo: "fernway/orders-api" }));
+    await page.getByTestId("run-where-move").click();
+    await expect(page.getByTestId("run-where-line")).toHaveText("Runs in CoderHelm's cloud");
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/Your Mac isn't ready for orders-api/);
+    await shot(page, "where-several-blocked");
+  });
+
+  test("a run across repositories on the Mac says one copy each", async ({ page }) => {
+    await open(page, notLocal(placement({ stage: "decided", executor: "local", why: "machine_ready", repos: [...several, "fernway/ledger"] })));
+    await expect(page.getByTestId("run-where-line")).toHaveText("Running on Dana's MacBook");
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/One copy each of storefront, orders-api and ledger/);
+    await shot(page, "where-several-on-mac");
+  });
+
   test("a run reading its ticket with its repo picked but no ready machine says no place", async ({ page }) => {
     await open(page, notLocal(readingPlace()), { run: { ...readingRun, repo: "fernway/shop" } });
     await expect(page.getByTestId("run-where")).toHaveAttribute("data-place", "none");

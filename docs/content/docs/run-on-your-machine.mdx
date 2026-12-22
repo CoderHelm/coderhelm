@@ -201,6 +201,12 @@ Your machine plans its runs too, before any code. The plan uses your Claude plan
 
 While it plans, the run page shows the plan's steps ticking off live, with time and tokens. Claude's full session stays on your machine.
 
+### A ticket that changes several repositories
+
+A ticket whose plan changes more than one repository runs on your Mac too, when your Mac is ready for every one of them: each one picked on your Mac, with its copy ready there, and your GitHub access able to read it. Your Mac plans it, then makes one copy of each repository side by side under the run's folder and writes the code in all of them in one go. CoderHelm checks each repository's change again on its own and opens one pull request per repository, linked to each other, as it does for a run in the cloud.
+
+If your Mac isn't ready for one of them, the whole run codes in CoderHelm's cloud at once, and the run page names that repository and why, like "Your Mac isn't ready for orders-api" or "orders-api isn't picked on your Mac". It never waits for your Mac for a ticket across repositories. While it reads such a ticket, the run page says "Choosing repositories", then "Your Mac takes the plan and code for storefront and orders-api next" once your Mac is ready for both.
+
 ### Which models a run on your machine uses
 
 Runs use your team's models from **Settings**, **AI models**. To use your own, pick **Planning model** and **Coding model** on Your machine.
@@ -247,7 +253,7 @@ It works the other way too. A run still waiting for your machine goes to the clo
 
 The top of the run page says where the code gets written, and why. A reason reads like "This repo isn't picked on your Mac". Until the plan is done, you can pick **Run it in the cloud instead**. The assignee can also pick **Run it on my Mac instead**.
 
-A run's first step, reading the ticket and its comments and picking the repo, always happens on CoderHelm's servers, before anything is decided about where the plan and the code go. While it does, the top of the run page says **Reading the ticket**, and "Choosing a repository" while a Jira ticket's repo isn't picked: no machine is named before its repo is known. Once the repo is picked and your Mac is ready for it, it adds "Your Mac takes the plan and code next" (or "Your Mac codes it after the plan" when CoderHelm writes the plan), or the assignee's name for someone else's Mac. Otherwise it names no place yet; the place shows once the plan starts.
+A run's first step, reading the ticket and its comments and picking the repo, always happens on CoderHelm's servers, before anything is decided about where the plan and the code go. While it does, the top of the run page says **Reading the ticket**, and "Choosing a repository" while a Jira ticket's repo isn't picked ("Choosing repositories" for a ticket that names several): no machine is named before its repo is known. Once the repo is picked and your Mac is ready for it, it adds "Your Mac takes the plan and code next" (or "Your Mac codes it after the plan" when CoderHelm writes the plan), or the assignee's name for someone else's Mac. Otherwise it names no place yet; the place shows once the plan starts.
 
 The plan is written on your machine or in the cloud. The code is written on your machine. The second check and the pull request are always CoderHelm's. **Why here** gives the reason in one line.
 
