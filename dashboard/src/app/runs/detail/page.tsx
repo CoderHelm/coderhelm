@@ -23,6 +23,7 @@ import { TeamAgentAsks } from "./team-asks";
 import { RunOutputs } from "./run-outputs";
 import { RuleProposals } from "@/components/team-rules";
 import { RunPreviewPanel } from "./run-preview";
+import { RunUiProofPanel } from "./run-ui-proof";
 import { holdNeedsPerson, waitingLine } from "@/lib/waiting-line";
 import { RunAnswered, RunQuestions } from "./run-questions";
 import { AsksHistory, WaitingOnYou, blockingCount, useRunApprovals } from "./agent-asks";
@@ -1381,6 +1382,7 @@ function RunDetailInner() {
           bottom={
             <>
               <RunPreviewPanel preview={run.preview} />
+          <RunUiProofPanel proof={run.ui_proof} />
               <RuleProposals runId={runId} title="Rules from the review of this run" />
               <RunOutputs runId={runId} status={run.status} focus={searchParams.get("output")} />
             </>
@@ -1487,6 +1489,7 @@ function RunDetailInner() {
             </div>
           </div>
           <RunPreviewPanel preview={run.preview} />
+          <RunUiProofPanel proof={run.ui_proof} />
           <RuleProposals runId={runId} title="Rules from the review of this run" />
           <RunOutputs runId={runId} status={run.status} focus={searchParams.get("output")} />
         </div>
