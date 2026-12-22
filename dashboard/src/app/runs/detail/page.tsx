@@ -51,8 +51,10 @@ import { checkWait, checksSentence, runTimeline, spanSeconds, stillToCome } from
 import { ChecksPanel, FilesChanged, noFilesNote, RunTimeline } from "./run-timeline";
 import { AgentLogPanel, BuildDigest } from "./agent-log";
 import { RunActivity } from "./run-activity";
+import { RunLiveTerminal } from "./run-live-terminal";
 import { UsageDetails, UsageStats } from "./run-usage";
 import { WaitsForList } from "./waits-for";
+import { useKeepsTerminals } from "@/lib/run-terminal";
 import { usageSides } from "@/lib/run-usage";
 import { changesNamed, changeWords, failedEnding, firstSentence, mendText, noChangeFinding, waitsFor, wholeLine, type WaitingChange } from "@/lib/run-ending";
 import { VerdictPill } from "@/app/reviewer/labels";
@@ -288,6 +290,7 @@ function RunDetailInner() {
   // A link into the log from before it had its own tab (Details, or no tab,
   // with a step, a search or a filter) lands on the Agent log tab.
   const tabParam = searchParams.get("tab");
+  const keepsTerminals = useKeepsTerminals(runId);
   const oldLogLink = (!tabParam || tabParam === "details") && LOG_PARAMS.some((k) => searchParams.has(k));
   useEffect(() => {
     if (!oldLogLink) return;
@@ -299,7 +302,7 @@ function RunDetailInner() {
   // The log loads the first time its tab opens, and on the Overview for the
   // build's digest; the other tabs never fetch it.
   const onLogTab = tabParam === "log" || oldLogLink;
-  const onOverview = !oldLogLink && (!tabParam || tabParam === "overview" || !(RUN_TABS as readonly string[]).includes(tabParam));
+  const onOverview = !oldLogLink && (!tabParam || tabParam === "overview" || (tabParam === "terminal" && keepsTerminals === false) || !(RUN_TABS as readonly string[]).includes(tabParam));
   const hasBuild = !!run?.pass_history?.some((h) => h.pass.startsWith("implement"));
   const wantsLog = onLogTab || (onOverview && hasBuild);
   useEffect(() => {
@@ -660,8 +663,9 @@ function RunDetailInner() {
   // A plan written on the person's Mac shows live on the Overview, with its steps; there is no plan to read until it's back.
   const planOnMac = planFieldsOf(run).plan_where?.on === "mac" && ["running", "waiting"].includes(planFieldsOf(run).plan_where?.state ?? "");
   const planning = run.status === "running" && (run.current_pass ?? "").startsWith("plan") && !planOnMac;
-  const tab: RunTab = asked === "plan" && !hasPlan && !planPending ? "overview" : !tabParam && !oldLogLink && planning && hasPlan ? "plan" : asked;
-  const shownTabs = RUN_TABS.filter((t) => t !== "plan" || hasPlan || tab === "plan");
+  const tab: RunTab = (asked === "plan" && !hasPlan && !planPending) || (asked === "terminal" && keepsTerminals === false) ? "overview" : !tabParam && !oldLogLink && planning && hasPlan ? "plan" : asked;
+  // The Terminal is the cloud's: work on a person's machine is followed there.
+  const shownTabs = RUN_TABS.filter((t) => (t !== "plan" || hasPlan || tab === "plan") && (t !== "terminal" || (keepsTerminals && (!localDetail || tab === "terminal"))));
   // Every tab names itself, Overview included: a run still planning opens on
   // its plan when no tab is named, so an unnamed Overview link would land on
   // the Plan tab again.
@@ -1704,6 +1708,8 @@ function RunDetailInner() {
         </div>
       )}
 
+      {tab === "terminal" && keepsTerminals && <RunLiveTerminal runId={runId} live={isActive(run.status)} endedAt={run.updated_at} />}
+
       {tab === "log" && (
         <section aria-labelledby="agent-log-heading" className="mt-6 min-w-0" data-testid="run-tab-log">
           <h2 id="agent-log-heading" className="sr-only">Agent log</h2>
@@ -1798,9 +1804,9 @@ function RunDetailInner() {
   );
 }
 
-const RUN_TABS = ["overview", "plan", "changes", "activity", "log", "details"] as const;
+const RUN_TABS = ["overview", "plan", "changes", "activity", "terminal", "log", "details"] as const;
 type RunTab = (typeof RUN_TABS)[number];
-const RUN_TAB_LABEL: Record<RunTab, string> = { overview: "Overview", plan: "Plan", changes: "Changes", activity: "Activity", log: "Agent log", details: "Details" };
+const RUN_TAB_LABEL: Record<RunTab, string> = { overview: "Overview", plan: "Plan", changes: "Changes", activity: "Activity", terminal: "Terminal", log: "Agent log", details: "Details" };
 /** The agent log's own URL state (agent-log.tsx): a link carrying any of these points into the log. */
 const LOG_PARAMS = ["step", "log_q", "log_filter", "log_file", "log_view", "log_time"];
 
