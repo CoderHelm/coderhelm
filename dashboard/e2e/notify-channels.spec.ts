@@ -326,12 +326,29 @@ test("email failed: the reason and the time, in one status", async ({ page }) =>
 test("the moments, quiet hours and digest still save", async ({ page }) => {
   await fakeBrowserPush(page);
   const db = await open(page, [MACHINE, PHONE_PUSH, EMAIL]);
-  await page.getByRole("checkbox", { name: "Pull request ready: Email" }).check();
+  const puts = () => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/notifications");
+  await page.getByRole("checkbox", { name: "Needs your answer: Email" }).uncheck();
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/notifications").length).toBe(1);
-  await page.getByRole("checkbox", { name: "Plan ready for you: Browser and phone" }).uncheck();
+  // The defaults they were made from go back as they came.
+  expect((puts()[0].body as { defaults?: number }).defaults).toBe(2);
+  await page.getByRole("checkbox", { name: "Plan ready: Browser and phone" }).check();
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/notifications").length).toBe(2);
-  await page.getByRole("switch", { name: "Daily digest" }).click();
-  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/notifications").length).toBe(3);
+  // The digest is off until you turn it on; its column shows then.
+  const digest = page.getByRole("switch", { name: "Daily digest" });
+  await expect(digest).not.toBeChecked();
+  await expect(page.getByRole("columnheader", { name: "Digest" })).toHaveCount(0);
+  await digest.click();
+  await expect.poll(() => puts().length).toBe(3);
+  await expect(page.getByRole("columnheader", { name: "Digest" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Pull request ready: Digest" })).toBeChecked();
+});
+
+test("email is offered only for what needs you, and the row says when it comes", async ({ page }) => {
+  await fakeBrowserPush(page);
+  await open(page, [MACHINE, PHONE_PUSH, EMAIL]);
+  await expect(page.getByTestId("notify-health-email")).toContainText("Only when a run still needs you after 30 minutes");
+  const offered = await page.getByRole("checkbox", { name: /: Email$/ }).evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+  expect(offered).toEqual(["Needs your answer: Email", "Stopped or refused: Email"]);
 });
 
 test("narrow screens: long names and reasons stay inside the screen, and words aren't squeezed apart", async ({ page }) => {

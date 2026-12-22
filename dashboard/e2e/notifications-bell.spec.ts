@@ -4,8 +4,8 @@ import { bothThemes } from "./theme-shots";
 
 bothThemes();
 
-// The bell in the top bar: every notification CoderHelm sent about runs on
-// your machine, with the unread count, whatever reached your computer.
+// The bell in the top bar: every notification CoderHelm sent about your
+// runs, with the unread count, whatever reached your computer.
 // Every ticket, name and time here is invented.
 
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
@@ -26,11 +26,12 @@ const line = (id: string, kind: string, key: string, title: string, body: string
 
 const FEW: Line[] = [
   line("03", "needs_answer", "ACME-431", "ACME-431 needs your answer", "CoderHelm asked a question.", 4),
-  line("02", "ci_failed_local", "ACME-428", "CI failed on ACME-428", "Fixing it on your machine.", 38),
-  line("01", "pr_ready", "ACME-412", "ACME-412: pull request open", "Written on your machine, checked by CoderHelm.", 60 * 5, true),
+  line("02", "failed", "ACME-428", "ACME-428 stopped", "Open the run in CoderHelm.", 38),
+  line("01", "pr_ready_cloud", "ACME-412", "ACME-412: pull request ready", "CoderHelm finished its work on it.", 60 * 5, true),
 ];
 
 const KINDS: [string, string, string][] = [
+  ["needs_approval", "ACME-4% needs your approval", "CoderHelm goes on once you say yes. Open the run to answer."],
   ["plan_ready", "Plan ready: ACME-4%", "Read it on the run page. It waits for your machine."],
   ["pr_ready", "ACME-4%: pull request open", "Written on your machine, checked by CoderHelm."],
   ["fixed", "ACME-4%: fix pushed", "CoderHelm checked the fix and pushed it to the pull request."],
@@ -123,6 +124,38 @@ test("on a phone the bell sits beside search, 44px, and the panel fits the scree
   const panel = (await page.getByTestId("notifications-panel").boundingBox())!;
   expect(panel.x).toBeGreaterThanOrEqual(0);
   expect(panel.x + panel.width).toBeLessThanOrEqual(390);
+});
+
+test("the run page says the person is looking, at most every 15 seconds", async ({ page }) => {
+  await mockLocal(page, { inbox: { items: [], on: true } });
+  const reads: string[] = [];
+  page.on("request", (r) => {
+    const u = new URL(r.url());
+    if (u.pathname === "/api/runs/r05-running") reads.push(u.search);
+  });
+  await page.goto("/runs/detail?id=r05-running");
+  // The page refreshes every 3 seconds while the run works.
+  await expect.poll(() => reads.length).toBeGreaterThan(2);
+  expect(reads[0]).toBe("?watching=true");
+  expect(reads.filter((s) => s === "?watching=true")).toHaveLength(1);
+});
+
+test("a tab left open stops saying someone is there, until they come back", async ({ page }) => {
+  await page.clock.install();
+  await mockLocal(page, { inbox: { items: FEW.map((i) => ({ ...i })), on: true } });
+  const reads: string[] = [];
+  page.on("request", (r) => {
+    const u = new URL(r.url());
+    if (u.pathname === "/api/local-runs/inbox") reads.push(u.search);
+  });
+  await page.goto("/settings/notifications");
+  await expect(page.getByTestId("notifications-bell")).toBeVisible();
+  expect(reads[0]).toBe("?active=true");
+  await page.clock.runFor(5 * 60_000);
+  await expect.poll(() => reads.at(-1)).toBe("");
+  await page.mouse.move(200, 300);
+  await page.clock.runFor(61_000);
+  await expect.poll(() => reads.at(-1)).toBe("?active=true");
 });
 
 // Screenshots for the docs and the review: NOTIFY_SHOTS_DIR=<dir>.

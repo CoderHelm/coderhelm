@@ -383,23 +383,24 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     }
     if (p === "/api/local-runs/notifications") {
       if (method === "PUT") return json(route, { ...(body as object), version: Number((body as { version?: number })?.version ?? 0) + 1 });
-      const row = (desktop: boolean, email: boolean, digest: boolean) => ({ desktop, email, digest });
+      // The server's defaults: what needs you, and a finished pull request on the desktop.
+      const now = (desktop: boolean, push: boolean) => ({ desktop, push });
       return json(route, {
         grid: {
-          plan_ready: { ...row(true, true, false), push: true },
-          needs_answer: { ...row(true, true, false), push: true },
+          plan_ready: now(false, false),
+          needs_answer: { ...now(true, true), email: true, digest: true },
           ask_start: { desktop: true },
-          started: { ...row(true, false, false), push: false },
-          pr_ready: { ...row(true, false, true), push: false },
-          review_findings: { ...row(true, false, false), push: false },
-          ci_failed: { ...row(true, false, false), push: false },
-          fixed: { ...row(true, false, false), push: true },
-          machine_off: { ...row(false, true, false), push: true },
-          limit: { ...row(true, false, false), push: true },
-          moved_to_cloud: { ...row(false, false, true), push: false },
-          failed: { ...row(true, false, true), push: false },
+          started: now(false, false),
+          pr_ready: { ...now(true, false), digest: true },
+          review_findings: now(false, false),
+          ci_failed: now(false, false),
+          fixed: now(false, false),
+          machine_off: { ...now(false, true), digest: true },
+          limit: now(true, true),
+          moved_to_cloud: now(false, false),
+          failed: { ...now(true, true), email: true, digest: true },
         },
-        quiet: { on: true, from: "19:00", to: "08:00", urgent_through: true }, digest: { on: true, at: "08:30" }, time_zone: db.timeZone ?? "America/New_York", version: 2,
+        quiet: { on: true, from: "19:00", to: "08:00", urgent_through: true }, digest: { on: false, at: "08:30" }, time_zone: db.timeZone ?? "America/New_York", version: 2, defaults: 2,
       });
     }
     if (p === "/api/local-runs/learning") {

@@ -5,6 +5,7 @@ import { useCan } from "@/hooks/use-can";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { isHere } from "@/lib/presence";
 import { api, type JiraAppUpdate, type RunDetail, type RunMergeStanding, type Openspec, type UsageInfo, type PluginDef, type PassTrace, type AgentLog, errorStatus, planFieldsOf } from "@/lib/api";
 import { Skeleton } from "@/components/skeleton";
 import { limitName, pauseLabel, pauseLine, reachedLimit, usageBreakdown, usageTotal } from "@/lib/usage";
@@ -233,9 +234,14 @@ function RunDetailInner() {
   // would only ever see them fail. Unknown role (still loading) hides them too.
   const canAct = can("runs");
 
+  const watchedAt = useRef(0);
   const fetchRun = useCallback(() => {
     if (!runId) return;
-    api.getRun(runId)
+    // Every 15 seconds while someone uses the tab, the read says they are
+    // looking at the run; a tab left open still refreshes, without saying it.
+    const watching = isHere() && Date.now() - watchedAt.current >= 15_000;
+    if (watching) watchedAt.current = Date.now();
+    api.getRun(runId, watching)
       .then((r) => {
         setRun(r);
         setLoadError(null);

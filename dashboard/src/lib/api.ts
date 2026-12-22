@@ -631,7 +631,8 @@ export const api = {
     request<{ events: JiraEvent[]; total: number }>(
       "/api/integrations/jira/events?limit=20",
     ),
-  getRun: (id: string) => request<RunDetail>(`/api/runs/${id}`),
+  /** `watching`: the run's page is in front of the person, so CoderHelm sends them no notification about it. */
+  getRun: (id: string, watching = false) => request<RunDetail>(`/api/runs/${id}${watching ? "?watching=true" : ""}`),
   getRunOpenspec: (id: string) => request<Openspec>(`/api/runs/${id}/openspec`),
   /** Files the run kept as its outputs (a skill's reports and tables). */
   getRunOutputs: (id: string) => request<{ outputs: RunOutput[] }>(`/api/runs/${id}/outputs`),

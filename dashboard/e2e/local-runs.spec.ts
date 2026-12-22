@@ -464,7 +464,7 @@ test("notifications: each channel's last delivery, a test, the grid without a ch
   await expect(desktop.getByTestId("channel-status")).toHaveText(/^Last sent \d{1,2}:\d{2}\s?[AP]M · delivered$/);
   expect(db.calls.some((c) => c.method === "POST" && c.path === "/api/local-runs/notifications/test" && (c.body as { channel?: string }).channel === "desktop")).toBe(true);
   // A change saves the grid.
-  await page.getByRole("checkbox", { name: "Pull request ready: Email" }).check();
+  await page.getByRole("checkbox", { name: "Started on my machine: Desktop app" }).check();
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/notifications").length).toBe(2);
 });
 
@@ -473,7 +473,7 @@ test("notifications: the browser and phone channel when the install sends Web Pu
   await page.goto("/settings/notifications");
   await expect(page.getByRole("table").getByRole("columnheader", { name: "Browser and phone" })).toBeVisible();
   await expect(page.getByTestId("notify-health-push")).toContainText("iPhone, Safari");
-  await expect(page.getByRole("checkbox", { name: "Plan ready for you: Browser and phone" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Needs your answer: Browser and phone" })).toBeChecked();
 });
 
 test("a notice's link opens the right page signed in: the answer box for a question", async ({ page }) => {
