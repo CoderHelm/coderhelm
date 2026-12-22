@@ -43,7 +43,15 @@ After the pull request is open, two more stages can run:
 
 CoderHelm does the work around the code itself where it can: reading workflow runs, running checks of the pages it changed, and starting a staging deploy when the repository has a deploy workflow it can start or a label that starts one. When a tool fails, it is tried again where that helps, then set aside for ten minutes while the run takes another way, and the run page says so once.
 
+## When a ticket needs another change first
+
+A ticket can test, release or build on something another ticket hasn't merged yet. The run then waits: its page and the ticket say **Waiting for** with every ticket and pull request it needs, in one line. It finds them from the ticket, its links, and the team's other open runs on the same feature: tickets whose titles start with the same words before a colon (`Gift cards: ...`), or that name the same spec change.
+
+A waiting run spends nothing. Each change leaves the line as it merges, and once all of them merged, the run plans against the new code and goes on by itself. If one is closed without merging and nothing else is left to wait for, the run says so and asks what to do.
+
 ## Before a CI fix is pushed
+
+The sandbox runs the format and lint commands your CI runs on pull requests, the ones in reusable workflows and those fed only the changed files included. Unit tests are set up the way your unit test job sets them up. When the packages can't be installed, the run says that, never that the tests failed.
 
 A CI fix is pushed only after its own checks run in the sandbox: the type check, lint and unit tests of each package the fix touches, and the whole unit suite when shared code changes.
 
