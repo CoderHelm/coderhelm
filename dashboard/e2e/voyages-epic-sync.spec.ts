@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 import { VOYAGE_ID, mockVoyage, type VoyageDb } from "./voyages-page-data";
+import { partPicture } from "./shot-colors";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -38,7 +39,7 @@ async function shot(page: Page, name: string, locator?: string) {
   for (const scheme of ["dark"] as const) {
     await page.waitForTimeout(250);
     const file = path.join(DIR, `${name}-${scheme}.png`);
-    if (locator) await page.locator(locator).locator("visible=true").first().screenshot({ path: file });
+    if (locator) await partPicture(page, page.locator(locator).locator("visible=true").first(), file, 10);
     else await page.screenshot({ path: file, fullPage: false });
   }
 }

@@ -295,7 +295,7 @@ export interface TeamSide {
   fallback_minutes?: number;
   /** What the team allows for data from local runs. */
   data?: DataSide;
-  /** The team's planning and coding models (Settings, AI models), for "Team default (Opus 5.5)". */
+  /** The team's planning and coding models (Settings, AI models), for "Team default (Opus 5.6)". */
   plan_model?: string;
   code_model?: string;
 }
