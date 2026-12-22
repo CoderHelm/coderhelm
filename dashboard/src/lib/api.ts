@@ -4470,6 +4470,21 @@ export interface ModelProviderConfig {
   plan_model_default?: string;
   /** How this install calls Claude: "bedrock" needs no team key. */
   deployment_provider?: "anthropic" | "bedrock";
+  /** Each role: whether it follows the recommended model or who picked it (older gateways leave it out). */
+  roles?: Partial<Record<"plan_model" | "heavy_model" | "primary_model", ModelRoleState>>;
+}
+
+/** One role on Settings, AI models as the gateway reads it. */
+export interface ModelRoleState {
+  /** The model runs call now (the previous recommended one while the key refuses the new one). */
+  runs: string;
+  recommended: string;
+  /** Nobody picked a model: the role moves with the recommended model. */
+  follows_default: boolean;
+  /** Who picked it and when; `how: "earlier"` for a pick made before picks were recorded. */
+  chosen: { by: string; at: string; how: "person" | "setup" | "earlier" } | null;
+  /** The recommended model the team's key refused, `runs` being the one before it. */
+  refused: string | null;
 }
 
 export interface Banner {
