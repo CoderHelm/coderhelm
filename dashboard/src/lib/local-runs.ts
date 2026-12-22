@@ -486,7 +486,8 @@ export type LocalState =
   | "refused"
   | "moved_to_cloud"
   | "pushed"
-  | "taken_over";
+  | "taken_over"
+  | "interrupted";
 
 export type RoundKind = "initial" | "review_fix" | "human_review" | "ci_fix" | "answer" | "continue" | "plan";
 

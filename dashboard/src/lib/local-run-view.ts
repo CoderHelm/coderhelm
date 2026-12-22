@@ -50,6 +50,7 @@ export type LocalRunState =
   | "held_files"
   | "refused"
   | "taken_over"
+  | "interrupted"
   | "ci_reproducing"
   | "ci_checking"
   | "ci_from_log"
@@ -65,7 +66,7 @@ export const LOCAL_RUN_STATES: LocalRunState[] = [
   "moved_to_cloud", "woke_after_move", "cloud_to_local", "blocked_command", "missing_toolchain", "runner_too_old",
   "claude_signed_out", "repo_not_allowed", "device_removed", "team_paused", "plan_limit", "recheck_failed",
   "review_fixes", "ci_fix", "conflict", "finished", "closed_unmerged", "reverted", "reassigned", "not_set_up",
-  "uploading", "checking", "held_files", "refused", "ci_reproducing", "ci_checking", "ci_from_log", "ci_differs", "followup_asleep", "followup_busy", "taken_over", "assigned_elsewhere",
+  "uploading", "checking", "held_files", "refused", "ci_reproducing", "ci_checking", "ci_from_log", "ci_differs", "followup_asleep", "followup_busy", "taken_over", "interrupted", "assigned_elsewhere",
   "planning_here", "plan_waiting",
 ];
 
@@ -878,6 +879,21 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         progress: null,
         side: { ...base.side, gains: true },
       };
+    case "interrupted":
+      return {
+        ...base,
+        pill: { label: "Interrupted", tone: "queued" },
+        here: local,
+        outcome: {
+          tone: "waiting", headline: d.viewer_is_assignee ? "You interrupted this" : `${who} interrupted this`,
+          why: `Claude stopped where it was on ${mac}. Its work and the conversation are kept, and it goes on when ${d.viewer_is_assignee ? "you say" : `${who} says`} so. A message to the run sends it on too.`,
+          who: `Waiting for ${d.viewer_is_assignee ? "you" : who}`,
+          actions: [],
+          extras: d.viewer_is_assignee ? [{ kind: "note", text: `In a terminal on the ${short}: coderhelm continue ${d.ticket}` }] : [],
+        },
+        stages: [P(), C("wait", `Task ${task} of ${of}, interrupted`), R(), PR()],
+        progress: prog("paused", { kind: "static", text: `Updated ${ago(d.updated_at)} from ${mac}` }),
+      };
     case "taken_over":
       return {
         ...base,
@@ -1364,6 +1380,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
       break;
     case "pushed": state = "finished"; break;
     case "taken_over": state = "taken_over"; break;
+    case "interrupted": state = "interrupted"; break;
     default:
       if (l.executor === "cloud" && l.route_reason === "assigned_by_other") state = "assigned_elsewhere";
       else if (l.executor === "cloud") {

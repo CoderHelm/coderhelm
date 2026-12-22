@@ -59,6 +59,7 @@ const EXPECT = {
   checking: ["Checking the work on CoderHelm", "Checking"],
   held_files: ["This change also edits a file the plan didn't name", "Needs you", { held: [{ path: "web/src/theme.css", message: "Not in the plan." }] }],
   taken_over: ["You took this over", "With you"],
+  interrupted: ["You interrupted this", "Interrupted"],
   planning_here: ["Planning on Dana's MacBook", "Planning", { tasks: ["Read the ticket and the code", "Write the plan", "Hand the plan to CoderHelm"], tasks_done: 1, current_task: 2, plan_round: true }],
   plan_waiting: ["Waiting for Dana's MacBook to plan", "Waiting", { plan_round: true }],
   followup_asleep: ["Review findings are waiting for Dana's MacBook", "Waiting", { pr: { number: 1287, url: "u" }, follow: { goes_to: "origin_machine", origin_executor: "local", machine: "Dana's MacBook", machine_state: "asleep", if_off: "wait_then_cloud", if_off_minutes: 10, max_hold_hours: 16, busy_wait_minutes: 30, pr_rounds_today: 2, max_pr_rounds: 3, person_rounds_today: 4, max_person_rounds: 10, can_act: true, pending: { round: 2, kind: "review_fix", state: "waiting_for_machine", what: "2 review findings", asked_at: at("15:25"), cloud_at: at("15:35") } } }],
