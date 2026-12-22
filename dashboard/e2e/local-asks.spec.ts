@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { ask, iso, machine, me, mockLocal, policy, runDetail, RUN_STATES } from "./local-runs-mock";
+import { partPicture } from "./shot-colors";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -43,7 +44,7 @@ async function cardShot(page: Page, id: string, name: string, viewport: { width:
   await page.setViewportSize({ width: viewport.width, height: 3200 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(300);
-  await page.getByTestId(id).screenshot({ path: `${DIR}/${name}.png` });
+  await partPicture(page, page.getByTestId(id), `${DIR}/${name}.png`);
   await page.setViewportSize(viewport);
 }
 

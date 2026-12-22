@@ -5,7 +5,7 @@ description: CoderHelm as your team's project manager. Whether your sprint is on
 
 **Navigator** is in the menu right after For you. It reads your team's Jira sprint (or a kanban board) and your pull requests, runs and deploys, and answers three questions in order: is the sprint on track, what needs a decision, and what to start next. Every ticket is below that, by stage. Everyone on the team can read it. Members can change the order of work and act on suggestions. Work bigger than a sprint, such as a feature across repositories, is a [voyage](/getting-started/voyages): its items show here like any other ticket when they are in Jira, and its order rules are the same ones.
 
-The examples on this page use a made-up team: an online bookstore with the repositories `acme/web` and `acme/api`, a Jira project `ACME`, Dana Ortiz as the person reading the page, and Priya Raman and Marco Diaz as teammates.
+The examples on this page use a made-up team: an online shop, Fernway, with the repositories `fernway/web` and `fernway/api`, a Jira project `FWY`, Dana Ortiz as the person reading the page, and Priya Raman and Marco Diaz as teammates.
 
 ![Navigator on a laptop: whether the sprint is on track, what needs a decision, what to start next, and every ticket by stage](/images/navigator/navigator-board.png)
 
@@ -86,7 +86,7 @@ Open a ticket: **Ready for work** lists every reason with the fact behind it, th
 
 - **Plan it with CoderHelm** asks CoderHelm for its plan, the same one as [How CoderHelm would do it](#a-tickets-details-and-how-coderhelm-would-do-it), and **Attach CoderHelm's plan** keeps it as a version. It uses tokens from the Ticket approaches limit.
 - **Upload, paste or link** takes a plan you already have: Markdown you paste, a Markdown, text, PDF or Word file up to 5 MB, a spec folder (an OpenSpec change: proposal, design, tasks and specs), a CoderHelm plan (its text is read when you link it), or a Google Doc or Confluence page. A document is kept as a link; paste its text too so the run can read it, or plan it in Claude, which reads your team's knowledge.
-- **Plan it in Claude** gives you `/coderhelm:plan ACME-412` to run in Claude Code. Claude reads the ticket, why it isn't ready and your code, writes the plan with you, and attaches it after your yes (see [the plugin](/mcp)).
+- **Plan it in Claude** gives you `/coderhelm:plan FWY-412` to run in Claude Code. Claude reads the ticket, why it isn't ready and your code, writes the plan with you, and attaches it after your yes (see [the plugin](/mcp)).
 - **Split it** proposes one new ticket per step of the plan. You edit them and save them as a CoderHelm plan linked to the ticket; nothing reaches Jira until someone approves that plan on Plans, which files the tickets.
 
 Every plan is a version: who attached it, from where and when. Nothing is ever overwritten, and **View** shows any version. The ticket's next run starts from the newest one, ahead of the plan CoderHelm made; a run already working keeps the plan it made. When the ticket's words or comments change after a plan was attached, the plan says so, with **Plan again** and **Keep it**.
@@ -143,14 +143,14 @@ Once the order is set, you can give CoderHelm every ticket of yours in the sprin
 
 A side panel lists what it would give, in Navigator's order: the waves of the order rules first, then Jira priority. Nothing is given until you confirm.
 
-- **Recommended tickets are ticked.** Each row says in one line why it is or isn't recommended, for example "Clear plan and small scope", "3 similar tickets in acme/api merged cleanly before", "Better for a person: it asks which plan tier gets the feature", "Touches checkout code and its repository has no tests CoderHelm can run" or "Too vague: no acceptance criteria and a short description". The recommendation is read from what CoderHelm already knows: the ticket's plan and scope, what it touches on the app map, how CoderHelm's earlier runs in that repository went, and whether it is better for a person. No model is asked, so it uses no tokens. Untick or tick anything before you confirm.
+- **Recommended tickets are ticked.** Each row says in one line why it is or isn't recommended, for example "Clear plan and small scope", "3 similar tickets in fernway/api merged cleanly before", "Better for a person: it asks which plan tier gets the feature", "Touches checkout code and its repository has no tests CoderHelm can run" or "Too vague: no acceptance criteria and a short description". The recommendation is read from what CoderHelm already knows: the ticket's plan and scope, what it touches on the app map, how CoderHelm's earlier runs in that repository went, and whether it is better for a person. No model is asked, so it uses no tokens. Untick or tick anything before you confirm.
 - **Where each one runs.** Your laptop or CoderHelm's cloud, by the same rule as any ticket you give ([Run on your machine](/run-on-your-machine)).
 - **What isn't given, and why:** already done, CoderHelm already has it, someone else has it (only a ticket's assignee can give it), nobody is assigned (assign it to yourself in Jira to give it), it waits for an answer, it left the sprint, or it has no repository CoderHelm can tell. A ticket that already has a [ready for work](#is-a-ticket-ready-for-work) verdict is recommended by it.
 - **How many at once.** One after the other is the default: each ticket starts when the one before it merges. With more than one ticket, **Two at a time** is the other choice: each starts when the one two places before it merges.
 
 ![The list before anything is given: two recommended tickets ticked and one not recommended, each with why, and where each runs](/images/navigator/navigator-give-all.png)
 
-One after the other is the same order rule you can add by hand: each ticket starts after the one before it merges. All of them are given at once, so they show as CoderHelm's in Jira, and each waits its turn. While they run, a strip at the top of Navigator says, for example, "0 of 3 done, running ACME-412, next ACME-415", and each ticket's card says its place, such as **Next in the queue**.
+One after the other is the same order rule you can add by hand: each ticket starts after the one before it merges. All of them are given at once, so they show as CoderHelm's in Jira, and each waits its turn. While they run, a strip at the top of Navigator says, for example, "0 of 3 done, running FWY-412, next FWY-415", and each ticket's card says its place, such as **Next in the queue**.
 
 - **A ticket that fails, or that someone stops or gives back,** doesn't hold the rest. CoderHelm moves on to the next one, and that ticket is flagged on its card and in the strip.
 - **Pause queue** stops new tickets from starting. What is running keeps going. **Resume queue** goes on.

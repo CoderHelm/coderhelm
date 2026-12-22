@@ -38,7 +38,7 @@ const RUNS = ["r05-running", "r03-offline-at-assign", "r07-needs-answer", "r09-m
 
 for (const size of Object.keys(SIZES) as Size[]) {
   test.describe(size, () => {
-    test.use({ viewport: SIZES[size], deviceScaleFactor: size === "phone" ? 2 : 1 });
+    test.use({ viewport: SIZES[size] });
 
     test("your machine", async ({ page }) => {
       const db = await mockLocal(page, { me: me({ machines: [], queue: [], recent: [], stats: null }) });
