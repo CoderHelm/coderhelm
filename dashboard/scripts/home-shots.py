@@ -1,12 +1,19 @@
 """Turns the light 2x PNGs from dashboard/e2e/landing-shots-*.spec.ts into the
-home page's pictures in public/shots/home (src/content/shots.ts).
+site's pictures in public/shots/home (src/content/shots.ts). `npm run pictures`
+runs it. Only pictures the site shows are written; every one keeps the specs'
+mark (picture_files.py), and one without it is refused.
 
 usage: python3 -I dashboard/scripts/home-shots.py RAW_DIR public/shots/home [name ...]
 Needs Pillow with WebP and AVIF. Prints each picture's size for shots.ts.
 """
 import sys
 from pathlib import Path
+
 from PIL import Image
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from picture_files import exif, read_picture, save_png  # noqa: E402
 
 raw, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
@@ -18,7 +25,8 @@ SIDEBAR = 504  # px at 2x: the dashboard's left menu
 # whole phone screen, kept at its own width (750 at 2x), or "app" for a
 # picture the spec already framed (the top bar and the page from the menu's
 # edge down to the end of a whole row, card or group): it keeps its own
-# height and every edge, so nothing of the page is cut into.
+# height and every edge, so nothing of the page is cut into. ("top", n) keeps
+# only the first n pixels at 2x: the part of a long sheet the site talks about.
 JOBS = {
     "hero": ("run.png", None),
     "hero-main": ("run.png", "main"),  # the hero on phones, without the menu
@@ -36,7 +44,7 @@ JOBS = {
     "foryou": ("foryou.png", "app"),
     "navigator": ("navigator-board.png", "app"),
     "navigator-order": ("navigator-order.png", "app"),
-    "navigator-give": ("navigator-give.png", "app"),
+    "navigator-give": ("navigator-give.png", ("top", 1030)),
     "navigator-mine": ("navigator-mine.png", "app"),
     "prs-aging": ("prs-aging.png", "app"),
     "prs-kept": ("prs-kept.png", "app"),
@@ -86,21 +94,33 @@ JOBS = {
 }
 
 only = set(sys.argv[3:])
+shown = (Path(__file__).resolve().parents[2] / "src/content/shots.ts").read_text()
+
+
+def save(im, stem, mark):
+    im.save(out / f"{stem}.webp", "WEBP", quality=82, method=6, exif=exif(mark))
+    im.save(out / f"{stem}.avif", "AVIF", quality=60, speed=4, exif=exif(mark))
+
+
 for name, (src, crop) in JOBS.items():
     if only and name not in only:
+        continue
+    # home("prs"), narrow("prs") and "/shots/home/phone-prs.png" in shots.ts.
+    if not only and not any(w in shown for w in (f'home("{name}"', f'narrow("{name.removeprefix("narrow-")}"' if name.startswith("narrow-") else "\0", f"/shots/home/{name}.png")):
         continue
     p = raw / src
     if not p.exists():
         print(f"{name}: missing {src}")
         continue
-    im = Image.open(p).convert("RGB")
+    im, mark = read_picture(p)
     if crop == "phone":
-        im.save(out / f"{name}-{im.width}.webp", "WEBP", quality=82, method=6)
-        im.save(out / f"{name}-{im.width}.avif", "AVIF", quality=60, speed=4)
-        im.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(out / f"{name}.png", optimize=True)
+        save(im, f"{name}-{im.width}", mark)
+        save_png(im, out / f"{name}.png", mark)
         print(f"{name}: width {im.width} height {im.height}")
         continue
-    if crop and crop != "app":
+    if isinstance(crop, tuple) and crop[0] == "top":
+        im = im.crop((0, 0, im.width, crop[1]))
+    elif crop and crop != "app":
         top = crop[1] if isinstance(crop, tuple) else 0
         w = im.width - SIDEBAR
         h = min(im.height - top, round(w * 10 / 16))
@@ -108,8 +128,7 @@ for name, (src, crop) in JOBS.items():
     # Phones only ever take the 1280 wide crop of the hero.
     for width in (1280,) if name == "hero-main" else (1280, 2400):
         r = im if im.width <= width else im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
-        r.save(out / f"{name}-{width}.webp", "WEBP", quality=82, method=6)
-        r.save(out / f"{name}-{width}.avif", "AVIF", quality=60, speed=4)
+        save(r, f"{name}-{width}", mark)
     fb = im.resize((1280, round(im.height * 1280 / im.width)), Image.LANCZOS)
-    fb.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(out / f"{name}.png", optimize=True)
+    save_png(fb, out / f"{name}.png", mark)
     print(f"{name}: width {fb.width} height {fb.height}")

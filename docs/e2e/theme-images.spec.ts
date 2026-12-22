@@ -30,3 +30,15 @@ test('every picture on a page comes as a pair, one of each shown', async ({ page
   const shown = await page.locator('[data-theme-image="light"] img').evaluateAll((imgs) => imgs.filter((i) => (i as HTMLElement).offsetParent !== null).length);
   expect(shown).toBe(0);
 });
+
+test('a picture is drawn at most half as wide as its pixels, so it is sharp and at its real size', async ({ page }) => {
+  for (const [path, name] of [['/concepts/phone/', 'answer-dark'], ['/getting-started/voyages/', 'epic-sync-dark'], ['/getting-started/for-you/', 'desktop-busy-dark']]) {
+    await page.goto(path);
+    const picture = page.locator(`[data-theme-image="dark"] img[src*="${name}."]`);
+    await picture.scrollIntoViewIfNeeded();
+    await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    const [drawn, pixels, ratio] = await picture.evaluate((i: HTMLImageElement) => [i.offsetWidth, i.naturalWidth, i.offsetWidth / i.offsetHeight - i.naturalWidth / i.naturalHeight]);
+    expect(drawn).toBeLessThanOrEqual(pixels / 2);
+    expect(Math.abs(ratio)).toBeLessThan(0.02);
+  }
+});

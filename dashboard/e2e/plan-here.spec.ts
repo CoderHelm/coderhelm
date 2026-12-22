@@ -112,7 +112,7 @@ test("Your machine on a phone: the planning rows fit, no sideways scroll", async
   await page.getByTestId("setting-plan-folder").getByRole("button", { name: "Change" }).click();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await page.getByTestId("setting-plan-here").evaluate((el) => { el.scrollIntoView({ block: "start" }); window.scrollBy(0, -120); });
+  await page.getByTestId("setting-plan-here").evaluate((el) => { el.scrollIntoView({ block: "start" }); window.scrollBy(0, -200); });
   await shot(page, "your-machine-planning-390.png", false);
 });
 
@@ -295,13 +295,13 @@ test("docs pictures: the give sheet's plan choice, Your machine's Planning rows,
   await sheet.getByTestId("plan-on").scrollIntoViewIfNeeded();
   await view("docs-give-where-1440.png");
   await page.unrouteAll({ behavior: "ignoreErrors" });
-  await mockLocal(page, { me: me({ machines: [MAC(), LINUX], team: { policy_on: true, paused: false, fallback_minutes: 10, plan_model: "claude-opus-5-5", code_model: "claude-opus-5-5" } }) });
+  await mockLocal(page, { me: me({ machines: [MAC(), LINUX], team: { policy_on: true, paused: false, fallback_minutes: 10, plan_model: "claude-opus-5-6", code_model: "claude-opus-5-6" } }) });
   await page.goto("/machine/settings?id=dev_mac");
   await page.getByTestId("setting-plan-model").scrollIntoViewIfNeeded();
   await page.evaluate(() => {
     const el = document.querySelector('[data-testid="setting-plan-here"]');
     el?.scrollIntoView({ block: "start" });
-    window.scrollBy(0, -120);
+    window.scrollBy(0, -200);
   });
   await view("docs-plan-settings-1440.png");
   await page.unrouteAll({ behavior: "ignoreErrors" });

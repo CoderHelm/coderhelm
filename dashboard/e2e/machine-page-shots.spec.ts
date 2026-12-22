@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockMachinePage, type Shape } from "./machine-page-data";
+import { partPicture } from "./shot-colors";
 import { bothThemes } from "./theme-shots";
 
 bothThemes();
@@ -63,6 +64,6 @@ test.describe("docs", () => {
     await expect(page.getByTestId("can-do-by-tool")).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
-    await page.getByTestId("what-runs-can-do").screenshot({ path: `${DIR}/docs-what-runs-can-do.png` });
+    await partPicture(page, page.getByTestId("what-runs-can-do"), `${DIR}/docs-what-runs-can-do.png`);
   });
 });

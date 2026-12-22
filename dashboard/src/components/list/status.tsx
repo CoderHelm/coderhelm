@@ -186,7 +186,7 @@ export function Chip({ tone = "neutral", children, title }: { tone?: Tone; child
       title={hover}
       className={`inline-flex min-w-0 max-w-full items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${TONES[tone].chip}`}
     >
-      <span className="min-w-0 truncate">{children}</span>
+      <span className="min-w-0 truncate [&_svg]:mr-0.5 [&_svg]:inline [&_svg]:align-[-0.125em]">{children}</span>
     </span>
   );
 }
