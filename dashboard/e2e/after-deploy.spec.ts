@@ -205,6 +205,7 @@ test("For you: a change that made something worse leads, with a fix and a revert
   await expect(row).toContainText("1 new error in /ecs/web");
   expect(await page.getByTestId("fy-need").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")))).toEqual(["change_worse", "checks_failing"]);
   await expect(row.getByTestId("fy-act")).toHaveText("Fix with CoderHelm");
+  await expect(row.getByTestId("fy-next-why")).toHaveText("First because it is already live");
   await shot(page, "after-deploy-foryou", "fy-status");
   await page.setViewportSize({ width: 1440, height: 900 });
   const acts: unknown[] = [];
