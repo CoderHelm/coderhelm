@@ -3287,7 +3287,7 @@ export interface TeamUser {
 /** Which models planned and coded a run, and why when one wasn't the one asked (`GET /api/runs/:id`). */
 export interface RunModels {
   planned_with: string;
-  /** "Sonnet 5.5: your Claude plan doesn't include Opus 5.5"; "" when it ran on the one asked. */
+  /** "Sonnet 5.6: your Claude plan doesn't include Opus 5.6"; "" when it ran on the one asked. */
   plan_model_note: string;
   coded_with: string;
   code_model_note: string;
@@ -6953,7 +6953,7 @@ export interface TryingExperiment {
   label: string;
   kind: "way" | "model";
   model: string | null;
-  /** The model by name, such as "Opus 5.5". */
+  /** The model by name, such as "Opus 5.6". */
   model_name: string | null;
   proposed: boolean;
   state: "better" | "worse" | "same" | "gathering" | "stopped" | (string & {});

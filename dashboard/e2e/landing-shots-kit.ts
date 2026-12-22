@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { guardPictures, setPictureFont } from "./picture-font";
 import { mirrorColors, renameCompany } from "./shot-colors";
 
 export { mirrorColors, renameCompany };
@@ -23,9 +24,10 @@ export const SHOTS_DIR = process.env.LANDING_SHOTS_DIR;
 const PHONE = !!process.env.LANDING_PHONE;
 const PHONE_SHOTS = new Set(["run-activity", "review-findings", "review-session", "alert", "release", "chat", "app-map", "prs", "foryou", "navigator-board", "learning", "local-run", "local-machine", "local-install", "voyage"]);
 
-/** Before the page loads: the system font in place of the test font, no dev overlays. */
+/** Before the page loads: the pictures' font (picture-font.ts), no dev overlays, and every picture checked. */
 export async function prepare(page: Page) {
-  await page.route("**/__e2e/fonts.css", (route) => route.fulfill({ status: 200, contentType: "text/css", body: "" }));
+  await setPictureFont(page);
+  guardPictures(page);
   await page.addInitScript(() => {
     const style = document.createElement("style");
     // The top bar is see-through over a scrolled page; in a still picture that

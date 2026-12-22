@@ -38,8 +38,8 @@ const SCRIPTS: Record<string, [string, string][]> = {
 
 const NOTES = [
   { kind: "proxy_not_set_up", detail: "proxy.fernway.test:3128", line: "Your shell uses an HTTPS proxy (proxy.fernway.test:3128) that CoderHelm wasn't given.", fix: "Runs pass it on to Claude. To make it the runner's own too, run: coderhelm setup --proxy <url>", warn: true },
-  { kind: "keychain_dialog", line: "Claude's sign-in for runs is in your login keychain.", fix: "If macOS asks whether claude may use it, choose Always Allow.", warn: false },
-  { kind: "commits_unsigned", line: "You sign your own commits; commits a run makes aren't signed.", fix: "Nothing to do: CoderHelm signs what it pushes as itself.", warn: false },
+  { kind: "keychain_dialog", line: "macOS may ask whether claude can use your login keychain, where Claude's sign-in for runs is kept.", fix: "If it asks, choose Always Allow. A run waits for that answer; after 15 minutes without one it stops and CoderHelm's cloud carries on.", warn: true },
+  { kind: "commits_unsigned", line: "Commits CoderHelm pushes are signed and show Verified on GitHub.", fix: "Runs never use your own signing key, so 1Password or Touch ID never holds one up.", warn: false },
 ];
 
 function suggestionsFor(repos: string[], global: string[]) {

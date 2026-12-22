@@ -57,6 +57,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(rules("Closes QXZ-4821"), {"Jira-style key"})
         self.assertEqual(rules("branch coderhelm/QXZ-48"), {"Jira-style key"})
         self.assertEqual(rules("SHA-256, AES-256, AVX-512, ISO-8601, ENG-142, WEB-42"), set())
+        self.assertEqual(rules("coderhelm takeover FWY-412"), set())
         self.assertEqual(rules("CVE-2025-31337 and GHSA-abcd-1234"), set())
         self.assertEqual(rules("qxz-4821 lower case"), set())
 
