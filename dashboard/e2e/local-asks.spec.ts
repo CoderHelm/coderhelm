@@ -61,7 +61,7 @@ test("the run page asks, and an answer settles it", async ({ page }) => {
   await page.goto("/runs/detail?id=run_412");
   const card = page.getByTestId("run-asks");
   await expect(card).toBeVisible();
-  await expect(card).toContainText("Asking Dana");
+  await expect(card).toContainText("Asking you");
   await expect(card).toContainText("Claude couldn't reach npm.registry.acme.dev");
   const rows = card.getByTestId("ask-row");
   const command = rows.nth(0);

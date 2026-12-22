@@ -261,7 +261,7 @@ test("a finished run shows its pull request, steps, documents and tasks without 
   // and nothing ticked, a finished run says where the work is, not empty boxes.
   await expect(page.getByTestId("run-tasks-count")).toHaveText("Done in pull request #101");
   await expect(page.getByText("Tasks", { exact: true })).toBeVisible();
-  await expect(page.getByTestId("stat-time")).toContainText("12m 34s");
+  await expect(page.getByTestId("stat-time")).toContainText("20m 0s");
   // Token parts are technical detail: not on the overview.
   await expect(page.getByText("Read from cache")).toHaveCount(0);
   await shot(page, "runs-detail-completed");

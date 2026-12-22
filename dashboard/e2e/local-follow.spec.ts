@@ -33,7 +33,7 @@ test("asleep: review findings wait for the MacBook, with a countdown and the per
   await expect(card).toContainText("Wait 10 minutes, then the cloud");
   await expect(card).toContainText("Merge conflicts, reruns of flaky checks, reverts");
   await expect(card).toContainText("2 of 3 on this pull request");
-  await expect(card).toContainText("4 of 10 for Dana");
+  await expect(card).toContainText("4 of 10 for you");
   await expect(page.getByTestId("local-side-where")).toHaveCount(0);
 
   await page.getByTestId("local-actions").getByRole("button", { name: "Wait for my Mac" }).click();

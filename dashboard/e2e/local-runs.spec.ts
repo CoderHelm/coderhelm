@@ -321,18 +321,18 @@ test("Give to CoderHelm without a machine offers Run on my machine (set up)", as
 });
 
 const RUN_CASES: [string, string, string][] = [
-  ["r05-running", "Running on Dana's MacBook", "Running"],
-  ["r04-queued", "Next on Dana's MacBook, after the run before it", "Queued"],
+  ["r05-running", "Running on your Mac", "Running"],
+  ["r04-queued", "Next on your Mac, after the run before it", "Queued"],
   ["r03-offline-at-assign", "Waiting for your Mac: asleep or off", "Waiting"],
   ["r07-needs-answer", "Claude has a question for you", "Needs you"],
   ["r09-moved-to-cloud", "Moved to CoderHelm's cloud", "Running"],
   ["r12-blocked-command", "Claude needed a command that isn't allowed here", "Stopped"],
-  ["r16-claude-signed-out", "Claude Code is signed out on Dana's MacBook", "Waiting"],
+  ["r16-claude-signed-out", "Claude Code is signed out on your Mac", "Waiting"],
   ["r17-repo-not-allowed", "Running in the cloud: acme/web stays off laptops", "Running"],
   ["r19-team-paused", "Local runs are paused for the team", "Running"],
-  ["r20-plan-limit", "Dana's Claude plan hit its limit", "Paused"],
+  ["r20-plan-limit", "Your Claude plan hit its limit", "Paused"],
   ["r21-recheck-failed", "Tests failed on CoderHelm", "Checks failed"],
-  ["r22-review-fixes", "Fixing 2 review findings on Dana's MacBook", "Fixing"],
+  ["r22-review-fixes", "Fixing 2 review findings on your Mac", "Fixing"],
   ["held-files", "This change also edits a file the plan didn't name", "Needs you"],
   ["refused", "CoderHelm didn't accept this change", "Not accepted"],
   ["r25-finished", "PR #1287 opened", "PR open"],
@@ -356,7 +356,7 @@ test("run page: the live checklist has one live dot, and says the session isn't 
   const prog = page.getByTestId("local-progress");
   await expect(prog).toContainText("Task 2 of 5");
   await expect(prog.locator(".animate-pulse")).toHaveCount(1);
-  await expect(page.getByTestId("local-here")).toContainText("Dana's MacBook");
+  await expect(page.getByTestId("local-here")).toContainText("Your Mac");
   await expect(page.getByTestId("local-side-reach")).toContainText("Credentials and keys");
   await expect(page.getByTestId("local-session-note")).toHaveText("The full session isn’t kept, for security. Progress is above.");
   await expect(page.getByText("Open in terminal")).toHaveCount(0);

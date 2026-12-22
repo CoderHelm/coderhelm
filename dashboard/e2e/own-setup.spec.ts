@@ -93,12 +93,12 @@ test.describe("the local review on the run page", () => {
     await expect(panel).not.toContainText("$");
 
     const side = page.getByTestId("local-side-setup");
-    await expect(side.getByRole("heading", { name: "From Dana’s setup" })).toBeVisible();
+    await expect(side.getByRole("heading", { name: "From your setup" })).toBeVisible();
     await expect(side).toContainText("Skill: acme-migrations");
     await expect(side).toContainText("Used your postgres-dev MCP: 6 calls");
     await expect(side).toContainText("query 6 times");
     await expect(page.getByTestId("local-side-setup-dropped")).toContainText("linear: it needed a sign in; the run went on without it");
-    await expect(page.getByTestId("local-side-setup-cloud")).toContainText("The cloud and the reviewer can't call Dana's MCP servers or repeat what they returned.");
+    await expect(page.getByTestId("local-side-setup-cloud")).toContainText("The cloud and the reviewer can't call your MCP servers or repeat what they returned.");
     await shot(page, "v2-r07-local-review");
   });
 

@@ -1923,7 +1923,7 @@ function OutcomeCard({
         <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${look.dot}`} />
         <div className="min-w-0 flex-1 space-y-1 text-sm text-fg-secondary">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="min-w-0 text-base font-semibold text-fg-strong [overflow-wrap:anywhere]">{title}</p>
+            <h2 className="min-w-0 text-base font-semibold text-fg-strong [overflow-wrap:anywhere]">{title}</h2>
             {who === "you" && (
               <span className="whitespace-nowrap rounded-full border border-warn-line bg-warn-soft px-2 text-xs font-medium leading-5 text-warn-strong" data-testid="run-who">
                 Needs a person

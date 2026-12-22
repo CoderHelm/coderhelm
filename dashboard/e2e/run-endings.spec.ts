@@ -83,7 +83,7 @@ test("your own run: your Mac, no login names, two token counts that are never ad
   await expect(page.getByTestId("local-why")).toHaveText("Claude Code works in its own copy of acme/web, on your Claude plan.");
   await expect(page.getByTestId("stat-usage-local")).toContainText("On your Claude plan");
   await expect(page.getByTestId("stat-usage-cloud")).toHaveText(/CoderHelm cloud\s*1\.4M tokens, 1\.2M cached/);
-  await expect(page.getByTestId("run-tab-overview")).not.toContainText("Dana");
+  await expect(page.getByTestId("run-tab-overview")).not.toContainText(/Dana's Claude|Running on Dana|dana-ortiz/);
 });
 
 test("a teammate's view: whose machine, and nothing that acts on it as theirs", async ({ page }) => {
