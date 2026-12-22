@@ -23,6 +23,8 @@ A run's page has these tabs:
 | **Agent log** | Every timed step, tool call and decision, for when you want the detail. |
 | **Details** | Tokens used, time per step, and the run's id and branch. |
 
+Anyone on the team who can open the run can read its **Terminal**. Someone who is removed from the team while watching is cut off within about 30 seconds. Before output is kept, CoderHelm masks the secrets it gave the command, by their exact value, and the kinds of tokens, keys and passwords it knows. A secret your own code prints in a form CoderHelm doesn't know can still show.
+
 ## The stages
 
 The run detail page shows each stage as it happens.
