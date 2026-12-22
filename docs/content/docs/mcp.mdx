@@ -376,4 +376,23 @@ CoderHelm follows the MCP authorization spec:
 - Tokens are revoked at `/oauth/revoke`.
 - Programs that sign in without a person, such as Amazon Bedrock AgentCore Gateway, use a **knowledge key**. Make one on **Knowledge**, under **Use in Bedrock**. It holds only `knowledge:read`. Use it as an API key, with `Authorization: Bearer chkb_...` or `X-Api-Key`. Or use it as OAuth client credentials: `grant_type=client_credentials` at `/oauth/token`, with `client_secret_basic` or `client_secret_post`. See [Connect CoderHelm knowledge to Amazon Bedrock](/bedrock).
 
-The server is stateless. Every message is a `POST /mcp` answered with JSON, with no event stream.
+### Protocol revisions
+
+CoderHelm speaks these MCP revisions on the one address, newest first:
+
+| Revision | How a client starts |
+| --- | --- |
+| `2026-07-28` | No handshake. Every request carries its version and the client's capabilities in `params._meta`, and the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers, which must match the body. `server/discover` answers the revisions spoken here, the capabilities and how to use the tools. |
+| `2025-11-25`, `2025-06-18`, `2025-03-26` | With `initialize`. Later requests send the agreed version in `MCP-Protocol-Version`. A request with no version header is read as `2025-03-26`. |
+
+A client that supports both kinds can try `2026-07-28` first: it is answered, so the client stays on it.
+
+On `2026-07-28`:
+
+- A version CoderHelm doesn't speak answers `400` with error `-32022` and the versions it does speak in `data.supported`, so the client can retry with one of them.
+- A header that is missing or differs from the body answers `400` with error `-32020` (header mismatch). A name in the Base64 form, `=?base64?...?=`, is decoded before it is compared.
+- A request without its version or capabilities in `_meta` answers `400` with error `-32602`.
+- A method CoderHelm doesn't have answers `404` with error `-32601`. `ping` is one: that revision removed it.
+- Every result has `resultType` and the server's name and version in `_meta`. `server/discover` and `tools/list` say how long they may be kept (`ttlMs`, five minutes) and that the answer is for this connection only (`cacheScope: "private"`).
+
+The server is stateless on every revision. Every message is a `POST /mcp` answered with JSON, with no event stream and no `Mcp-Session-Id`. `GET` and `DELETE` answer `405`.
