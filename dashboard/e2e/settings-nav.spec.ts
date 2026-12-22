@@ -167,7 +167,7 @@ test("a member sees only the pages they can open, and search finds nothing behin
   await open(page, "member");
   await page.goto("/settings/notifications");
   const nav = menu(page);
-  for (const name of ["Notifications", "Security", "Members and roles", "Repositories", "Token limits", "Agent approvals", "Integrations"]) {
+  for (const name of ["Notifications", "Pull requests", "Security", "Members and roles", "Repositories", "Token limits", "Agent approvals", "Integrations"]) {
     // A page that needs attention says so after its name.
     await expect(nav.getByRole("link", { name: new RegExp(`^${name}`) }), name).toBeVisible();
   }
@@ -225,7 +225,7 @@ test("390 wide: Settings is a list, each button says where it goes, and the list
 
 test("entries with more than one page show them as tabs, and a tab goes up to its entry on a phone", async ({ page }) => {
   await open(page);
-  // Notifications and Security are entries of their own: no tab row.
+  // Notifications, Pull requests and Security are entries of their own: no tab row.
   await page.goto("/settings/notifications");
   await expect(page.getByTestId("settings-page-tabs")).toHaveCount(0);
   await expect(menu(page).getByRole("link", { name: "Notifications" })).toHaveAttribute("aria-current", "page");
@@ -272,7 +272,7 @@ test("what moved out of Settings lives where it is used, and the old addresses s
   await page.goto("/settings/team");
   await page.getByTestId("account-button").click();
   const items = page.getByRole("menu", { name: "Account" }).getByRole("menuitem");
-  await expect(items).toHaveText(["Notifications", "Security", "Your AI tools", "All settings", "Sign out"]);
+  await expect(items).toHaveText(["Notifications", "Pull requests", "Security", "Your AI tools", "All settings", "Sign out"]);
 });
 
 test("a row cut off by the window's bottom counts as below, and the page you are on is never under the line", async ({ page }) => {
