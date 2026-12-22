@@ -31,7 +31,7 @@ const mask = (k: string | null) => (k ? `sk-ant-...${k.slice(-4)}` : null);
 
 async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend> {
   const db: Backend = {
-    saved: { api_key: "sk-ant-api03-invented-test-key-x7Qd", primary_model: "claude-sonnet-5-5", heavy_model: "claude-opus-5-5" },
+    saved: { api_key: "sk-ant-api03-invented-test-key-x7Qd", primary_model: "claude-sonnet-5-6", heavy_model: "claude-opus-5-6" },
     badKeys: [],
     failGet: false,
     warnings: [],
@@ -52,7 +52,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     if (p === "/api/settings/model-provider" && method === "GET") {
       db.gets += 1;
       if (db.failGet) return json(route, { error: "boom" }, 500);
-      return json(route, { provider: "anthropic", api_key_masked: mask(db.saved.api_key), primary_model: db.saved.primary_model, heavy_model: db.saved.heavy_model, plan_model: db.saved.plan_model ?? null, plan_model_default: "claude-opus-5-5" });
+      return json(route, { provider: "anthropic", api_key_masked: mask(db.saved.api_key), primary_model: db.saved.primary_model, heavy_model: db.saved.heavy_model, plan_model: db.saved.plan_model ?? null, plan_model_default: "claude-opus-5-6" });
     }
     if (p === "/api/settings/model-provider" && method === "PUT") {
       const body = JSON.parse(req.postData() || "{}") as Record<string, unknown>;
@@ -105,10 +105,10 @@ test("a saved key shows as one status line, models are named once, nothing stale
     await expect(row).toContainText(role.label);
     await expect(row).toContainText(role.does);
   }
-  await expectSelectValue(select(page, "Simple tickets & light steps"), "claude-sonnet-5-5");
-  await expectSelectValue(select(page, "Writing code"), "claude-opus-5-5");
-  // Planning has its own model: the team chose none, so the best one (Opus 5.5).
-  await expectSelectValue(select(page, "Planning"), "claude-opus-5-5");
+  await expectSelectValue(select(page, "Simple tickets & light steps"), "claude-sonnet-5-6");
+  await expectSelectValue(select(page, "Writing code"), "claude-opus-5-6");
+  // Planning has its own model: the team chose none, so the best one (Opus 5.6).
+  await expectSelectValue(select(page, "Planning"), "claude-opus-5-6");
   await expect(page.getByTestId("model-row-heavy_model").getByText("Recommended", { exact: true })).toBeVisible();
   await expect(page.getByText("Planning & reviews")).toHaveCount(0);
 
@@ -121,13 +121,24 @@ test("a saved key shows as one status line, models are named once, nothing stale
 
   // No model is named in the prose unless it is one that is selected or recommended.
   const text = await prose(page);
-  const allowed = new Set(["Claude Sonnet 5.5", "Claude Opus 5.5"]);
+  const allowed = new Set(["Claude Sonnet 5.6", "Claude Opus 5.6"]);
   for (const m of MODELS) if (!allowed.has(m.name)) expect(text, `${m.name} named in prose`).not.toContain(m.name);
   expect(text).not.toMatch(/Sonnet 4\.6|Opus 4\.8/);
 
   // Nothing changed: no save bar.
   await expect(page.getByTestId("save-bar")).toHaveCount(0);
   await shot(page, "models-saved-1280.png");
+});
+
+test("a team that saved Opus 5.5 and Sonnet 5.5 keeps them, with 5.6 on the list", async ({ page }) => {
+  const db = await mockApi(page, { saved: { api_key: "sk-ant-api03-invented-test-key-x7Qd", primary_model: "claude-sonnet-5-5", heavy_model: "claude-opus-5-5" } });
+  await page.goto("/settings/models/");
+  await expectSelectValue(select(page, "Simple tickets & light steps"), "claude-sonnet-5-5");
+  await expectSelectValue(select(page, "Writing code"), "claude-opus-5-5");
+  expect(await selectLabels(select(page, "Writing code"))).toEqual(expect.arrayContaining(["Claude Opus 5.6", "Claude Opus 5.5"]));
+  // Nothing changed by itself: no save bar, nothing sent.
+  await expect(page.getByTestId("save-bar")).toHaveCount(0);
+  expect(db.puts).toEqual([]);
 });
 
 test("changing a model shows the save bar and PUTs exactly the same body as before", async ({ page }) => {
@@ -140,7 +151,7 @@ test("changing a model shows the save bar and PUTs exactly the same body as befo
 
   // Discard puts it back and the bar goes away.
   await bar.getByRole("button", { name: "Discard" }).click();
-  await expectSelectValue(select(page, "Writing code"), "claude-opus-5-5");
+  await expectSelectValue(select(page, "Writing code"), "claude-opus-5-6");
   await expect(bar).toHaveCount(0);
 
   await pickOption(select(page, "Writing code"), "claude-fable-5-1");
@@ -149,8 +160,8 @@ test("changing a model shows the save bar and PUTs exactly the same body as befo
   await bar.getByRole("button", { name: "Save changes" }).click();
   await expect(bar).toHaveCount(0);
   // No key typed: the body has the two models and no api_key, as before.
-  expect(db.puts).toEqual([{ primary_model: "claude-haiku-4-5", heavy_model: "claude-fable-5-1", plan_model: "claude-opus-5-5" }]);
-  expect(JSON.stringify(db.puts[0])).toBe('{"primary_model":"claude-haiku-4-5","heavy_model":"claude-fable-5-1","plan_model":"claude-opus-5-5"}');
+  expect(db.puts).toEqual([{ primary_model: "claude-haiku-4-5", heavy_model: "claude-fable-5-1", plan_model: "claude-opus-5-6" }]);
+  expect(JSON.stringify(db.puts[0])).toBe('{"primary_model":"claude-haiku-4-5","heavy_model":"claude-fable-5-1","plan_model":"claude-opus-5-6"}');
   await expectSelectValue(select(page, "Writing code"), "claude-fable-5-1");
   await expect(page.getByTestId("key-status")).toContainText("last tested");
 });
@@ -164,7 +175,7 @@ test("replace key reveals the box, and saving sends the new key with the models"
   await input.fill("sk-ant-api03-invented-new-key-Zz42");
   await page.getByTestId("save-bar").getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByTestId("key-status")).toContainText("ends Zz42");
-  expect(db.puts).toEqual([{ primary_model: "claude-sonnet-5-5", heavy_model: "claude-opus-5-5", plan_model: "claude-opus-5-5", api_key: "sk-ant-api03-invented-new-key-Zz42" }]);
+  expect(db.puts).toEqual([{ primary_model: "claude-sonnet-5-6", heavy_model: "claude-opus-5-6", plan_model: "claude-opus-5-6", api_key: "sk-ant-api03-invented-new-key-Zz42" }]);
   await expect(keyRow(page).locator("input")).toHaveCount(0);
 });
 
@@ -179,7 +190,7 @@ test("test key: passes inline, and a refused key fails inline without changing w
   await expect(result).toContainText("The key works");
   await expect(page.getByTestId("key-status")).toContainText(/last tested ✓\s*passed\s*just now|last tested.*just now/);
   // Same call as before: the saved models, no key.
-  expect(db.puts).toEqual([{ primary_model: "claude-sonnet-5-5", heavy_model: "claude-opus-5-5", plan_model: "claude-opus-5-5" }]);
+  expect(db.puts).toEqual([{ primary_model: "claude-sonnet-5-6", heavy_model: "claude-opus-5-6", plan_model: "claude-opus-5-6" }]);
   // ...followed by one re-read, as before.
   expect(db.gets).toBe(getsBefore + 1);
 
@@ -187,7 +198,7 @@ test("test key: passes inline, and a refused key fails inline without changing w
   await keyRow(page).getByLabel("API key").fill("sk-ant-api03-invented-wrong-key-0000");
   await keyRow(page).getByRole("button", { name: "Save and test key" }).click();
   await expect(result).toContainText("Anthropic did not accept this key");
-  expect(db.puts[1]).toEqual({ primary_model: "claude-sonnet-5-5", heavy_model: "claude-opus-5-5", plan_model: "claude-opus-5-5", api_key: "sk-ant-api03-invented-wrong-key-0000" });
+  expect(db.puts[1]).toEqual({ primary_model: "claude-sonnet-5-6", heavy_model: "claude-opus-5-6", plan_model: "claude-opus-5-6", api_key: "sk-ant-api03-invented-wrong-key-0000" });
   // The saved key is untouched and still shown.
   await expect(page.getByTestId("key-status")).toContainText("ends x7Qd");
   await expect(keyRow(page).getByLabel("API key")).toHaveValue("sk-ant-api03-invented-wrong-key-0000");
@@ -201,16 +212,16 @@ test("no key yet: the box is open, Test waits for a key, Save refuses without on
   await expect(keyRow(page).getByLabel("API key")).toBeVisible();
   await expect(keyRow(page).getByRole("button", { name: "Save and test key" })).toBeDisabled();
   // Unchosen models start on the recommended ones.
-  await expectSelectValue(select(page, "Simple tickets & light steps"), "claude-sonnet-5-5");
-  await expectSelectValue(select(page, "Writing code"), "claude-opus-5-5");
+  await expectSelectValue(select(page, "Simple tickets & light steps"), "claude-sonnet-5-6");
+  await expectSelectValue(select(page, "Writing code"), "claude-opus-5-6");
 
-  await pickOption(select(page, "Writing code"), "claude-sonnet-5-5");
+  await pickOption(select(page, "Writing code"), "claude-sonnet-5-6");
   await page.getByTestId("save-bar").getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByTestId("save-bar")).toContainText("Add your Anthropic API key first");
   expect(db.puts).toEqual([]);
   // The "Use recommended" link puts the role back on its recommended model.
   await page.getByTestId("model-row-heavy_model").getByRole("button", { name: /Use recommended/ }).click();
-  await expectSelectValue(select(page, "Writing code"), "claude-opus-5-5");
+  await expectSelectValue(select(page, "Writing code"), "claude-opus-5-6");
   await shot(page, "models-no-key-1280.png");
 });
 
@@ -241,7 +252,7 @@ test("phone width: no sideways scroll, and the save bar fits", async ({ page }) 
 test("a key only the primary model can use is saved, and the other models show as warnings", async ({ page }) => {
   const db = await mockApi(page, {
     warnings: [
-      { model: "claude-opus-5-5", used_by: "Writing code", message: "This key can't use claude-opus-5-5. Check that model's access on your Anthropic account, or pick another model for writing code." },
+      { model: "claude-opus-5-6", used_by: "Writing code", message: "This key can't use claude-opus-5-6. Check that model's access on your Anthropic account, or pick another model for writing code." },
     ],
   });
   await page.goto("/settings/models/");
@@ -253,7 +264,7 @@ test("a key only the primary model can use is saved, and the other models show a
   await expect(page.getByTestId("key-status")).toContainText("ends Zz42");
   const warn = page.getByTestId("key-warnings");
   await expect(warn).toContainText("Writing code:");
-  await expect(warn).toContainText("can't use claude-opus-5-5");
+  await expect(warn).toContainText("can't use claude-opus-5-6");
   expect(db.saved.api_key).toBe("sk-ant-api03-invented-new-key-Zz42");
   await shot(page, "models-key-warnings-1280.png");
 });
@@ -270,8 +281,8 @@ test("the planning model is its own setting: Fable for planning, coding untouche
   await pickOption(select(page, "Planning"), "claude-fable-5-1");
   await page.getByTestId("save-bar").getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByTestId("save-bar")).toHaveCount(0);
-  expect(db.puts).toEqual([{ primary_model: "claude-sonnet-5-5", heavy_model: "claude-opus-5-5", plan_model: "claude-fable-5-1" }]);
+  expect(db.puts).toEqual([{ primary_model: "claude-sonnet-5-6", heavy_model: "claude-opus-5-6", plan_model: "claude-fable-5-1" }]);
   await expectSelectValue(select(page, "Planning"), "claude-fable-5-1");
-  await expectSelectValue(select(page, "Writing code"), "claude-opus-5-5");
+  await expectSelectValue(select(page, "Writing code"), "claude-opus-5-6");
   await shot(page, "models-planning-1280.png");
 });
