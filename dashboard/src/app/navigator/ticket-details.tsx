@@ -17,6 +17,7 @@ import { buttonClass, focusRing } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { runHref } from "@/lib/links";
 import { limitRefusal, notServed, ticketsApi, type Approach, type ApproachView, type TicketDetails } from "@/lib/tickets";
+import { RunPlaceChip } from "@/components/run-place";
 
 /** How often a making approach is asked for again, and for how long at most. */
 const POLL_MS = 4000;
@@ -149,7 +150,8 @@ function Details({ d }: { d: TicketDetails }) {
                 <a href={runHref(r.run_id)} className={`rounded text-fg-secondary underline underline-offset-4 hover:text-fg ${focusRing}`}>
                   Run in {r.repo || "its repository"}
                 </a>{" "}
-                · {r.status.replace(/_/g, " ")} <Time iso={r.created_at || null} />
+                · {r.status.replace(/_/g, " ")} <Time iso={r.created_at || null} />{" "}
+                <RunPlaceChip place={r.place} />
               </li>
             ))}
           </ul>
