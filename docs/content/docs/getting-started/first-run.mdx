@@ -55,6 +55,8 @@ The sandbox runs the format and lint commands your CI runs on pull requests, the
 
 A CI fix is pushed only after its own checks run in the sandbox: the type check, lint and unit tests of each package the fix touches, and the whole unit suite when shared code changes.
 
+While a step works, the checks it asks for cover the files it changed, so each answer comes back quickly. Before the step ends, the full checks run once on every file the branch changes, and only that result lets a fix be pushed or a run finish. A step without the time for them hands them to the next step, which runs them first.
+
 - **Browser tests run in CI.** A suite that drives a browser, such as Playwright or Cypress, is never run in the sandbox. The package's type check and lint still run, and so do unit tests kept beside the browser tests. A fix that only browser tests can judge is pushed to the draft pull request when its other checks pass, and CI decides.
 - **Only the fix's own failures hold it.** When a check fails in the sandbox, CoderHelm compares it with the same check on the code before the fix, using a result it already has or running that check once. A check that failed the same way before is not blamed on the fix: the fix is pushed with an `Unverified:` line in its commit that says so. A new failure, or the failure CI reported, keeps the fix back.
 - **A held fix is kept.** The next attempt starts from it and is told what held it. When the same failures hold it twice, the round stops, and the run and the pull request say a fix was made and what keeps it from being pushed. They never say no change was made.
