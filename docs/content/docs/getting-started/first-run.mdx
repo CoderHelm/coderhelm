@@ -11,7 +11,7 @@ CoderHelm runs on your own model key, so your model usage is billed by your prov
 
 ## The run page
 
-A run's page has six tabs:
+A run's page has these tabs:
 
 | Tab | What it shows |
 | --- | --- |
@@ -19,8 +19,11 @@ A run's page has six tabs:
 | **Plan** | The plan the run wrote: which files change and how. Shown once the run has a plan. |
 | **Changes** | The pull request and the files the run changed. |
 | **Activity** | The run's story in time order, newest last: each step, approval, question and fix round, and what the run used. |
+| **Terminal** | On cloud runs: every command it ran and what it printed, a few seconds behind while it works and kept for 30 days. |
 | **Agent log** | Every timed step, tool call and decision, for when you want the detail. |
 | **Details** | Tokens used, time per step, and the run's id and branch. |
+
+Anyone on the team who can open the run can read its **Terminal**. Someone who is removed from the team while watching is cut off within about 30 seconds. Before output is kept, CoderHelm masks the secrets it gave the command, by their exact value, and the kinds of tokens, keys and passwords it knows. A secret your own code prints in a form CoderHelm doesn't know can still show.
 
 ## The stages
 
@@ -55,10 +58,12 @@ The sandbox runs the format and lint commands your CI runs on pull requests, the
 
 A CI fix is pushed only after its own checks run in the sandbox: the type check, lint and unit tests of each package the fix touches, and the whole unit suite when shared code changes.
 
+While a step works, the checks it asks for cover the files it changed, so each answer comes back quickly. Before the step ends, the full checks run once on every file the branch changes, and only that result lets a fix be pushed or a run finish. A step without the time for them hands them to the next step, which runs them first.
+
 - **Browser tests run in CI.** A suite that drives a browser, such as Playwright or Cypress, is never run in the sandbox. The package's type check and lint still run, and so do unit tests kept beside the browser tests. A fix that only browser tests can judge is pushed to the draft pull request when its other checks pass, and CI decides.
 - **Only the fix's own failures hold it.** When a check fails in the sandbox, CoderHelm compares it with the same check on the code before the fix, using a result it already has or running that check once. A check that failed the same way before is not blamed on the fix: the fix is pushed with an `Unverified:` line in its commit that says so. A new failure, or the failure CI reported, keeps the fix back.
 - **A held fix is kept.** The next attempt starts from it and is told what held it. When the same failures hold it twice, the round stops, and the run and the pull request say a fix was made and what keeps it from being pushed. They never say no change was made.
-- **Two fixes per failing test.** After two pushed fixes for the same failing test, CoderHelm stops and names the test and its error. Green CI clears the count: a test that goes red again later gets its own fixes, and a check only CI can run gets its own attempt.
+- **Two fixes per failing test.** After two pushed fixes for the same failing test, CoderHelm stops and names the test and its error. Green CI clears the count, and so does Retry: a test that goes red again later gets its own fixes, and a check only CI can run gets its own attempt.
 - **Out of date tests are updated.** When a test still expects what the ticket changed (an old text, label, selector, count or snapshot), the fix updates that test, its page object, fixtures and snapshots the way your AGENTS.md or CLAUDE.md says, and names it in the run. A test that runs only in CI is updated in code without running it, and CI decides. A fix never deletes, skips or loosens an assertion, and never bends a test of an acceptance criterion to fit the code: then the code is fixed. A failing test goes to a person only for a real bug CoderHelm can't fix there, or something outside the repository, with the reason.
 - **Later rounds keep a CI fix.** What a CI fix changed is not taken back by a later round on the pull request (planned work, a review fix) unless that round says why.
 - **A usage limit pauses the fix.** A fix round that meets your team's daily or monthly limit spends none of its attempts: the run waits for the limit and goes on by itself.
@@ -92,6 +97,7 @@ The top of the page always has the same layout: what happened, why, what comes n
 | --- | --- |
 | It can't start until another pull request merges | Open that pull request, which is linked with its ticket and status. Retry once it merges. |
 | Planning didn't finish, or a check failed | Read the reason, which names the check and its error. Then **Retry**. |
+| CI is still failing after its fix rounds | The reason says what each round did: found nothing to change, ran out of time before it had a fix, or made a fix that isn't pushed and why. **Retry** goes on from a fix that isn't pushed; it doesn't start the ticket over. |
 | Waiting for another change | Nothing. The run goes on by itself after the merge. |
 | No change needed | The plan found the work already done. Open the pull request it names. Close the ticket, or say on it what is still missing and retry. |
 
