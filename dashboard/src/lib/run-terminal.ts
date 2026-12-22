@@ -28,6 +28,37 @@ interface TerminalPage {
 export const getRunTerminal = (runId: string, after: string) =>
   request<TerminalPage>(`/api/runs/${encodeURIComponent(runId)}/terminal${after ? `?after=${encodeURIComponent(after)}` : ""}`);
 
+/** Past every piece: asks whether the server keeps terminals without reading one. */
+const PAST_ALL = "9999999999999-999999-ffff";
+
+/**
+ * Whether this server keeps terminals: null until it says. The page can be
+ * newer than the server, and then there is no terminal to offer.
+ */
+export function useKeepsTerminals(runId: string): boolean | null {
+  const [keeps, setKeeps] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!runId) return;
+    let gone = false;
+    const ask = async () => {
+      for (let tries = 1; !gone; tries++) {
+        try {
+          await getRunTerminal(runId, PAST_ALL);
+          if (!gone) setKeeps(true);
+          return;
+        } catch (e) {
+          if (gone) return;
+          if ((errorStatus(e) ?? 500) < 500 || tries === 3) return setKeeps(false);
+          await new Promise((r) => setTimeout(r, 2000 * tries));
+        }
+      }
+    };
+    void ask();
+    return () => { gone = true; };
+  }, [runId]);
+  return keeps;
+}
+
 const ESC = "\x1b[";
 /** The muted grey of the page: a terminal's own dim is too faint to read. */
 const dim = (s: string) => `${ESC}90m${s}${ESC}0m`;
@@ -166,7 +197,7 @@ export function useRunTerminal(runId: string, live: boolean, onPieces: (p: Termi
         } catch (e) {
           if (signal.aborted) return;
           if (errorStatus(e) === 401) return setState("signed-out");
-          // An install that keeps no terminals yet has nothing to show.
+          // The server went back to a version that keeps none.
           if (errorStatus(e) === 404 || errorStatus(e) === 405) return setState("done");
           failures += 1;
           if (failures > 6) return setState("failed");

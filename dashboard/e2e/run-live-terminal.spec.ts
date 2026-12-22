@@ -53,6 +53,8 @@ interface Backend {
   /** What each stream answers, in order: its events, as sent. The last one repeats. */
   streams: string[];
   asked: { after?: string }[];
+  /** A server from before terminals: it has none of their routes. */
+  old?: boolean;
 }
 
 const event = (type: string, data: unknown = {}) => `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -71,6 +73,7 @@ async function mockApi(page: Page, db: Backend) {
     if (p === "/api/repos") return json(route, { repos: [{ name: "fernway/shop", enabled: true, ticket_source: "jira" }] });
     if (p === "/api/plugins/catalog") return json(route, { plugins: [] });
     if (p === "/api/agents/approvals") return json(route, { approvals: [], can: { approve: false, always: false } });
+    if (db.old && /\/terminal(\/|$)/.test(p)) return json(route, { error: "Not found" }, 404);
     if (p === "/api/runs/terminal/token") return json(route, { token: "t" });
     if (p === "/api/runs/terminal/stream") {
       const body = route.request().postDataJSON() as { after?: string };
@@ -164,6 +167,25 @@ test.describe("a cloud run's Terminal tab", () => {
     await expect(screen(page)).not.toContainText("not for this page");
     expect(db.asked).toHaveLength(2);
   });
+
+  for (const status of ["running", "completed"]) {
+    test(`a server that keeps no terminals yet: a ${status} run has no Terminal tab, and a link to it opens the Overview`, async ({ page }) => {
+      const db = world({ old: true, status });
+      const broke: string[] = [];
+      page.on("pageerror", (e) => broke.push(String(e)));
+      const said = page.waitForResponse((r) => /\/terminal$/.test(new URL(r.url()).pathname));
+      await mockApi(page, db);
+      await open(page);
+      expect((await said).status()).toBe(404);
+      await expect(page.getByRole("link", { name: "Overview", exact: true })).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("link", { name: "Agent log", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Terminal", exact: true })).toHaveCount(0);
+      await expect(page.getByTestId("run-live-terminal")).toHaveCount(0);
+      await expect(page.getByText("Couldn't load the terminal.")).toHaveCount(0);
+      expect(db.asked).toHaveLength(0);
+      expect(broke).toEqual([]);
+    });
+  }
 
   test("the terminal says when a session ended", async ({ page }) => {
     await mockApi(page, world({ status: "running", streams: [event("refused")] }));

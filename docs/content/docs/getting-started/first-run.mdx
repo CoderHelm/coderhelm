@@ -11,7 +11,7 @@ CoderHelm runs on your own model key, so your model usage is billed by your prov
 
 ## The run page
 
-A run's page has these tabs:
+A run's page has six tabs:
 
 | Tab | What it shows |
 | --- | --- |
@@ -19,11 +19,8 @@ A run's page has these tabs:
 | **Plan** | The plan the run wrote: which files change and how. Shown once the run has a plan. |
 | **Changes** | The pull request and the files the run changed. |
 | **Activity** | The run's story in time order, newest last: each step, approval, question and fix round, and what the run used. |
-| **Terminal** | On cloud runs: every command it ran and what it printed, a few seconds behind while it works and kept for 30 days. |
 | **Agent log** | Every timed step, tool call and decision, for when you want the detail. |
 | **Details** | Tokens used, time per step, and the run's id and branch. |
-
-Anyone on the team who can open the run can read its **Terminal**. Someone who is removed from the team while watching is cut off within about 30 seconds. Before output is kept, CoderHelm masks the secrets it gave the command, by their exact value, and the kinds of tokens, keys and passwords it knows. A secret your own code prints in a form CoderHelm doesn't know can still show.
 
 ## The stages
 
