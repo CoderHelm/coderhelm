@@ -242,7 +242,7 @@ function summaryLines(cfg: ReviewerConfig): string[] {
   }
   const after: string[] = [];
   if (cfg.auto_tag) after.push("tags a release");
-  if (cfg.health_check) after.push("watches the deploy");
+  if (cfg.health_check) after.push("checks that the deploy passes");
   if (cfg.after_deploy === "every") after.push("watches every change after it deploys");
   if (after.length) lines.push(`After a merge it ${new Intl.ListFormat("en").format(after)}.`);
   if (cfg.release_notes) {
@@ -887,14 +887,14 @@ function ReviewerConfigPage() {
                 </SettingsRow>
                 <SettingsRow
                   label="Health check after merge"
-                  help="Watches the deploy checks on the base branch and flags failures that were not there before. It reports; it never rolls back."
+                  help="Says whether the deploy itself passed: it follows the merge's checks and jobs until they finish and names any new failure. It never rolls back."
                   {...marks("health_check")}
                   layout="toggle"
                   control={({ labelId, helpId, inputId }) => <Switch id={inputId} checked={cfg.health_check} onChange={(v) => set("health_check", v)} labelledBy={labelId} describedBy={helpId} />}
                 />
                 <SettingsRow
                   label="Watch changes after they deploy"
-                  help="Once a merged pull request is in production, CoderHelm says whether the problem it was for stopped and whether anything got worse. It never merges or reverts by itself."
+                  help="Starts once the change is in production: says whether the problem it was for stopped, and whether anything got worse. It never merges or reverts by itself."
                   more={
                     <p>
                       It holds the errors in your logs against the same hours of earlier days, and reads your alerts and error tracker. When something got

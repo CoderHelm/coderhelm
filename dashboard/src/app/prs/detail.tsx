@@ -178,15 +178,17 @@ export function PrDetailPanel({
         {close}
       </div>
 
+      {/* A merged change is still watched after its row has left the list. */}
+      <div className="mt-3 empty:hidden">
+        <AfterDeployPanel repo={repo} pr={number} canAct={can("runs")} level={3} />
+      </div>
+
       {missing ? (
         <p className="mt-4 text-sm text-fg-secondary" data-testid="pr-detail-missing">
           This pull request isn&apos;t open in your team&apos;s repos any more, or it was never one of them.
         </p>
       ) : (
         <>
-          <div className="mt-3 empty:hidden">
-            <AfterDeployPanel repo={repo} pr={number} canAct={can("runs")} level={3} />
-          </div>
           {pr && (
             <div className="mt-3 min-w-0 rounded-lg border border-line bg-canvas/60 p-3">
               <StatusText look={look} />

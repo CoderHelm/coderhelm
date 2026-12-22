@@ -52,6 +52,8 @@ Open **Code review**, then **Settings**, pick a repository and open **After merg
 | Log groups to read | The service's CloudWatch log groups. Up to 4 are read for each change | None |
 | Start a fix when something got worse | On or off | Off |
 
+**Health check after merge**, in the same place, answers an earlier question: did the deploy itself pass? It follows the merge's checks and deploy jobs until they finish, and stops there. A deploy can pass and still bring errors, which is what watching the change is for.
+
 ## What it reads
 
 - **Your logs**, with the read-only role of a [connected AWS account](/concepts/aws-accounts). It needs no new permission. AWS charges your account for log searches by the data they scan, so CoderHelm stops at 50 GB for one change and 300 GB a day for your team.

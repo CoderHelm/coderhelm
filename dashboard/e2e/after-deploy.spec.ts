@@ -1,8 +1,10 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import path from "node:path";
+import { openForYou, pickFromMenu, SIGNALS, withSignals, type Sent } from "./foryou-data";
+import { detail, page as prsPage, pr } from "./prs-data";
 
-// What became of a merged change after its deploy, on the run page and in a
-// repository's settings. Every API call is answered here.
+// What became of a merged change after its deploy: on the run page, the pull
+// request, For you and in a repository's settings. Every API call is answered here.
 
 const SHOTS = process.env.E2E_SHOTS_DIR || path.join("test-results", "shots");
 const now = Date.now();
@@ -154,4 +156,61 @@ test("a repository chooses whose changes are watched, and automatic fixes start 
   expect(db.posts[0].body).toMatchObject({ after_deploy: "every", after_deploy_hours: 72, after_deploy_auto_fix: false, health_log_groups: ["/ecs/shop-api"] });
   await row.getByRole("button", { name: "None", exact: true }).click();
   await expect(auto).toHaveCount(0);
+});
+
+const MERGED = pr({
+  number: 41, repo: "fernway/shop", title: "Orders fail when the discount column is missing", state: "merged", turn: "done", author: { login: "dana" },
+  next: { code: "merged", text: "Merged by @dana.", from: [], since: iso(3) }, checks: { total: 12, passed: 12, failed: 0, running: 0, required_failed: [], known: true },
+});
+
+/** The Pull requests page's own reads, over the shared ones. */
+async function withPull(page: Page, listed: boolean) {
+  await page.route((u) => u.hostname === "localhost" && u.pathname === "/api/prs", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(prsPage([MERGED])) }));
+  await page.route((u) => u.hostname === "localhost" && u.pathname === "/api/prs/detail", (r) =>
+    listed ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...detail(MERGED), checklist: [], timeline: [], runs: [] }) }) : r.fulfill({ status: 404, contentType: "application/json", body: "{}" }),
+  );
+}
+
+test("a merged pull request shows what became of it, and a revert asks first", async ({ page }) => {
+  const db = await mock(page, WORSE);
+  await withPull(page, true);
+  await page.goto("/prs?pr=fernway%2Fshop%2341");
+  const card = page.getByTestId("pr-detail").getByTestId("after-deploy");
+  await expect(card.getByText("Something got worse", { exact: true })).toBeVisible();
+  await expect(card.getByTestId("after-deploy-evidence")).toContainText("discount must be a number");
+  await shot(page, "after-deploy-pr", "after-deploy");
+  await card.getByRole("button", { name: "Revert" }).click();
+  expect(db.posts).toHaveLength(0);
+  await card.getByRole("button", { name: "Open revert" }).click();
+  await expect.poll(() => db.posts.map((p) => p.body)).toEqual([{ repo: "fernway/shop", pr: 41, op: "revert" }]);
+});
+
+test("a merged pull request that has left the list still shows its answer", async ({ page }) => {
+  await mock(page, BASE);
+  await withPull(page, false);
+  await page.goto("/prs?pr=fernway%2Fshop%2341");
+  await expect(page.getByTestId("pr-detail-missing")).toBeVisible();
+  await expect(page.getByTestId("pr-detail").getByTestId("after-deploy").getByText("Fixed", { exact: true })).toBeVisible();
+});
+
+test("For you: a change that made something worse leads, with a fix and a revert that asks first", async ({ page }) => {
+  const sent: Sent[] = [];
+  await openForYou(page, "busy", { width: 1440, height: 900 }, sent, { mutate: (b) => withSignals(b, [SIGNALS.checksFailing, SIGNALS.changeWorse]) });
+  const row = page.locator('[data-testid="fy-need"][data-kind="change_worse"]');
+  await expect(row).toContainText("Something got worse after #488 was deployed");
+  await expect(row).toContainText("1 new error in /ecs/web");
+  expect(await page.getByTestId("fy-need").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")))).toEqual(["change_worse", "checks_failing"]);
+  await expect(row.getByTestId("fy-act")).toHaveText("Fix with CoderHelm");
+  await shot(page, "after-deploy-foryou", "fy-status");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const acts: unknown[] = [];
+  await page.route((u) => u.pathname === "/api/foryou/act", (r) => {
+    acts.push(r.request().postDataJSON());
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ effect: "CoderHelm opened a revert pull request. Nothing is merged for you.", href: "https://github.com/acme/web/pull/490" }) });
+  });
+  await pickFromMenu(page, row, "Revert");
+  await expect(row.getByTestId("fy-confirm")).toContainText("never merged for you");
+  expect(acts).toHaveLength(0);
+  await row.getByTestId("fy-confirm-yes").click();
+  await expect.poll(() => acts).toEqual([{ key: "worse:acme/web#488", op: "revert" }]);
 });
