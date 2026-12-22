@@ -29,7 +29,7 @@ export function WhereChip({ place, label, title, testId }: { place: "local" | "c
       data-testid={testId ?? "where-chip"}
       data-place={place}
       title={title}
-      className="inline-flex min-w-0 max-w-56 items-center gap-1.5 whitespace-nowrap rounded-full border border-line-strong bg-raised px-2 py-0.5 text-xs font-medium text-fg-secondary"
+      className="inline-flex min-w-0 max-w-48 items-center sm:max-w-56 gap-1.5 whitespace-nowrap rounded-full border border-line-strong bg-raised px-2 py-0.5 text-xs font-medium text-fg-secondary"
     >
       <Ico>{place === "local" ? <LaptopIcon /> : <CloudIcon />}</Ico>
       <span aria-hidden={title ? true : undefined} className="min-w-0 truncate">{label}</span>
