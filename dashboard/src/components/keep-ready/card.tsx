@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { api, ApiError, type PrCare } from "@/lib/api";
 import { apiBase } from "@/lib/runtime-config";
 import { githubLinkHref } from "@/lib/foryou";
 import { runHref } from "@/lib/links";
+import { AnswerBox } from "@/components/answer-box";
 import { StatusText, type StatusLook } from "@/components/list";
 import { SectionHeading } from "@/components/page";
 import { linkButton, primaryButton, secondaryButton } from "@/components/ui";
@@ -33,6 +34,11 @@ export function KeepReadyCard({ repo, number, open = true, className = "" }: { r
   const [problem, setProblem] = useState("");
   const [needsGithub, setNeedsGithub] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [answer, setAnswer] = useState("");
+  const [unanswered, setUnanswered] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const boxId = useId();
+  const errorId = useId();
 
   const load = useCallback(
     () =>
@@ -63,15 +69,18 @@ export function KeepReadyCard({ repo, number, open = true, className = "" }: { r
 
   if (missing || !care || (!open && care.state === "off")) return null;
 
-  const set = async (keep: boolean) => {
+  const set = async (keep: boolean, said?: string) => {
     if (busy) return;
     setBusy(true);
     setProblem("");
     try {
-      const r = await api.setPrCare(repo, number, keep);
+      const r = await api.setPrCare(repo, number, keep, said);
       setNeedsGithub(r.reason === "no_github_login");
       if (r.state === "refused") setProblem(r.message);
-      else setCare(r);
+      else {
+        setCare(r);
+        setAnswer("");
+      }
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "Something went wrong. Nothing changed.");
     } finally {
@@ -81,7 +90,20 @@ export function KeepReadyCard({ repo, number, open = true, className = "" }: { r
 
   const c = care.care;
   const look = LOOK[care.state];
-  const ends = care.state === "handed_over" || on;
+  const asks = care.state === "handed_over";
+  const ends = asks || on;
+  const send = (e: React.FormEvent) => {
+    e.preventDefault();
+    const said = answer.trim();
+    setUnanswered(!said);
+    if (said) void set(true, said);
+    else box.current?.focus();
+  };
+  const stop = (
+    <button type="button" disabled={busy} onClick={() => void set(false)} className={secondaryButton}>
+      Stop
+    </button>
+  );
   return (
     <section aria-label="Get it ready to merge" className={`min-w-0 rounded-lg border border-line bg-surface p-4 ${className}`} data-testid="keep-ready" data-state={care.state}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -97,29 +119,53 @@ export function KeepReadyCard({ repo, number, open = true, className = "" }: { r
             </p>
           )}
           {care.state === "stopped" && <p className="mt-1 text-sm text-fg-muted">CoderHelm pushes nothing more here.</p>}
-          {c?.needs && <p className="mt-1 max-w-prose text-sm text-fg [overflow-wrap:anywhere]">{c.needs}</p>}
+          {c?.needs && !asks && <p className="mt-1 max-w-prose text-sm text-fg [overflow-wrap:anywhere]">{c.needs}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          {ends && (
-            <button type="button" disabled={busy} onClick={() => void set(false)} className={secondaryButton}>
-              {busy ? "Stopping…" : "Stop"}
-            </button>
-          )}
-          {!on && open && (
+          {on && stop}
+          {!ends && open && (
             <button type="button" disabled={busy} onClick={() => void set(true)} className={care.state === "off" ? primaryButton : secondaryButton}>
               {care.state === "off" ? (busy ? "Starting…" : "Get it ready") : "Start again"}
             </button>
           )}
         </div>
       </div>
+      {asks && (
+        <form onSubmit={send} noValidate aria-label="CoderHelm's question" className="mt-3" data-testid="keep-ready-question">
+          <p className="max-w-prose font-medium text-fg [overflow-wrap:anywhere]">{c?.needs || "Say how CoderHelm should go on."}</p>
+          <AnswerBox
+            id={boxId}
+            boxRef={box}
+            value={answer}
+            onChange={(v) => {
+              setAnswer(v);
+              setUnanswered(false);
+            }}
+            errorId={unanswered ? errorId : undefined}
+            invalid={unanswered}
+            disabled={busy}
+          />
+          {unanswered && (
+            <p id={errorId} role="alert" className="mt-1 text-sm text-bad">
+              Write your answer first.
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="submit" disabled={busy} className={primaryButton}>
+              {busy ? "Sending…" : "Answer"}
+            </button>
+            {stop}
+          </div>
+        </form>
+      )}
       {c && ends && (c.red.length > 0 || c.red_on_base.length > 0 || c.open_comments > 0) && (
         <ul className="mt-3 space-y-1 text-sm text-fg-secondary [overflow-wrap:anywhere]" data-testid="keep-ready-facts">
           {c.red.length > 0 && <li>Failing because of this pull request: {c.red.join(", ")}</li>}
-          {c.red_on_base.length > 0 && <li>Failing on {c.base || "the base branch"} too: {c.red_on_base.join(", ")}</li>}
+          {c.red_on_base.length > 0 && <li>Failing on {c.base || "the base branch"} too: {c.red_on_base.join(", ")}. Left alone.</li>}
           {c.open_comments > 0 && <li>{c.open_comments === 1 ? "1 review comment to answer" : `${c.open_comments} review comments to answer`}</li>}
         </ul>
       )}
-      {c && c.tried.length > 0 && care.state === "handed_over" && (
+      {c && c.tried.length > 0 && asks && (
         <div className="mt-3 text-sm text-fg-muted">
           What it tried:
           <ul className="mt-1 list-disc space-y-1 pl-5 [overflow-wrap:anywhere]">

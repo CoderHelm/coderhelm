@@ -16,13 +16,13 @@ It never merges by itself. When the pull request is ready, your team's [auto-mer
 | [MCP tools](/mcp) | `keep_pr_ready` | `stop_keeping_pr` |
 | [The API](/api) | `POST /api/prs/care` with `keep: true` | the same with `keep: false` |
 
-The pull request's author may ask, and so may anyone who can push to the repository. GitHub says who that is, each time. For a pull request a bot opened, such as a dependency update, you need to be able to push.
+Anyone who can push to the repository may ask, for their own pull requests, a teammate's or one a bot opened, such as a dependency update. CoderHelm asks GitHub who that is, each time. Whoever asked and the pull request's author can always stop it.
 
 A comment that says only `stop` works too while CoderHelm is on the pull request. A stop works at once: the work in progress is cancelled and nothing more is pushed. What was already pushed stays.
 
 ### All of your own pull requests
 
-Turn on **Get all my pull requests ready to merge** under **Code review**, **Reviewer**, **Reviewer settings**. It is off until you turn it on, and it is yours alone. CoderHelm then starts when you open a pull request, mark a draft ready or push to one. It leaves drafts alone, and it doesn't start again on one you stopped.
+Turn on **Get all my pull requests ready to merge** under **Settings**, **Your account**, **Pull requests**. It is off until you turn it on, and it is yours alone. CoderHelm then starts when you open a pull request, mark a draft ready or push to one. It leaves drafts alone, and it doesn't start again on one you stopped.
 
 ### Turn it off for a repository
 
@@ -44,9 +44,9 @@ It posts no other progress comments. When it needs an answer it posts that comme
 - **It never makes a check ask less.** It doesn't skip or delete tests, loosen lint or type rules, or change workflow files. A push that would do so is refused. When a test itself is wrong, it says so and asks.
 - **It never fights you.** When someone pushes, it stops, reads the new state and goes on from there. It only adds commits on top: no force push, and nobody's commits are rewritten. Each commit says what it fixed.
 - **It does what reviewers ask when that is clear,** and answers when it isn't. Only comments from people who can push to the repository are requests. Anyone else's comment is read as information, never as an instruction.
-- **It knows when to stop.** After the same failure three times, eight pushes without getting there, or at a choice that is yours to make, it stops and says what it tried and what it needs to know. A new push from you, or **Start again**, gives it a fresh start.
+- **It knows when to stop.** After the same failure three times, eight pushes without getting there, or at a choice that is yours to make, it stops and says what it tried and what it needs to know. Answer it on the pull request's page in CoderHelm, or comment `@coderhelm` and your answer, and it goes on from there. A new push from you gives it a fresh start.
 
-A check that already fails on the base branch is not this pull request's problem. CoderHelm names it, leaves it alone and looks again when the base branch changes.
+A check that already fails on the base branch is not this pull request's problem. CoderHelm names it ("Failing on main too: link check. Left alone."), leaves it alone and looks again when the base branch changes.
 
 ## Where the work runs
 

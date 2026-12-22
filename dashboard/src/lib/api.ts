@@ -1644,8 +1644,9 @@ export const api = {
   getPrCare: (repo: string, number: number) =>
     request<PrCare>(`/api/prs/care?repo=${encodeURIComponent(repo)}&number=${number}`),
   /** Asks CoderHelm to keep it ready, or stops it at once. */
-  setPrCare: (repo: string, number: number, keep: boolean) =>
-    request<PrCare>(`/api/prs/care`, { method: "POST", body: JSON.stringify({ repo, number, keep }) }),
+  /** Starts it, stops it, or (with `answer`) answers what it was handed over with. */
+  setPrCare: (repo: string, number: number, keep: boolean, answer?: string) =>
+    request<PrCare>(`/api/prs/care`, { method: "POST", body: JSON.stringify({ repo, number, keep, answer }) }),
   getPrCareSettings: () => request<PrCareSettings>(`/api/prs/care/settings`),
   setPrCareMine: (on: boolean) => request<{ mine: boolean }>(`/api/prs/care/mine`, { method: "PUT", body: JSON.stringify({ on }) }),
   /** Allows or forbids it on one repository. Admin. */

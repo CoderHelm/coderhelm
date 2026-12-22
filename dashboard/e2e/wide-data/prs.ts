@@ -1,5 +1,6 @@
 import type { Handler } from "./index";
 import { BRANCH, ORG, PR_URL, REPO, REPO_2, SENTENCE, TITLE, TOKEN, iso } from "./long";
+import { keepReadyOff } from "../keep-ready-data";
 
 // The Pull requests page: rows and a detail full of long titles, logins,
 // branch names, sentences and unbroken tokens.
@@ -43,6 +44,7 @@ export const prsData: Handler = ({ method, path }) => {
       ],
     };
   }
+  if (keepReadyOff(path)) return keepReadyOff(path);
   if (path === "/api/prs/detail") {
     return {
       pr: row(1),

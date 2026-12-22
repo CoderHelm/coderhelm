@@ -12,7 +12,7 @@ import { ChannelPicker, channelsPayload, channelsSummary, draftFrom, draftValid,
  * (saved webhooks are never sent back, only changes). */
 type ReviewerConfig = ApiReviewerConfig & { channels: ChannelsDraft };
 import { RoleGuard } from "@/components/role-guard";
-import { KeepReadySettings } from "@/components/keep-ready/settings";
+import { KeepReadyRepoSetting } from "@/components/keep-ready/settings";
 import { RepoCombobox } from "@/components/repo-combobox";
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -544,16 +544,17 @@ function ReviewerConfigPage() {
               dirty={orgDirty}
               readOnly={readOnly}
             />
-            <div className="mt-10 empty:hidden">
-              <KeepReadySettings />
-            </div>
             <p className="mt-6 max-w-prose text-sm text-fg-muted" data-testid="per-repo-note">
               Reviews, tests, CI labels, auto-merge, tags, release notes and reminders are set per repository: pick one under Settings for. Stale
               pull requests have their own settings on the{" "}
               <Link href="/reviewer/stale?view=settings" className={linkButton}>
                 Stale PRs
               </Link>{" "}
-              tab.
+              tab. What CoderHelm does on your own pull requests is in{" "}
+              <Link href="/settings/pull-requests" className={linkButton}>
+                Your account
+              </Link>
+              .
             </p>
             </>
           ) : (
@@ -1109,7 +1110,7 @@ function ReviewerConfigPage() {
 
               {view === "reviews" && (
               <div className="mt-10 empty:hidden">
-                <KeepReadySettings repo={repo} readOnly={readOnly} />
+                <KeepReadyRepoSetting repo={repo} readOnly={readOnly} />
               </div>
               )}
 

@@ -106,13 +106,17 @@ test("a pull request is started, says what it is doing, and stops", async ({ pag
   const card = page.getByTestId("keep-ready");
   await expect(card.getByRole("button", { name: "Get it ready" })).toBeVisible();
   expect(db.sent).toEqual([]);
+  // Auto-merge is off here and has nothing to tell: one line, no empty boxes.
+  await expect(page.getByTestId("auto-merge-off")).toHaveText("Auto-merge is off for this repo. Turn it on in Reviewer settings.");
+  await expect(page.getByText("What it waits on")).toHaveCount(0);
+  await expect(page.getByText("Stops and re-arms")).toHaveCount(0);
   await shot(page, "keep-ready-off");
   await card.getByRole("button", { name: "Get it ready" }).click();
   await expect(card).toHaveAttribute("data-state", "on");
   await expect(card.getByText("Fixing the failing checks")).toBeVisible();
   await expect(card.getByTestId("keep-ready-facts").getByRole("listitem")).toHaveText([
     "Failing because of this pull request: unit tests",
-    "Failing on main too: link check",
+    "Failing on main too: link check. Left alone.",
     "1 review comment to answer",
   ]);
   await expect(card.getByRole("link", { name: "See the run" })).toHaveAttribute("href", /01KEEPREADY/);
@@ -127,8 +131,8 @@ test("a pull request is started, says what it is doing, and stops", async ({ pag
   await noSideways(page);
 });
 
-test("a handover says what it needs and what it tried", async ({ page }) => {
-  await mock(page, {
+test("a question is answered under it, and the work goes on", async ({ page }) => {
+  const db = await mock(page, {
     care: {
       state: "handed_over",
       message: "Needs an answer",
@@ -144,9 +148,19 @@ test("a handover says what it needs and what it tried", async ({ page }) => {
   const card = page.getByTestId("keep-ready");
   await expect(card.getByText("Should a basket with two delivery dates")).toBeVisible();
   await expect(card.getByText("Showed both: the email test expects one")).toBeVisible();
-  await expect(card.getByRole("button", { name: "Start again" })).toBeVisible();
+  // It hasn't stopped, so nothing starts again: it is answered or stopped.
+  await expect(card.getByRole("button", { name: "Start again" })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "Stop" })).toBeVisible();
   await shot(page, "keep-ready-handover");
   await noSideways(page);
+  await card.getByRole("button", { name: "Answer" }).click();
+  await expect(card.getByRole("alert")).toHaveText("Write your answer first.");
+  expect(db.sent).toEqual([]);
+  await card.getByLabel("Your answer").fill("  Show both dates.  ");
+  await card.getByRole("button", { name: "Answer" }).click();
+  await expect(card).toHaveAttribute("data-state", "on");
+  await expect(card.getByLabel("Your answer")).toHaveCount(0);
+  expect(db.sent).toEqual([{ path: "/api/prs/care", body: { repo: REPO, number: 41, keep: true, answer: "Show both dates." } }]);
 });
 
 test("a refusal says why and changes nothing", async ({ page }) => {
@@ -165,10 +179,14 @@ test("a refusal says why and changes nothing", async ({ page }) => {
 test("a person turns it on for all their own pull requests", async ({ page }) => {
   const db = await mock(page, { role: "member" });
   await page.goto("/reviewer/config?scope=all");
+  await expect(page.getByRole("switch", { name: "Get all my pull requests ready to merge" })).toHaveCount(0);
+  await page.getByTestId("per-repo-note").getByRole("link", { name: "Your account" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Pull requests" })).toBeVisible();
   const mine = page.getByRole("switch", { name: "Get all my pull requests ready to merge" });
   await expect(mine).not.toBeChecked();
   await mine.click();
   await expect(mine).toBeChecked();
+  await expect(page.getByTestId("keep-ready-mine")).toContainText("When you open or update a pull request");
   expect(db.sent).toEqual([{ path: "/api/prs/care/mine", body: { on: true } }]);
   await shot(page, "keep-ready-mine");
   await noSideways(page);
