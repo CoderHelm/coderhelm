@@ -4,7 +4,7 @@ import { normalizePath, type Crumb } from "@/lib/routes";
 import { CardIcon } from "./billing/card-icon";
 import {
   BellIcon, BookIcon, CpuIcon, LaptopIcon, DatabaseIcon, GitBranchIcon, KeyIcon, LifeBuoyIcon,
-  LockIcon, PenIcon, PlanIcon, PluginIcon, RepeatIcon, ShieldCheckIcon, ShieldIcon, TargetIcon, UsersIcon, WrenchIcon,
+  LockIcon, PenIcon, PlanIcon, PullRequestIcon, PluginIcon, RepeatIcon, ShieldCheckIcon, ShieldIcon, TargetIcon, UsersIcon, WrenchIcon,
 } from "./icons";
 
 /** Keys for the small "current value" line some items show on the hub. */
@@ -60,6 +60,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     label: "Your account",
     items: [
       { href: "/settings/notifications", title: "Notifications", description: "Where CoderHelm tells you things: the desktop app, your phone, email and the daily digest, and quiet hours. Yours alone.", keywords: "notifications notify notification bell alerts desktop app phone push email emails digest quiet hours weekly summary run failed profile personal your account", icon: <BellIcon />, view: "own_account", edit: "own_account" },
+      { href: "/settings/pull-requests", title: "Pull requests", description: "Whether CoderHelm gets every pull request you open ready to merge. Yours alone.", keywords: "pr prs my pull requests keep ready merge fix checks ci review comments conflicts personal your account", icon: <PullRequestIcon />, view: "own_account", edit: "own_account" },
       { href: "/settings/security", title: "Security", description: "Your password and your authenticator app.", keywords: "password two-factor 2fa mfa authenticator code security your account", icon: <LockIcon />, view: "own_account", edit: "own_account", status: "security" },
     ],
   },
@@ -163,6 +164,7 @@ export const SETTINGS_FINDS: SettingsFind[] = [
 export const SETTINGS_TABS: Record<string, { href: string; label: string }[]> = {
   account: [
     { href: "/settings/notifications", label: "Notifications" },
+    { href: "/settings/pull-requests", label: "Pull requests" },
     { href: "/settings/security", label: "Security" },
   ],
   signin: [

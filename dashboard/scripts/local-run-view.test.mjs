@@ -4,7 +4,7 @@
 // or newer reads the TypeScript module as it is).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LOCAL_RUN_STATES, detailFrom, localRunView, planOf, setNow, setPronouns } from "../src/lib/local-run-view.ts";
+import { LOCAL_RUN_STATES, checkPlaceOf, detailFrom, localRunView, planOf, setNow, setPronouns, stripOf } from "../src/lib/local-run-view.ts";
 
 const NOW = Date.parse("2026-12-14T15:31:00Z");
 setNow(() => NOW);
@@ -155,7 +155,8 @@ test("the stalled run counts the minutes since the last update", () => {
 
 test("the progress card leaves tokens to their own line, and the plan is named by whose it is", () => {
   const v = localRunView(base("moved_to_cloud", { tokens_local: 44000, tokens_team: 12000, moved_at: at("15:28"), tasks_done: 2 }), clock);
-  assert.equal(v.progress.right, "16 min");
+  // The time is the strip's, said once.
+  assert.equal(v.progress.right, "");
   assert.equal(planOf(base("running")), "your Claude plan");
   const o = localRunView(base("moved_to_cloud", { tokens_local: 44000, tokens_team: 0, moved_at: at("15:28"), tasks_done: 2, viewer_is_assignee: false }), clock);
   assert.equal(planOf(base("running", { viewer_is_assignee: false })), "Dana's Claude plan");
@@ -389,4 +390,72 @@ test("the four steps follow where the plan is", () => {
   assert.deepEqual(strip({ state: "running", round: 1, rounds: code }, { tasks: ["a", "b"], current_pass: "implement", plan_where: { on: "mac", state: "running" } }).slice(1), ["Code now local"]);
   assert.deepEqual(strip({ state: "running", round: 1, rounds: code }, { tasks: ["a", "b"], current_pass: "implement", plan_where: { on: "cloud", state: "done" } }), ["Plan done cloud", "Code now local"]);
   assert.deepEqual(strip({ state: "running", round: 1, rounds: code }, { current_pass: "implement" }).slice(1), ["Code now local"]);
+});
+
+// The strip: one line for now and where, one count, a place mark only where
+// the place changes, and the check's place only from the server.
+const strip = (state, extra = {}) => { const d = base(state, extra); return stripOf(localRunView(d, clock), d); };
+const marks = (st) => st.steps.map((s) => `${s.name}:${s.state}${s.current ? "*" : ""}${s.marks.map((m) => `@${m.label}`).join("")}`).join(" ");
+
+test("the strip says what happens now and where, with one count", () => {
+  const st = strip("running");
+  assert.equal(st.line, "Running on your Mac, task 2 of 5, 16 min.");
+  assert.equal(marks(st), "Plan:done@Cloud Code:now*@Your Mac Check:next Pull request:next@Cloud");
+  assert.ok(st.why.length > 0);
+  // Numbers appear once: in the line, never on the parts.
+  assert.equal((JSON.stringify(st.steps).match(/\d/g) ?? []).length, 0);
+});
+
+test("the place of Check comes from the server's trust tag", () => {
+  assert.equal(checkPlaceOf("checked_in_fresh_copy"), "local");
+  assert.equal(checkPlaceOf("checked_on_machine_only"), "local");
+  assert.equal(checkPlaceOf("verified_on_coderhelm"), "cloud");
+  assert.equal(checkPlaceOf(""), undefined);
+  // Every finished part says where it ran, even where the place didn't change.
+  assert.equal(marks(strip("finished", { check_place: "local", tasks_done: 5, current_task: null, pr: { number: 1287, url: "u" } })), "Plan:done@Cloud Code:done@Your Mac Check:done@Your Mac Pull request:done@Cloud");
+  assert.equal(marks(strip("finished", { check_place: "cloud", tasks_done: 5, current_task: null, pr: { number: 1287, url: "u" } })), "Plan:done@Cloud Code:done@Your Mac Check:done@Cloud Pull request:done@Cloud");
+  // Unknown is left out, never guessed.
+  assert.equal(marks(strip("finished", { tasks_done: 5, current_task: null, pr: { number: 1287, url: "u" } })), "Plan:done@Cloud Code:done@Your Mac Check:done Pull request:done@Cloud");
+});
+
+test("the strip in every kind of moment", () => {
+  assert.equal(strip("finished", { tasks_done: 5, current_task: null, pr: { number: 1287, url: "u" } }).line, "Done: pull request #1287 is open.");
+  assert.match(strip("waiting_machine", { cloud_at: at("15:39"), waited_minutes: 2 }).line, /^Waiting for your Mac\.$/);
+  const ask = strip("needs_answer", { question: { text: "Which prices?", asked_at: at("15:28"), task: 3, options: [] } });
+  assert.ok(ask.steps.find((s) => s.current), marks(ask));
+  assert.doesNotMatch(ask.line, /undefined/);
+  const moved = strip("moved_to_cloud", { moved_at: at("15:28"), tasks_done: 2 });
+  assert.match(moved.line, /^Moved to CoderHelm's cloud at 15:28, 16 min\.$/, moved.line);
+  assert.match(marks(moved), /Code:now\*@Your Mac@Cloud/);
+  const cancelled = strip("running", { ended: "cancelled" });
+  assert.equal(cancelled.line, "Cancelled while coding on your Mac.");
+  assert.equal(marks(cancelled), "Plan:done@Cloud Code:stop*@Your Mac Check:next Pull request:next@Cloud");
+  assert.match(strip("running", { ended: "failed" }).line, /^Failed while coding on your Mac/);
+  assert.match(strip("recheck_failed", { tasks_done: 5, check_place: "cloud" }).line, /^Failed while checking the change in the cloud/);
+  // The reason only while it runs or waits for the machine.
+  assert.ok(strip("running").why.length > 0);
+  assert.ok(strip("waiting_machine", { heard_at: at("15:10") }).why.includes("last seen at 15:10"));
+  for (const st of [cancelled, strip("recheck_failed", { tasks_done: 5 }), strip("finished", { tasks_done: 5, current_task: null })]) assert.equal(st.why, "", st.line);
+  assert.equal(ask.line, "Waiting on you: a question about task 3.");
+  assert.equal(ask.why, "");
+  // A plan's own steps are never counted in the line.
+  assert.equal(strip("planning_here", { plan_round: true, tasks: ["Read", "Write", "Hand over"], tasks_done: 0, current_task: 1 }).line, "Planning on your Mac, 16 min.");
+  assert.equal(strip("planning").line, "CoderHelm is writing the plan, 16 min.");
+  // A teammate reads the machine's own name.
+  assert.match(marks(strip("running", { viewer_is_assignee: false })), /@Dana's MacBook/);
+});
+
+test("every state draws a strip with one current part, or none when all is done", () => {
+  for (const state of LOCAL_RUN_STATES) {
+    const st = strip(state);
+    assert.ok(st.line.length > 3 && !/undefined|NaN|\.\./.test(st.line), `${state}: ${st.line}`);
+    assert.ok(st.steps.filter((s) => s.current).length <= 1, `${state}: ${marks(st)}`);
+  }
+});
+
+test("a quiet run has no box: nothing to do and nothing wrong", async () => {
+  const { quietOutcome } = await import("../src/lib/local-run-view.ts");
+  assert.equal(quietOutcome(localRunView(base("running"), clock)), true);
+  assert.equal(quietOutcome(localRunView(base("planning"), clock)), true);
+  for (const s of ["waiting_machine", "needs_answer", "recheck_failed", "awaiting_start"]) assert.equal(quietOutcome(localRunView(base(s, { question: { text: "Which prices?", asked_at: at("15:28"), task: 3, options: [] } }), clock)), false, s);
 });

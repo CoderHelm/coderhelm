@@ -166,6 +166,7 @@ const SETTINGS: { label: string; href: string; need?: string; keywords: string[]
   { label: "Security fixes policy", href: "/security/policy", keywords: ["cve", "advisory", "vulnerability", "dependabot", "deadline", "dependencies"] },
   { label: "Notifications", href: "/settings/notifications", keywords: ["email"] },
   { label: "Members and roles", href: "/settings/team", keywords: ["team", "people", "roles", "invite"] },
+  { label: "Your pull requests", href: "/settings/pull-requests", keywords: ["keep ready", "merge", "my prs"] },
   { label: "Security", href: "/settings/security", keywords: ["security", "password", "two-factor", "mfa"] },
   { label: "Token limits", href: "/settings/budget", need: ANY_CHANGE, keywords: ["budget", "usage", "cost"] },
 ];

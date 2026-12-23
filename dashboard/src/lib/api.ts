@@ -3771,6 +3771,8 @@ export interface RunDetail extends Run {
   close_reason?: string | null;
   /** The status it had when it was closed. */
   closed_from?: string | null;
+  /** A cancelled or closed run: `cancelling` while its work is still stopping, `cancelled` once it has. */
+  cancel_state?: "cancelling" | "cancelled" | null;
   /** What the run asked when it stopped to wait on a person (`needs_input`). */
   questions?: RunQuestion[];
   /** While `needs_input`: what it waits for from a person, by name. */

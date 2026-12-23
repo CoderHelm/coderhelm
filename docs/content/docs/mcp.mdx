@@ -266,6 +266,9 @@ Results that aren't open to you are counted, never shown.
 | `list_reviews` | Lists the reviewer's reviews, newest first. | Reading |
 | `get_review` | One review with its findings, by id or pull request address. | Reading |
 | `request_review` | Asks the reviewer to review a pull request now, like **Re-review**. | Starting runs |
+| `keep_pr_ready` | Asks CoderHelm to work on a pull request, whoever opened it, until it is [ready to merge](/getting-started/ready-to-merge), or passes on your answer when it asked something. | Starting runs |
+| `stop_keeping_pr` | Stops that work at once. | Starting runs |
+| `get_pr_care` | What CoderHelm is doing on that pull request, what is red and why, and what it needs from a person. | Reading |
 | `get_pr_risk` | How risky a pull request is and why, and whether your policy would [approve it without a person](/getting-started/approval-by-risk). It can't approve anything. | Reading |
 | `ticket_details` | One ticket in full, as written, with its links, pull requests, runs and fit for CoderHelm. It never makes an approach. | Reading |
 | `ticket_approach` | How CoderHelm would do a ticket: steps, files, tests, risks and questions. It is made once and saved, and `refresh` makes it again. It counts against the team's daily limit. | Starting runs |
