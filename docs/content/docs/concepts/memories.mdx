@@ -33,6 +33,8 @@ The reviewer's own lessons (when someone shows a review comment was wrong, so it
 
 Each agent gets every **pinned** memory, the team's lessons on where similar fixes belonged, and the most relevant others for what it is doing, within a size limit for its prompt. Relevance is judged against its own work: the ticket for the planner and the coding agent, the pull request's title, description and changed files for the reviewer, the comments and failing checks for the feedback agent, and the decision at hand for the stop judge. Pin a memory when every change should know it.
 
+How old a memory is doesn't count for or against it. When two are about the same thing and fit the work about as well, the newer one comes first.
+
 | Agent | What memories are for |
 | --- | --- |
 | Planner | Where the fix belongs, how the code is built, what went wrong before. |
