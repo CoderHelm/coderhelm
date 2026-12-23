@@ -1,11 +1,23 @@
 import type { Handler } from "./index";
-import { BRANCH, ORG, PR_URL, REPO, REPO_2, SENTENCE, TITLE, TOKEN, iso } from "./long";
+import { BRANCH, FILE, ORG, PR_URL, REPO, REPO_2, SENTENCE, SHA, TITLE, TOKEN, iso } from "./long";
 import { keepReadyOff } from "../keep-ready-data";
 
 // The Pull requests page: rows and a detail full of long titles, logins,
 // branch names, sentences and unbroken tokens.
 
 const LOGIN = "dana-developer-with-a-long-login";
+
+/** A rating whose reasons and blocks name long paths and people. */
+function risk(i: number, level: "low" | "medium" | "high", beside: string) {
+  return {
+    repo: i % 2 ? REPO_2 : REPO, number: 12345 + i, title: `${TITLE} ${TOKEN}`, author: LOGIN, head_sha: SHA, base: BRANCH,
+    risk: level, would_approve: level === "low", rated_at: iso(60 * (i + 1)), approved_by_coderhelm: false, beside,
+    reasons: [{ about: "touches", level, text: `Touches \`${FILE}\`` }, { about: "owners", level: "low", text: `${SENTENCE} ${TOKEN}` }],
+    blocked_by: level === "low" ? [] : [`\`${FILE}\` has code owners. They decide.`],
+    policy: { from_file: true, base_sha: SHA, error: `${SENTENCE} ${TOKEN}` },
+    people: { approved_by: [LOGIN], changes_by: beside === "people_disagreed" ? [`${TOKEN}-reviewer`] : [], merged: false, closed: false, reverted_by: null },
+  };
+}
 
 function row(i: number) {
   const repo = i % 2 ? REPO_2 : REPO;
@@ -42,6 +54,15 @@ export const prsData: Handler = ({ method, path }) => {
         { owner: ORG, months_read: 9, months_total: 14, done: false, paused_until: iso(-30), paused_why: `${SENTENCE} ${TOKEN}`, repos: { [REPO]: 1212, [REPO_2]: 97 }, updated_at: iso(2) },
         { owner: `${ORG}-with-a-second-long-organization-name`, months_read: 2, months_total: 14, done: false, repos: { [`${ORG}-with-a-second-long-organization-name/${TOKEN}`]: 5 }, updated_at: iso(2) },
       ],
+    };
+  }
+  if (path === "/api/prs/risk/list") {
+    return {
+      days: 90,
+      counts: { rated: 3, would_approve: 1, same: 0, people_disagreed: 1, open: 1, low: 1, medium: 1, high: 1 },
+      pull_requests: [risk(0, "low", "people_disagreed"), risk(1, "medium", "open"), risk(2, "high", "left_to_people")],
+      modes: { [REPO.toLowerCase()]: "approve", [REPO_2.toLowerCase()]: "off" }, default_mode: "watch",
+      policy_path: ".coderhelm/approvals.yml", may_change: true,
     };
   }
   if (keepReadyOff(path)) return keepReadyOff(path);
