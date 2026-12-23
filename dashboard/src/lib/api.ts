@@ -1654,6 +1654,14 @@ export const api = {
   /** Allows or forbids it on one repository. Admin. */
   setPrCareRepo: (repo: string, allowed: boolean) =>
     request<{ repo: string; allowed: boolean }>(`/api/prs/care/repo`, { method: "PUT", body: JSON.stringify({ repo, allowed }) }),
+  /** How risky a pull request is at its newest rated commit, and why. */
+  getPrRisk: (repo: string, number: number) =>
+    request<PrRisk>(`/api/prs/risk?repo=${encodeURIComponent(repo)}&number=${number}`),
+  /** The ratings of the last 90 days beside what people did, and each repository's setting. */
+  getPrRisks: (repo?: string) => request<PrRisks>(`/api/prs/risk/list${repo ? `?repo=${encodeURIComponent(repo)}` : ""}`),
+  /** What CoderHelm does with ratings on one repository. Admin. */
+  setPrRiskMode: (repo: string, mode: RiskMode) =>
+    request<{ repo: string; mode: RiskMode }>(`/api/prs/risk/mode`, { method: "PUT", body: JSON.stringify({ repo, mode }) }),
   /** One pull request: the path to merge, the wait ledger and the timeline. */
   getPr: (repo: string, number: number) =>
     request<PrDetail>(`/api/prs/detail?repo=${encodeURIComponent(repo)}&number=${number}`),
@@ -3071,6 +3079,48 @@ export interface PrRun {
   started_at?: string | null;
   ended_at?: string | null;
   url?: string;
+}
+
+export type RiskMode = "off" | "watch" | "approve";
+export type RiskLevel = "low" | "medium" | "high";
+
+/** A pull request's risk at one commit, and whether the policy would let it be approved without a person. */
+export interface RiskRating {
+  repo: string;
+  number: number;
+  title: string;
+  author: string;
+  head_sha: string;
+  base: string;
+  risk: RiskLevel;
+  reasons: { about: string; level: RiskLevel; text: string }[];
+  would_approve: boolean;
+  /** What stands in the way of an approval; empty when the policy allows it. */
+  blocked_by: string[];
+  policy: { from_file: boolean; base_sha: string; error?: string | null };
+  rated_at: string;
+  approved_by_coderhelm: boolean;
+  people: { approved_by: string[]; changes_by: string[]; merged: boolean; closed: boolean; reverted_by?: number | null };
+  /** How what the policy would do sits beside what people did. */
+  beside: "open" | "same" | "people_disagreed" | "left_to_people";
+}
+
+export interface PrRisk {
+  /** none: CoderHelm hasn't rated it. */
+  state: "rated" | "none";
+  mode: RiskMode;
+  rating?: RiskRating | null;
+}
+
+export interface PrRisks {
+  days: number;
+  counts: { rated: number; would_approve: number; same: number; people_disagreed: number; open: number; low: number; medium: number; high: number };
+  pull_requests: RiskRating[];
+  /** Repositories (lower case) an admin set; every other one has `default_mode`. */
+  modes: Record<string, RiskMode>;
+  default_mode: RiskMode;
+  policy_path: string;
+  may_change: boolean;
 }
 
 /** What CoderHelm does on a pull request it was asked to get ready to merge. */
