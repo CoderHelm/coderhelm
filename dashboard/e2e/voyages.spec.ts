@@ -384,6 +384,77 @@ test.describe("the breakdown: outline", () => {
     await axe(page);
   });
 
+  /** Holds the answer to a question until released, so the voyage it brings back lands while a dialog is open. */
+  async function heldAnswer(page: Page, option = "All orders") {
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    await page.route("**/api/voyages/v_saved/answer", async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await page.locator('[data-question="q_copy"]').getByRole("radio", { name: option }).click();
+    return release;
+  }
+  const answered = (page: Page) => expect(page.locator('[data-question="q_copy"]').getByRole("radio", { name: "All orders", includeHidden: true })).toBeChecked();
+
+  test("what is typed in an edit dialog stays when the voyage is read again", async ({ page }) => {
+    const db = await mockVoyages(page);
+    await page.goto("/voyages/new?id=v_saved");
+    const release = await heldAnswer(page);
+    await row(page, "2.4").getByTestId("item-check").check();
+    await page.getByTestId("act-split").click();
+    await page.getByTestId("split-titles").fill("Quote shipping again\nQuote tax again");
+    release();
+    await answered(page);
+    await expect(page.getByTestId("split-titles")).toHaveValue("Quote shipping again\nQuote tax again");
+    await page.getByTestId("edit-submit").click();
+    await expect(page.getByTestId("edit-dialog")).toHaveCount(0);
+    expect(edits(db).at(-1)).toEqual({ op: "split", item: "i24", titles: ["Quote shipping again", "Quote tax again"] });
+
+    // The "Split" message leaving the screen redraws the page too.
+    await row(page, "3.3").getByTestId("item-check").check();
+    await page.getByTestId("act-ask").click();
+    await page.getByTestId("ask-text").fill("fewer items in milestone 3");
+    await expect(page.getByTestId("toast")).toHaveCount(0);
+    await expect(page.getByTestId("ask-text")).toHaveValue("fewer items in milestone 3");
+  });
+
+  test("an item that leaves the breakdown while its dialog is open is named, and nothing is sent for it", async ({ page }) => {
+    const db = await mockVoyages(page);
+    const drop = (id: string) => {
+      db.voyages.v_saved.items = db.voyages.v_saved.items!.filter((i) => i.id !== id);
+    };
+    await page.goto("/voyages/new?id=v_saved");
+    let release = await heldAnswer(page);
+    await row(page, "2.4").getByTestId("item-check").check();
+    await page.getByTestId("act-split").click();
+    await page.getByTestId("split-titles").fill("Quote shipping again");
+    drop("i24");
+    release();
+    const dialog = page.getByTestId("edit-dialog");
+    await expect(page.getByTestId("edit-gone")).toContainText("“Quote shipping and tax again when the address changes” is no longer in the breakdown");
+    await expect(page.getByTestId("split-titles")).toHaveValue("Quote shipping again");
+    await expect(page.getByTestId("edit-submit")).toBeDisabled();
+    await axe(page);
+    expect(edits(db)).toEqual([]);
+
+    // One of two picked items gone: the dialog says what is left, and sends only that.
+    await page.reload();
+    release = await heldAnswer(page, "The last 12 months");
+    await row(page, "3.3").getByTestId("item-check").check();
+    await row(page, "3.4").getByTestId("item-check").check();
+    await page.getByTestId("act-move").click();
+    await page.getByTestId("move-m2").click();
+    drop("i34");
+    release();
+    await expect(page.getByTestId("edit-gone")).toContainText("This changes 3.3 only.");
+    await expect(dialog.getByRole("heading", { name: "Move 3.3", exact: true })).toBeVisible();
+    await expect(page.getByTestId("move-m2").getByRole("radio")).toBeChecked();
+    await page.getByTestId("edit-submit").click();
+    await expect(dialog).toHaveCount(0);
+    expect(edits(db)).toEqual([{ op: "move", items: ["i33"], milestone: "m2" }]);
+  });
+
   test("split, merge, move, run on and ask", async ({ page }) => {
     const db = await mockVoyages(page);
     await page.goto("/voyages/new?id=v_saved");
