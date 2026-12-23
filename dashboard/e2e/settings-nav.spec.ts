@@ -31,11 +31,14 @@ test.describe("the list and its search, as data", () => {
     }
     // Two levels at most: a tab is never the parent of another tab.
     for (const i of SETTINGS_ITEMS) if (i.navUnder) expect(SETTINGS_ITEMS.find((p) => p.href === i.navUnder)?.navUnder, i.href).toBeUndefined();
-    // 16 entries for anyone: hosted has Billing and no install pages, a
-    // self-hosted install the install pages and no Billing. Notifications and
-    // Security are entries of their own, so notifications are found at once.
-    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.selfHostOnly).length).toBe(16);
-    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.billing).length).toBe(16);
+    // Hosted has Billing and no install pages, a self-hosted install the
+    // install pages and no Billing: one entry differs, the rest are the same.
+    const entries = SETTINGS_ITEMS.filter((i) => !i.navUnder);
+    expect(entries.filter((i) => i.billing).map((i) => i.href)).toEqual(["/settings/billing"]);
+    expect(entries.filter((i) => i.selfHostOnly).map((i) => i.href)).toEqual(["/settings/system"]);
+    // What is your own is never a tab of something else, so it is found at once.
+    for (const i of SETTINGS_GROUPS[0].items) expect(i.navUnder, i.href).toBeUndefined();
+    for (const href of ["/settings/notifications", "/settings/security"]) expect(SETTINGS_GROUPS[0].items.map((i) => i.href)).toContain(href);
     // What moved out of Settings is no longer in its list.
     for (const href of ["/skills", "/connections", "/settings/connected-apps", "/settings/alerts", "/alerts/routes"]) expect(settingsItemFor(href), href).toBeUndefined();
   });
@@ -167,7 +170,7 @@ test("a member sees only the pages they can open, and search finds nothing behin
   await open(page, "member");
   await page.goto("/settings/notifications");
   const nav = menu(page);
-  for (const name of ["Notifications", "Security", "Members and roles", "Repositories", "Token limits", "Agent approvals", "Integrations"]) {
+  for (const name of ["Notifications", "Pull requests", "Security", "Members and roles", "Repositories", "Token limits", "Agent approvals", "Integrations"]) {
     // A page that needs attention says so after its name.
     await expect(nav.getByRole("link", { name: new RegExp(`^${name}`) }), name).toBeVisible();
   }
@@ -225,7 +228,7 @@ test("390 wide: Settings is a list, each button says where it goes, and the list
 
 test("entries with more than one page show them as tabs, and a tab goes up to its entry on a phone", async ({ page }) => {
   await open(page);
-  // Notifications and Security are entries of their own: no tab row.
+  // Notifications, Pull requests and Security are entries of their own: no tab row.
   await page.goto("/settings/notifications");
   await expect(page.getByTestId("settings-page-tabs")).toHaveCount(0);
   await expect(menu(page).getByRole("link", { name: "Notifications" })).toHaveAttribute("aria-current", "page");
@@ -272,7 +275,7 @@ test("what moved out of Settings lives where it is used, and the old addresses s
   await page.goto("/settings/team");
   await page.getByTestId("account-button").click();
   const items = page.getByRole("menu", { name: "Account" }).getByRole("menuitem");
-  await expect(items).toHaveText(["Notifications", "Security", "Your AI tools", "All settings", "Sign out"]);
+  await expect(items).toHaveText(["Notifications", "Pull requests", "Security", "Your AI tools", "All settings", "Sign out"]);
 });
 
 test("a row cut off by the window's bottom counts as below, and the page you are on is never under the line", async ({ page }) => {

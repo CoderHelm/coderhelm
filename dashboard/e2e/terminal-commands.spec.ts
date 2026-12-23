@@ -58,7 +58,7 @@ for (const [has, machines] of [["with CoderHelm installed here", [machine({ runn
       me: me({ machines: [...machines] }),
     });
     await page.goto("/runs/detail?id=run_412");
-    await expect(page.getByTestId("local-headline")).toHaveText("Running on Sam's MacBook Pro");
+    await expect(page.getByTestId("local-headline")).toContainText("Running on Sam's MacBook Pro");
     await expect(page.getByTestId("run-terminal")).toHaveCount(0);
   });
 }

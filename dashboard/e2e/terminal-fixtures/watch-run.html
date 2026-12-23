@@ -1,0 +1,28 @@
+ <span class="b u">FERN-128</span>  Let shoppers save a cart for later                                               13m 37s
+ <span class="f6"><i>⠦</i></span> <span class="f6">Coding</span><span class="d"> <i>·</i> fernway/shop <i>·</i> 416k tokens on your Claude plan</span>
+<span class="d"><i class="line" style="width:99ch"></i></span>
+<span class="b"> Plan</span><span class="d">  3 of 7 done</span>
+ <span class="f2"><i>✓</i> </span><span class="d">Add a saved list to the cart store</span>
+ <span class="f2"><i>✓</i> </span><span class="d">Keep saved items after sign in</span>
+ <span class="f2"><i>✓</i> </span><span class="d">Add the save and move back buttons</span>
+ <span class="f6"><i>●</i> </span><span class="b">Show saved items under the cart</span>
+ <span class="d"><i>○</i> </span>Say when a saved item is sold out
+ <span class="d"><i>○</i> </span>Cover the list with tests
+<span class="d"><i class="line" style="width:99ch"></i></span>
+   <span class="f2"><i>✓</i> </span><span class="d">Buttons on each cart line</span>
+   <span class="f6"><i>●</i> </span><span class="b">Saved items under the cart</span>
+   <span class="d"><i>○</i> </span>Tests for the list
+ <span class="f2"><i>✓</i></span> Task 3 done: Save and move back buttons on each line
+ <span class="d"><i>·</i></span> Task 4 started: Show saved items under the cart
+
+ <i>●</i> Now the list itself, under the cart. It takes the same row as a cart line.
+
+ <span class="f6"><i>●</i></span> <span class="b">Edit</span> src/cart/SavedItems.tsx  <span class="d">+3 -1</span>
+   <span class="f1">-   return null;</span>
+   <span class="f2">+   const saved = useSaved();</span>
+   <span class="f2">+   if (!saved.length) return null;</span>
+   <span class="f2">+   return &lt;SavedList lines={saved} />;</span>
+
+ <span class="f6"><i>⠦</i></span> <span class="f6">Editing src/cart/SavedItems.tsx</span><span class="d">  1m 09s</span>
+<span class="d"><i class="line" style="width:99ch"></i></span>
+ <span class="b">up down</span><span class="d"> pick</span>   <span class="b">enter</span><span class="d"> open</span>   <span class="b">e</span><span class="d"> open all</span>   <span class="b">s</span><span class="d"> say</span>   <span class="b">t</span><span class="d"> take over</span>   <span class="b">x</span><span class="d"> cancel</span>   <span class="b">esc</span><span class="d"> back</span>   <span class="b">?</span><span class="d"> help</span>
