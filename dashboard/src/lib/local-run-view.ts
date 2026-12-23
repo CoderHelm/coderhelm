@@ -108,8 +108,10 @@ export interface LocalRunDetail {
   usage?: import("./local-runs").RunUsage | null;
   /** A person chose the cloud for it; its machine wasn't the reason. */
   sent_to_cloud?: boolean;
-  /** Where the work is checked: the machine when the record says so, else CoderHelm's cloud. */
+  /** Where the work is checked, from the server's trust tag; unknown until the check has a result. */
   check_place?: Place;
+  /** The run itself ended this way, whatever its last round said. */
+  ended?: "cancelled" | "failed";
   tasks: string[];
   tasks_done: number;
   /** 1-based; null when no task is current. */
@@ -259,6 +261,111 @@ export interface LocalRunView {
 
 export type Clock = (iso: string) => string;
 
+/** Where the work was checked, as the server's trust tag says: on the machine (alone, or in a fresh copy with CI deciding), in CoderHelm's cloud, or not known yet. */
+export function checkPlaceOf(trust: string | null | undefined): Place | undefined {
+  if (trust === "checked_on_machine_only" || trust === "checked_in_fresh_copy") return "local";
+  if (trust === "verified_on_coderhelm") return "cloud";
+  return undefined;
+}
+
+/** One part of the run on the strip, with a place mark only where the place changes. */
+export interface StripStep {
+  name: Stage["name"];
+  state: StageState;
+  /** The part the run is at (now, waiting, or where it ended). */
+  current: boolean;
+  /** One mark where the place changes; two for a part done in two places. */
+  marks: { place: Place; label: string }[];
+}
+
+/** The strip on the run page: what happens now, where, and what comes after. */
+export interface Strip {
+  /** What happens now and where, in plain words: "Planning on your Mac, 3 min." */
+  line: string;
+  /** Why it runs there, one sentence. */
+  why: string;
+  steps: StripStep[];
+}
+
+/** The states that wait on the machine itself, where why it runs there still helps. */
+const MACHINE_WAITS: LocalRunState[] = ["waiting_machine", "plan_waiting", "queued", "asleep", "stalled", "offered", "followup_asleep", "followup_busy"];
+
+/** Nothing for a person to do or to worry about: the strip is the only status, no box. */
+export function quietOutcome(v: LocalRunView, d?: Pick<LocalRunDetail, "ended">): boolean {
+  return !d?.ended && (v.outcome.tone === "live" || v.outcome.tone === "queued") && !v.outcome.actions.some((a) => a.primary);
+}
+
+const DOING: Record<Stage["name"], string> = { Plan: "planning", Code: "coding", Check: "checking the change", "Pull request": "opening the pull request" };
+
+/** The strip from the run's view. The place of each part comes from what the server said (Check from its trust tag), never from a fixed list. */
+export function stripOf(v: LocalRunView, d: LocalRunDetail): Strip {
+  const placeOf = (s: Stage): Place[] => {
+    if (s.name === "Check") return d.check_place ? [d.check_place] : [];
+    return [...new Set(s.places.map((p) => p.place))];
+  };
+  const label = (p: Place) => (p === "local" ? machineLabel(d) : "Cloud");
+  const states = v.stages.map((s) => s.state);
+  // A run that ended ends at the first part it hadn't finished.
+  if (d.ended && !states.some((x) => x === "fail" || x === "stop")) {
+    const at = states.findIndex((x) => x !== "done");
+    if (at >= 0) states[at] = d.ended === "cancelled" ? "stop" : "fail";
+    for (let i = at + 1; at >= 0 && i < states.length; i++) if (states[i] !== "done") states[i] = "next";
+  }
+  let cur = states.findIndex((x) => x === "now" || x === "wait" || x === "fail" || x === "stop");
+  const allDone = states.every((x) => x === "done");
+  if (cur < 0 && !allDone) cur = states.findIndex((x) => x === "next");
+  let last: Place | undefined;
+  const steps: StripStep[] = v.stages.map((s, i) => {
+    const places = placeOf(s);
+    let marks: StripStep["marks"] = [];
+    if (places.length > 1) marks = places.map((p) => ({ place: p, label: label(p) }));
+    // A finished part always says where it ran; the others only where the place changes.
+    else if (places.length === 1 && (states[i] === "done" || places[0] !== last)) marks = [{ place: places[0], label: label(places[0]) }];
+    if (places.length) last = places[places.length - 1];
+    return { name: s.name, state: states[i], current: i === cur, marks };
+  });
+  const where = (s: Stage): string => {
+    // A part done in two places is now where it went last.
+    const p = placeOf(s).at(-1);
+    if (!p) return "";
+    return p === "local" ? ` on ${machineInText(d)}` : " in the cloud";
+  };
+  let line: string;
+  let why = "";
+  if (allDone) line = d.pr ? `Done: pull request #${d.pr.number} is open.` : "Done.";
+  else {
+    const s = v.stages[cur];
+    const state = states[cur];
+    const doing = DOING[s.name];
+    // One count: a plan's own steps stay in its card, never beside the four parts.
+    const count = /^Task \d+ of \d+/.test(s.sub) ? `, ${s.sub.charAt(0).toLowerCase()}${s.sub.slice(1)}` : "";
+    const low = (t: string) => `${t.charAt(0).toLowerCase()}${t.slice(1)}`;
+    const time = d.minutes > 0 ? `, ${minutesShort(d.minutes)}` : "";
+    // With no box above it, the line is the run's own headline: it says what kind of work this is.
+    if (quietOutcome(v, d)) {
+      const head = v.outcome.headline.replace(/[.!]$/, "");
+      const more = state === "now" ? `${count}${time}` : "";
+      // A headline that already explains itself after a colon gets the count and time as their own sentence.
+      line = more && head.includes(": ") ? `${head}. ${cap(more.slice(2))}.` : `${head}${more}.`;
+    }
+    else if (state === "now") line = `${cap(doing)}${where(s)}${count}${time}.`;
+    else if (state === "wait" && d.question) line = `Waiting on you: a question about ${s.name === "Plan" || d.plan_round ? "the plan" : `task ${d.question.task}`}.`;
+    else if (state === "wait") line = `${s.sub ? cap(s.sub) : `Waiting to start ${doing}`}.`;
+    else if (state === "stop" && d.ended === "cancelled") line = `Cancelled while ${doing}${where(s)}.`;
+    else if (state === "stop") line = `${s.sub ? cap(s.sub) : `Stopped while ${doing}`}.`;
+    else if (state === "fail") line = `Failed while ${doing}${where(s)}${s.sub && !/^failed$/i.test(s.sub) ? `: ${low(s.sub)}` : ""}.`;
+    else line = `${cap(doing)} comes next${where(s)}.`;
+    // Why it runs there, only while that is the question: it runs, or waits for the machine.
+    if (state === "now" || (state === "wait" && MACHINE_WAITS.includes(d.state))) why = v.whyHere;
+    // With no box above, the box's own sentence is the reason, with what it waits on.
+    if (quietOutcome(v, d)) {
+      const who = v.outcome.who && !/^Nothing needed/.test(v.outcome.who) ? ` ${cap(v.outcome.who)}.` : "";
+      why = `${v.outcome.why}${who}`;
+    }
+  }
+  return { line: line.replace(/\.\.$/, "."), why, steps };
+}
+
 /** 41000 is "41K", 1400000 is "1.4M": as every other token count reads (lib/usage.ts). */
 export function tokensShort(n: number): string {
   if (n >= 999_500) return `${Math.round(n / 100_000) / 10}M`;
@@ -353,7 +460,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
   const online = `Assigned to ${to}, and ${their} ${short} was online.`;
   const stats: [string, string][] = [["Time", minutesShort(d.minutes)]];
   // The tokens have their own line, per side (lib/run-usage.ts).
-  const right = minutesShort(d.minutes);
+  const right = "";
   const updated = (from: string) => ({ kind: "live" as const, text: `Updated ${ago(d.updated_at)} from ${from}` });
   const prog = (mode: Progress["mode"], foot: Progress["foot"], onMachine = true, title = "Working on it"): Progress => ({
     title, right, heading: at, mode, foot, onMachine,
@@ -423,7 +530,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           extras: timed ? [countdown()] : [],
         },
         stages: [P(), C("wait", `Waiting for ${the}`), R(), PR()],
-        whyHere: `Assigned to ${to}. ${cap(their)} ${short} was last seen ${d.heard_at ? ago(d.heard_at) : "a while ago"}.`,
+        whyHere: `Assigned to ${to}. ${cap(their)} ${short} was last seen ${d.heard_at ?? d.offline_since ? `at ${clock((d.heard_at ?? d.offline_since)!)}` : "a while ago"}.`,
         progress: null,
         side: { ...base.side, machine: "offline", why: timed ? `Assigned to ${to}. ${cap(their)} ${short} was offline, so it waits ${n} min first.` : `Assigned to ${to}. It waits for ${mac}.` },
       };
@@ -675,7 +782,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           why: `They passed on ${mac}, but ${failedWords(d)} in a clean copy, so nothing was pushed.`,
           who: "Nothing is on GitHub yet", actions: fixChoices, extras: d.checks?.length ? [{ kind: "compare" }] : [],
         },
-        stages: [P(), C("done", `${ofAll}checks passed there`), R("fail", d.recheck ? recheck(d) : "Failed"), PR("next", "Waits for the check")],
+        stages: [P(), C("done", `${ofAll}checks passed there`), R("fail", d.recheck ? recheck(d) : `${cap(failedWords(d))} in a clean copy`), PR("next", "Waits for the check")],
         progress: null,
       };
     case "followup_asleep":
@@ -975,10 +1082,20 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         progress: null,
       };
     case "checking":
+      // Checked on the machine (the server's trust tag): what is left is the cloud's part, the pull request.
+      if (d.check_place === "local")
+        return {
+          ...base,
+          pill: { label: "Opening PR", tone: "live" },
+          here: cloud("Opening the PR in CoderHelm"),
+          outcome: { tone: "live", headline: "Opening the pull request", why: `${Mac} checked the change in a fresh copy. CoderHelm scans it and opens the pull request, and your CI decides.`, who: nothing, actions: [], extras: [] },
+          stages: [P(), C("done", `${ofAll}on ${plan}`), R("done", "Checked in a fresh copy"), PR("now", "Scanning, then opening it")],
+          progress: null,
+        };
       return {
         ...base,
         pill: { label: "Checking", tone: "live" },
-        here: d.check_place === "local" ? local : cloud("Checking in CoderHelm"),
+        here: cloud("Checking in CoderHelm"),
         outcome: { tone: "live", headline: "Checking the work on CoderHelm", why: "Running tests in CoderHelm's sandbox, in a clean copy.", who: nothing, actions: [], extras: [] },
         stages: [P(), C("done", `${ofAll}checks passed there`), R("now", "Running every check"), PR()],
         progress: null,
@@ -1489,7 +1606,8 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     tokens_team: l.usage?.cloud?.total_tokens ?? f.cloud_tokens ?? 0,
     usage: l.usage ?? null,
     sent_to_cloud: l.route_reason === "override_cloud" || l.placement?.why === "chose_cloud" || undefined,
-    check_place: l.trust === "checked_on_machine_only" ? "local" : undefined,
+    check_place: checkPlaceOf(l.trust),
+    ended: status === "cancelled" ? "cancelled" : status === "failed" ? "failed" : undefined,
     tasks,
     tasks_done: planRound ? done.size : tasksDone,
     current_task: planChecked ? null : current ?? (state === "running" || state === "planning_here" || state === "needs_answer" || state === "stalled" || state === "asleep" || state === "plan_limit" || state === "moved_to_cloud" || state === "cloud_to_local" ? Math.min(tasksDone + 1, Math.max(1, tasks.length)) : null),

@@ -118,8 +118,8 @@ export interface AllowedDomain {
   on: boolean;
 }
 
-/** `tool`: a tool of the person's own MCP server not marked read only; the subject is `server/tool` and its arguments. */
-export type AskKind = "command" | "domain" | "tool";
+/** `tool`: a tool of the person's own MCP server not marked read only; the subject is `server/tool` and its arguments. `setup`: their setup command for one commit; only the machine's owner answers, once. */
+export type AskKind = "command" | "domain" | "tool" | "setup";
 export type AskAnswer = "pending" | "once" | "always" | "deny" | "expired";
 
 /** A run asking the person for something its rules don't allow (`runner_api::asks::Ask`). */
@@ -548,7 +548,7 @@ export interface RunLocal {
   end_code?: string;
   progress: ProgressEvent[];
   gate: GateNote[];
-  trust?: "verified_on_coderhelm" | "checked_on_machine_only" | "";
+  trust?: "verified_on_coderhelm" | "checked_on_machine_only" | "checked_in_fresh_copy" | "";
   rounds: RoundView[];
   /** How the current CI fix round reproduces the failing check (secret names only, never values). */
   repro?: import("./local-evidence").ReproBrief | null;
