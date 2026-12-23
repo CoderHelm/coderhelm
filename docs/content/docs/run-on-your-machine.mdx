@@ -251,6 +251,22 @@ The run's Activity says who moved it where. The top of the run page says **Movin
 
 It works the other way too. A run still waiting for your machine goes to the cloud with **Run it in the cloud instead** or `coderhelm move FWY-412 --to cloud`, and Activity says who moved it.
 
+### See what runs on your Mac and what runs in the cloud
+
+![The Runs page: a line that says what is running now on Macs and in the cloud, and each run's row with Your Mac, Sam's Mac, Cloud or Waiting for your Mac](/images/local-runs/runs-by-place.png)
+
+Every list of runs says where each run is: **Your Mac**, a teammate's machine such as **Sam's Mac**, or **Cloud**. It shows on Runs, For you, Navigator, plans, voyages and alerts.
+
+- **While a run works**, it is the place of the step it is on. When CoderHelm checks the code your Mac wrote, the row says **Cloud**.
+- **Once it is done**, it is where the code was written.
+- **If it moved**, hover over the place to see where it started.
+- **If your Mac is off**, the row says **Waiting for your Mac**.
+- **Before the place is decided**, the row says nothing about it. An old run says it only when CoderHelm knows.
+
+The **Runs** page also says what is running now, such as "2 on your Mac, 1 in the cloud". Click a part to see those runs, or pick **On Macs** or **In the cloud** in the filter. The filter stays in the address, so you can share it. In the API it is `GET /api/runs?where=local` or `where=cloud`, and each run has a `place`.
+
+A machine's own name shows only to its owner and admins.
+
 ### What the run page shows
 
 ![A run on a person's machine: who does each part where, the plan's tasks ticked off as the machine reports, and what the run can reach](/images/local-runs/run-page.png)
@@ -259,7 +275,11 @@ The top of the run page says where the code gets written, and why. A reason read
 
 A run's first step, reading the ticket and its comments and picking the repo, always happens on CoderHelm's servers, before anything is decided about where the plan and the code go. While it does, the top of the run page says **Reading the ticket**, and "Choosing a repository" while a Jira ticket's repo isn't picked ("Choosing repositories" for a ticket that names several): no machine is named before its repo is known. Once the repo is picked and your Mac is ready for it, it adds "Your Mac takes the plan and code next" (or "Your Mac codes it after the plan" when CoderHelm writes the plan), or the assignee's name for someone else's Mac. Otherwise it names no place yet; the place shows once the plan starts.
 
-The plan is written on your machine or in the cloud. The code is written on your machine. The check and the pull request are always CoderHelm's. **Why here** gives the reason in one line.
+Under the title, one line says what is happening, where, and for how long, such as "Coding on your Mac, task 2 of 5, 16 min.", with the reason it runs there after it while it runs or waits for the machine. Below it, four marks show the run's parts: Plan, Code, Check and Pull request. A ticked circle is done, a ring is the part now, a pause waits, a cross failed, and an empty circle is still to come. A laptop or cloud mark names the place only where it changes, and a part done in two places shows both.
+
+The plan is written on your machine or in the cloud. The code is written on your machine. The check runs where your install puts it: the strip reads the place from the run, never from a fixed rule. The pull request is opened by CoderHelm.
+
+When nothing needs you, the line is the run's only status. When something does, a box at the top says what, such as "Waiting on you: a question about the plan", and how to answer.
 
 While the run works, the plan's tasks tick off as your machine reports. You answer Claude's questions on the run page, from any device.
 
@@ -647,7 +667,9 @@ CoderHelm gets only names, where they're set up, tool names and read-only marks.
 - **Off by default:** connectors not connected on claude.ai yet. Servers with a destructive tool. Also servers that seem to change live systems, like databases, payments, email or chat. Also servers with production settings, and remote servers that sign in through Claude Code.
 - **A repo's server you haven't used here** is listed as "came with the repo": turn it on and runs use it. Turning it on in CoderHelm is all a run needs; your own Claude Code isn't changed.
 
-Your yes to a repository's server covers its settings and any repository file its command, arguments or environment name, as your machine last listed them before you turned it on. If either changes, runs leave the server out until you turn it off, wait a minute and turn it on again. It doesn't cover other repository files that one loads, or package scripts such as `npm run`.
+Your yes to a repository's server covers its settings and any repository file its command, arguments or environment name, as they are when you say yes. If one changes, runs leave the server out and say which file is different. To approve the change, run `coderhelm settings mcp on <server>` on that machine. It doesn't cover other files that one loads, or package scripts such as `npm run`.
+
+A server you already approved in Claude Code is taken over once, when your clone has it as the default branch does. Only your own files count as a yes: settings committed in a repository can turn a server off, never on.
 
 Turn a server on or off with its switch, or in a terminal:
 
@@ -697,7 +719,7 @@ Your project works on your laptop because of your clone, local files and setup. 
 
 - **Works in.** The runner finds your clone by its GitHub address. Each run works in a separate copy made from it, starting from the latest code on GitHub, outside your folder. The copy reuses what your clone already downloaded, so nothing downloads twice. (Under the hood it is a git worktree.) If the clone moved or changed, the run uses CoderHelm's own copy and says why. Pick **CoderHelm's own copy** to keep runs away from your clone.
 - **Local files brought along.** Gitignored files the app needs, such as `.env` files, certificates or a repo `.npmrc`. Your `.worktreeinclude` can list more. They're copied in before Claude starts. Claude can't read or change them, but your app's commands can. CoderHelm sees only their names, and they're never uploaded. Virtualenvs and caches are left out, and setup rebuilds them.
-- **Setup.** One command, such as `pnpm install` or `make setup`, run before Claude starts. It's filled in from your lockfiles, `Makefile` or dev container. It runs as you, so it reaches your private registries and SSH dependencies. It must also be an allowed command, within your team's list.
+- **Setup.** One command, such as `pnpm install` or `make setup`, run before Claude starts. It's filled in from your lockfiles, `Makefile` or dev container. It runs as you, so it reaches your private registries and SSH dependencies. It must also be an allowed command, within your team's list. It always runs with the default branch's files. When a round starts from work that isn't merged and that work adds packages, Claude installs them inside its sandbox. If that can't work, such as for a private registry, the run asks you. The ask names the commit and the files that changed, and one yes runs setup once, for that commit only. Only the machine's owner can answer it.
 - **Checks.** The repo's test, lint and type check commands, plus its git hooks. A run uses them to check its own work. They pass the same team rules as any command.
 - **Working folder.** In a monorepo, the package runs work in. Setup still runs at the root.
 - **Use my login shell.** Runs get your shell's PATH and version managers, such as mise, nvm or pyenv. Nothing else from your environment reaches Claude. If your shell takes over 15 seconds, the run uses the runner's PATH.
@@ -773,20 +795,52 @@ Then choose Colima as the engine. Your team can require such an engine, or Docke
 
 Watch, steer and take over runs from a terminal on a machine with CoderHelm installed. **Your machine** lists these commands under **From your terminal**, grouped the same way, each with a copy button. Your run's own page, while it works on your machine, shows **Follow or steer it from your terminal** with the commands filled in for that run: `coderhelm attach FWY-412`, `coderhelm say FWY-412 "..."` and `coderhelm takeover FWY-412`. A run without a ticket is named by its run id. On a teammate's run the page shows no commands: they work on that person's machine.
 
+Type `coderhelm` on its own. It opens one screen with every run of yours, live: the ones on this machine, the ones in CoderHelm's cloud and the ones on your other machines, each with its place.
+
+![coderhelm in a terminal: a run that needs an answer first with its keys, two runs working, one here and one in CoderHelm's cloud, and how the last runs ended](/images/local-runs/watch.png)
+
+What needs you comes first, then what works now, then how your last runs ended: the pull request, no change needed, cancelled, or why one failed. Pick a run with the arrow keys and press Enter to look inside:
+
+![A run open in the terminal: its plan with three of seven tasks done, and Claude's own words, edits and commands as they happen](/images/local-runs/watch-run.png)
+
+A run that works on this machine shows what Claude does as it happens: its own words, each file it reads or edits with the lines that changed, each command with its last lines, and what goes on right now with its time. While a run starts, it says each step: getting the code, making the copy, your setup command, starting Claude. A run that ended here shows the same way.
+
+Tokens are the new ones the run used. What Claude read again from its cache stands beside them inside the run, because it is often the larger number and uses little of your plan.
+
+| Key | What it does |
+| --- | --- |
+| Up, down | Picks a run. Inside a run, picks a step. |
+| Enter, Esc | Looks inside a run, and goes back. On a step, Enter opens it: all of the change, or more of what the command said. `e` opens every step. |
+| `g`, `G` | Goes to the start, or to the end, where it follows along again. Page Up, Page Down, space and the wheel scroll. |
+| `y`, `w`, `n` | Answers what Claude asks: allow once, always in this repo, or deny. `y` also starts a ticket that waits for your yes. |
+| `s` | Writes to the run. It reads your words at its next step, and the log shows when it did. What you wrote and didn't send comes back with the next `s`. |
+| `t` | Takes the run over: its copy opens here and Claude goes on in it with you. |
+| `m` | Moves the run before its coding starts. |
+| `x` | Cancels the run. It asks first, and says what happens to the branch, the pull request and the ticket. |
+| `o`, `p`, `L` | Opens the run's page, opens its pull request, copies the link to its page. |
+| `l` | Opens the whole log on the same screen. `/` finds a word and `n` the next one. Esc, `q` and left go back. |
+| `?`, `q` | Shows every key, and leaves. |
+
+The last line names only the keys that work on the picked run. Leaving never stops a run. The screen follows the size of your terminal, uses its own colours, and has none with `NO_COLOR` set. When the output isn't a terminal, you get plain text.
+
+**When you cancel a run** that works on this machine, Claude stops within half a minute. The branch, an open pull request and the ticket stay as they are. Work the run hadn't sent yet is kept as a patch in `~/.coderhelm/kept`, and the run's log says how to apply it to your clone. When it can't be made into a patch, all of the run's files are kept there instead.
+
 **Watch**
 
 | Command | What it does |
 | --- | --- |
-| `coderhelm attach [run]` | Follows a run live and talks to it: each line you type goes to the run. With no run named, pick one with the arrow keys. Ctrl-C leaves and the run goes on. |
-| `coderhelm watch` | Every run on this machine, live. On a terminal, pick a run with the arrow keys (or j and k): Enter follows it live and lets you talk to it, `s` tells it something, `t` takes it over, `y` starts a ticket waiting for your yes, `l` shows its log, `o` opens its page, `m` moves it, `q` leaves. |
+| `coderhelm` | The screen above. `coderhelm watch` opens it too. |
+| `coderhelm attach [run]` | The same screen, open on that run. With no run named, pick one with the arrow keys. |
 | `coderhelm logs FWY-412 -f` | One run's log, by ticket key or run id, followed while it runs. It never shows your prompts. `--no-follow` prints and stops. `--full` shows Claude's raw stream. |
-| `coderhelm runs` | What runs here, what waits for your yes, what ran lately and your team's runs, with links. `--json` for scripts. |
+| `coderhelm runs` | What runs here, what waits for your yes, what ran lately and your team's runs, with links. `--json` for scripts. With `--json`, it ends with 1 when CoderHelm couldn't answer, and `team_error` says why. |
 
 **Steer**
 
 | Command | What it does |
 | --- | --- |
 | `coderhelm say <run> "..."` | Tells a run what to do differently. It reads the message at its next step and changes course without starting over. |
+| `coderhelm retry FWY-409` | Tries the ticket's newest run again when it failed or was cancelled, like **Retry** on its page. It goes where it went before; `--here` or `--cloud` picks. `--json` is for scripts. |
+| `coderhelm cancel <run>` | Ends a run. It says first what that does and asks. `--yes` skips the question, `--json` is for scripts. |
 | `coderhelm move FWY-412 --to cloud` | Moves a run before its coding starts: `--to here`, `mine`, `cloud` or a machine's name. |
 | `coderhelm start FWY-412 --from-here` | Starts it from your branch and your uncommitted changes here. |
 
@@ -808,32 +862,27 @@ The rest, `status`, `pause`, `resume`, `update` and `diagnose`, sit under **More
 
 ```text title="coderhelm runs, then coderhelm logs FWY-412"
 $ coderhelm runs
-FWY-412  Let shoppers save a cart for later
-  fernway/web · running · 2 of 5 tasks · 16 min · 41k tokens
-  https://app.coderhelm.com/runs/detail?id=run_412
-FWY-417  Fix the cart badge count
-  fernway/web · waiting for your yes
-  https://app.coderhelm.com/runs/detail?id=run_417
-FWY-415  Add an address book
-  fernway/web · done, sent to CoderHelm · 4 of 4 tasks · 23 min · 58k tokens
-  https://app.coderhelm.com/runs/detail?id=run_415
-
-One run's log: coderhelm logs <ticket>. All of them live: coderhelm watch
+ On this machine
+ ? FWY-417  Fix the cart badge count             waiting for your yes   2m ago
+ ● FWY-412  Let shoppers save a cart for later   Coding                    16m   41k tokens
+ ✓ FWY-415  Add an address book                  pull request #88       1h ago   58k tokens
+ ✗ FWY-409  Load prices in the shopper's money   failed: a test failed  3h ago   96k tokens
 
 $ coderhelm logs FWY-412
-FWY-412 Let shoppers save a cart for later · round 1 · https://app.coderhelm.com/runs/detail?id=run_412
-14:02:11  start   Round 1 of FWY-412 started on this machine (initial), 5 plan tasks
-14:02:14  step    Claude Code 2.4.0 started
-14:02:40  step    Plan task 1 started
-14:06:12  step    Edited web/src/cart/savedCarts.ts, web/src/cart/cartSlice.ts
-14:07:30  step    vitest tests: 212 passed, 2 failed, 0 skipped (failed)
-14:09:48  step    vitest tests: 214 passed, 0 failed, 0 skipped (exit 0)
-14:09:58  step    Plan task 1 done
-14:10:02  step    Plan task 2 started: Add the Save for later button
-14:13:21  step    Edited web/src/cart/SaveForLater.tsx, web/src/cart/CartPage.tsx and 1 more
-14:15:40  step    lint passed (exit 0)
-14:16:02  step    typecheck passed (exit 0)
-14:18:19  step    vitest tests: 221 passed, 0 failed, 0 skipped (exit 0)
+ FWY-412  Let shoppers save a cart for later
+ ● Coding · round 1 · fernway/web · 16m · 41k tokens
+
+ 14:02:11 ● Round 1 started on this machine: coding, 5 tasks
+ 14:02:14 · Claude Code 2.4.0 started
+ 14:02:40 · Task 1 started: Keep saved carts in the store
+ 14:06:12 · Edited web/src/cart/savedCarts.ts, web/src/cart/cartSlice.ts
+ 14:07:30 ✗ vitest tests: 212 passed, 2 failed
+ 14:09:48 ✓ vitest tests: 214 passed, 0 failed
+ 14:09:58 ✓ Task 1 done: Keep saved carts in the store
+ 14:10:02 · Task 2 started: Add the Save for later button
+ 14:13:21 · Edited web/src/cart/SaveForLater.tsx, web/src/cart/CartPage.tsx and 1 more
+ 14:15:40 ✓ lint passed
+ 14:16:02 ✓ typecheck passed
 ```
 
 Logs have secrets removed and never leave the machine. The newest 20 runs are kept, up to 4 MB each. Removing the machine or uninstalling deletes them.

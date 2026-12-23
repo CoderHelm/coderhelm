@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "afa3ec2fbe5626e65cacefbf0f4222de7aeddd50";
+export const OPENAPI_REF = "8cf3e5e2fe83d063ccaf7d5c3d305634c616d735";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -19,8 +19,11 @@ export interface OpenApiFields {
   Answers: "always" | "answers";
   Approve: "decision" | "item" | "milestone" | "note";
   Backfill: "complete";
+  CancelState: never;
   CapacityList: "capacity";
   CapacityTile: "kind" | "label" | "of" | "text" | "tone" | "value";
+  CareAnswer: "care" | "message" | "reason" | "state";
+  CareRequest: "answer" | "keep" | "number" | "repo";
   Check: "met" | "source" | "text";
   CiUploadResult: "ok";
   CodegenEnvMissing: "command" | "repo" | "vars";
@@ -56,6 +59,7 @@ export interface OpenApiFields {
   ErrorBody: "code" | "error" | "scope";
   Event: "at" | "detail" | "item_id" | "kind" | "runner" | "title";
   EventRow: "event" | "failed" | "source";
+  Executor: never;
   Forecast: "basis" | "basis_text" | "counts" | "curve" | "done_in_jira" | "likely" | "likely_to_slip" | "merged" | "moved" | "p80" | "quiet_text" | "target" | "total" | "working_day";
   FromPlan: "title";
   FromTickets: "github_issues" | "github_milestone" | "github_repo" | "jira_epic" | "jira_keys";
@@ -96,11 +100,13 @@ export interface OpenApiFields {
   NotMade: "item_id" | "reason" | "title" | "tracker";
   Note: "note";
   OrderLine: "met" | "note" | "text";
+  Os: never;
   OverviewFile: "description" | "path";
   OwnerChange: "to";
   PassState: "lines" | "pass" | "status";
   People: "middle" | "people";
   Person: "accepts_without_asking" | "can_be_given" | "email" | "github_linked" | "id" | "login" | "machine" | "machine_online" | "name" | "note" | "open" | "you";
+  PlaceStep: never;
   Plan: "attempts" | "chat_id" | "cost_usd" | "counts" | "created_at" | "criteria_count" | "criteria_met" | "description" | "destination" | "executed_at" | "executed_by" | "last_activity_at" | "mcp_servers" | "needs_count" | "plan_id" | "repo" | "run_tokens" | "state" | "status" | "success_criteria" | "summary" | "task_count" | "title" | "tokens_in" | "tokens_out" | "updated_at";
   PlanApproval: never;
   PlanDestination: never;
@@ -109,7 +115,7 @@ export interface OpenApiFields {
   PlanTask: "acceptance_criteria" | "approved_at" | "approved_by" | "attempts" | "cost_usd" | "covers" | "created_at" | "depends_on" | "description" | "destination" | "drift" | "issue_number" | "issue_url" | "jira_project" | "jira_ticket_key" | "jira_ticket_url" | "last_activity_at" | "needs" | "order" | "plan_id" | "pr_url" | "prs" | "rejected_at" | "rejected_by" | "repo" | "run_id" | "run_tokens" | "runs" | "state" | "state_detail" | "state_reason" | "status" | "task_id" | "ticket_filed" | "title";
   PlanToApprove: "covers_text" | "files" | "item_id" | "item_key" | "position" | "runs_on" | "steps" | "title" | "tokens";
   PlanWhere: "choice" | "folder" | "machine" | "on" | "reason" | "reason_words" | "state";
-  PlanWithTasks: "attempts" | "chat_id" | "cost_usd" | "counts" | "created_at" | "criteria" | "criteria_count" | "criteria_met" | "description" | "destination" | "estimate" | "executed_at" | "executed_by" | "last_activity_at" | "mcp_servers" | "needs" | "needs_count" | "plan_id" | "repo" | "run_tokens" | "state" | "status" | "success_criteria" | "summary" | "task_count" | "tasks" | "title" | "tokens_in" | "tokens_out" | "updated_at" | "voyage_id" | "voyage_suggestion";
+  PlanWithTasks: "attempts" | "chat_id" | "cost_usd" | "counts" | "created_at" | "criteria" | "criteria_count" | "criteria_met" | "description" | "destination" | "estimate" | "executed_at" | "executed_by" | "last_activity_at" | "mcp_servers" | "needs" | "needs_count" | "plan_id" | "repo" | "run_places" | "run_tokens" | "state" | "status" | "success_criteria" | "summary" | "task_count" | "tasks" | "title" | "tokens_in" | "tokens_out" | "updated_at" | "voyage_id" | "voyage_suggestion";
   PlansPage: "next" | "next_cursor" | "plans";
   Point: "deliveries" | "end" | "failed" | "ok" | "p50_ms" | "p95_ms" | "previous_deliveries" | "start" | "success_rate";
   PrMode: never;
@@ -146,7 +152,7 @@ export interface OpenApiFields {
   RotateBody: "overlap_hours";
   RotatedSecret: "previous_secret_expires_at" | "secret";
   RoundIncomplete: "at" | "can_resume" | "files" | "kind" | "number" | "pushed" | "reason" | "summary" | "wip_branch";
-  Run: "answers" | "answers_url" | "applied_standards" | "branch" | "branches" | "cache_read_tokens" | "cache_write_tokens" | "checks" | "close_reason" | "closed_at" | "closed_by" | "closed_from" | "codegen_env_missing" | "continued_run_id" | "cost_usd" | "covered_by" | "created_at" | "current_pass" | "draft_hold" | "duration_s" | "error" | "exploration" | "files_modified" | "fix_location" | "github_wait" | "lesson" | "mcp_servers" | "merge_standing" | "models" | "no_change" | "outside_change_report" | "own_review" | "pass_history" | "plan_where" | "policy_approval" | "policy_note" | "pr_number" | "pr_numbers" | "pr_review" | "pr_review_comments" | "pr_url" | "pr_urls" | "preview" | "progress_notes" | "prs" | "questions" | "questions_url" | "repo" | "round_incomplete" | "run_id" | "sign_in_prompts" | "status" | "stop_kind" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "tooling_failure" | "traceability" | "trigger" | "ui_proof" | "updated_at" | "waiting_line" | "waiting_on";
+  Run: "answers" | "answers_url" | "applied_standards" | "branch" | "branches" | "cache_read_tokens" | "cache_write_tokens" | "cancel_state" | "checks" | "close_reason" | "closed_at" | "closed_by" | "closed_from" | "codegen_env_missing" | "continued_run_id" | "cost_usd" | "covered_by" | "created_at" | "current_pass" | "draft_hold" | "duration_s" | "error" | "exploration" | "files_modified" | "fix_location" | "github_wait" | "lesson" | "mcp_servers" | "merge_standing" | "models" | "no_change" | "outside_change_report" | "own_review" | "pass_history" | "plan_where" | "policy_approval" | "policy_note" | "pr_number" | "pr_numbers" | "pr_review" | "pr_review_comments" | "pr_url" | "pr_urls" | "preview" | "progress_notes" | "prs" | "questions" | "questions_url" | "repo" | "round_incomplete" | "run_id" | "sign_in_prompts" | "status" | "stop_kind" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "tooling_failure" | "traceability" | "trigger" | "ui_proof" | "updated_at" | "waiting_line" | "waiting_on";
   RunActionResult: "status";
   RunAnswer: "answer" | "answered_at" | "author" | "question" | "question_id";
   RunAwsGrant: "account" | "button" | "path" | "reads";
@@ -169,12 +175,13 @@ export interface OpenApiFields {
   RunOwnReview: "for_a_person" | "noted" | "open" | "open_findings" | "rounds";
   RunPass: "pass" | "started_at";
   RunPause: "kind" | "limit" | "line" | "max" | "need" | "resumes_at" | "room" | "settings_path" | "used";
+  RunPlace: "machine_name" | "machine_os" | "mine" | "moved_from" | "person_name" | "place" | "step" | "waits";
   RunPrReview: "at" | "review_sk" | "reviewed_sha" | "session_id" | "verdict";
   RunPreview: "checks" | "e2e_covered" | "e2e_required" | "labels_added" | "shots" | "stage" | "url" | "why";
   RunPreviewCheck: "name" | "outcome" | "url";
   RunPreviewShot: "page" | "src" | "width";
   RunQuestion: "aws_grant" | "decision" | "evidence" | "id" | "question" | "suggestions" | "why";
-  RunSummary: "cost_usd" | "created_at" | "current_pass" | "duration_s" | "pause" | "pr_number" | "pr_url" | "repo" | "run_id" | "status" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "trigger";
+  RunSummary: "cost_usd" | "created_at" | "current_pass" | "duration_s" | "pause" | "place" | "pr_number" | "pr_url" | "repo" | "run_id" | "status" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "trigger";
   RunSupersededPr: "closed" | "closed_by" | "number" | "repo" | "title" | "url";
   RunToolingFailure: "command" | "error" | "tried";
   RunTrace: "head" | "rows";
@@ -191,7 +198,8 @@ export interface OpenApiFields {
   RunWaitingOn: "action" | "detail" | "pause" | "since" | "url";
   RunWhere: never;
   Runner: "kind" | "label" | "presence" | "user";
-  RunsPage: "next" | "runs" | "scanned";
+  RunningNow: "cloud" | "local" | "macs" | "mine" | "my_macs" | "waiting" | "waiting_mine";
+  RunsPage: "next" | "running" | "runs" | "scanned";
   Said: "followup_run_id" | "message" | "route" | "run_id" | "said";
   Say: "text";
   Scope: "at_start" | "changes" | "now" | "proposal_waiting";
@@ -235,7 +243,7 @@ export interface OpenApiFields {
   UsageFeature: "cache_read_tokens" | "cache_write_tokens" | "feature" | "label" | "tokens_in" | "tokens_out" | "total_tokens";
   UsageLimit: "kind" | "max" | "projected_at" | "used" | "warn_level";
   UsageModel: "cache_hit_rate" | "cache_read_tokens" | "cache_write_tokens" | "calls" | "model" | "tokens_in" | "tokens_out" | "total_tokens";
-  Voyage: "can" | "created_at" | "decision_count" | "done_at" | "forecast" | "from_jira_epic" | "goal" | "health" | "health_note" | "id" | "items" | "lanes" | "laptop_tokens" | "made_from_plan" | "milestones" | "needs_you" | "out_of_scope" | "owner" | "owner_name" | "priority" | "questions" | "reading" | "recent_decisions" | "repos" | "requirements" | "risks" | "scope" | "settings" | "shape" | "since_yesterday" | "so_far" | "sources" | "started_at" | "state" | "sync" | "template" | "title" | "tokens" | "turns" | "viewer" | "waits_on" | "waves";
+  Voyage: "can" | "created_at" | "decision_count" | "done_at" | "forecast" | "from_jira_epic" | "goal" | "health" | "health_note" | "id" | "items" | "lanes" | "laptop_tokens" | "made_from_plan" | "milestones" | "needs_you" | "out_of_scope" | "owner" | "owner_name" | "priority" | "questions" | "reading" | "recent_decisions" | "repos" | "requirements" | "risks" | "run_places" | "scope" | "settings" | "shape" | "since_yesterday" | "so_far" | "sources" | "started_at" | "state" | "sync" | "template" | "title" | "tokens" | "turns" | "viewer" | "waits_on" | "waves";
   VoyageList: "can_reorder" | "capacity" | "counts" | "done_recently" | "jira_epics" | "next_cursor" | "voyages";
   VoyageState: never;
   VoyageSuggestion: "reason" | "signals";

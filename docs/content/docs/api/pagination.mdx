@@ -37,7 +37,7 @@ Cursors are opaque: pass them back as you got them, and don't build your own. Th
 
 ## Short pages when searching runs
 
-`GET /api/runs` with a search (`q`) or filters (`status`, `source`, `repo`) reads a few hundred runs per request and keeps the ones that match. A page can then hold fewer than `limit` runs, or none, while `next` is still set: older runs are unread. Keep reading until `next` is null. `scanned` says how many runs the page read.
+`GET /api/runs` with a search (`q`) or filters (`status`, `source`, `repo`, `where`) reads a few hundred runs per request and keeps the ones that match. A page can then hold fewer than `limit` runs, or none, while `next` is still set: older runs are unread. Keep reading until `next` is null. `scanned` says how many runs the page read.
 
 ## Reading every page
 

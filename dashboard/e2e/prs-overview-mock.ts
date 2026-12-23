@@ -2,6 +2,7 @@ import type { Page, Route } from "@playwright/test";
 import type { PrSettings, PrsOverview } from "../src/lib/api";
 import { overview, rows, type Scenario } from "./prs-overview-data";
 import { detail, page as prsPage } from "./prs-data";
+import { keepReadyOff } from "./keep-ready-data";
 
 export interface OverviewBackend {
   calls: string[];
@@ -62,6 +63,7 @@ export async function mockOverview(
       const prs = all.filter((r) => want.includes(String(r.status)));
       return json(route, { ...prsPage(), prs, total: prs.length, next: null });
     }
+    if (keepReadyOff(p)) return json(route, keepReadyOff(p));
     if (p === "/api/prs/detail") return json(route, detail());
     return json(route, { error: "Not mocked" }, 404);
   });
