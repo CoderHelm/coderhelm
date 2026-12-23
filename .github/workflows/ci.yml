@@ -58,6 +58,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
+          check-latest: true
           cache: npm
       - run: npm ci
       - run: npm run lint
@@ -93,6 +94,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
+          check-latest: true
           cache: npm
           cache-dependency-path: dashboard/package-lock.json
       - run: npm ci
@@ -138,6 +140,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
+          check-latest: true
           cache: npm
           cache-dependency-path: dashboard/package-lock.json
       - run: npm ci
@@ -205,6 +208,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
+          check-latest: true
           cache: npm
           cache-dependency-path: docs/package-lock.json
       # Release notes are one file per note in docs/content/release-notes.d/,
@@ -255,6 +259,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
+          check-latest: true
           cache: npm
           cache-dependency-path: dashboard/package-lock.json
       - run: npm ci
@@ -285,6 +290,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
+          check-latest: true
           cache: npm
           cache-dependency-path: infra/package-lock.json
       - run: npm ci
