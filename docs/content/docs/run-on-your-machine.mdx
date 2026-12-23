@@ -667,7 +667,7 @@ CoderHelm gets only names, where they're set up, tool names and read-only marks.
 - **Off by default:** connectors not connected on claude.ai yet. Servers with a destructive tool. Also servers that seem to change live systems, like databases, payments, email or chat. Also servers with production settings, and remote servers that sign in through Claude Code.
 - **A repo's server you haven't used here** is listed as "came with the repo": turn it on and runs use it. Turning it on in CoderHelm is all a run needs; your own Claude Code isn't changed.
 
-Your yes to a repository's server covers its settings and any repository file its command, arguments or environment name, as they are when you say yes. If one changes, runs leave the server out and say which file is different. To approve the change, run `coderhelm settings mcp on <server>` on that machine. It doesn't cover other files that one loads, or package scripts such as `npm run`.
+Your yes to a repository's server covers its settings and any repository file its command, arguments or environment name, as they are when you say yes. If one changes, runs leave the server out and say which file is different. To approve the change, update your clone on that machine and run `coderhelm settings mcp on <server>` there. It doesn't cover other files that one loads, or package scripts such as `npm run`.
 
 A server you already approved in Claude Code is taken over once, when your clone has it as the default branch does. Only your own files count as a yes: settings committed in a repository can turn a server off, never on.
 
@@ -799,7 +799,11 @@ Type `coderhelm` on its own. It opens one screen with every run of yours, live: 
 
 ![coderhelm in a terminal: a run that needs an answer first with its keys, two runs working, one here and one in CoderHelm's cloud, and how the last runs ended](/images/local-runs/watch.png)
 
-What needs you comes first, then what works now, then how your last runs ended: the pull request, no change needed, cancelled, or why one failed. Pick a run with the arrow keys and press Enter to look inside:
+What needs you comes first, then what works now, then how your last runs ended: the pull request, no change needed, cancelled, or why one failed. Each ticket has one row with its newest run; when it had more, the row says how many and `e` opens the earlier ones under it. The picked row says why a run failed or needed no change.
+
+With nothing running, the top of the screen says whether this machine is ready, what waits for you (questions, queued tickets, pull requests to review) and that `+` starts a ticket.
+
+Pick a run with the arrow keys and press Enter to look inside:
 
 ![A run open in the terminal: its plan with three of seven tasks done, and Claude's own words, edits and commands as they happen](/images/local-runs/watch-run.png)
 
@@ -811,11 +815,17 @@ Tokens are the new ones the run used. What Claude read again from its cache stan
 | --- | --- |
 | Up, down | Picks a run. Inside a run, picks a step. |
 | Enter, Esc | Looks inside a run, and goes back. On a step, Enter opens it: all of the change, or more of what the command said. `e` opens every step. |
+| `e` | On the list, opens the earlier runs of the picked ticket, and closes them. |
 | `g`, `G` | Goes to the start, or to the end, where it follows along again. Page Up, Page Down, space and the wheel scroll. |
 | `y`, `w`, `n` | Answers what Claude asks: allow once, always in this repo, or deny. `y` also starts a ticket that waits for your yes. |
 | `s` | Writes to the run. It reads your words at its next step, and the log shows when it did. What you wrote and didn't send comes back with the next `s`. |
+| `Ctrl-S` | While you write: the run reads it now, not after its step. A command that runs goes on in the background. |
+| `i`, `c` | Interrupts the run, and lets it go on. |
+| `d` | Shows what the run changed so far. |
 | `t` | Takes the run over: its copy opens here and Claude goes on in it with you. |
 | `m` | Moves the run before its coding starts. |
+| `r` | Tries a run again that failed or was cancelled. |
+| `+` | Starts a ticket on this machine: type its key. |
 | `x` | Cancels the run. It asks first, and says what happens to the branch, the pull request and the ticket. |
 | `o`, `p`, `L` | Opens the run's page, opens its pull request, copies the link to its page. |
 | `l` | Opens the whole log on the same screen. `/` finds a word and `n` the next one. Esc, `q` and left go back. |
@@ -823,7 +833,11 @@ Tokens are the new ones the run used. What Claude read again from its cache stan
 
 The last line names only the keys that work on the picked run. Leaving never stops a run. The screen follows the size of your terminal, uses its own colours, and has none with `NO_COLOR` set. When the output isn't a terminal, you get plain text.
 
-**When you cancel a run** that works on this machine, Claude stops within half a minute. The branch, an open pull request and the ticket stay as they are. Work the run hadn't sent yet is kept as a patch in `~/.coderhelm/kept`, and the run's log says how to apply it to your clone. When it can't be made into a patch, all of the run's files are kept there instead.
+**With a screen reader**, set `CODERHELM_SCREEN_READER=1`: `coderhelm` then prints one line in words each time a run changes, instead of a screen that redraws. The turning marks stand still when Reduce motion is on in macOS, or with `CODERHELM_REDUCE_MOTION=1`.
+
+**When you interrupt a run** on this machine, Claude stops where it is, at once and without a connection. Its work, its conversation and its copy stay, and the time it waits doesn't count against the run's limits. Write to it with `s`, or press `c` to let it go on as it was. While it waits, another ticket can use its place. If this machine restarts meanwhile, the run waits for your yes here and never goes on by itself.
+
+**When you cancel a run** that works on this machine, Claude and everything it started stop within a few seconds. Your own Claude sessions go on. The branch, an open pull request and the ticket stay as they are. Work the run hadn't sent yet is kept as a patch in `~/.coderhelm/kept`, and the run's log says how to apply it to your clone. When it can't be made into a patch, all of the run's files are kept there instead.
 
 **Watch**
 
@@ -833,12 +847,19 @@ The last line names only the keys that work on the picked run. Leaving never sto
 | `coderhelm attach [run]` | The same screen, open on that run. With no run named, pick one with the arrow keys. |
 | `coderhelm logs FWY-412 -f` | One run's log, by ticket key or run id, followed while it runs. It never shows your prompts. `--no-follow` prints and stops. `--full` shows Claude's raw stream. |
 | `coderhelm runs` | What runs here, what waits for your yes, what ran lately and your team's runs, with links. `--json` for scripts. With `--json`, it ends with 1 when CoderHelm couldn't answer, and `team_error` says why. |
+| `coderhelm show <run>` | One run: its state, plan, question and changed files. `--json` for scripts. |
+| `coderhelm wait <run>` | Comes back when the run ended: 0 when it went well, 1 when it failed or was cancelled. `--for needs-me` comes back when it waits for you, and `--timeout 30m` stops waiting, with 124. |
+| `coderhelm watch --json` | One JSON object a line, each time a run on this machine changes. `--plain` prints a line of words instead. |
 
 **Steer**
 
 | Command | What it does |
 | --- | --- |
 | `coderhelm say <run> "..."` | Tells a run what to do differently. It reads the message at its next step and changes course without starting over. |
+| `coderhelm interrupt <run>` | Stops the run where it is. Its work is kept and it waits for you. |
+| `coderhelm continue <run>` | Lets an interrupted run go on. |
+| `coderhelm say <run> --now "..."` | A message a run on this machine reads at once. |
+| `coderhelm diff <run>` | What a run on this machine changed so far. |
 | `coderhelm retry FWY-409` | Tries the ticket's newest run again when it failed or was cancelled, like **Retry** on its page. It goes where it went before; `--here` or `--cloud` picks. `--json` is for scripts. |
 | `coderhelm cancel <run>` | Ends a run. It says first what that does and asks. `--yes` skips the question, `--json` is for scripts. |
 | `coderhelm move FWY-412 --to cloud` | Moves a run before its coding starts: `--to here`, `mine`, `cloud` or a machine's name. |
