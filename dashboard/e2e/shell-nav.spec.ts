@@ -129,16 +129,31 @@ test("390 wide: more than five tabs become a select; chips that don't fit wrap",
 
   // Filter chips wider than a phone wrap onto a second line: every option
   // stays in view, and nothing pushes the page sideways.
+  const inView = async (b: Locator) => {
+    const box = await b.boundingBox();
+    return !!box && box.x >= 0 && box.x + box.width <= 390;
+  };
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  const plan = { plan_id: "p_1", title: "Gift cards", description: "", status: "draft", repo: "fernway/storefront", task_count: 2, created_at: "2026-01-05T10:00:00Z", updated_at: "2026-01-05T10:00:00Z" };
+  await page.route((url) => url.pathname === "/api/plans", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ plans: [plan] }) }),
+  );
+  await page.goto("/plans");
+  const wrapped = page.getByRole("group", { name: "Show plans" });
+  await expect(wrapped).toBeVisible();
+  for (const b of await wrapped.getByRole("button").all()) expect(await inView(b)).toBe(true);
+  expect(await sideways()).toBeLessThanOrEqual(0);
+
+  // On the runs page they are one line that scrolls: each can be reached.
   await page.goto("/");
   const chips = page.getByRole("group", { name: "Show runs" });
   await expect(chips).toBeVisible();
-  for (const b of await chips.getByRole("button").all()) {
-    const box = await b.boundingBox();
-    expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true);
-  }
   await expect(chips.getByRole("button", { name: /^Failed/ })).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  for (const b of await chips.getByRole("button").all()) {
+    await b.scrollIntoViewIfNeeded();
+    expect(await inView(b)).toBe(true);
+  }
+  expect(await sideways()).toBeLessThanOrEqual(0);
   await shot(page, "chips-390");
   await page.goto("/tests?view=trends");
 
