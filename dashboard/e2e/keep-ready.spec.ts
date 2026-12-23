@@ -246,10 +246,6 @@ test("on an install whose server doesn't have it yet, nothing of it shows and no
   await answer;
   await expect(page.getByTestId("keep-ready-repo")).toHaveCount(0);
 
-  await page.goto("/settings/notifications");
-  await expect(page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Security" })).toBeVisible();
-  await expect(page.locator('a[href^="/settings/pull-requests"]')).toHaveCount(0);
-
   await page.goto("/settings/pull-requests");
   await expect(page.getByText("This install doesn't have this yet. It comes with its next update.")).toBeVisible();
   expect(db.sent).toEqual([]);

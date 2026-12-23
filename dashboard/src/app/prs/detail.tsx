@@ -9,6 +9,7 @@ import { AfterDeployPanel } from "@/components/after-deploy";
 import { SectionHeading } from "@/components/page";
 import { useCan } from "@/hooks/use-can";
 import { CoderHelmAvatar } from "@/components/support";
+import { RiskCard } from "@/components/risk/card";
 import { KeepReadyCard } from "@/components/keep-ready/card";
 import { focusRing, linkButton, secondaryButton } from "@/components/ui";
 import { actorWords, foldTimeline, isCoderHelm, ledgerLook, ledgerShares, longSecs, nextActor, RULE_WORDS, stateLook, type TimelineItem } from "./model";
@@ -227,6 +228,8 @@ export function PrDetailPanel({
           )}
 
           {pr && !isCoderHelm(pr.author?.login ?? "", false) && <KeepReadyCard repo={repo} number={number} className="mt-3" />}
+
+          {pr && <RiskCard repo={repo} number={number} className="mt-3" />}
 
           {error && (
             <p role="alert" className="mt-3 text-sm text-bad">

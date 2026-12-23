@@ -279,11 +279,12 @@ function RunDetailInner() {
 
   // Keep refreshing while the run is still working.
   useEffect(() => {
-    if (!run || !isActive(run.status)) return;
+    // A cancel reads "Cancelling" until its work has stopped: keep reading.
+    if (!run || (!isActive(run.status) && run.cancel_state !== "cancelling")) return;
     const interval = setInterval(fetchRun, run.status === "awaiting_ci" ? 15000 : 3000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run?.status, fetchRun]);
+  }, [run?.status, run?.cancel_state, fetchRun]);
 
   const loadAgentLog = useCallback(() => {
     setAgentLogFailed(false);
@@ -1366,6 +1367,7 @@ function RunDetailInner() {
             <LocalStatus view={localView} />
           ) : <RunStatusBadge
             status={run.status}
+            cancelState={run.cancel_state}
             draftHold={hold?.kind}
             waitingOn={!run.questions?.length && !!run.waiting_on?.action}
             pause={pause?.kind}

@@ -791,14 +791,44 @@ Then choose Colima as the engine. Your team can require such an engine, or Docke
 
 Watch, steer and take over runs from a terminal on a machine with CoderHelm installed. **Your machine** lists these commands under **From your terminal**, grouped the same way, each with a copy button. Your run's own page, while it works on your machine, shows **Follow or steer it from your terminal** with the commands filled in for that run: `coderhelm attach FWY-412`, `coderhelm say FWY-412 "..."` and `coderhelm takeover FWY-412`. A run without a ticket is named by its run id. On a teammate's run the page shows no commands: they work on that person's machine.
 
+Type `coderhelm` on its own. It opens one screen with every run of yours, live: the ones on this machine, the ones in CoderHelm's cloud and the ones on your other machines, each with its place.
+
+![coderhelm in a terminal: a run that needs an answer first with its keys, two runs working, one here and one in CoderHelm's cloud, and how the last runs ended](/images/local-runs/watch.png)
+
+What needs you comes first, then what works now, then how your last runs ended: the pull request, no change needed, cancelled, or why one failed. Pick a run with the arrow keys and press Enter to look inside:
+
+![A run open in the terminal: its plan with three of seven tasks done, and Claude's own words, edits and commands as they happen](/images/local-runs/watch-run.png)
+
+A run that works on this machine shows what Claude does as it happens: its own words, each file it reads or edits with the lines that changed, each command with its last lines, and what goes on right now with its time. While a run starts, it says each step: getting the code, making the copy, your setup command, starting Claude. A run that ended here shows the same way.
+
+Tokens are the new ones the run used. What Claude read again from its cache stands beside them inside the run, because it is often the larger number and uses little of your plan.
+
+| Key | What it does |
+| --- | --- |
+| Up, down | Picks a run. Inside a run, picks a step. |
+| Enter, Esc | Looks inside a run, and goes back. On a step, Enter opens it: all of the change, or more of what the command said. `e` opens every step. |
+| `g`, `G` | Goes to the start, or to the end, where it follows along again. Page Up, Page Down, space and the wheel scroll. |
+| `y`, `w`, `n` | Answers what Claude asks: allow once, always in this repo, or deny. `y` also starts a ticket that waits for your yes. |
+| `s` | Writes to the run. It reads your words at its next step, and the log shows when it did. What you wrote and didn't send comes back with the next `s`. |
+| `t` | Takes the run over: its copy opens here and Claude goes on in it with you. |
+| `m` | Moves the run before its coding starts. |
+| `x` | Cancels the run. It asks first, and says what happens to the branch, the pull request and the ticket. |
+| `o`, `p`, `L` | Opens the run's page, opens its pull request, copies the link to its page. |
+| `l` | Opens the whole log on the same screen. `/` finds a word and `n` the next one. Esc, `q` and left go back. |
+| `?`, `q` | Shows every key, and leaves. |
+
+The last line names only the keys that work on the picked run. Leaving never stops a run. The screen follows the size of your terminal, uses its own colours, and has none with `NO_COLOR` set. When the output isn't a terminal, you get plain text.
+
+**When you cancel a run** that works on this machine, Claude stops within half a minute. The branch, an open pull request and the ticket stay as they are. Work the run hadn't sent yet is kept as a patch in `~/.coderhelm/kept`, and the run's log says how to apply it to your clone. When it can't be made into a patch, all of the run's files are kept there instead.
+
 **Watch**
 
 | Command | What it does |
 | --- | --- |
-| `coderhelm attach [run]` | Follows a run live and talks to it: each line you type goes to the run. With no run named, pick one with the arrow keys. Ctrl-C leaves and the run goes on. |
-| `coderhelm watch` | Every run on this machine, live. On a terminal, pick a run with the arrow keys (or j and k): Enter follows it live and lets you talk to it, `s` tells it something, `t` takes it over, `y` starts a ticket waiting for your yes, `l` shows its log, `o` opens its page, `m` moves it, `q` leaves. |
+| `coderhelm` | The screen above. `coderhelm watch` opens it too. |
+| `coderhelm attach [run]` | The same screen, open on that run. With no run named, pick one with the arrow keys. |
 | `coderhelm logs FWY-412 -f` | One run's log, by ticket key or run id, followed while it runs. It never shows your prompts. `--no-follow` prints and stops. `--full` shows Claude's raw stream. |
-| `coderhelm runs` | What runs here, what waits for your yes, what ran lately and your team's runs, with links. `--json` for scripts. |
+| `coderhelm runs` | What runs here, what waits for your yes, what ran lately and your team's runs, with links. `--json` for scripts. With `--json`, it ends with 1 when CoderHelm couldn't answer, and `team_error` says why. |
 
 **Steer**
 
@@ -806,6 +836,7 @@ Watch, steer and take over runs from a terminal on a machine with CoderHelm inst
 | --- | --- |
 | `coderhelm say <run> "..."` | Tells a run what to do differently. It reads the message at its next step and changes course without starting over. |
 | `coderhelm retry FWY-409` | Tries the ticket's newest run again when it failed or was cancelled, like **Retry** on its page. It goes where it went before; `--here` or `--cloud` picks. `--json` is for scripts. |
+| `coderhelm cancel <run>` | Ends a run. It says first what that does and asks. `--yes` skips the question, `--json` is for scripts. |
 | `coderhelm move FWY-412 --to cloud` | Moves a run before its coding starts: `--to here`, `mine`, `cloud` or a machine's name. |
 | `coderhelm start FWY-412 --from-here` | Starts it from your branch and your uncommitted changes here. |
 
@@ -827,32 +858,27 @@ The rest, `status`, `pause`, `resume`, `update` and `diagnose`, sit under **More
 
 ```text title="coderhelm runs, then coderhelm logs FWY-412"
 $ coderhelm runs
-FWY-412  Let shoppers save a cart for later
-  fernway/web · running · 2 of 5 tasks · 16 min · 41k tokens
-  https://app.coderhelm.com/runs/detail?id=run_412
-FWY-417  Fix the cart badge count
-  fernway/web · waiting for your yes
-  https://app.coderhelm.com/runs/detail?id=run_417
-FWY-415  Add an address book
-  fernway/web · done, sent to CoderHelm · 4 of 4 tasks · 23 min · 58k tokens
-  https://app.coderhelm.com/runs/detail?id=run_415
-
-One run's log: coderhelm logs <ticket>. All of them live: coderhelm watch
+ On this machine
+ ? FWY-417  Fix the cart badge count             waiting for your yes   2m ago
+ ● FWY-412  Let shoppers save a cart for later   Coding                    16m   41k tokens
+ ✓ FWY-415  Add an address book                  pull request #88       1h ago   58k tokens
+ ✗ FWY-409  Load prices in the shopper's money   failed: a test failed  3h ago   96k tokens
 
 $ coderhelm logs FWY-412
-FWY-412 Let shoppers save a cart for later · round 1 · https://app.coderhelm.com/runs/detail?id=run_412
-14:02:11  start   Round 1 of FWY-412 started on this machine (initial), 5 plan tasks
-14:02:14  step    Claude Code 2.4.0 started
-14:02:40  step    Plan task 1 started
-14:06:12  step    Edited web/src/cart/savedCarts.ts, web/src/cart/cartSlice.ts
-14:07:30  step    vitest tests: 212 passed, 2 failed, 0 skipped (failed)
-14:09:48  step    vitest tests: 214 passed, 0 failed, 0 skipped (exit 0)
-14:09:58  step    Plan task 1 done
-14:10:02  step    Plan task 2 started: Add the Save for later button
-14:13:21  step    Edited web/src/cart/SaveForLater.tsx, web/src/cart/CartPage.tsx and 1 more
-14:15:40  step    lint passed (exit 0)
-14:16:02  step    typecheck passed (exit 0)
-14:18:19  step    vitest tests: 221 passed, 0 failed, 0 skipped (exit 0)
+ FWY-412  Let shoppers save a cart for later
+ ● Coding · round 1 · fernway/web · 16m · 41k tokens
+
+ 14:02:11 ● Round 1 started on this machine: coding, 5 tasks
+ 14:02:14 · Claude Code 2.4.0 started
+ 14:02:40 · Task 1 started: Keep saved carts in the store
+ 14:06:12 · Edited web/src/cart/savedCarts.ts, web/src/cart/cartSlice.ts
+ 14:07:30 ✗ vitest tests: 212 passed, 2 failed
+ 14:09:48 ✓ vitest tests: 214 passed, 0 failed
+ 14:09:58 ✓ Task 1 done: Keep saved carts in the store
+ 14:10:02 · Task 2 started: Add the Save for later button
+ 14:13:21 · Edited web/src/cart/SaveForLater.tsx, web/src/cart/CartPage.tsx and 1 more
+ 14:15:40 ✓ lint passed
+ 14:16:02 ✓ typecheck passed
 ```
 
 Logs have secrets removed and never leave the machine. The newest 20 runs are kept, up to 4 MB each. Removing the machine or uninstalling deletes them.
