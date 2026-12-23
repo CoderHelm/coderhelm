@@ -14,4 +14,5 @@ link: https://docs.coderhelm.com/run-on-your-machine/#your-runs-in-a-terminal
 - **See its changes.** `d` or `coderhelm diff <run>` shows what the run changed so far.
 - **Try again and start.** On the screen, `r` tries a run again that failed or was cancelled, and `+` starts a ticket on this machine by its key.
 - **For scripts.** `coderhelm wait <run>` comes back when a run ended or needs you, `coderhelm show <run>` says all about one, and `coderhelm watch --json` prints one line for each change. `interrupt`, `continue`, `diff` and `say` take `--json`.
+- **One row for each ticket.** The list shows a ticket's newest run, says why it failed or needed no change, and opens the earlier runs with `e`. With nothing running it says whether this machine is ready and what waits for you.
 - **Easier to follow.** The terminal's tab says how many runs need you. `CODERHELM_SCREEN_READER=1` gives lines in words instead of a screen, and Reduce motion is respected.
