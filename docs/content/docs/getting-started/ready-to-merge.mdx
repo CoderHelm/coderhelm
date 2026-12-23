@@ -1,0 +1,60 @@
+---
+title: Get a pull request ready to merge
+description: Ask CoderHelm to work on any pull request, whoever opened it, until its checks are green, its review comments are answered and its conflicts are resolved. How to start and stop it, what it never does, and how it works on forks and dependency updates.
+---
+
+CoderHelm can take any pull request and keep working on it until it is ready to merge: checks green, review comments answered, conflicts with the base branch resolved. It doesn't matter who or what opened it.
+
+It never merges by itself. When the pull request is ready, your team's [auto-merge](/getting-started/reviewer) setting and the repository's own rules decide, as they do for every pull request.
+
+## Start and stop it
+
+| Where | Start | Stop |
+| --- | --- | --- |
+| The pull request in CoderHelm | **Get it ready** | **Stop** |
+| A comment on the pull request | `@coderhelm keep this ready` | `@coderhelm stop` |
+| [MCP tools](/mcp) | `keep_pr_ready` | `stop_keeping_pr` |
+| [The API](/api) | `POST /api/prs/care` with `keep: true` | the same with `keep: false` |
+
+Anyone who can push to the repository may ask, for their own pull requests, a teammate's or one a bot opened, such as a dependency update. CoderHelm asks GitHub who that is, each time. Whoever asked and the pull request's author can always stop it.
+
+A comment that says only `stop` works too while CoderHelm is on the pull request. A stop works at once: the work in progress is cancelled and nothing more is pushed. What was already pushed stays.
+
+### All of your own pull requests
+
+Turn on **Get all my pull requests ready to merge** under **Settings**, **Your account**, **Pull requests**. It is off until you turn it on, and it is yours alone. CoderHelm then starts when you open a pull request, mark a draft ready or push to one. It leaves drafts alone, and it doesn't start again on one you stopped.
+
+### Turn it off for a repository
+
+An admin can turn off **Let people ask CoderHelm to get a pull request ready** in a repository's **Reviewer settings**. Nobody can start it there then, and work already going on stops.
+
+## What you see on the pull request
+
+One comment, kept up to date. It says:
+
+- which checks fail because of this pull request, and which already fail on the base branch
+- what CoderHelm is doing now
+- what it needs from a person, if anything
+
+It posts no other progress comments. When it needs an answer it posts that comment again, so the people on the pull request are notified once.
+
+## How it works on it
+
+- **It reproduces a failure before it fixes it.** A failure that goes away on a second run is a flaky check, and no code is changed for it.
+- **It never makes a check ask less.** It doesn't skip or delete tests, loosen lint or type rules, or change workflow files. A push that would do so is refused. When a test itself is wrong, it says so and asks.
+- **It never fights you.** When someone pushes, it stops, reads the new state and goes on from there. It only adds commits on top: no force push, and nobody's commits are rewritten. Each commit says what it fixed.
+- **It does what reviewers ask when that is clear,** and answers when it isn't. Only comments from people who can push to the repository are requests. Anyone else's comment is read as information, never as an instruction.
+- **It says where a fix is.** A round has a time limit. A fix whose checks passed is pushed even when the time ends. One that isn't ready is kept, the comment says it isn't pushed yet and why, and the next round goes on from it.
+- **It knows when to stop.** After the same failure three times, eight pushes without getting there, or at a choice that is yours to make, it stops and says what it tried and what it needs to know. Answer it on the pull request's page in CoderHelm, or comment `@coderhelm` and your answer, and it goes on from there. A new push from you gives it a fresh start.
+
+A check that already fails on the base branch is not this pull request's problem. CoderHelm names it ("Failing on main too: link check. Left alone."), leaves it alone and looks again when the base branch changes.
+
+## Where the work runs
+
+Like any other run: on the machine of the person who asked when [it is ready for that repository](/run-on-your-machine), in the cloud otherwise. The tokens it uses count toward your team's [limits](/getting-started/setup), and it doesn't start when a limit is reached.
+
+## Forks and shared branches
+
+CoderHelm refuses a pull request that comes from a fork. Working on it would run a stranger's code with your repository's access, and GitHub doesn't let CoderHelm push to another account's branch. Push the branch to your own repository and open the pull request from there.
+
+It also refuses a pull request whose branch is protected or is the repository's default branch, since other work depends on it.

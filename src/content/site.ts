@@ -2334,7 +2334,7 @@ const runOnYourMachine: Page = {
           type: "list",
           items: [
             "Every moment under the bell in CoderHelm, and a notification on your Mac from the CoderHelm app, on your phone or by email, once for each moment a run needs you: a plan to approve, a question, a start to say yes to. Quiet hours hold everything that isn't urgent until they end, or for your daily digest; nothing is dropped.",
-            "In a terminal on the machine: `coderhelm runs` lists what runs, waits and ran lately, `coderhelm logs FWY-412` follows one run's own log, and `coderhelm watch` shows them all live.",
+            "In a terminal on the machine: `coderhelm runs` lists what runs, waits and ran lately, `coderhelm logs FWY-412` follows one run's own log, and `coderhelm` on its own shows them all live on one screen, those in the cloud too: look inside one, write to it, answer it, take it over or cancel it.",
             "In Claude Code with the CoderHelm plugin, `/coderhelm:runs` shows the same, and run updates can appear in the session you have open.",
           ],
         },
