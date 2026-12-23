@@ -451,7 +451,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       return json(route, { message: "Dana Ortiz took over.", copy_on: "Dana's MacBook", branch: "coderhelm/ACME-412-save-cart", was_writing: true });
     }
     if (/^\/api\/runs\/[^/]+\/local\/giveback$/.test(p) && method === "POST") {
-      return json(route, { message: "Dana's MacBook sends your changes when it's next online; the run goes on from them.", waiting_for: "Dana's MacBook" });
+      return json(route, { message: "Dana's MacBook answers when it's next online. If no code changed in this round, the run goes on. If something did, your work stays there and you get the commands to push it.", waiting_for: "Dana's MacBook" });
     }
     if (/^\/api\/runs\/[^/]+\/local\/plan-on$/.test(p) && method === "POST") {
       if (db.planOn) return json(route, db.planOn.body, db.planOn.status);
