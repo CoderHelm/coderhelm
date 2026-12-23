@@ -739,11 +739,11 @@ export function PlanAllSheet({ open, tickets, titles, onClose, onDone }: { open:
       testId="plan-all-sheet"
       footer={
         <>
-          <span className="mr-auto text-xs text-fg-muted" data-testid="plan-all-estimate">
+          <span className="mr-auto text-xs text-fg-muted max-sm:order-last" data-testid="plan-all-estimate">
             {n} {n === 1 ? "ticket" : "tickets"} · about {tokensWords(n * PLAN_TOKENS_EACH)}, from today&rsquo;s Ticket approaches limit
           </span>
           <ModalCancel disabled={busy} />
-          <button type="button" onClick={() => void go()} disabled={n === 0 || busy} className={buttonClass("primary", "md")} data-testid="plan-all-go">
+          <button type="button" onClick={() => void go()} disabled={n === 0 || busy} className={`${buttonClass("primary", "md")} whitespace-nowrap`} data-testid="plan-all-go">
             Plan {n} {n === 1 ? "ticket" : "tickets"}
           </button>
         </>

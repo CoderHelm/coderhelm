@@ -419,6 +419,21 @@ test.describe("the breakdown: outline", () => {
     await expect(page.getByTestId("ask-text")).toHaveValue("fewer items in milestone 3");
   });
 
+  test("the edit dialog's Cancel and main button stand apart, the main one on top on a phone", async ({ page }) => {
+    await mockVoyages(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/voyages/new?id=v_saved");
+    await row(page, "2.4").getByTestId("item-check").check();
+    await page.getByTestId("act-split").click();
+    const dialog = page.getByTestId("edit-dialog");
+    const boxes = async () => [(await dialog.getByRole("button", { name: "Cancel" }).boundingBox())!, (await page.getByTestId("edit-submit").boundingBox())!];
+    let [cancel, submit] = await boxes();
+    expect(submit.x - (cancel.x + cancel.width)).toBeGreaterThanOrEqual(8);
+    await page.setViewportSize(PHONE);
+    [cancel, submit] = await boxes();
+    expect(cancel.y - (submit.y + submit.height)).toBeGreaterThanOrEqual(8);
+  });
+
   test("an item that leaves the breakdown while its dialog is open is named, and nothing is sent for it", async ({ page }) => {
     const db = await mockVoyages(page);
     const drop = (id: string) => {
