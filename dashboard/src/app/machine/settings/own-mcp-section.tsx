@@ -4,8 +4,10 @@
 // connectors of the person's Claude account (claude.ai), the MCP servers they
 // set up in Claude Code on this machine, and the servers a repository brings in
 // its .mcp.json. Each is on or off for runs on this machine, with why. On by
-// default for connectors and the common, safe servers; off for servers that can
-// write to live systems. Tools marked read only run; every other tool asks first.
+// default for everything the person set up; off for a repository's server they
+// never approved and for production settings. Tools marked read only run; every
+// other tool asks first, and so does each tool of a live system (mail, a
+// database) until the person turns it on themselves.
 // The runner reports names and tool annotations only: commands, URLs,
 // headers and keys stay on the machine.
 
@@ -15,7 +17,7 @@ import { SettingsRow, Switch } from "@/components/settings";
 import { Code } from "@/components/settings/code";
 import { linkButton } from "@/components/ui";
 import type { LocalRunsPolicy, Machine, PersonSettings } from "@/lib/local-runs";
-import { decide, groupOf, groupTitle, MCP_GROUPS, OWN_MCP_DEFAULT, serversByName, shownName, teamRefuses, toolsWord, transportWord, whereWord, type McpChoice, type McpGroup, type OwnMcpPolicy, type OwnServer } from "@/lib/own-mcp";
+import { asksForAll, decide, groupOf, groupTitle, MCP_GROUPS, OWN_MCP_DEFAULT, serversByName, shownName, stateWord, teamRefuses, toolsWord, transportWord, whereWord, type McpChoice, type McpGroup, type OwnMcpPolicy, type OwnServer } from "@/lib/own-mcp";
 
 /** What each group is, in a line. */
 function groupNote(g: McpGroup, verb: string): string {
@@ -56,7 +58,7 @@ export function OwnMcpSection({
         Use my MCP servers
       </h2>
       <p className="mt-1 max-w-prose text-sm text-fg-muted">
-        Runs on this {verb} can use the connectors on your Claude account and the MCP servers you set up in Claude Code. Tools marked read only run; every other tool asks you first.
+        Runs on this {verb} use the connectors on your Claude account and the MCP servers you set up in Claude Code. Tools marked read only run; every other tool asks you first. Mail, chat, payment, cloud and database servers ask for each tool.
       </p>
       <div className="mt-3 min-w-0 divide-y divide-line rounded-lg border border-line bg-surface">
         {!team.on ? (
@@ -118,25 +120,35 @@ function McpGroupRows({
           {servers.map((srv) => {
             const d = decide(srv, choices, team);
             const refused = teamRefuses(team, srv.name);
-            const differs = d.chosen && d.on !== srv.default_on;
+            const asks = asksForAll(srv);
+            const differs = d.chosen && (d.on !== srv.default_on || (d.on && asks));
+            const state = d.on ? stateWord(srv) : null;
             return (
               <SettingsRow
                 key={srv.name}
                 layout="toggle"
                 label={shownName(srv)}
                 testId="own-mcp-server"
-                help={srv.scope === "account" ? `${whereWord(srv)} · ${toolsWord(srv)}` : `${whereWord(srv)} · ${transportWord(srv.transport, verb)} · ${toolsWord(srv)}`}
+                help={srv.scope === "account" ? `${whereWord(srv)} · ${toolsWord(srv)}` : `${whereWord(srv)} · ${transportWord(srv.transport, verb)} · ${toolsWord(srv, d.chosen && d.on)}`}
                 control={(ids) => (
                   <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={d.on} disabled={!!refused || saving} onChange={(v) => choose(srv.name, v)} />
                 )}
               >
                 <p className="text-xs text-fg-secondary" data-testid="own-mcp-why">
-                  <span className="font-medium text-fg">{d.on ? "On" : "Off"}:</span> {d.why}.
+                  <span className="font-medium text-fg">{d.on ? "On" : "Off"}:</span> {d.why}.{state && ` ${state}`}
+                  {asks && d.on && !d.chosen && srv.tools.some((t) => t.read_only) && (
+                    <>
+                      {" "}
+                      <button type="button" className={linkButton} disabled={saving} onClick={() => choose(srv.name, true)}>
+                        Let its read only tools run
+                      </button>
+                    </>
+                  )}
                   {differs && (
                     <>
                       {" "}
                       <button type="button" className={linkButton} disabled={saving} onClick={() => choose(srv.name, null)}>
-                        Back to the default ({srv.default_on ? "on" : "off"})
+                        Back to the default ({asks ? "each tool asks" : srv.default_on ? "on" : "off"})
                       </button>
                     </>
                   )}
