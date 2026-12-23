@@ -699,7 +699,7 @@ Runs use a locked copy of Claude Code. **Use my setup**, in the machine's settin
 - **Skills**, from `~/.claude/skills` or your plugins. Before each run, the runner drops any that run shell commands on load, have hooks or need missing tools. Their scripts come only if you allow them.
 - **Helper agents**, with only the run's tools. Their own mode, MCP servers and hooks are dropped.
 - **Your CLAUDE.md**. Your team's rules come after it and win.
-- **Toolchains**. The runner runs `mise install` before Claude starts.
+- **Toolchains**. The runner uses mise to install the languages your `.tool-versions` or `mise.toml` names, before Claude starts. It installs common languages at a plain version, such as `node 22.11.0`. It skips other tools, version lists, plugins, hooks and options.
 - **Hosts on your company network**, from your team's list only.
 - **Your auto memory**, read only, if your team allows it.
 
@@ -718,7 +718,7 @@ Your project works on your laptop because of your clone, local files and setup. 
 - **Setup.** One command, such as `pnpm install` or `make setup`, run before Claude starts. It's filled in from your lockfiles, `Makefile` or dev container. It runs as you, so it reaches your private registries and SSH dependencies. It must also be an allowed command, within your team's list. It always runs with the default branch's files. When a round starts from work that isn't merged and that work adds packages, Claude installs them inside its sandbox. If that can't work, such as for a private registry, the run asks you. The ask names the commit and the files that changed, and one yes runs setup once, for that commit only. Only the machine's owner can answer it.
 - **Checks.** The repo's test, lint and type check commands, plus its git hooks. A run uses them to check its own work. They pass the same team rules as any command.
 - **Working folder.** In a monorepo, the package runs work in. Setup still runs at the root.
-- **Use my login shell.** Runs get your shell's PATH and version managers, such as mise, nvm or pyenv. Nothing else from your environment reaches Claude. If your shell takes over 15 seconds, the run uses the runner's PATH.
+- **Use my login shell.** Runs get your shell's PATH and version managers, such as mise, nvm or pyenv, without folders the repo itself tracks. Nothing else from your environment reaches Claude. If your shell takes over 15 seconds, the run uses the runner's PATH.
 - **Give each run its own port in PORT.** Runs can use services already running, like your local database. A server a run starts gets a free port, so it never meets your dev server. For a separate database, use [Local services](#local-services).
 
 **Commits.** Commits on your machine are never signed or pushed from there. CoderHelm rewrites them with you as the author, so GitHub shows them as verified. Your SSH agent, 1Password, gpg and git credentials are never used.
@@ -953,7 +953,8 @@ The team's audit log records machines connecting, runs moving, blocked actions a
 | The disk filled up during the run. | Free some space. The run saved its work and goes on in the cloud. |
 | Your team requires disk encryption. | Turn on FileVault on macOS, or disk encryption on Linux |
 | The CoderHelm app on this machine keeps stopping. | `coderhelm diagnose` says why, and `coderhelm logs` shows its log. Then run `coderhelm update`. |
-| The CoderHelm app on this machine needs an update. | It updates itself between runs, or now with `coderhelm update` |
+| The CoderHelm app on this machine needs an update. | It updates itself when it starts and between runs, or now with `coderhelm update` |
+| CoderHelm couldn't check runner updates: cosign isn't installed. | Install cosign (on a Mac, `brew install cosign`), then run `coderhelm update` |
 | Run CoderHelm as your own user, not root. | Run `coderhelm setup` as yourself, without `sudo` |
 | Your Claude plan hit its limit. | Wait for the reset, or choose **Run in cloud now** on the run |
 
