@@ -118,6 +118,11 @@ export function stateWord(s: OwnServer): string | null {
   return null;
 }
 
+/** The servers that were on before the defaults changed and are off now by their default (mirrors `own_mcp::went_off`). */
+export function wentOff(inv: OwnMcpInventory | null | undefined, wereOn: string[] | undefined, choices: McpChoice[], p: OwnMcpPolicy): OwnServer[] {
+  return serversByName(inv).filter((s) => !!wereOn?.includes(s.name) && !teamRefuses(p, s.name) && !choices.some((c) => c.server === s.name) && !s.default_on);
+}
+
 /** "Your Claude settings", "acme/web's .mcp.json", "Your Claude settings for acme/web". */
 export function whereWord(s: OwnServer): string {
   if (s.scope === "account") return "Your Claude account";

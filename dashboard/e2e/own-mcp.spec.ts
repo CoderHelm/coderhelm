@@ -112,6 +112,23 @@ test.describe("Use my MCP servers, for the person", () => {
     await expect.poll(() => db.calls.some((c) => c.method === "POST" && c.path === "/api/local-runs/machines/dev_mac/look")).toBe(true);
   });
 
+  test("a server that went off with the new defaults is named, with why and one step to turn it on", async ({ page }) => {
+    const servers = [OWN_MCP.servers[0], { ...OWN_MCP.servers[4], default_on: false, why: "came with the repo; turn it on to use it in runs" }];
+    const db = await openMine(page, { ownMcp: { servers }, settings: { mcp_were_on: { dev_mac: ["design-tokens", "aws-readonly"] } } });
+    const note = page.getByTestId("own-mcp-went-off");
+    await expect(note).toContainText("1 server that was on is off now");
+    await expect(note).toContainText("design-tokens (acme/web's .mcp.json): came with the repo");
+    await expect(note).not.toContainText("aws-readonly");
+    await shot(page, "use-my-mcp-went-off", "own-mcp");
+    await page.goto("/machine");
+    await expect(page.getByTestId("servers-went-off")).toContainText("design-tokens");
+    await page.getByTestId("servers-went-off").getByRole("link").click();
+    await note.getByRole("button", { name: "Turn on design-tokens" }).click();
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "design-tokens", on: true }] });
+    expect(lastSettings(db).mcp_were_on).toEqual({ dev_mac: ["aws-readonly"] });
+    await expect(note).toHaveCount(0);
+  });
+
   test("the team's list keeps other servers off and says so; off for the team shows why", async ({ page }) => {
     await openMine(page, { policy: { own_mcp: { on: true, only: ["aws-readonly"] } } });
     const rows = page.getByTestId("own-mcp-server");

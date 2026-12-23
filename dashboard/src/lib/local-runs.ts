@@ -212,6 +212,8 @@ export interface PersonSettings {
   setup_off?: Record<string, SetupOff>;
   /** "Use my MCP servers": device_id to the person's on or off per server; a server with no choice follows its default. */
   mcp?: Record<string, McpChoice[]>;
+  /** Per machine: servers that were on before the defaults changed and take their default since. A new choice takes one out. */
+  mcp_were_on?: Record<string, string[]>;
   /** MCP tools the person said Always to: device_id to tools, per repo. */
   allowed_tools?: Record<string, AllowedTool[]>;
   /** "How this repo runs on your machine": device_id, then repo, to the person's confirmed choices. */
