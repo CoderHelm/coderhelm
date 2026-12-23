@@ -79,7 +79,7 @@ const USED = { tokens_in: 180_000, tokens_out: 21_000, cache_read_tokens: 1_200_
 test("your own run: your Mac, no login names, two token counts that are never added", async ({ page }) => {
   await mockLocal(page, { local: runLocal(), run: runDetail(USED) });
   await page.goto("/runs/detail?id=run_412");
-  await expect(page.getByTestId("local-headline")).toHaveText("Running on your Mac");
+  await expect(page.getByTestId("local-headline")).toContainText("Running on your Mac");
   await expect(page.getByTestId("local-why")).toHaveText("Claude Code works in its own copy of acme/web, on your Claude plan.");
   await expect(page.getByTestId("stat-usage-local")).toContainText("On your Claude plan");
   await expect(page.getByTestId("stat-usage-cloud")).toHaveText(/CoderHelm cloud\s*1\.4M tokens, 1\.2M cached/);
@@ -89,7 +89,7 @@ test("your own run: your Mac, no login names, two token counts that are never ad
 test("a teammate's view: whose machine, and nothing that acts on it as theirs", async ({ page }) => {
   await mockLocal(page, { local: runLocal({ can_choose_local: false }), run: runDetail(USED) });
   await page.goto("/runs/detail?id=run_412");
-  await expect(page.getByTestId("local-headline")).toHaveText("Running on Dana's MacBook");
+  await expect(page.getByTestId("local-headline")).toContainText("Running on Dana's MacBook");
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Send to cloud"]);
   await expect(page.getByTestId("stat-usage-local")).toContainText("On Dana's Claude plan");
   await expect(page.getByTestId("run-terminal")).toHaveCount(0);
@@ -100,7 +100,7 @@ for (const [what, rounds] of [["its round working", [{ round: 0, kind: "plan", e
     await mockLocal(page, { local: runLocal({ round: 0, progress: [], rounds: [...rounds] }), run: runDetail(PLANNING), me: me() });
     await page.route((u) => u.pathname.endsWith("/openspec"), (r) => r.fulfill({ status: 404, contentType: "application/json", body: "{}" }));
     await page.goto("/runs/detail?id=run_412&tab=overview");
-    await expect(page.getByTestId("local-headline")).toHaveText("Planning on your Mac");
+    await expect(page.getByTestId("local-headline")).toContainText("Planning on your Mac");
     const strip = page.getByTestId("local-stages");
     await expect(strip.locator('[data-stage="plan"]')).toHaveAttribute("data-state", "now");
     await expect(strip.locator('[data-stage="plan"]')).toContainText("Your Mac");

@@ -547,7 +547,7 @@ export interface RunLocal {
   end_code?: string;
   progress: ProgressEvent[];
   gate: GateNote[];
-  trust?: "verified_on_coderhelm" | "checked_on_machine_only" | "";
+  trust?: "verified_on_coderhelm" | "checked_on_machine_only" | "checked_in_fresh_copy" | "";
   rounds: RoundView[];
   /** How the current CI fix round reproduces the failing check (secret names only, never values). */
   repro?: import("./local-evidence").ReproBrief | null;
