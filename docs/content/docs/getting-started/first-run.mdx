@@ -11,7 +11,7 @@ CoderHelm runs on your own model key, so your model usage is billed by your prov
 
 ## The run page
 
-A run's page has six tabs:
+A run's page has these tabs:
 
 | Tab | What it shows |
 | --- | --- |
@@ -19,8 +19,11 @@ A run's page has six tabs:
 | **Plan** | The plan the run wrote: which files change and how. Shown once the run has a plan. |
 | **Changes** | The pull request and the files the run changed. |
 | **Activity** | The run's story in time order, newest last: each step, approval, question and fix round, and what the run used. |
+| **Terminal** | On cloud runs: every command it ran and what it printed, a few seconds behind while it works and kept for 30 days. |
 | **Agent log** | Every timed step, tool call and decision, for when you want the detail. |
 | **Details** | Tokens used, time per step, and the run's id and branch. |
+
+Anyone on the team who can open the run can read its **Terminal**. Someone who is removed from the team while watching is cut off within about 30 seconds. Before output is kept, CoderHelm masks the secrets it gave the command, by their exact value, and the kinds of tokens, keys and passwords it knows. A secret your own code prints in a form CoderHelm doesn't know can still show.
 
 ## The stages
 
@@ -54,6 +57,8 @@ A waiting run spends nothing. Each change leaves the line as it merges, and once
 The sandbox runs the format and lint commands your CI runs on pull requests, the ones in reusable workflows and those fed only the changed files included. Unit tests are set up the way your unit test job sets them up. When the packages can't be installed, the run says that, never that the tests failed.
 
 A CI fix is pushed only after its own checks run in the sandbox: the type check, lint and unit tests of each package the fix touches, and the whole unit suite when shared code changes.
+
+While a step works, the checks it asks for cover the files it changed, so each answer comes back quickly. Before the step ends, the full checks run once on every file the branch changes, and only that result lets a fix be pushed or a run finish. A step without the time for them hands them to the next step, which runs them first.
 
 - **Browser tests run in CI.** A suite that drives a browser, such as Playwright or Cypress, is never run in the sandbox. The package's type check and lint still run, and so do unit tests kept beside the browser tests. A fix that only browser tests can judge is pushed to the draft pull request when its other checks pass, and CI decides.
 - **Only the fix's own failures hold it.** When a check fails in the sandbox, CoderHelm compares it with the same check on the code before the fix, using a result it already has or running that check once. A check that failed the same way before is not blamed on the fix: the fix is pushed with an `Unverified:` line in its commit that says so. A new failure, or the failure CI reported, keeps the fix back.
