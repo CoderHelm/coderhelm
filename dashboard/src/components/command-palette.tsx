@@ -136,6 +136,7 @@ function actionsFor(who: PaletteUser): (Entry & { need?: string })[] {
     { id: "act:setup", group: "actions", label: "Set up repos", sub: "Setup: recommended settings for each repo", href: "/setup/run", need: "setup", keywords: ["setup", "onboard", "recommended", "configure", "wizard", "new repo"] },
     { id: "act:reviewer-config", group: "actions", label: "Configure the reviewer", sub: "Reviewer settings", href: "/reviewer/config", need: ANY_CHANGE, keywords: ["label", "auto-merge", "release notes"] },
     { id: "act:stale-prs", group: "actions", label: "Stale pull requests", sub: "Code review: marked stale, closing soon, closed", href: "/reviewer/stale", need: ANY_CHANGE, keywords: ["stale", "old", "inactive", "quiet", "keep open", "cleanup", "pull request"] },
+    { id: "act:risk", group: "actions", label: "Approval by risk", sub: "Code review: each pull request's risk and what your policy would approve", href: "/reviewer/risk", need: "view", keywords: ["risk", "low risk", "approve", "approval", "policy", "auto approve", "watch"] },
     { id: "act:close-stale", group: "actions", label: "Close stale PRs", sub: "Stale pull request settings", href: "/reviewer/stale?view=settings", need: ANY_CHANGE, keywords: ["stale", "close", "cleanup", "dry run", "auto close", "inactive"] },
     // The href is filled in when the palette opens, with the page it opened on.
     { id: "act:get-help", group: "actions", label: "Get help…", sub: "Open a support ticket about this page", href: "/support?new=1", keywords: ["support", "ticket", "help", "contact", "broken", "bug"] },
@@ -165,6 +166,7 @@ const SETTINGS: { label: string; href: string; need?: string; keywords: string[]
   { label: "Security fixes policy", href: "/security/policy", keywords: ["cve", "advisory", "vulnerability", "dependabot", "deadline", "dependencies"] },
   { label: "Notifications", href: "/settings/notifications", keywords: ["email"] },
   { label: "Members and roles", href: "/settings/team", keywords: ["team", "people", "roles", "invite"] },
+  { label: "Your pull requests", href: "/settings/pull-requests", keywords: ["keep ready", "merge", "my prs"] },
   { label: "Security", href: "/settings/security", keywords: ["security", "password", "two-factor", "mfa"] },
   { label: "Token limits", href: "/settings/budget", need: ANY_CHANGE, keywords: ["budget", "usage", "cost"] },
 ];

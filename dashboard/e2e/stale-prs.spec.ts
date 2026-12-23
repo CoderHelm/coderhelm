@@ -194,11 +194,11 @@ async function noSidewaysScroll(page: Page) {
 
 const views = (page: Page) => page.getByRole("navigation", { name: "Stale pull request views" });
 
-test("Stale PRs is a Code review tab, beside Reviewer, Tests and Releases", async ({ page }) => {
+test("Stale PRs is a Code review tab, beside Reviewer, Risk, Tests and Releases", async ({ page }) => {
   await mockApi(page, { team: { enabled: true } });
   await page.goto("/reviewer/stale");
   const tabs = page.getByTestId("section-tabs");
-  await expect(tabs.getByRole("link")).toHaveText(["Reviewer", "Stale PRs", "Tests", "Releases"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Reviewer", "Stale PRs", "Risk", "Tests", "Releases"]);
   await expect(tabs.getByRole("link", { name: "Stale PRs" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { level: 1, name: "Stale pull requests" })).toBeVisible();
 });
