@@ -25,7 +25,7 @@ import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
 import { buttonClass, focusRing } from "@/components/ui";
 import { localApi, type FollowAction, type FollowView, type Me, type Placement, type Where } from "@/lib/local-runs";
-import { detailFrom, machineInText, machineLabel, teamLineOf, localRunView, offWords, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
+import { detailFrom, machineInText, machineLabel, teamLineOf, localRunView, offWords, setPronouns, quietOutcome, stripOf, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage, type Strip } from "@/lib/local-run-view";
 import { SideDeviations } from "@/components/local/deviations";
 import { RunAsks } from "@/components/local/run-asks";
 
@@ -112,7 +112,8 @@ export function LocalStatus({ view }: { view: LocalRunView }) {
   return (
     <>
       <Pill tone={view.pill.tone} label={view.pill.label} icon={view.pill.icon} testId="local-pill" />
-      {view.here && <WhereChip place={view.here.place} label={view.here.label} testId="local-here" />}
+      {/* The strip under the title says where it runs; a chip here would say it twice. */}
+      {view.here && !view.stages.length && <WhereChip place={view.here.place} label={view.here.label} testId="local-here" />}
     </>
   );
 }
@@ -135,6 +136,28 @@ export function LocalOutcome({ detail: d, me, onChanged, onClose, question }: { 
   }, [d]);
   const mark = OUTCOME_MARK[v.outcome.tone];
   const ctx: Ctx = { d, v, me, onChanged, onClose, question };
+  // Nothing for a person to do: the strip is the run's one status, right under the title.
+  if (quietOutcome(v, d)) {
+    return (
+      <div className="min-w-0 space-y-3" data-testid="local-outcome" data-state={d.state} data-quiet="true">
+        <Stages strip={stripOf(v, d)} headline />
+        {v.outcome.extras.length > 0 && (
+          <div className="text-sm text-fg-secondary">
+            {v.outcome.extras.map((x, i) => (
+              <Extra key={i} x={x} ctx={ctx} />
+            ))}
+          </div>
+        )}
+        {v.outcome.actions.length > 0 && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center max-sm:[&>*]:w-full" data-testid="local-actions">
+            {v.outcome.actions.map((a) => (
+              <ActionButton key={a.id} a={a} ctx={ctx} />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
     <section aria-label="Outcome" data-testid="local-outcome" data-state={d.state} className={`min-w-0 rounded-lg border px-4 py-4 sm:px-5 ${OUTCOME_BOX[v.outcome.tone]}`}>
       <div className="flex min-w-0 items-start gap-3">
@@ -475,38 +498,52 @@ function TimeAt({ iso }: { iso: string }) {
   );
 }
 
-const STAGE_STATE: Record<Stage["state"], ReactNode> = {
-  done: <span className="inline-flex items-center gap-1 text-good"><Ico size="h-3 w-3"><CheckIcon /></Ico>Done</span>,
-  now: <span className="inline-flex items-center gap-1.5 text-info"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-info-solid" />Now</span>,
-  next: <span className="text-fg-muted">Next</span>,
-  wait: <span className="inline-flex items-center gap-1 text-warn"><Ico size="h-3 w-3"><PauseIcon /></Ico>Waiting</span>,
-  fail: <span className="inline-flex items-center gap-1 text-bad"><Ico size="h-3 w-3"><XIcon /></Ico>Failed</span>,
-  stop: <span className="inline-flex items-center gap-1 text-fg-muted"><Ico size="h-3 w-3"><BanIcon /></Ico>Stopped</span>,
+/** How each part is drawn: a different shape for each state, never colour alone. */
+const STEP_MARK: Record<Stage["state"], ReactNode> = {
+  done: <span className="flex h-4 w-4 items-center justify-center rounded-full bg-fg-secondary text-surface"><Ico size="h-2.5 w-2.5"><CheckIcon /></Ico></span>,
+  now: <span className="flex h-4 w-4 items-center justify-center rounded-full border-2 border-info-solid"><span className="h-1.5 w-1.5 rounded-full bg-info-solid" /></span>,
+  next: <span className="block h-4 w-4 rounded-full border-2 border-line-strong" />,
+  wait: <span className="flex h-4 w-4 items-center justify-center rounded-full border border-warn text-warn"><Ico size="h-2.5 w-2.5"><PauseIcon /></Ico></span>,
+  fail: <span className="flex h-4 w-4 items-center justify-center rounded-full border border-bad text-bad"><Ico size="h-2.5 w-2.5"><XIcon /></Ico></span>,
+  stop: <span className="flex h-4 w-4 items-center justify-center rounded-full border border-line-strong text-fg-muted"><Ico size="h-2.5 w-2.5"><BanIcon /></Ico></span>,
 };
+const STEP_WORD: Record<Stage["state"], string> = { done: "done", now: "now", next: "to come", wait: "waiting", fail: "stopped here", stop: "stopped here" };
 
-/** Who does what, and where: plan, code, check, pull request. */
-function Stages({ stages, why }: { stages: Stage[]; why: string }) {
+/** What happens now, where, and what comes after: one line, then the four parts in a row, a place mark only where the place changes. */
+function Stages({ strip, headline }: { strip: Strip; /** The run's one status: its line is the headline. */ headline?: boolean }) {
+  const last = strip.steps.length - 1;
   return (
-    <section aria-label="Who does what" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="local-stages">
-      <ol className="grid grid-cols-2 divide-line max-sm:[&>li:nth-child(even)]:border-l max-sm:[&>li:nth-child(n+3)]:border-t sm:grid-cols-4 sm:divide-x [&>li]:border-line">
-        {stages.map((s, i) => (
-          <li key={s.name} data-stage={s.name.toLowerCase()} data-state={s.state} className={`min-w-0 px-4 py-3 ${s.state === "now" || s.state === "wait" || s.state === "fail" ? "bg-hover" : ""}`}>
-            <div className="flex items-center justify-between gap-2 text-xs font-medium">
-              <span className="text-fg-muted"><span className="tabular-nums">{i + 1}</span> {s.name}</span>
-              {STAGE_STATE[s.state]}
+    <section aria-label="Where the run is" className="min-w-0" data-testid="local-stages">
+      <p className="text-sm [overflow-wrap:anywhere]" data-testid="local-strip-line">
+        <span className="font-medium text-fg" data-testid={headline ? "local-headline" : undefined}>{strip.line}</span>
+        {strip.why && <span className="text-fg-muted" data-testid={headline ? "local-why" : "local-why-here"}> {strip.why}</span>}
+      </p>
+      <ol className="mt-3 flex min-w-0 items-start">
+        {strip.steps.map((s, i) => (
+          <li
+            key={s.name}
+            data-stage={s.name === "Pull request" ? "pull request" : s.name.toLowerCase()}
+            data-state={s.state}
+            aria-current={s.current ? "step" : undefined}
+            className={`flex min-w-0 flex-col gap-1 ${i < last ? "flex-1" : "flex-none"}`}
+          >
+            <div className="flex items-center" aria-hidden="true">
+              <span className="shrink-0">{STEP_MARK[s.state]}</span>
+              {i < last && <span className={`mx-2 h-px flex-1 ${s.state === "done" ? "bg-fg-muted" : "bg-line"}`} />}
             </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {s.places.map((p) => (
-                <WhereChip key={p.label} place={p.place} label={p.label} />
-              ))}
-            </div>
-            {s.sub && <p className="mt-1.5 text-xs text-fg-muted">{s.sub}</p>}
+            <span className={`pr-2 text-xs ${s.current ? "font-medium text-fg" : s.state === "done" ? "text-fg-secondary" : "text-fg-muted"}`}>
+              {s.name}
+              <span className="sr-only">, {STEP_WORD[s.state]}</span>
+            </span>
+            {s.marks.map((m, j) => (
+              <span key={m.place} className="inline-flex min-w-0 items-start gap-1 pr-2 text-xs text-fg-muted" data-testid="local-stage-place" data-place={m.place}>
+                <Ico size="mt-0.5 h-3 w-3 shrink-0">{m.place === "local" ? <LaptopIcon /> : <CloudIcon />}</Ico>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{j > 0 ? `then ${m.label}` : m.label}</span>
+              </span>
+            ))}
           </li>
         ))}
       </ol>
-      <p className="border-t border-line px-4 py-2 text-xs text-fg-muted" data-testid="local-why-here">
-        <span className="font-medium text-fg-secondary">Why here:</span> {why}
-      </p>
     </section>
   );
 }
@@ -528,7 +565,8 @@ function Progress({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
         {p.mode === "live" && <span className="sr-only">(live)</span>}
         <span className="ml-auto min-w-0 text-right text-xs tabular-nums text-fg-muted max-sm:ml-0 max-sm:text-left">{p.right}</span>
       </div>
-      <div className="px-4 py-3">
+      {/* A run with no tasks yet has no list: no empty band. */}
+      <div className={items.length || (!p.fixes && p.heading) ? "px-4 py-3" : "hidden"}>
         {!p.fixes && p.heading && <p className="mb-2 text-xs font-medium text-fg-muted">{p.heading}</p>}
         <ol className="min-w-0" aria-label={p.fixes ? "The findings" : "The plan's tasks"}>
           {items.map((it) => {
@@ -785,7 +823,7 @@ export function LocalOverview({ detail: d, top, files, bottom, usage, onChanged 
       {top}
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-6">
-          <Stages stages={v.stages} why={v.whyHere} />
+          {!quietOutcome(v, d) && <Stages strip={stripOf(v, d)} />}
           {d.machine && <RunAsks runId={d.run_id} first={d.viewer_is_assignee ? "you" : d.assignee.first} />}
           {d.local_review && <LocalReviewPanel review={d.local_review} machine={machineInText(d)} whose={d.viewer_is_assignee ? "your" : `${d.assignee.first}'s`} />}
           {v.progress && (
@@ -799,7 +837,7 @@ export function LocalOverview({ detail: d, top, files, bottom, usage, onChanged 
           <Timeline d={d} />
           {files}
           <dl className="flex flex-wrap gap-x-6 gap-y-2 px-4 text-sm" data-testid="local-stats">
-            {v.stats.map(([k, val]) => (
+            {v.stats.filter(([k]) => !(k === "Time" && stripOf(v, d).steps.some((x) => x.current && x.state === "now"))).map(([k, val]) => (
               <div key={k} className="flex items-baseline gap-2">
                 <dt className="whitespace-nowrap text-fg-muted">{k}</dt>
                 <dd className="tabular-nums text-fg">{val}</dd>
