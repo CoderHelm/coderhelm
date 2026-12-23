@@ -324,6 +324,8 @@ To finish a run yourself, choose **Continue in Claude yourself**, or run `coderh
 
 When you're done, choose **Give it back**, or run `coderhelm giveback FWY-412`. Your commits and uncommitted edits go back, after a check for secrets. CoderHelm carries on from your changes and removes the copy. An asleep machine sends them when it wakes.
 
+A copy you took over stays until you give it back or delete it, however long that takes (runner 0.1.24 or newer). Clean up skips it, and a new round of the same run works in a folder beside it. Removing the machine from the team, or turning local runs off, still deletes it.
+
 ### Start from your current work
 
 Already started a ticket? Run `coderhelm start FWY-412 --from-here` inside your clone. It shows your branch and changed files, and asks once. The run starts from your branch and uncommitted changes, on this machine, within a day. CoderHelm takes a snapshot, so your branch and files are never touched.
@@ -737,7 +739,7 @@ The same from a terminal:
 | `coderhelm project scan` | Looks for your clones, in Documents, Desktop and Downloads too. |
 | `coderhelm project link fernway/web ~/code/web` | Uses this clone for the repo. |
 | `coderhelm project use fernway/web` | Saves what was found. Flags change it: `--clone`, `--own-copy`, `--bring FILE`, `--no-files`, `--setup CMD`, `--no-setup`, `--check CMD`, `--workdir DIR`, `--shell login` or `runner`, `--port-var NAME`, `--no-port`. |
-| `coderhelm project clean` | Removes run copies older than a day that no run holds. |
+| `coderhelm project clean` | Removes run copies older than a day that no run holds. It keeps the ones you took over and lists them. |
 
 ## Local services
 
@@ -999,7 +1001,7 @@ Other commands, beyond the two tables in [Your runs in a terminal](#your-runs-in
 | `coderhelm notifications` | Whether macOS shows CoderHelm's notifications. `test` sends one. `fix` asks macOS or opens System Settings, then waits. |
 | `coderhelm notify test` | Shows one notification of each kind. |
 | `coderhelm claude-login` | Signs Claude in for runs, or switches the account they use. |
-| `coderhelm uninstall` | Disconnects this machine and deletes its repo copies, CoderHelm's Claude folder and the runner. CoderHelm marks the machine removed at once and its runs go to the cloud. If CoderHelm can't be reached then, a machine not heard from in 7 days is treated as gone on its own. |
+| `coderhelm uninstall` | Disconnects this machine and deletes its repo copies, CoderHelm's Claude folder and the runner. If you took runs over and changed them, it lists those copies and asks first. CoderHelm marks the machine removed at once and its runs go to the cloud. If CoderHelm can't be reached then, a machine not heard from in 7 days is treated as gone on its own. |
 
 The settings `coderhelm settings set` takes:
 
