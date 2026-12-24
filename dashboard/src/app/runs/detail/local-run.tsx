@@ -260,12 +260,12 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       } else if (a.id === "give_back") {
         const yes = await confirm({
           title: `Give ${d.ticket} back?`,
-          message: "Everything in the copy goes back, committed or not, and CoderHelm carries on from it. The copy is then removed.",
+          message: "If no code changed in this round, CoderHelm goes on from the run's branch and the copy is removed. If something did, your work stays on your machine and you get the commands to push it.",
           confirmLabel: "Give it back",
         });
         if (yes !== "primary") return;
         const r = await localApi.giveBack(d.run_id);
-        toast(r.waiting_for ? `${r.waiting_for} sends your changes when it's next online.` : "Given back. CoderHelm carries on.", "success");
+        toast(r.waiting_for ? `${r.waiting_for} answers when it's next online.` : "Given back. CoderHelm carries on.", "success");
       } else if (a.id === "hand_over") {
         await localApi.where(d.run_id, "cloud");
         toast("Handed over. The rest runs where the new assignee's settings say.", "success");

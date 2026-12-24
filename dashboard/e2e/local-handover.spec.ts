@@ -38,10 +38,10 @@ test("run page: a taken-over run is with you, and Give it back asks first", asyn
   await expect(page.getByText("coderhelm giveback ACME-412")).toBeVisible();
   await page.getByTestId("local-actions").getByRole("button", { name: "Give it back" }).click();
   const dialog = page.getByTestId("confirm-dialog");
-  await expect(dialog).toContainText("Everything in the copy goes back, committed or not");
+  await expect(dialog).toContainText("your work stays on your machine and you get the commands to push it");
   await dialog.getByRole("button", { name: "Give it back" }).click();
   await expect.poll(() => db.calls.filter((c) => c.path === "/api/runs/run_412/local/giveback").length).toBe(1);
-  await expect(page.getByText("Dana's MacBook sends your changes when it's next online.")).toBeVisible();
+  await expect(page.getByText("Dana's MacBook answers when it's next online.")).toBeVisible();
 });
 
 // The docs' pictures (dark, as the app draws it) and, for review, the same

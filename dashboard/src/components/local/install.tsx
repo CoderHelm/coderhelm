@@ -288,7 +288,7 @@ const INTENTS: Group[] = [
     title: "Take over",
     cmds: [
       { cmd: "coderhelm takeover <ticket>", does: "The run's copy opens on this machine and you carry on with Claude there." },
-      { cmd: "coderhelm giveback <ticket>", does: "Your changes go back and CoderHelm goes on." },
+      { cmd: "coderhelm giveback <ticket>", does: "CoderHelm goes on, or you get the commands to push your changes." },
     ],
   },
   {

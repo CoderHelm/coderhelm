@@ -322,7 +322,15 @@ To finish a run yourself, choose **Continue in Claude yourself**, or run `coderh
 
 ![A taken-over run: With you, its copy on your Mac, and Give it back](/images/local-runs/taken-over.png)
 
-When you're done, choose **Give it back**, or run `coderhelm giveback FWY-412`. Your commits and uncommitted edits go back, after a check for secrets. CoderHelm carries on from your changes and removes the copy. An asleep machine sends them when it wakes.
+CoderHelm can't take changes back from a machine yet, so finish the run yourself when you or Claude changed any code in it:
+
+1. In a terminal on that machine, run `coderhelm giveback FWY-412` and answer y. It prints the commands that push your work, and removes nothing. **Give it back** on the run page tells you the same command.
+2. Run the commands in the copy's folder. They name the repository in full, because `git push` alone goes nowhere from a copy. A run in several repositories gets a push for each one. With SSH, write `git@github.com:` in place of `https://github.com/`.
+3. Open a pull request from the new branch, then close the run on its page. A fix round's commands push to its pull request's own branch, so close the run and keep the pull request open.
+
+None of the commands force anything. If GitHub refuses a push, your work is still in the copy. Push it the same day: apps up to 0.1.23 clear a copy away after about a day.
+
+If neither you nor Claude changed any code in the round, and the run has one repository, giving it back ends the takeover. CoderHelm goes on from the run's branch and removes the copy. Take out anything git doesn't commit first, such as a stash, an ignored file or a repository inside the copy.
 
 A copy you took over stays until you give it back or delete it, however long that takes (runner 0.1.24 or newer). Clean up skips it, and a new round of the same run works in a folder beside it. Removing the machine from the team, or turning local runs off, still deletes it.
 
@@ -889,7 +897,7 @@ The last line names only the keys that work on the picked run. Leaving never sto
 | Command | What it does |
 | --- | --- |
 | `coderhelm takeover FWY-412` | The run's copy opens on this machine and Claude resumes there, for you to carry on. |
-| `coderhelm giveback FWY-412` | Your changes go back, committed or not, and CoderHelm goes on. |
+| `coderhelm giveback FWY-412` | With nothing changed, CoderHelm goes on. With changes, it prints how to push them, and the copy stays. |
 
 **Answer asks**
 
