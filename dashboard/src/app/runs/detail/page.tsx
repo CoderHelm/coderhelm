@@ -1192,7 +1192,7 @@ function RunDetailInner() {
                 actions: openPrButtons("secondary"),
               }
             : run.status === "needs_input" && run.questions_closed
-              ? { tone: "neutral", title: "Someone is working on this run", body: <span data-testid="questions-closed">{run.questions_closed}</span>, actions: openPrButtons("secondary") }
+              ? { tone: "neutral", title: "Someone is working on this run", body: <span data-testid="questions-closed">{run.questions_closed}</span>, actions: prLinks.length ? openPrButtons("secondary") : undefined }
             : run.status === "needs_input" && run.questions?.length
               ? {
                   tone: "waiting",
@@ -1489,7 +1489,7 @@ function RunDetailInner() {
         items={shownTabs.map((t) => ({ value: t, label: RUN_TAB_LABEL[t], href: tabHref(t) }))}
       />
 
-      <CloseRunDialog open={closeOpen} onOpenChange={setCloseOpen} count={1} prNumbers={openPrs} tickets={[{ source: run.ticket_source, id: run.ticket_id }]} busy={busy === "close"} onConfirm={closeRun} />
+      <CloseRunDialog open={closeOpen} onOpenChange={setCloseOpen} count={1} prNumbers={openPrs} tickets={[{ source: run.ticket_source, id: run.ticket_id }]} takenOver={localDetail?.state === "taken_over" ? (localDetail.viewer_is_assignee ? "you" : "someone") : run.questions_closed ? "someone" : null} busy={busy === "close"} onConfirm={closeRun} />
 
       {tab === "overview" && localDetail && (
         <LocalOverview

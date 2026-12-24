@@ -61,6 +61,7 @@ export function CloseRunDialog({
   count,
   prNumbers,
   tickets = [],
+  takenOver,
   busy,
   onConfirm,
 }: {
@@ -72,6 +73,8 @@ export function CloseRunDialog({
   prNumbers: number[];
   /** The tickets the runs came from, to say where the note goes. */
   tickets?: CloseTicket[];
+  /** A person took the run over and has its work on their machine: the viewer, or someone else. */
+  takenOver?: "you" | "someone" | null;
   busy: boolean;
   onConfirm: (req: CloseRunRequest) => void;
 }) {
@@ -110,7 +113,9 @@ export function CloseRunDialog({
       description={
         many
           ? "Work stops and their tickets are free for new runs. You can reopen each one later."
-          : "Work stops and the ticket is free for a new run. You can reopen it later."
+          : takenOver
+            ? `${takenOver === "you" ? "You took this run over. Your work stays on your machine, but you" : "Someone took this run over and works on it now. Their work stays on their machine, but they"} can't give it back while the run is closed. You can reopen it later.`
+            : "Work stops and the ticket is free for a new run. You can reopen it later."
       }
       // Focus the picked reason, not the dialog's close button: arrows move through the reasons.
       initialFocus="input[name=close-reason]:checked"

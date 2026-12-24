@@ -114,6 +114,8 @@ test("run page: a Mac with an older CoderHelm keeps the button it had", async ({
 });
 
 test("run page: with you, each step says one thing and offers what works", async ({ page }) => {
+  // Thirteen pages, one after the other.
+  test.setTimeout(300_000);
   const want: [string, string, string[]][] = [
     ["claude-open", "With you, on Dana's MacBook", ["Give it back"]],
     ["claude-kept", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
@@ -142,6 +144,12 @@ test("run page: with windows off the command is there, and a sleeping Mac gives 
   await expect(page.getByTestId("local-outcome").getByText("coderhelm takeover ACME-412")).toBeVisible();
   await openRunState(page, "claude-back-asleep");
   await expect(page.getByTestId("local-why")).toHaveText("It's offline. It's given back when your Mac is on again.");
+});
+
+test("run page: closing a run that's with you says what happens to your work", async ({ page }) => {
+  await openRunState(page, "claude-kept");
+  await page.getByRole("button", { name: "Close run" }).click();
+  await expect(page.getByTestId("close-run-dialog")).toContainText("Your work stays on your machine, but you can't give it back while the run is closed.");
 });
 
 test("run page: why it can't go back is the server's sentence, as text, and Try again reads it anew", async ({ page }) => {

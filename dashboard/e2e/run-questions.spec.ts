@@ -281,6 +281,13 @@ test.describe("a run waiting on an answer", () => {
       await page.emulateMedia({ colorScheme: "dark" });
       await page.waitForTimeout(300);
       await page.screenshot({ path: path.join(SHOTS_DIR, `questions-closed-${size}-dark.png`) });
+      // Closing it says what happens to that person's work.
+      await page.getByRole("button", { name: "Close run" }).click();
+      const dialog = page.getByTestId("close-run-dialog");
+      await expect(dialog).toContainText("Their work stays on their machine, but they can't give it back while the run is closed.");
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(SHOTS_DIR, `questions-closed-close-${size}.png`) });
+      await dialog.getByRole("button", { name: "Keep it open" }).click();
       // The answer page a notification opens says the same.
       await page.goto("/foryou/answer?run=01RUNQ");
       await expect(page.getByTestId("questions-closed")).toHaveText(has);
