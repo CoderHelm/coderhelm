@@ -24,6 +24,7 @@ import { CannotPanel, DiffersTable, EvidencePanels, ReproProgress } from "@/comp
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
 import { buttonClass, focusRing } from "@/components/ui";
+import { ApiError } from "@/lib/api";
 import { localApi, type FollowAction, type FollowView, type Me, type Placement, type Where } from "@/lib/local-runs";
 import { detailFrom, machineInText, machineLabel, teamLineOf, localRunView, offWords, setPronouns, quietOutcome, stripOf, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage, type Strip } from "@/lib/local-run-view";
 import { SideDeviations } from "@/components/local/deviations";
@@ -248,6 +249,9 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
         toast("Kept. CoderHelm checks the whole change now.", "success");
       } else if (a.id === "close") {
         ctx.onClose();
+      } else if (a.id === "open_claude") {
+        const r = await localApi.openClaude(d.run_id);
+        toast(`Claude opens on ${r.machine}.`, "success");
       } else if (a.id === "take_over") {
         const yes = await confirm({
           title: `Continue ${d.ticket} yourself?`,
@@ -260,19 +264,21 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       } else if (a.id === "give_back") {
         const yes = await confirm({
           title: `Give ${d.ticket} back?`,
-          message: "If no code changed in this round, CoderHelm goes on from the run's branch and the copy is removed. If something did, your work stays on your machine and you get the commands to push it.",
+          message: d.claude_here?.give_back === "branch" ? "Your work goes on the run's branch, and CoderHelm goes on from it." : "If no code changed in this round, CoderHelm goes on from the run's branch and the copy is removed. If something did, your work stays on your machine and you get the commands to push it.",
           confirmLabel: "Give it back",
         });
         if (yes !== "primary") return;
         const r = await localApi.giveBack(d.run_id);
-        toast(r.waiting_for ? `${r.waiting_for} answers when it's next online.` : "Given back. CoderHelm carries on.", "success");
+        toast(d.claude_here?.give_back === "branch" ? (d.claude_here.step === "open" ? "Leave Claude in its window to give it back." : "Your work is on its way.") : r.waiting_for ? `${r.waiting_for} answers when it's next online.` : "Given back. CoderHelm carries on.", "success");
       } else if (a.id === "hand_over") {
         await localApi.where(d.run_id, "cloud");
         toast("Handed over. The rest runs where the new assignee's settings say.", "success");
       }
       ctx.onChanged();
-    } catch {
-      toast("Couldn't do that just now. Try again in a moment.", "error");
+    } catch (e) {
+      // Why no window can open there now, in the server's words.
+      const why = a.id === "open_claude" && e instanceof ApiError && [403, 409, 429].includes(e.status) && typeof e.body?.message === "string" ? e.body.message : "";
+      toast(why || "Couldn't do that just now. Try again in a moment.", "error");
     } finally {
       setBusy(false);
     }

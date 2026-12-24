@@ -220,6 +220,8 @@ export interface PersonSettings {
   projects?: Record<string, Record<string, import("./projects").RepoProject>>;
   /** "Keep this Mac awake while a run is going" (plugged in only); on unless turned off. */
   keep_awake?: boolean;
+  /** "Open a window on this Mac when I press the button" (Work on it in Claude Code); on unless turned off. */
+  open_window?: boolean;
   /** Claude runs at a lower CPU priority so the person's own work stays quick; on unless turned off. */
   low_priority?: boolean;
   /** "Plan on this Mac too": a run that comes to this person's machine is planned there as well; on unless turned off. */
@@ -569,6 +571,25 @@ export interface RunLocal {
   team?: import("./team-work").TeamRun | null;
   /** The run's tokens where they were used; an older server leaves it out. */
   usage?: RunUsage | null;
+  /** "Work on it in Claude Code", for the run's own person; an older server leaves it out. */
+  claude?: ClaudeHere | null;
+}
+
+/** How the copy the person has is doing on their machine. */
+export type CopyStep = "stopping" | "kept" | "opening" | "open" | "asking" | "sending" | "not_opened";
+
+/** The run page's "in Claude Code" part (`runner_api::open_here::ClaudeHere`). */
+export interface ClaudeHere {
+  machine?: string;
+  can_open: boolean;
+  cant_open?: "offline" | "old_runner" | "no_copy";
+  /** Only once the run is with the person. */
+  step?: CopyStep;
+  /** With `not_opened`. */
+  why?: "locked" | "turned_off" | "no_windows" | "late" | "failed";
+  /** "Give it back" was pressed while Claude was open: its window asks. */
+  back_asked?: boolean;
+  give_back: "branch" | "older" | "not";
 }
 
 /** Tokens by what they were. */
@@ -942,6 +963,8 @@ export const localApi = {
   planOn: (runId: string, on: "mac" | "cloud") =>
     request<{ on: "mac" | "cloud"; state: string }>(`/api/runs/${enc(runId)}/local/plan-on`, { method: "POST", body: JSON.stringify({ on }) }),
   /** "Continue in Claude yourself": the run is the assignee's; the round on their machine stops and keeps its copy for them. */
+  /** Takes the run over if it isn't yet, and opens Claude on the person's machine. */
+  openClaude: (runId: string) => request<{ run_id: string; machine: string }>(`/api/runs/${enc(runId)}/local/open`, { method: "POST", body: "{}" }),
   takeover: (runId: string) =>
     request<{ message: string; copy_on: string; branch: string; was_writing: boolean }>(`/api/runs/${enc(runId)}/local/takeover`, { method: "POST", body: "{}" }),
   /** "Give it back": the machine keeping the copy sends the changes, or the run goes on from its branch. */

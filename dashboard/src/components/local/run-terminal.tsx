@@ -4,11 +4,12 @@
 // for this run, each with a copy button, while the run works on a machine.
 // Only the person whose machine it is sees it: the commands work there. All
 // three name the run by its ticket (its id only when it has none), and
-// takeover says what the page's button says. The commands are the runner's own
+// takeover says what the page's button says, and is left out where
+// "Work on it in Claude Code" does it. The commands are the runner's own
 // (services/runner/src/cli.rs in the platform).
 
 import { CopyIconButton } from "../copy-button";
-import { machineLabel, type LocalRunDetail, type LocalRunState } from "@/lib/local-run-view";
+import { canOpenClaude, machineLabel, type LocalRunDetail, type LocalRunState } from "@/lib/local-run-view";
 
 /** The run works on its machine now: there is something to follow and steer. */
 const ON_MACHINE: ReadonlySet<LocalRunState> = new Set<LocalRunState>([
@@ -27,7 +28,7 @@ export function runTerminalCommands(d: LocalRunDetail, canAct: boolean): Termina
   const ref = d.ticket || d.run_id;
   const out: TerminalCommand[] = [{ cmd: `coderhelm attach ${ref}`, does: "Follow it live and talk to it" }];
   if (canAct) out.push({ cmd: `coderhelm say ${ref} "..."`, does: "Tell it what to do differently" });
-  if (CAN_TAKE_OVER.has(d.state)) out.push({ cmd: `coderhelm takeover ${ref}`, does: "Continue in Claude yourself" });
+  if (CAN_TAKE_OVER.has(d.state) && !canOpenClaude(d)) out.push({ cmd: `coderhelm takeover ${ref}`, does: "Continue in Claude yourself" });
   return out;
 }
 

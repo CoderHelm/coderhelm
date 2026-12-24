@@ -460,3 +460,43 @@ test("a quiet run has no box: nothing to do and nothing wrong", async () => {
   assert.equal(quietOutcome(localRunView(base("planning"), clock)), true);
   for (const s of ["waiting_machine", "needs_answer", "recheck_failed", "awaiting_start"]) assert.equal(quietOutcome(localRunView(base(s, { question: { text: "Which prices?", asked_at: at("15:28"), task: 3, options: [] } }), clock)), false, s);
 });
+
+// "Work on it in Claude Code".
+const here = (over = {}) => ({ machine: "Dana's MacBook", can_open: true, give_back: "branch", ...over });
+const seen = (state, claude_here, extra = {}) => localRunView(base(state, { ...EXPECT[state][2], claude_here, ...extra }), clock).outcome;
+
+test("a round on your own Mac can be opened in Claude Code, with no command beside it", () => {
+  for (const state of ["running", "stalled", "needs_answer", "interrupted", "review_fixes", "ci_fix"]) {
+    const o = seen(state, here());
+    const ids = o.actions.map((a) => a.id);
+    assert.ok(ids.includes("open_claude"), state);
+    assert.ok(!ids.includes("take_over") && ids.length <= 2, state);
+    assert.ok(o.actions.filter((a) => a.primary).length <= 1, state);
+    assert.doesNotMatch(JSON.stringify(o), /coderhelm (takeover|continue|giveback)/, state);
+  }
+});
+
+test("a Mac that can't open it, an older server and a teammate see what they did", () => {
+  const was = seen("running", undefined);
+  assert.deepEqual(seen("running", here({ can_open: false, cant_open: "old_runner" })), was);
+  const mate = { viewer_is_assignee: false };
+  assert.deepEqual(seen("running", here(), mate), seen("running", undefined, mate));
+  assert.deepEqual(seen("taken_over", here({ can_open: false, cant_open: "old_runner", step: "kept" })), seen("taken_over", undefined));
+});
+
+test("with you: each step has its line, and the buttons that work", () => {
+  const step = (over) => seen("taken_over", here(over));
+  const ids = (o) => o.actions.map((a) => a.id);
+  assert.equal(step({ step: "open" }).headline, "With you, on Dana's MacBook");
+  assert.deepEqual(ids(step({ step: "open" })), ["give_back"]);
+  assert.deepEqual(ids(step({ step: "kept" })), ["open_claude", "give_back"]);
+  for (const s of ["stopping", "opening", "asking", "sending"]) assert.deepEqual(ids(step({ step: s })), [], s);
+  assert.equal(step({ step: "sending" }).headline, "Putting your work on the branch");
+  assert.match(step({ step: "open", back_asked: true }).why, /that window asks/);
+  for (const why of ["locked", "late", "failed"]) assert.deepEqual(ids(step({ step: "not_opened", why })), ["open_claude", "give_back"], why);
+  assert.match(step({ step: "not_opened", why: "turned_off" }).why, /settings/);
+  const not = step({ step: "kept", give_back: "not" });
+  assert.deepEqual(ids(not), ["open_claude"]);
+  assert.match(JSON.stringify(not.extras), /stays on Dana's MacBook/);
+  assert.deepEqual(ids(step({ step: "kept", can_open: false, cant_open: "offline" })), []);
+});

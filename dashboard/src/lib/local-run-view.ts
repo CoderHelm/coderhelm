@@ -8,7 +8,7 @@
 // the security notes): "your machine" where a person reads it, the machine's
 // own name where it helps, "runner" only in setup and admin.
 
-import type { FollowView, Me, RunLocal, ProgressEvent, ServicesUsed } from "./local-runs";
+import type { ClaudeHere, FollowView, Me, RunLocal, ProgressEvent, ServicesUsed } from "./local-runs";
 import type { LocalReview, SetupUsed } from "./own-setup";
 import type { Differs, EvidenceRound, ReproBrief, StoredItem } from "./local-evidence";
 
@@ -184,6 +184,8 @@ export interface LocalRunDetail {
   last_tests?: { passed: number; failed: number } | null;
   /** Where the run's follow-ups go, and the one waiting now (sticky follow-through). */
   follow?: FollowView | null;
+  /** "Work on it in Claude Code", for the run's own person. */
+  claude_here?: ClaudeHere | null;
   /** The current round writes the plan on the machine (`tasks` are then PLAN_STEPS). */
   plan_round?: boolean;
   /** The plan was written on the machine. */
@@ -196,7 +198,7 @@ export type PillTone = "live" | "queued" | "waiting" | "danger" | "success" | "m
 export type ActionId =
   | "cloud" | "wait" | "pause" | "local" | "retry" | "stop" | "hand_over" | "two_at_once"
   | "keep_all" | "start" | "open_pr" | "see_review" | "read_plan" | "settings" | "team_rule" | "read_revert" | "new_run" | "tell_why" | "check_again" | "close" | "fix_local" | "fix_cloud"
-  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit" | "take_over" | "give_back" | "accept" | "pick_machine";
+  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit" | "take_over" | "open_claude" | "give_back" | "accept" | "pick_machine";
 
 export interface Action {
   id: ActionId;
@@ -407,7 +409,7 @@ export const TAKE_OVER_LINE = "Continuing yourself stops the automatic work and 
 
 /** The view of one local run, from what the server sends. */
 export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): LocalRunView {
-  const v = localRunViewOf(d, clock);
+  const v = withClaudeHere(localRunViewOf(d, clock), d);
   // Team work is here because an admin routed its kind to this machine, not
   // because of an assignee.
   if (d.team_by !== undefined) {
@@ -415,6 +417,71 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
     return { ...v, whyHere: `${by} routes this kind of work to ${d.machine?.name ?? "this machine"}, and its owner allows it there.` };
   }
   return v;
+}
+
+/** What "Work on it in Claude Code" does, under the button. */
+export const OPEN_LINE = "Claude opens with the work so far, and the automatic work stops until you give it back.";
+
+/** A round of the person's own is on their machine: they can take it from here. */
+const WORK_ON_IT: ReadonlySet<LocalRunState> = new Set<LocalRunState>(["running", "stalled", "needs_answer", "interrupted", "blocked_command", "review_fixes", "ci_fix", "ci_reproducing", "ci_from_log"]);
+
+/** The person can open Claude on their machine from the run page now. */
+export function canOpenClaude(d: Pick<LocalRunDetail, "claude_here" | "viewer_is_assignee">): boolean {
+  return d.viewer_is_assignee && !!d.claude_here?.can_open;
+}
+
+/** The view with "Work on it in Claude Code", and what the person's machine says once the run is theirs. An older server or runner leaves it as it was. */
+function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
+  const c = d.claude_here;
+  if (!c || !d.viewer_is_assignee) return v;
+  if (d.state !== "taken_over") {
+    if (!c.can_open || !WORK_ON_IT.has(d.state)) return v;
+    const rest = v.outcome.actions.filter((a) => a.id !== "take_over");
+    // At most two actions, and a question keeps its own answer first.
+    const actions: Action[] = [{ id: "open_claude", label: "Work on it in Claude Code", icon: "laptop" }, ...rest].slice(0, 2) as Action[];
+    if (rest.some((a) => a.primary)) actions.sort((a, b) => Number(!!b.primary) - Number(!!a.primary));
+    const extras = v.outcome.extras.filter((x) => !(x.kind === "note" && (x.text === TAKE_OVER_LINE || x.text.includes("coderhelm "))));
+    return { ...v, outcome: { ...v.outcome, actions, extras: d.state === "running" ? [{ kind: "note", text: OPEN_LINE }, ...extras] : extras } };
+  }
+  if (c.cant_open === "no_copy" || c.cant_open === "old_runner" || !c.step) return v;
+  const on = c.machine || machineInText(d);
+  const open: Action = { id: "open_claude", label: "Open Claude", primary: true, icon: "laptop" };
+  const back: Action = { id: "give_back", label: "Give it back" };
+  const say = (why: string, actions: Action[], extras: Extra[] = [], headline = `With you, on ${on}`): LocalRunView => {
+    const can = actions.filter((a) => a.id !== "give_back" || c.give_back !== "not");
+    if (can.length < actions.length) extras = [...extras, { kind: "note", text: `CoderHelm can't take this run's work back yet, so it stays on ${on}.` }];
+    return { ...v, outcome: { ...v.outcome, tone: "waiting", headline, why, who: undefined, actions: can, extras } };
+  };
+  if (c.cant_open === "offline") return say(`${on} is offline. Your work is safe there, and you can go on when it's back.`, []);
+  switch (c.step) {
+    case "stopping":
+      return say("The automatic work is stopping. Claude opens there in a moment.", []);
+    case "opening":
+      return say("Claude is opening there.", []);
+    case "open":
+      return c.back_asked
+        ? say("Claude is open there. Leave it, and that window asks what to do with your work.", [], [], "Give it back in Claude's window")
+        : say("Claude is open there. CoderHelm waits until you give it back.", [back]);
+    case "asking":
+      return say("You left Claude. Its window asks what to do with your work.", []);
+    case "sending":
+      return { ...say("CoderHelm goes on from it as soon as it's there.", [], [], "Putting your work on the branch"), pill: { label: "Sending", tone: "live" } };
+    case "not_opened":
+      switch (c.why) {
+        case "locked":
+          return say("Its screen was locked, so Claude didn't open.", [open, back]);
+        case "turned_off":
+          return say("Windows are off in your settings, so it showed a notification. Claude opens from there.", [back]);
+        case "no_windows":
+          return say("This machine doesn't open windows. Start Claude in a terminal there.", [back], [{ kind: "fix_line", label: "In a terminal there", command: `coderhelm takeover ${d.ticket || d.run_id}` }]);
+        case "late":
+          return say("It was asleep when you pressed, so Claude didn't open.", [open, back]);
+        default:
+          return say("Claude didn't open there. Your work is safe.", [open, back]);
+      }
+    default:
+      return say("Claude isn't open. Your work stays there until you give it back.", [open, back]);
+  }
 }
 
 function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
@@ -1591,6 +1658,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     repo: f.repo,
     assignee: { name: person, first },
     viewer_is_assignee: l.can_choose_local,
+    claude_here: l.claude ?? null,
     machine: { id: mine?.device_id ?? "", name: machineName, status: removed ? "removed" : mine?.state === "offline" ? "offline" : mine?.state === "paused" ? "paused" : (mine?.readiness ?? []).includes("runner_too_old") ? "old" : "online",
       kind: osKind,
       several: (me?.machines ?? []).filter((m) => m.state !== "removed" && m.state !== "left").length > 1,

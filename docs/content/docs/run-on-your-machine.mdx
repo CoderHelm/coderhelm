@@ -309,18 +309,32 @@ Each state says what happened and what you can do:
 | This change also edits a file the plan didn't name | Nothing is pushed until you choose. | Keep them, or drop each file |
 | CoderHelm didn't accept this change | It changes what runs can't change, or adds what looks like a secret. Nothing was pushed. | Fix in the cloud, or on your machine |
 | Moved to CoderHelm's cloud | The machine slept past the wait. Nothing was lost. | Move to my Mac |
-| You took this over | The copy is on your machine. CoderHelm writes nothing for it. | Give it back |
+| With you, on your machine's name | The copy is on your machine. CoderHelm writes nothing for it until you give it back. | Open Claude, or give it back |
 
 ## Take a run over, and give it back
 
-To finish a run yourself, choose **Continue in Claude yourself**, or run `coderhelm takeover FWY-412`. They do the same: the automatic work stops at Claude's next check-in, and you get the same Claude session and its copy. Only the person whose machine it is can do this. Then:
+To finish a run yourself, choose **Work on it in Claude Code** on its page. The automatic work stops at Claude's next check-in, and a terminal window opens on your machine with Claude and the work so far. Only the person whose machine has the run can do this.
+
+![A run working on your Mac, with Work on it in Claude Code](/images/local-runs/work-on-it.png)
+
+The page then says **With you, on** and your machine's name, and whether Claude is open there:
+
+- **Open Claude** opens the window again. There is one window for each run.
+- **Give it back** hands the run to CoderHelm again. While Claude is open, the window there asks what to do with your work.
+- **Close the window** whenever you like. The run stays yours, and a notification says so, with **Open again** and **Give it back**.
+
+![A run that is with you: Open Claude, and Give it back](/images/local-runs/with-you.png)
+
+The window opens in Terminal or iTerm2, whichever you last used CoderHelm in. You get a notification instead when the screen is locked, on Linux, or when you turn off **Open a window on this Mac when I press the button** in **Your machine**, **Settings** (or `coderhelm settings set open-window off`). If your machine is offline, the page says so and takes nothing over.
+
+A machine with an older CoderHelm shows **Continue in Claude yourself** until it updates.
+
+From a terminal, run `coderhelm takeover FWY-412`. Either way:
 
 - The run's copy stays on your machine, with the work so far committed. It opens in VS Code, Cursor or Finder.
 - You get the command to carry on, such as `cd ~/.coderhelm/work/run_412 && claude --resume <session>`. It also shows as a notification.
 - Claude's conversation comes along if your team keeps Claude sessions. If not, Claude starts fresh, with every change in the copy.
 - CoderHelm keeps the work so far. It writes nothing while you have the run, and never moves it to the cloud.
-
-![A taken-over run: With you, its copy on your Mac, and Give it back](/images/local-runs/taken-over.png)
 
 CoderHelm can't take changes back from a machine yet, so finish the run yourself when you or Claude changed any code in it:
 
