@@ -673,7 +673,7 @@ Runs can use the connectors on your Claude account and the MCP servers you set u
 
 CoderHelm gets only names, where they're set up, tool names and read-only marks. Commands, addresses, headers and keys stay on your machine.
 
-- **On by default:** every server you set up yourself, connected connectors from your Claude account, and `.mcp.json` servers you approved in Claude Code. A server that signs in through Claude Code says it needs a sign-in until runs have one.
+- **On by default:** every server you set up yourself, connected connectors from your Claude account, and `.mcp.json` servers you approved in Claude Code. A server that signs in through Claude Code says it needs a sign-in until runs have one. Setup offers it, and `coderhelm settings mcp signin <server>` does it later: your browser opens once, and your own Claude Code's sign-ins aren't used or changed.
 - **Off by default:** connectors not connected on claude.ai yet, and servers with production settings.
 - **A repo's server you haven't approved here** is off and listed as "came with the repo": turn it on and runs use it. Turning it on in CoderHelm is all a run needs; your own Claude Code isn't changed.
 
@@ -718,13 +718,13 @@ Runs use a locked copy of Claude Code, with your own skills, helper agents, CLAU
 
 - **Your skills**, from `~/.claude/skills`, with their `references/` files.
 - **Your helper agents**, from `~/.claude/agents`, with only the run's tools. An agent keeps its own model if it's among the models your team's settings give the run. Their own mode, MCP servers and hooks are dropped.
+- **The skills and helper agents of plugins** you turned on in Claude Code. When two have the same name, the plugin's gets the plugin's name in front, such as `tools-lint`. A skill that needs its plugin's own files is left out.
 - **Your CLAUDE.md**, up to 32 KB. Your team's rules come after it and win. Lines that look like secrets are left out.
 - **Tool versions.** When mise is installed, the runner installs the versions a repo pins before Claude starts.
 
 **Off until you turn it on, for each repo:**
 
 - **A skill's scripts.** A skill whose script starts with a command runs never get isn't used.
-- **Skills and helper agents from your plugins.**
 - **Hosts on your company network**, from your team's list only.
 - **Your auto memory**, read only, if your team allows it.
 
