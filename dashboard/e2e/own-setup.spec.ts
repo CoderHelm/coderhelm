@@ -169,6 +169,7 @@ test.describe("Use my setup, for the person", () => {
     await expect(section.getByTestId("own-hosts")).toHaveCount(0);
     await expect(page.getByTestId("own-setup-sent")).toContainText("never the files");
     await shot(page, "own-setup-every-repo");
+    // The docs' picture of this section.
     if (process.env.MCP_SHOTS_DIR) {
       await page.setViewportSize({ width: 1440, height: 1000 });
       await partShot(page, "own-setup", `${process.env.MCP_SHOTS_DIR}/use-my-setup-desktop.png`);
@@ -180,6 +181,17 @@ test.describe("Use my setup, for the person", () => {
     await expect.poll(() => lastSettings(db)?.setup_off?.dev_mac?.toolchains).toBe(true);
     // What acme/web has saved is as it was.
     expect(lastSettings(db).setup.dev_mac["acme/web"].skills).toEqual(["user:acme-migrations"]);
+  });
+
+  test("a machine that uses plugins' items by itself lists them for every repo", async ({ page }) => {
+    const db = await open(page, { setup: { ...BY_DEFAULT, plugins_by_default: true } });
+    const skills = page.getByTestId("own-setup").getByTestId("own-skill");
+    await expect(skills).toHaveCount(4);
+    const review = skills.filter({ hasText: "frontend-review" });
+    await expect(review).toContainText("Plugin skill");
+    await expect(review.getByRole("switch")).toBeChecked();
+    await review.getByRole("switch").click();
+    await expect.poll(() => lastSettings(db)?.setup_off?.dev_mac?.skill_ids).toEqual(["plugin:acme-tools:frontend-review"]);
   });
 
   test("a repo with nothing saved starts from the same items, and can go back to them", async ({ page }) => {
@@ -225,11 +237,6 @@ test.describe("Use my setup, for the person", () => {
     // Auto memory is off unless the team lists it.
     await expect(page.getByTestId("own-memory")).toHaveCount(0);
     await shot(page, "v2-settings-person-use-my-setup");
-    // The docs' picture of this section (MCP servers have their own, above it).
-    if (process.env.MCP_SHOTS_DIR) {
-      await page.setViewportSize({ width: 1440, height: 1000 });
-      await partShot(page, "own-setup", `${process.env.MCP_SHOTS_DIR}/use-my-setup-desktop.png`);
-    }
   });
 
   test("with no team list, nothing is offered", async ({ page }) => {
