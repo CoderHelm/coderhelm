@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useState, useLayoutEffect } from "react";
+import { useCallback, useEffect, useId, useState, useLayoutEffect } from "react";
 import { api, type StagingCms } from "@/lib/api";
+import { Callout } from "./callout";
 import { SecretInput } from "./field";
 import { ModalFooter } from "./modal";
 import { inputClass, primaryButton, secondaryButton } from "./ui";
@@ -49,12 +50,16 @@ export function StagingCmsForm({
   const [dataset, setDataset] = useState("");
   const [prodDataset, setProdDataset] = useState("");
   const [token, setToken] = useState("");
+  const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const ids = { project: useId(), dataset: useId(), prod: useId(), token: useId() };
 
-  // Reads the saved connection; the token is never sent back.
-  useEffect(() => {
+  // Reads the saved connection; the token is never sent back. The fields show
+  // only once it is read: text typed before then would be replaced by the
+  // answer, and Escape would close the panel without asking.
+  const load = useCallback(() => {
+    setLoadError(false);
     setError("");
     setToken("");
     setConn(null);
@@ -66,8 +71,9 @@ export function StagingCmsForm({
         setDataset(c.dataset ?? "");
         setProdDataset(c.production_dataset ?? "");
       })
-      .catch(() => setError("Couldn't load the connection. Try again."));
+      .catch(() => setLoadError(true));
   }, [repo]);
+  useEffect(load, [load]);
 
   const dirty =
     !!conn &&
@@ -110,6 +116,14 @@ export function StagingCmsForm({
     }
     setBusy(false);
   };
+
+  if (loadError)
+    return (
+      <Callout variant="error" title="Couldn't load the connection" actions={<button type="button" onClick={load} className={secondaryButton}>Try again</button>}>
+        <p>Nothing has changed.</p>
+      </Callout>
+    );
+  if (!conn) return <p role="status" className="text-sm text-fg-muted">Loading…</p>;
 
   return (
       <form

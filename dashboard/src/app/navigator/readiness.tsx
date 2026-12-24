@@ -787,6 +787,8 @@ export function RulesSheet({ open, onClose, onSaved }: { open: boolean; onClose:
   useEffect(() => {
     if (!open) return;
     setError(null);
+    // The rules read last time don't show: the answer would replace what is typed over them.
+    setR(null);
     readinessApi.rules().then(
       (v) => {
         setR(v.rules);

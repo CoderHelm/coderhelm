@@ -177,16 +177,15 @@ export function Modal({
   // to it on close, but not when the page unmounts the whole dialog with the
   // close (`{editing && <Editor />}`); then focus would fall to <body>.
   const opener = useRef<HTMLElement | null>(null);
-  if (open && !opener.current && typeof document !== "undefined") {
+  if (!open) opener.current = null;
+  else if (!opener.current && typeof document !== "undefined") {
     const a = document.activeElement;
     opener.current = a instanceof HTMLElement && a !== document.body ? a : null;
   }
   useEffect(() => {
     if (!open) return;
-    const ref = opener;
-    const el = returnFocus?.current ?? ref.current;
+    const el = returnFocus?.current ?? opener.current;
     return () => {
-      ref.current = null;
       window.setTimeout(() => {
         const a = document.activeElement;
         if (el?.isConnected && (!a || a === document.body)) el.focus();
