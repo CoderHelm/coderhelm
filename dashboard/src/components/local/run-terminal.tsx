@@ -1,14 +1,17 @@
 "use client";
 
-// "Follow or steer it from your terminal": the runner's commands filled in
-// for this run, each with a copy button, while the run works on a machine.
+// "From your terminal", closed at first: the runner's commands filled in for
+// this run, each with a copy button, while the run works on a machine.
 // Only the person whose machine it is sees it: the commands work there. All
 // three name the run by its ticket (its id only when it has none), and
-// takeover says what the page's button says. The commands are the runner's own
+// takeover says what the page's button says, and is left out where
+// "Work on it in Claude Code" does it. The commands are the runner's own
 // (services/runner/src/cli.rs in the platform).
 
 import { CopyIconButton } from "../copy-button";
-import { machineLabel, type LocalRunDetail, type LocalRunState } from "@/lib/local-run-view";
+import { ChevronRightIcon } from "../icons";
+import { focusRing } from "../ui";
+import { canOpenClaude, type LocalRunDetail, type LocalRunState } from "@/lib/local-run-view";
 
 /** The run works on its machine now: there is something to follow and steer. */
 const ON_MACHINE: ReadonlySet<LocalRunState> = new Set<LocalRunState>([
@@ -27,7 +30,7 @@ export function runTerminalCommands(d: LocalRunDetail, canAct: boolean): Termina
   const ref = d.ticket || d.run_id;
   const out: TerminalCommand[] = [{ cmd: `coderhelm attach ${ref}`, does: "Follow it live and talk to it" }];
   if (canAct) out.push({ cmd: `coderhelm say ${ref} "..."`, does: "Tell it what to do differently" });
-  if (CAN_TAKE_OVER.has(d.state)) out.push({ cmd: `coderhelm takeover ${ref}`, does: "Continue in Claude yourself" });
+  if (CAN_TAKE_OVER.has(d.state) && !canOpenClaude(d)) out.push({ cmd: `coderhelm takeover ${ref}`, does: "Continue in Claude yourself" });
   return out;
 }
 
@@ -35,10 +38,11 @@ export function RunTerminal({ detail: d, canAct }: { detail: LocalRunDetail; can
   const cmds = runTerminalCommands(d, canAct);
   if (!cmds.length) return null;
   return (
-    <section aria-labelledby="run-terminal-h" className="mt-3 min-w-0" data-testid="run-terminal">
-      <p id="run-terminal-h" className="text-xs text-fg-muted">
-        <span className="font-medium text-fg-secondary">Follow or steer it from your terminal</span> on {machineLabel(d).replace(/^Your /, "your ")}
-      </p>
+    <details className="group mt-3 min-w-0" data-testid="run-terminal">
+      <summary className={`inline-flex cursor-pointer list-none items-center gap-1 rounded text-xs text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
+        <span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"><ChevronRightIcon /></span>
+        From your terminal
+      </summary>
       <ul className="mt-1.5 max-w-3xl divide-y divide-line overflow-hidden rounded-md border border-line bg-surface">
         {cmds.map((c) => (
           <li key={c.cmd} className="flex min-w-0 items-center gap-3 py-1 pl-3 pr-1" data-testid="run-terminal-command">
@@ -50,6 +54,6 @@ export function RunTerminal({ detail: d, canAct }: { detail: LocalRunDetail; can
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }

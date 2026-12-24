@@ -460,3 +460,92 @@ test("a quiet run has no box: nothing to do and nothing wrong", async () => {
   assert.equal(quietOutcome(localRunView(base("planning"), clock)), true);
   for (const s of ["waiting_machine", "needs_answer", "recheck_failed", "awaiting_start"]) assert.equal(quietOutcome(localRunView(base(s, { question: { text: "Which prices?", asked_at: at("15:28"), task: 3, options: [] } }), clock)), false, s);
 });
+
+// "Work on it in Claude Code".
+const here = (over = {}) => ({ machine: "Dana's MacBook", can_open: true, give_back: "branch", ...over });
+const seen = (state, claude_here, extra = {}) => localRunView(base(state, { ...EXPECT[state][2], claude_here, ...extra }), clock).outcome;
+
+test("a round on your own Mac can be opened in Claude Code, with no command beside it", () => {
+  for (const state of ["running", "stalled", "needs_answer", "interrupted", "review_fixes", "ci_fix"]) {
+    const o = seen(state, here());
+    const ids = o.actions.map((a) => a.id);
+    assert.ok(ids.includes("open_claude"), state);
+    assert.ok(!ids.includes("take_over") && ids.length <= 2, state);
+    assert.ok(o.actions.filter((a) => a.primary).length <= 1, state);
+    assert.doesNotMatch(JSON.stringify(o), /coderhelm (takeover|continue|giveback)/, state);
+  }
+});
+
+test("a Mac that can't open it, an older server and a teammate see what they did", () => {
+  const was = seen("running", undefined);
+  assert.deepEqual(seen("running", here({ can_open: false, cant_open: "old_runner" })), was);
+  const mate = { viewer_is_assignee: false };
+  assert.deepEqual(seen("running", here(), mate), seen("running", undefined, mate));
+  assert.deepEqual(seen("taken_over", here({ can_open: false, cant_open: "old_runner", step: "kept" })), seen("taken_over", undefined));
+});
+
+test("with you: each step has its line, and the buttons that work", () => {
+  const step = (over) => seen("taken_over", here(over));
+  const ids = (o) => o.actions.map((a) => a.id);
+  assert.equal(step({ step: "open" }).headline, "With you, on Dana's MacBook");
+  assert.deepEqual(ids(step({ step: "open" })), ["give_back"]);
+  assert.deepEqual(ids(step({ step: "kept" })), ["open_claude", "give_back"]);
+  for (const s of ["stopping", "opening", "asking", "sending"]) assert.deepEqual(ids(step({ step: s })), [], s);
+  assert.equal(step({ step: "sending" }).headline, "Putting your work on the branch");
+  assert.match(step({ step: "open", back_asked: true }).why, /that window asks/);
+  for (const why of ["locked", "late", "failed"]) assert.deepEqual(ids(step({ step: "not_opened", why })), ["open_claude", "give_back"], why);
+  assert.match(step({ step: "not_opened", why: "turned_off" }).why, /settings/);
+  const not = step({ step: "kept", give_back: "not" });
+  assert.deepEqual(ids(not), ["open_claude"]);
+  assert.equal(not.why, "CoderHelm can't take this run's work back yet. Push it yourself from there.");
+  assert.deepEqual(not.extras, []);
+  assert.deepEqual(ids(step({ step: "not_opened", why: "failed", give_back: "not" })), ["open_claude", "give_back"]);
+  assert.match(step({ step: "open", give_back: "not", planning: true }).why, /still planning.*If you change nothing/);
+  assert.deepEqual(ids(step({ step: "kept", can_open: false, cant_open: "offline" })), []);
+  const side = (over) => localRunView(base("taken_over", { ...EXPECT.taken_over[2], claude_here: here({ step: "kept", ...over }) }), clock).side.machine;
+  assert.equal(side({ can_open: false, cant_open: "offline" }), "offline");
+  assert.equal(side({}), "online");
+});
+
+test("a give-back that didn't go through is the headline, with both ways on", () => {
+  const o = seen("taken_over", here({ step: "kept", back_failed: "CoderHelm is being updated." }));
+  assert.match(o.why, /^Your work is safe on Dana's MacBook. CoderHelm is being updated\.$/);
+  assert.deepEqual(o.actions.map((a) => a.id), ["open_claude", "give_back"]);
+  const again = seen("taken_over", here({ step: "kept", back_failed: "CoderHelm is being updated.", back_again: true })).actions;
+  assert.deepEqual(again.map((a) => [a.id, a.label, !!a.primary]), [["give_back", "Try again", true], ["open_claude", "Open Claude", false]]);
+});
+
+test("a message that waits for the give-back is said once, and not while the work travels", () => {
+  const says = (over) => JSON.stringify(seen("taken_over", here(over)).extras).split("There's a new message").length - 1;
+  assert.equal(says({ step: "kept", waiting: true }), 1);
+  assert.equal(says({ step: "kept" }), 0);
+  assert.equal(says({ step: "sending", waiting: true }), 0);
+});
+
+test("why it can't go back is said in the server's words, and Try again only when that helps", () => {
+  const o = (code, message = "Words from the server.") => seen("taken_over", here({ step: "kept", give_back: "not", no_push: { code, message } }));
+  for (const code of ["updating", "unknown"]) assert.deepEqual(o(code).actions.map((a) => a.id), ["open_claude", "look_again"], code);
+  for (const code of ["planning", "several_repositories", "no_ticket", "no_branch", "other_machine", "a_newer_one"]) {
+    assert.deepEqual(o(code).actions.map((a) => a.id), ["open_claude"], code);
+    assert.match(o(code).why, /^Words from the server\./, code);
+    assert.deepEqual(o(code).extras, [], code);
+    assert.equal(/Push it yourself/.test(o(code).why), ["several_repositories", "no_ticket", "no_branch"].includes(code), code);
+  }
+  assert.match(o("no_branch", "").why, /^CoderHelm can\'t take this run\'s work back yet\. Push it yourself/);
+});
+
+test("Give it back always ends: asked, sending, or no answer, and only trouble is amber", () => {
+  const o = (over) => seen("taken_over", here(over));
+  assert.deepEqual([o({ step: "back_pressed" }).tone, o({ step: "back_pressed" }).actions.length], ["live", 0]);
+  assert.match(o({ step: "no_answer" }).why, /didn't answer.*Your work is still there/);
+  assert.deepEqual(o({ step: "no_answer" }).actions.map((a) => a.id), ["give_back"]);
+  // Asleep since the press: that is the answer it owes, not "go on later".
+  // Pressed for a Mac that sleeps: it does it when it's back, so nothing to press again.
+  for (const s of ["no_answer", "back_pressed"]) {
+    const asleep = o({ step: s, can_open: false, cant_open: "offline" });
+    assert.match(asleep.why, /It's given back when your Mac is on again\./);
+    assert.deepEqual(asleep.actions, []);
+  }
+  for (const over of [{ step: "stopping" }, { step: "opening" }, { step: "open" }, { step: "kept" }, { step: "asking" }, { step: "open", back_asked: true }, { step: "not_opened", why: "turned_off" }, { step: "kept", can_open: false, cant_open: "offline" }]) assert.equal(o(over).tone, "neutral", JSON.stringify(over));
+  for (const over of [{ step: "not_opened", why: "locked" }, { step: "kept", back_failed: "No." }, { step: "no_answer" }]) assert.equal(o(over).tone, "waiting", JSON.stringify(over));
+});

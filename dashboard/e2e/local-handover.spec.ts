@@ -1,11 +1,13 @@
 import { test, expect } from "@playwright/test";
-import { mockLocal, openRunState, runLocal } from "./local-runs-mock";
+import { claudeHere, mockLocal, openRunState, runLocal } from "./local-runs-mock";
 
 // Taking a run over on your machine, and giving it back, from the run page.
 // Invented data only. With LOCAL_SHOTS_DIR set, it also takes the pictures
 // for the docs, light and dark, at 1440 and on a phone.
 
 const DIR = process.env.LOCAL_SHOTS_DIR;
+// A picture for people is taken at 2x.
+if (DIR) test.use({ deviceScaleFactor: 2 });
 
 test("run page: the assignee takes a running run over, after a yes", async ({ page }) => {
   const db = await openRunState(page, "r05-running");
@@ -68,3 +70,154 @@ for (const [size, viewport] of [["d1440", { width: 1440, height: 1000 }], ["phon
     await capture(page, `handover-with-you-${size}`);
   });
 }
+
+// ── "Work on it in Claude Code" ───────────────────────────────────────
+
+test("run page: one press opens Claude on your Mac, with no command to type", async ({ page }) => {
+  const db = await openRunState(page, "claude-can-open");
+  const actions = page.getByTestId("local-actions");
+  await expect(actions.getByRole("button")).toHaveText(["Work on it in Claude Code", "Send to cloud"]);
+  await expect(page.getByText("coderhelm takeover")).toHaveCount(0);
+  await actions.getByRole("button", { name: "Work on it in Claude Code" }).click();
+  await expect.poll(() => db.calls.filter((c) => c.path === "/api/runs/run_412/local/open" && c.method === "POST").length).toBe(1);
+  await expect(page.getByText("Asked Dana's MacBook to open Claude.")).toBeVisible();
+  await expect(page.getByTestId("local-headline")).toHaveText("With you, on Dana's MacBook");
+  await expect(page.getByTestId("local-why")).toHaveText("Claude is opening there.");
+});
+
+test("run page: why Claude can't open there is the server's sentence", async ({ page }) => {
+  const db = await openRunState(page, "claude-can-open");
+  db.openRefused = "Dana's MacBook is offline. Wake it up and try again.";
+  await page.getByTestId("local-actions").getByRole("button", { name: "Work on it in Claude Code" }).click();
+  await expect(page.getByText("Dana's MacBook is offline. Wake it up and try again.")).toBeVisible();
+  await expect(page.getByTestId("local-headline")).toContainText("Running on your Mac");
+});
+
+test("run page: a run that is still planning asks first, and leaving it takes nothing", async ({ page }) => {
+  const db = await openRunState(page, "claude-planning");
+  const opened = () => db.calls.filter((c) => c.path === "/api/runs/run_412/local/open").length;
+  const button = page.getByTestId("local-actions").getByRole("button", { name: "Work on it in Claude Code" });
+  const dialog = page.getByTestId("confirm-dialog");
+  await button.click();
+  await expect(dialog).toContainText("you can't give code back yet");
+  await dialog.getByRole("button", { name: "Leave it planning" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(opened()).toBe(0);
+  await button.click();
+  await dialog.getByRole("button", { name: "Take it over anyway" }).click();
+  await expect.poll(opened).toBe(1);
+});
+
+test("run page: a Mac with an older CoderHelm keeps the button it had", async ({ page }) => {
+  await openRunState(page, "claude-old-runner");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Continue in Claude yourself", "Send to cloud"]);
+});
+
+test("run page: with you, each step says one thing and offers what works", async ({ page }) => {
+  // Thirteen pages, one after the other.
+  test.setTimeout(300_000);
+  const want: [string, string, string[]][] = [
+    ["claude-open", "With you, on Dana's MacBook", ["Give it back"]],
+    ["claude-kept", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
+    ["claude-locked", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
+    ["claude-turned-off", "With you, on Dana's MacBook", ["Copy", "Give it back"]],
+    ["claude-back-asleep", "With you, on Dana's MacBook.", []],
+    ["claude-back-asked", "Give it back in Claude's window", []],
+    ["claude-sending", "Putting your work on the branch.", []],
+    ["claude-cant-give-back", "With you, on Dana's MacBook", ["Open Claude"]],
+    ["claude-back-failed", "It wasn't given back", ["Try again", "Open Claude"]],
+    ["claude-back-pressed", "With you, on Dana's MacBook.", []],
+    ["claude-no-answer", "With you, on Dana's MacBook", ["Give it back"]],
+    ["claude-updating", "With you, on Dana's MacBook", ["Open Claude", "Try again"]],
+    ["claude-offline", "With you, on Dana's MacBook", []],
+  ];
+  for (const [state, headline, buttons] of want) {
+    await openRunState(page, state);
+    await expect(page.getByTestId("local-headline"), state).toHaveText(headline);
+    await expect(page.getByTestId("local-outcome").getByRole("button"), state).toHaveText(buttons);
+    await expect(page.getByText("coderhelm giveback"), state).toHaveCount(0);
+  }
+});
+
+test("run page: with windows off the command is there, and a sleeping Mac gives it back later", async ({ page }) => {
+  await openRunState(page, "claude-turned-off");
+  await expect(page.getByTestId("local-outcome").getByText("coderhelm takeover ACME-412")).toBeVisible();
+  await openRunState(page, "claude-back-asleep");
+  await expect(page.getByTestId("local-why")).toHaveText("It's offline. It's given back when your Mac is on again.");
+});
+
+test("run page: closing a run that's with you says what happens to your work", async ({ page }) => {
+  await openRunState(page, "claude-kept");
+  await page.getByRole("button", { name: "Close run" }).click();
+  await expect(page.getByTestId("close-run-dialog")).toContainText("Your work stays on your machine, but you can't give it back while the run is closed.");
+});
+
+test("run page: why it can't go back is the server's sentence, as text, and Try again reads it anew", async ({ page }) => {
+  const db = await openRunState(page, "claude-updating");
+  await expect(page.getByTestId("local-outcome")).toContainText("CoderHelm is being updated");
+  db.local = { ...(db.local as object), claude: claudeHere({ step: "kept" }) };
+  await page.getByTestId("local-actions").getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude", "Give it back"]);
+  db.local = { ...(db.local as object), claude: claudeHere({ step: "kept", give_back: "not", no_push: { code: "new_one", message: "<b>Not now</b>" } }) };
+  await expect(page.getByTestId("local-outcome")).toContainText("<b>Not now</b>");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
+});
+
+test("run page: Open Claude again, and Give it back by the branch", async ({ page }) => {
+  const db = await openRunState(page, "claude-kept");
+  const actions = page.getByTestId("local-actions");
+  await actions.getByRole("button", { name: "Give it back" }).click();
+  const dialog = page.getByTestId("confirm-dialog");
+  await expect(dialog).toContainText("puts your work on the run's branch, and CoderHelm goes on from there");
+  await dialog.getByRole("button", { name: "Give it back" }).click();
+  await expect.poll(() => db.calls.filter((c) => c.path === "/api/runs/run_412/local/giveback").length).toBe(1);
+  await expect(page.getByText("Asked your Mac to give it back.")).toBeVisible();
+  await actions.getByRole("button", { name: "Open Claude" }).click();
+  await expect.poll(() => db.calls.filter((c) => c.path === "/api/runs/run_412/local/open").length).toBe(1);
+});
+
+test("run page: a run whose work is being checked says so, and stays as it was", async ({ page }) => {
+  const db = await openRunState(page, "claude-can-open");
+  db.openRefused = "Your machine's work is on the run's branch, and CoderHelm is checking it now. Take the run over once that's done.";
+  await page.getByTestId("local-actions").getByRole("button", { name: "Work on it in Claude Code" }).click();
+  await expect(page.getByText("Take the run over once that's done.")).toBeVisible();
+  await expect(page.getByTestId("local-actions").getByRole("button", { name: "Work on it in Claude Code" })).toBeEnabled();
+});
+
+for (const [size, viewport] of [["d1728", { width: 1728, height: 1080 }], ["d1440", { width: 1440, height: 1000 }], ["phone", { width: 390, height: 844 }]] as const) {
+  test(`shots: Claude Code from the run page, ${size}`, async ({ page }) => {
+    test.setTimeout(240_000);
+    test.skip(!DIR, "LOCAL_SHOTS_DIR not set");
+    process.env.LANDING_SHOTS_DIR = DIR;
+    const { capture, prepare } = await import("./landing-shots-kit");
+    await prepare(page);
+    await page.setViewportSize(viewport);
+    for (const state of ["claude-can-open", "claude-open", "claude-kept", "claude-locked", "claude-turned-off", "claude-back-asleep", "claude-back-asked", "claude-sending", "claude-cant-give-back", "claude-back-failed", "claude-back-pressed", "claude-no-answer", "claude-updating", "claude-offline", "claude-waiting"]) {
+      await openRunState(page, state);
+      await expect(page.getByTestId("local-headline")).toBeVisible();
+      await page.waitForTimeout(400);
+      await capture(page, `${state}-${size}`);
+    }
+    await mockLocal(page);
+    await page.goto("/machine/settings?id=dev_mac");
+    const row = page.getByTestId("setting-open-window");
+    await row.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await capture(page, `claude-setting-${size}`);
+  });
+}
+
+test("shots: the docs' pictures of working on a run in Claude Code", async ({ page }) => {
+  test.skip(!DIR, "LOCAL_SHOTS_DIR not set");
+  process.env.LANDING_SHOTS_DIR = DIR;
+  const { capture, prepare } = await import("./landing-shots-kit");
+  await prepare(page);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  for (const [state, name] of [["claude-can-open", "work-on-it"], ["claude-kept", "with-you"]]) {
+    await openRunState(page, state);
+    await expect(page.getByTestId("local-headline")).toBeVisible();
+    // Down to the run's tabs.
+    const tabs = await page.getByText("Overview", { exact: true }).filter({ visible: true }).first().boundingBox();
+    await capture(page, name, undefined, tabs!.y - 16);
+  }
+});

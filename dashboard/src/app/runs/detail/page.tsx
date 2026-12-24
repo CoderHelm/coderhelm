@@ -456,7 +456,7 @@ function RunDetailInner() {
   const filesModified = run.files_modified ?? [];
 
   // What each action is allowed for, matching the gateway's own checks.
-  const canRetry = ["failed", "needs_input", "needs_outside_change", "covered_by_pr", "no_change", "cancelled", "closed"].includes(run.status) && run.current_pass !== "feedback";
+  const canRetry = !run.questions_closed && ["failed", "needs_input", "needs_outside_change", "covered_by_pr", "no_change", "cancelled", "closed"].includes(run.status) && run.current_pass !== "feedback";
   // A closed run is reopened first; the gateway refuses a re-review of it.
   // Offered only when there is something to address: the reviewer asked for
   // changes. (The run doesn't report other people's review comments yet.)
@@ -476,7 +476,7 @@ function RunDetailInner() {
   // The pull request is open but its last fix round didn't finish: Retry
   // resumes that round on the same run (the gateway's retry path).
   const unfinished = run.round_incomplete ?? null;
-  const canResume = !!unfinished?.can_resume;
+  const canResume = !!unfinished?.can_resume && !run.questions_closed;
   const resumeRound = async () => {
     setBusy("retry");
     try {
@@ -647,6 +647,7 @@ function RunDetailInner() {
     // A paused run's line carries the time in the viewer's zone, not the gateway's UTC.
     waitingOn: pause ? pauseLine(pause) : run.status === "needs_input" && run.waiting_on?.action ? wholeLine(run.waiting_on.action, run.waiting_on.detail) : null,
     paused: !!pause,
+    takenOver: !!run.questions_closed,
     closedBy: run.closed_by,
     error: run.error,
     finished: !!finding,
@@ -1190,6 +1191,8 @@ function RunDetailInner() {
                 next: "If a check fails, CoderHelm fixes it and pushes again. When they pass, it hands the pull request over for review.",
                 actions: openPrButtons("secondary"),
               }
+            : run.status === "needs_input" && run.questions_closed
+              ? { tone: "neutral", title: "Someone is working on this run", body: <span data-testid="questions-closed">{run.questions_closed}</span>, actions: prLinks.length ? openPrButtons("secondary") : undefined }
             : run.status === "needs_input" && run.questions?.length
               ? {
                   tone: "waiting",
@@ -1370,6 +1373,7 @@ function RunDetailInner() {
             draftHold={hold?.kind}
             waitingOn={!run.questions?.length && !!run.waiting_on?.action}
             pause={pause?.kind}
+            takenOver={!!run.questions_closed}
             heldOn={run.status === "needs_input" || hold ? runHeldOn([...(hold?.reasons ?? []).map((r) => r.what), run.status === "needs_input" ? run.waiting_on?.detail : null]) : null}
             unfinishedRound={!!run.round_incomplete && ["completed", "success"].includes(run.status)}
           />
@@ -1485,7 +1489,7 @@ function RunDetailInner() {
         items={shownTabs.map((t) => ({ value: t, label: RUN_TAB_LABEL[t], href: tabHref(t) }))}
       />
 
-      <CloseRunDialog open={closeOpen} onOpenChange={setCloseOpen} count={1} prNumbers={openPrs} tickets={[{ source: run.ticket_source, id: run.ticket_id }]} busy={busy === "close"} onConfirm={closeRun} />
+      <CloseRunDialog open={closeOpen} onOpenChange={setCloseOpen} count={1} prNumbers={openPrs} tickets={[{ source: run.ticket_source, id: run.ticket_id }]} takenOver={localDetail?.state === "taken_over" ? (localDetail.viewer_is_assignee ? "you" : "someone") : run.questions_closed ? "someone" : null} busy={busy === "close"} onConfirm={closeRun} />
 
       {tab === "overview" && localDetail && (
         <LocalOverview

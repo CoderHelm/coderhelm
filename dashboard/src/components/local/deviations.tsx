@@ -33,7 +33,7 @@ export function SideDeviations({ runId }: { runId: string }) {
           <li key={i} className="py-2 first:pt-0 last:pb-0 text-sm">
             <p className="text-fg [overflow-wrap:anywhere]">{d.change || "Changed the plan"}</p>
             <p className="mt-0.5 text-xs text-fg-muted [overflow-wrap:anywhere]">
-              {d.task && d.task !== "new" ? `Task ${d.task}, round ${d.round}: ` : `New work, round ${d.round}: `}
+              {d.task && d.task !== "new" ? `Task ${d.task.replace(/^t(?=\d+$)/, "")}: ` : "New work: "}
               {d.why}
             </p>
           </li>

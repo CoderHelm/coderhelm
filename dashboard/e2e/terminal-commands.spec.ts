@@ -37,7 +37,9 @@ test("Your machine: the state first, then watch, steer, take over and answer ask
 test("run page, your run on your machine: attach, say and takeover filled in for it", async ({ page }) => {
   await openRunState(page, "r05-running");
   const row = page.getByTestId("run-terminal");
-  await expect(row).toContainText("Follow or steer it from your terminal on your Mac");
+  await expect(row.locator("code").first()).toBeHidden();
+  await row.getByText("From your terminal").click();
+  await expect(row.locator("code").first()).toBeVisible();
   await expect(row.locator("code")).toHaveText(["coderhelm attach ACME-412", 'coderhelm say ACME-412 "..."', "coderhelm takeover ACME-412"]);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await row.getByRole("button", { name: "Copy coderhelm takeover ACME-412", exact: true }).click();

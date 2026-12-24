@@ -30,8 +30,9 @@ export function UsageStats({ sides, href }: { sides: UsageSide[]; href: string }
     <div className="contents" data-testid="stat-usage">
       {sides.map((s) => (
         <div key={s.place} className="flex min-w-0 flex-wrap items-baseline gap-x-2" title={s.counts} data-testid={`stat-usage-${s.place}`}>
-          <dt className="inline-flex items-center gap-1.5 text-fg-muted">
-            <Ico>{s.place === "local" ? <LaptopIcon /> : <CloudIcon />}</Ico>
+          {/* The icon sits in the line of text, so the words and the number share a baseline. */}
+          <dt className="text-fg-muted">
+            <Ico className="mr-1.5 align-[-0.125em]">{s.place === "local" ? <LaptopIcon /> : <CloudIcon />}</Ico>
             {s.label}
           </dt>
           <dd className="tabular-nums text-fg">{amount(s)}</dd>
