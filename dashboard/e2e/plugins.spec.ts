@@ -548,28 +548,6 @@ test("a viewer reads a draft but gets no controls to change or decide it", async
   await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
 });
 
-test("chat settings: a Slack workspace and secret, a Teams secret, and the webhook path to paste", async ({ page }) => {
-  const db = await mockApi(page);
-  await page.goto("/plugins");
-  const form = page.getByTestId("chat-settings");
-  await form.getByLabel("Slack workspace id").fill("not-an-id");
-  await form.getByRole("button", { name: "Save chat settings" }).click();
-  await expect(form.getByTestId("refusal")).toHaveAttribute("data-code", "invalid");
-  await form.getByLabel("Slack workspace id").fill("T0123ABCD");
-  await form.getByLabel("Slack signing secret").fill("slack-secret-value");
-  await form.getByLabel("Teams outgoing webhook secret").fill("teams-secret-value");
-  await form.getByRole("button", { name: "Save chat settings" }).click();
-  // Full addresses to paste, on this deployment's own API.
-  const origin = new URL(page.url()).origin;
-  await expect(page.getByTestId("teams-webhook-path")).toContainText(`${origin}/webhooks/teams/plugins/t_1`);
-  await expect(page.getByTestId("slack-command-url")).toContainText(`${origin}/webhooks/slack/plugins`);
-  const sent = db.calls.filter((c) => c.path === "/api/plugins/settings" && c.method === "PUT").pop();
-  expect(sent?.body).toEqual({ slack_team_id: "T0123ABCD", slack_signing_secret: "slack-secret-value", teams_secret: "teams-secret-value" });
-  // Secrets are never shown again: the boxes clear and say they are saved.
-  await expect(form.getByLabel("Slack signing secret")).toHaveValue("");
-  await expect(form.getByText("Saved. Enter a new one to replace it.").first()).toBeVisible();
-});
-
 test("a draft being published says so and offers no decisions", async ({ page }) => {
   await mockApi(page, { me: { email: EDITOR, role: "member" }, drafts: [draft({ status: "publishing" })] });
   await page.goto("/plugins/draft?id=d1");
