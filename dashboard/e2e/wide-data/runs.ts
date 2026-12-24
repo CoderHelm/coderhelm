@@ -78,12 +78,15 @@ const RUN = {
   lesson: `${SENTENCE} ${LONG_URL}`,
 };
 
+// A teammate's machine, with the longest words a place chip can have.
+const PLACE = { place: "local", step: "coding", mine: false, person_name: TOKEN, machine_name: TOKEN, machine_os: "linux", waits: true };
+
 const RUNS = [
-  { run_id: RUN_ID, status: "completed", ticket_source: "jira", ticket_id: TICKET, title: TITLE, repo: REPO, pr_url: PR_URL, pr_number: 12345, cost_usd: 4.2, created_at: iso(30), duration_s: 754, current_pass: "review" },
+  { run_id: RUN_ID, status: "completed", ticket_source: "jira", ticket_id: TICKET, title: TITLE, repo: REPO, pr_url: PR_URL, pr_number: 12345, cost_usd: 4.2, created_at: iso(30), duration_s: 754, current_pass: "review", place: { ...PLACE, step: "done", waits: false } },
   { run_id: "01RUNWIDE00000000000000002", status: "needs_input", ticket_source: "github", ticket_id: `${REPO}#12346`, title: TOKEN, repo: REPO, created_at: iso(65), duration_s: 300, current_pass: "plan" },
   { run_id: "01RUNWIDE00000000000000003", status: "failed", ticket_source: "jira", ticket_id: "PAYMENTSRECONCILIATION-98765", title: SENTENCE, repo: REPO_2, created_at: iso(200), duration_s: 42 },
   { run_id: "01RUNWIDE00000000000000004", status: "merged", ticket_source: "github", ticket_id: `${REPO_2}#67890`, title: `Log the second failure of ${LOG_GROUP}`, repo: REPO_2, pr_url: `https://github.com/${REPO_2}/pull/67890`, pr_number: 67890, created_at: iso(900), duration_s: 4000 },
-  { run_id: "01RUNWIDE00000000000000005", status: "running", ticket_source: "jira", ticket_id: TICKET, title: `Update ${FILE}`, repo: REPO, created_at: iso(5), duration_s: 60, current_pass: "implement" },
+  { run_id: "01RUNWIDE00000000000000005", status: "running", ticket_source: "jira", ticket_id: TICKET, title: `Update ${FILE}`, repo: REPO, created_at: iso(5), duration_s: 60, current_pass: "implement", place: PLACE },
 ];
 
 const OPENSPEC = {
@@ -446,6 +449,18 @@ function adminTicketDetail(id: string) {
   };
 }
 
+const TERMINAL = {
+  pieces: [
+    { id: "1790000001000-000001-00aa", kind: "start", command: "a", text: `npm test -- ${TOKEN}` },
+    { id: "1790000002000-000001-00aa", kind: "out", command: "a", text: `${TOKEN}${TOKEN}\n${TITLE}\n` },
+    { id: "1790000003000-000001-00aa", kind: "end", command: "a", text: "", exit: 1 },
+  ],
+  cursor: "1790000003000-000001-00aa",
+  more: false,
+  working: false,
+  kept_days: 30,
+};
+
 // ── Handler ───────────────────────────────────────────────────
 
 export const runsData: Handler = ({ method, path, url }) => {
@@ -453,7 +468,7 @@ export const runsData: Handler = ({ method, path, url }) => {
   if (method !== "GET") return undefined;
 
   // Runs
-  if (path === "/api/runs") return { runs: RUNS, next: null };
+  if (path === "/api/runs") return { runs: RUNS, next: null, running: { mine: 12, local: 123, cloud: 456, waiting: 78, waiting_mine: 9, macs: false, my_macs: false } };
   const run = path.match(/^\/api\/runs\/([^/]+)(\/.*)?$/);
   if (run) {
     const sub = run[2] ?? "";
@@ -461,6 +476,7 @@ export const runsData: Handler = ({ method, path, url }) => {
     if (sub === "/openspec") return OPENSPEC;
     if (sub === "/traces") return { traces: TRACES };
     if (sub === "/agent-log") return AGENT_LOG;
+    if (sub === "/terminal") return url.searchParams.get("after") ? { ...TERMINAL, pieces: [] } : TERMINAL;
     if (sub === "/outputs") return { outputs: [{ name: "reports/payments-reconciliation-merge-rate-by-contributor-across-every-repository.html", bytes: 1048576 }, { name: "tables.md", bytes: 900 }] };
     return undefined;
   }

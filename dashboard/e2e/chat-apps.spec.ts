@@ -1,8 +1,11 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import path from "node:path";
+import { bothThemes } from "./theme-shots";
 
 // Settings, Slack and Teams, and the page a chat's private note links to.
 // Every API call is answered here; Slack and Microsoft are never reached.
+
+bothThemes();
 
 const SHOTS = process.env.E2E_SHOTS_DIR || path.join("test-results", "shots");
 const SECRET = "not-a-real-secret";

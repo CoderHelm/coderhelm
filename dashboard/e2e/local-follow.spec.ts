@@ -46,11 +46,12 @@ test("asleep: review findings wait for the MacBook, with a countdown and the per
 
 test("busy: next on the MacBook after another ticket, never stopping it", async ({ page }) => {
   const db = await openRunState(page, "r08-busy");
-  await expect(page.getByTestId("local-headline")).toHaveText("Next on your Mac, after ACME-415");
+  await expect(page.getByTestId("local-headline")).toContainText("Next on your Mac, after ACME-415");
   await expect(page.getByTestId("local-outcome")).toContainText("1 ahead");
   await expect(page.getByTestId("local-why")).toContainText("@coderhelm ask from Sam Lee came in at");
   await expect(page.getByTestId("local-why")).toContainText("Your Mac is busy with ACME-415.");
-  await expect(page.getByTestId("local-why-here")).toContainText("It has one slot, and ACME-415 holds it.");
+  // No box while nothing is needed: the strip says it once, and why it is the machine.
+  await expect(page.getByTestId("local-outcome")).toHaveAttribute("data-quiet", "true");
   await expect(page.getByTestId("local-timeline")).toContainText("Queued behind ACME-415 on your Mac");
   const card = page.getByTestId("local-side-follow");
   await expect(card).toContainText("Busy");

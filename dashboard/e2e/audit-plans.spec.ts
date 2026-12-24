@@ -768,6 +768,21 @@ test("save as template opens from More as a labelled dialog that Escape closes",
   expect(errors).toEqual([]);
 });
 
+test("what is typed in Save as template stays when the plan is read again", async ({ page }) => {
+  await page.clock.install();
+  const db = await mockApi(page, { planExtra: { status: "executing", state: "running" } });
+  await page.goto("/plans/detail/?id=PLANA");
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Save as template" }).click();
+  const dialog = page.getByRole("dialog", { name: "Save as template" });
+  await dialog.getByLabel("Tags (optional, separated by commas)").fill("web, orders");
+  // A teammate rewords the plan, and the page reads it again.
+  db.planExtra = { ...db.planExtra, title: "Order history, reworded" };
+  await page.clock.fastForward(10_500);
+  await expect(page.locator("h1").first()).toContainText("Order history, reworded");
+  await expect(dialog.getByLabel("Tags (optional, separated by commas)")).toHaveValue("web, orders");
+});
+
 test("templates list shows the delete button without hovering", async ({ page }) => {
   const errors = watchConsole(page);
   await mockApi(page);

@@ -779,7 +779,6 @@ function BaseView() {
       {canManage && base && limits && (
         <SidePanel open={settings} onOpenChange={setSettings} title="Knowledge base settings">
           <BaseForm
-            key={base.updated_at}
             initial={{
               name: base.name,
               description: base.description,

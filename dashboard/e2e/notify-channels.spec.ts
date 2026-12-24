@@ -13,14 +13,11 @@ bothThemes();
 const MAC_CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 test.use({ userAgent: MAC_CHROME, locale: "en-US", timezoneId: "America/New_York" });
 
-// The page reads "Last try 9:25 PM" only for a time earlier today: a time
-// some hours back is kept after midnight, so it is never "yesterday",
-// whenever the tests run.
-const ago = (min: number) => {
-  const today = new Date();
-  today.setHours(0, 1, 0, 0);
-  return new Date(Math.max(Date.now() - min * 60_000, today.getTime())).toISOString();
-};
+// The page's clock starts at noon in New York and runs on from there, so "20
+// minutes ago" is earlier today whenever the tests run. With the real clock
+// it is "yesterday" just after midnight, on the page or on the test machine.
+const NOON = new Date("2026-12-16T12:00:00-05:00");
+const ago = (min: number) => new Date(NOON.getTime() - min * 60_000).toISOString();
 
 const NO_MACHINE = { channel: "desktop", target: "No machine connected", state: "none" };
 const MACHINE = { channel: "desktop", target: "Dana's MacBook", state: "delivered", last_ok_what: "Test", last_ok_at: ago(20) };
@@ -69,6 +66,7 @@ async function fakeBrowserPush(page: Page, { subscribed = false, answer = "grant
 }
 
 async function open(page: Page, health: Record<string, unknown>[], init: Partial<LocalDb> = {}) {
+  await page.clock.install({ time: NOON });
   const db = await mockLocal(page, { push: true, health, ...init });
   await page.goto("/settings/notifications");
   await expect(page.getByTestId("local-notify")).toBeVisible();
@@ -389,9 +387,10 @@ test.describe("shots", () => {
         const ctx = await page.context().browser()!.newContext({ viewport: vp, userAgent: MAC_CHROME, locale: "en-US", timezoneId: "America/New_York", deviceScaleFactor: 2, reducedMotion: "reduce" });
         const p = await ctx.newPage();
         await setPictureFont(p);
+        await p.clock.install({ time: NOON });
         await fakeBrowserPush(p, { subscribed });
         // The bell with two unread, as on a day with runs (invented).
-        const at = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+        const at = ago;
         await mockLocal(p, {
           push: true,
           health: [...health],

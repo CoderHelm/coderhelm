@@ -321,6 +321,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       return json(route, db.policy);
     }
     if (p === "/api/local-runs/machines") return json(route, db.machines);
+    if (/^\/api\/local-runs\/machines\/[^/]+\/look$/.test(p) && method === "POST") return json(route, { looking: true });
     const pause = p.match(/^\/api\/local-runs\/machines\/([^/]+)\/pause$/);
     if (pause && method === "POST") {
       const paused = (body as { paused?: boolean })?.paused;
@@ -356,7 +357,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       if (db.health) return json(route, { channels: db.health });
       return json(route, {
         channels: [
-          { channel: "desktop", target: "Dana's MacBook", state: "delivered", last_ok_what: "CoderHelm test notification", last_ok_at: iso(-31) },
+          { channel: "desktop", target: "Dana's MacBook", state: "delivered", last_ok_what: "CoderHelm test notification", last_ok_at: iso(20) },
           ...(db.push ? [{ channel: "push", target: "iPhone, Safari", state: "delivered", last_ok_what: "Plan ready: ACME-412", last_ok_at: iso(60) }] : []),
           { channel: "email", target: "dana@acme.dev", state: "failed", last_fail_reason: "The address bounced. Fix it in Your account.", last_fail_at: iso(-60 * 26) },
         ],

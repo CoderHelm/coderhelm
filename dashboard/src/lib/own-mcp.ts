@@ -34,6 +34,8 @@ export interface OwnServer {
   why: string;
   /** A connector's name on claude.ai ("Google Drive"); `name` is how its tools are called. */
   label?: string;
+  /** What keeps it from working just now. */
+  state?: "needs_sign_in" | "unreachable" | "not_connected" | null;
 }
 
 /** The name to show: a connector's own name, else the server's. */
@@ -104,6 +106,23 @@ export function decide(s: OwnServer, choices: McpChoice[], p: OwnMcpPolicy): { o
   return { on: s.default_on, why: s.why, chosen: false };
 }
 
+/** A live system (mail, a database) that is on only by default: its read only tools ask too. The machine says so in `why`. */
+export function asksForAll(s: OwnServer): boolean {
+  return s.default_on && s.why.includes("each tool asks you first");
+}
+
+/** What a server that is on still needs, or null. */
+export function stateWord(s: OwnServer): string | null {
+  if (s.state === "needs_sign_in") return "Needs a sign-in before runs can use it.";
+  if (s.state === "unreachable" && s.scope !== "account") return "It couldn't be reached when a run last tried.";
+  return null;
+}
+
+/** The servers that were on before the defaults changed and are off now by their default (mirrors `own_mcp::went_off`). */
+export function wentOff(inv: OwnMcpInventory | null | undefined, wereOn: string[] | undefined, choices: McpChoice[], p: OwnMcpPolicy): OwnServer[] {
+  return serversByName(inv).filter((s) => !!wereOn?.includes(s.name) && !teamRefuses(p, s.name) && !choices.some((c) => c.server === s.name) && !s.default_on);
+}
+
 /** "Your Claude settings", "acme/web's .mcp.json", "Your Claude settings for acme/web". */
 export function whereWord(s: OwnServer): string {
   if (s.scope === "account") return "Your Claude account";
@@ -119,8 +138,8 @@ export function transportWord(t: McpTransport, machineWord = "machine"): string 
 }
 
 /** "2 of 5 tools run without asking". */
-export function toolsWord(s: OwnServer): string {
-  if (s.scope === "account") return "each tool asks you first";
+export function toolsWord(s: OwnServer, chosen = false): string {
+  if (s.scope === "account" || (asksForAll(s) && !chosen)) return "each tool asks you first";
   if (!s.listed) return s.transport === "stdio" ? "its tools are listed at its next check" : "each tool asks you first";
   const free = s.tools.filter((t) => t.read_only && !t.destructive).length;
   const n = s.tools.length;

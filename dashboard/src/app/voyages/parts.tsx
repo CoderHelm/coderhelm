@@ -186,10 +186,10 @@ export function Chip({ tone = "neutral", icon, children, testId, title }: { tone
   );
 }
 
-/** "Dana's MacBook" from "Dana Ortiz": the machine a person runs items on. */
+/** "Dana's machine" from "Dana Ortiz": the machine a person runs items on. */
 export function machineName(person?: string): string {
   const first = (person || "").trim().split(/\s+/)[0];
-  return first ? `${first}’s MacBook` : "Their machine";
+  return first ? `${first}’s machine` : "Their machine";
 }
 
 /** Where an item runs, as a kind and the words for it. */

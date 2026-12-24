@@ -8,6 +8,7 @@
 // other endpoints (lib/foryou-sources.ts) as "Needs you now" and says the
 // rest isn't served yet.
 
+import type { RunPlace } from "./run-place";
 import { ApiError, request } from "@/lib/api";
 import { countTurns } from "@/lib/foryou-turns";
 import { looksLikeForYou, normalizeForYou, normalizeStuck } from "@/lib/foryou-shape";
@@ -207,6 +208,8 @@ export interface Work {
   /** Set while it waits to start (an older server sends none). */
   waiting_for?: WaitingFor | null;
   waiting_on_you: boolean;
+  /** Where it runs, once that is decided (an older server sends none). */
+  place?: RunPlace | null;
   plan_first: boolean;
   owner: string;
   delegate: string;

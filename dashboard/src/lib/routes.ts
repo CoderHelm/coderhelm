@@ -50,6 +50,7 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/reviewer/pr": { label: "Pull request", parent: "/reviewer", detail: true, description: "One pull request's reviews over time, and whether its merge check passes." },
   "/reviewer/session": { label: "Review session", parent: "/reviewer", detail: true, description: "One review session: what the reviewer read, what it found and the verdict it gave." },
   "/reviewer/stale": { label: "Stale PRs", tab: "Stale pull requests", description: "Pull requests nobody has worked on for a while: which are marked stale and when each closes, what was closed, what is exempt, and the settings." },
+  "/reviewer/risk": { label: "Risk", tab: "Approval by risk", description: "How risky each pull request is and why, what your policy would have approved beside what people did, and each repository's setting." },
   "/reviewer/config": { label: "Settings", parent: "/reviewer", tab: "Reviewer settings", description: "How the reviewer works: which pull requests it reviews, what it checks and when it blocks a merge." },
 
   "/tests": { label: "Tests", description: "The test suites CoderHelm runs against your apps, and how each one did on its last run." },
@@ -118,6 +119,7 @@ export const ROUTES: Record<string, RouteInfo> = {
 
   "/settings": { label: "Settings", description: "Settings for your team: members, repositories, integrations, models, security and more." },
   "/settings/notifications": { label: "Notifications", parent: "/settings", description: "Where and when CoderHelm tells you about your runs, each channel's last delivery, quiet hours, the daily digest, and which emails you get. Yours alone." },
+  "/settings/pull-requests": { label: "Pull requests", parent: "/settings", description: "What CoderHelm does by itself on the pull requests you open: get each one ready to merge, or leave them to you." },
   "/settings/security": { label: "Security", parent: "/settings", description: "Your password and two step sign in: change them, and see how you sign in to this team." },
   "/settings/team": { label: "Members and roles", parent: "/settings", description: "Who is on the team, their roles and what each role may do." },
   "/settings/connected-apps": { label: "AI tools", parent: "/knowledge", description: "The AI tools you connected to CoderHelm, such as Claude, Cursor and VS Code: this page moved to AI tools." },

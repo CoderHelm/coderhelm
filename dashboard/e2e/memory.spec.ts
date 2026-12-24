@@ -108,7 +108,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     if (p === "/api/memories/proposals") return json(route, { proposals: [], waiting: 0, can_decide: db.role === "admin" });
     if (p === "/api/memories/preview") {
       const pinned = db.mems.filter((m) => m.pinned).map(toItem);
-      const recalled = /coupon|price/i.test(body?.text ?? "") ? [{ memory: toItem(db.mems.find((m) => m.id === "m2")!), score: 0.06 }] : [];
+      const recalled = /coupon|price/i.test(body?.text ?? "") ? [{ memory: toItem(db.mems.find((m) => m.id === "m2")!), score: 0.06, similarity: 0.72 }] : [];
       return json(route, { pinned, recalled });
     }
     if (p === "/api/memories" && method === "GET") {
@@ -315,7 +315,7 @@ test("try it shows what a ticket would bring along", async ({ page }) => {
   const section = page.getByRole("region", { name: "What would it remember for a ticket?" }).or(page.locator("section[aria-labelledby=try-heading]"));
   await expect(section).toContainText("Pinned, so always included");
   await expect(section).toContainText("pricing service");
-  await expect(section).toContainText("match 75%");
+  await expect(section).toContainText("match 72%");
   await page.getByLabel("Describe a ticket, the way someone would write it").fill("Rename the footer link");
   await page.getByRole("button", { name: "Show what it would remember" }).click();
   await expect(section).toContainText("Pinned, so always included");

@@ -3,6 +3,7 @@ import { ALERT_ID, REVIEW_SK, SESSION_ID, SUPPORT_TICKET_ID, TEST_ID, TEST_RUN_K
 import {
   ARN, BRANCH, EMAIL, FILE, FILE_2, iso, LOG_GROUP, LONG_URL, MARKDOWN, NOTES, ORG, PR_URL, REPO, REPO_2, SENTENCE, SHA, TICKET, TITLE, TOKEN,
 } from "./long";
+import { keepReadyOff } from "../keep-ready-data";
 
 // The reviewer, tests, alerts, support and skills parts of the invented
 // backend, with long strings in every free-text field.
@@ -326,6 +327,7 @@ export const reviewData: Handler = ({ method, path, url }) => {
     return { prs: Array.from({ length: 4 }, (_, i) => ({ number: 12345 + i, title: `${TITLE} ${TOKEN}`, author: "dana-developer-with-a-long-login", draft: i === 3, updated_at: iso(30 + i) })) };
   }
   if (path === "/api/reviewer/live") return { prs: Array.from({ length: 6 }, (_, i) => livePr(i)) };
+  if (keepReadyOff(path)) return keepReadyOff(path);
   if (path === "/api/reviewer/gate") {
     return {
       repo: url.searchParams.get("repo") ?? REPO, pr_number: Number(url.searchParams.get("pr") ?? 12345), pr_title: TITLE,

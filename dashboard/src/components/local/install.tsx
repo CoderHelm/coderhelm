@@ -271,7 +271,7 @@ const INTENTS: Group[] = [
     title: "Watch",
     cmds: [
       { cmd: "coderhelm attach", does: "Follow a run live and talk to it; with no run named, pick one. Ctrl-C leaves and the run goes on." },
-      { cmd: "coderhelm watch", does: "Every run on this machine, live." },
+      { cmd: "coderhelm watch", does: "Every run of yours, live, on one screen. Press ? there for its keys." },
       { cmd: "coderhelm logs <ticket> -f", does: "One run's log, followed while it runs." },
       { cmd: "coderhelm runs", does: "What runs here, what waits for your yes, and your team's runs." },
     ],

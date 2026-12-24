@@ -24,7 +24,9 @@ export function SaveTemplateDialog({
 
   useEffect(() => {
     if (open) setForm({ title: (plan.title ?? "") + " template", description: plan.description ?? "", category: "", tags: "" });
-  }, [open, plan.title, plan.description]);
+    // Only when it opens: a refresh of the page must not clear what was typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const save = async () => {
     if (!form.title.trim()) return;

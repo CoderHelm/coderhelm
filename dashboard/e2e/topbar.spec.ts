@@ -21,7 +21,7 @@ async function noSidewaysScroll(page: Page) {
 }
 
 test("every page has exactly one top bar and exactly one heading", async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000); // every page, one after another: minutes on a slow machine
   await mockDemoApi(page);
   const problems: string[] = [];
   for (const path of Object.keys(ROUTES)) {

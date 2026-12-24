@@ -23,6 +23,7 @@ import { Ico, Pill } from "./parts";
 
 function askLine(a: Ask): { verb: string; what: string } {
   if (a.kind === "command") return { verb: "Claude wants to run", what: a.subject };
+  if (a.kind === "setup") return { verb: "Your setup command would run outside the sandbox:", what: a.subject };
   if (a.kind === "tool") {
     const head = a.subject.split(" ")[0] ?? a.subject;
     const [server, tool] = head.split("/");

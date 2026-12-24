@@ -17,6 +17,7 @@ import { itemRunOnWords } from "@/lib/voyage-hands";
 import { Chip, ItemStatePill, RunPlaceChip, SIZE_LABEL } from "../parts";
 import { WithCode } from "./overview";
 import { clock, onDay } from "./words";
+import { RunPlaceChip as WhereItRuns } from "@/components/run-place";
 
 // One item beside the voyage page: where it is (plan, code, check, review,
 // merge), what done means, the spec's own words, what it touches, its order
@@ -217,7 +218,7 @@ export function ItemPanel({
             <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
               <dt className="text-fg-muted">Who</dt>
               <dd className="min-w-0 text-fg [overflow-wrap:anywhere]" data-testid="item-who">
-                {it?.runner ? <RunPlaceChip runner={it.runner} pill /> : <span>{detail.who}</span>} {detail.who_why}
+                {it?.run_id && v.run_places?.[it.run_id] ? <WhereItRuns place={v.run_places[it.run_id]} /> : it?.runner ? <RunPlaceChip runner={it.runner} pill /> : <span>{detail.who}</span>} {detail.who_why}
               </dd>
               <dt className="text-fg-muted">Size</dt>
               <dd className="min-w-0 text-fg">{detail.size_text}</dd>

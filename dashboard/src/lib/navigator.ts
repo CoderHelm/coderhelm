@@ -5,6 +5,7 @@
 // that answer and the words the page builds from it. Nothing here guesses: a
 // field the server leaves out is unknown, and the page says so.
 
+import type { RunPlace } from "./run-place";
 import { waited } from "./foryou";
 
 /** Where a ticket is, derived on the server from its runs, plan and pull requests. */
@@ -74,6 +75,8 @@ export interface CourseItem {
   run?: { id: string; state: string; step?: number | null; steps_total?: number | null } | null;
   /** Local runs where its run runs, a person's machine or the cloud. */
   runs_on?: { executor: "local" | "cloud"; machine_name?: string | null; person_name?: string | null; task?: number | null; of?: number | null; offline?: boolean } | null;
+  /** The same, in the viewer's own terms ("your Mac"); an older server sends none. */
+  place?: RunPlace | null;
   /** `state` is open, draft, merged or closed; `review` none, requested, approved or changes_requested; `checks` none, pending, passing or failing. */
   pr?: { number: number; repo: string; state: string; review?: string | null; checks?: string | null; url?: string | null } | null;
   /** Deploy state per environment ("staging", "production"). */
@@ -84,6 +87,13 @@ export interface CourseItem {
   for_person?: string | null;
   /** What the app map says the ticket touches ("Checkout journey", "Orders API"). */
   touches?: string[] | null;
+}
+
+/** Where the ticket's run runs. An older server sends only the machine or the cloud, without the person looking. */
+export function itemPlace(i: Pick<CourseItem, "place" | "runs_on">): RunPlace | null {
+  if (i.place !== undefined) return i.place;
+  const r = i.runs_on;
+  return r ? { place: r.executor, step: "coding", person_name: r.person_name ?? "", waits: r.executor === "local" && !!r.offline } : null;
 }
 
 export interface Wave {

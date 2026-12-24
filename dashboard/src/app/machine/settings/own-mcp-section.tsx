@@ -4,8 +4,10 @@
 // connectors of the person's Claude account (claude.ai), the MCP servers they
 // set up in Claude Code on this machine, and the servers a repository brings in
 // its .mcp.json. Each is on or off for runs on this machine, with why. On by
-// default for connectors and the common, safe servers; off for servers that can
-// write to live systems. Tools marked read only run; every other tool asks first.
+// default for everything the person set up; off for a repository's server they
+// never approved and for production settings. Tools marked read only run; every
+// other tool asks first, and so does each tool of a live system (mail, a
+// database) until the person turns it on themselves.
 // The runner reports names and tool annotations only: commands, URLs,
 // headers and keys stay on the machine.
 
@@ -15,7 +17,7 @@ import { SettingsRow, Switch } from "@/components/settings";
 import { Code } from "@/components/settings/code";
 import { linkButton } from "@/components/ui";
 import type { LocalRunsPolicy, Machine, PersonSettings } from "@/lib/local-runs";
-import { decide, groupOf, groupTitle, MCP_GROUPS, OWN_MCP_DEFAULT, serversByName, shownName, teamRefuses, toolsWord, transportWord, whereWord, type McpChoice, type McpGroup, type OwnMcpPolicy, type OwnServer } from "@/lib/own-mcp";
+import { asksForAll, decide, groupOf, groupTitle, MCP_GROUPS, OWN_MCP_DEFAULT, serversByName, shownName, stateWord, teamRefuses, toolsWord, transportWord, wentOff, whereWord, type McpChoice, type McpGroup, type OwnMcpPolicy, type OwnServer } from "@/lib/own-mcp";
 
 /** What each group is, in a line. */
 function groupNote(g: McpGroup, verb: string): string {
@@ -41,11 +43,15 @@ export function OwnMcpSection({
   const verb = machine.os === "macos" ? "Mac" : "machine";
   const choices: McpChoice[] = s.mcp?.[machine.device_id] ?? [];
   const servers = serversByName(machine.own_mcp);
+  const off = team.on ? wentOff(machine.own_mcp, s.mcp_were_on?.[machine.device_id], choices, team) : [];
   const setChoices = (next: McpChoice[], what: string) => {
     const mcp = { ...(s.mcp ?? {}) };
     if (next.length) mcp[machine.device_id] = next;
     else delete mcp[machine.device_id];
-    onSave({ ...s, mcp }, what);
+    // A choice for a server ends the note that it went off.
+    const { [machine.device_id]: were, ...others } = s.mcp_were_on ?? {};
+    const left = (were ?? []).filter((n) => n !== what);
+    onSave({ ...s, mcp, ...(s.mcp_were_on ? { mcp_were_on: left.length ? { ...others, [machine.device_id]: left } : others } : {}) }, what);
   };
   const choose = (server: string, on: boolean | null) =>
     setChoices(on === null ? choices.filter((c) => c.server !== server) : [...choices.filter((c) => c.server !== server), { server, on }], server);
@@ -56,7 +62,7 @@ export function OwnMcpSection({
         Use my MCP servers
       </h2>
       <p className="mt-1 max-w-prose text-sm text-fg-muted">
-        Runs on this {verb} can use the connectors on your Claude account and the MCP servers you set up in Claude Code. Tools marked read only run; every other tool asks you first.
+        Runs on this {verb} use the connectors on your Claude account and the MCP servers you set up in Claude Code. Tools marked read only run; every other tool asks you first. Mail, chat, payment, cloud and database servers ask for each tool.
       </p>
       <div className="mt-3 min-w-0 divide-y divide-line rounded-lg border border-line bg-surface">
         {!team.on ? (
@@ -74,7 +80,25 @@ export function OwnMcpSection({
             No connectors on your Claude account and no MCP servers in your Claude Code settings on this {verb}. Add a connector at claude.ai, or a server with <Code>claude mcp add</Code>, and it shows here within 10 minutes.
           </p>
         ) : (
-          MCP_GROUPS.map((g) => <McpGroupRows key={g} group={g} servers={servers.filter((x) => groupOf(x) === g)} verb={verb} choices={choices} team={team} saving={saving} choose={choose} />)
+          <>
+            {off.length > 0 && (
+              <div className="px-4 py-4">
+                <Callout variant="warning" title={off.length === 1 ? "1 server that was on is off now" : `${off.length} servers that were on are off now`} live={false} testId="own-mcp-went-off">
+                  <ul className="space-y-2 text-fg-secondary">
+                    {off.map((x) => (
+                      <li key={x.name}>
+                        <span className="font-medium text-fg">{shownName(x)}</span> ({whereWord(x)}): {x.why}.{" "}
+                        <button type="button" className={linkButton} disabled={saving} onClick={() => choose(x.name, true)}>
+                          Turn on {shownName(x)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </Callout>
+              </div>
+            )}
+            {MCP_GROUPS.map((g) => <McpGroupRows key={g} group={g} servers={servers.filter((x) => groupOf(x) === g)} verb={verb} choices={choices} team={team} saving={saving} choose={choose} />)}
+          </>
         )}
         <p className="px-4 py-3 text-xs text-fg-muted" data-testid="own-mcp-never">
           Each server runs with your own settings and sign-ins on this {verb}; its keys and addresses never reach CoderHelm. A run that used one says so on its page and in the pull request, since the cloud and the reviewer can&rsquo;t call it. The same switches in a terminal: <Code>coderhelm settings mcp</Code>.
@@ -118,25 +142,35 @@ function McpGroupRows({
           {servers.map((srv) => {
             const d = decide(srv, choices, team);
             const refused = teamRefuses(team, srv.name);
-            const differs = d.chosen && d.on !== srv.default_on;
+            const asks = asksForAll(srv);
+            const differs = d.chosen && (d.on !== srv.default_on || (d.on && asks));
+            const state = d.on ? stateWord(srv) : null;
             return (
               <SettingsRow
                 key={srv.name}
                 layout="toggle"
                 label={shownName(srv)}
                 testId="own-mcp-server"
-                help={srv.scope === "account" ? `${whereWord(srv)} · ${toolsWord(srv)}` : `${whereWord(srv)} · ${transportWord(srv.transport, verb)} · ${toolsWord(srv)}`}
+                help={srv.scope === "account" ? `${whereWord(srv)} · ${toolsWord(srv)}` : `${whereWord(srv)} · ${transportWord(srv.transport, verb)} · ${toolsWord(srv, d.chosen && d.on)}`}
                 control={(ids) => (
                   <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={d.on} disabled={!!refused || saving} onChange={(v) => choose(srv.name, v)} />
                 )}
               >
                 <p className="text-xs text-fg-secondary" data-testid="own-mcp-why">
-                  <span className="font-medium text-fg">{d.on ? "On" : "Off"}:</span> {d.why}.
+                  <span className="font-medium text-fg">{d.on ? "On" : "Off"}:</span> {d.why}.{state && ` ${state}`}
+                  {asks && d.on && !d.chosen && srv.tools.some((t) => t.read_only) && (
+                    <>
+                      {" "}
+                      <button type="button" className={linkButton} disabled={saving} onClick={() => choose(srv.name, true)}>
+                        Let its read only tools run
+                      </button>
+                    </>
+                  )}
                   {differs && (
                     <>
                       {" "}
                       <button type="button" className={linkButton} disabled={saving} onClick={() => choose(srv.name, null)}>
-                        Back to the default ({srv.default_on ? "on" : "off"})
+                        Back to the default ({asks ? "each tool asks" : srv.default_on ? "on" : "off"})
                       </button>
                     </>
                   )}

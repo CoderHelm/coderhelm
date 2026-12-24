@@ -4,13 +4,13 @@
 // page, or on a phone a list by stage with the work in progress open. Titles
 // are always whole.
 
-import { Segments, WhereChip } from "@/components/local/parts";
+import { Segments } from "@/components/local/parts";
 import Link from "next/link";
 import { memo, useState, type ReactNode } from "react";
 import { buttonClass, focusRing } from "@/components/ui";
 import { ChevronRightIcon } from "@/components/icons";
 import { InlineCode } from "@/components/inline-code";
-import { inShort, waitingOn, type CourseItem } from "@/lib/navigator";
+import { inShort, itemPlace, waitingOn, type CourseItem } from "@/lib/navigator";
 import { assignedToYou } from "@/lib/ticket-words";
 import { waitingFor, waitingOnOrder } from "@/lib/start";
 import { forPersonWords, groupsOf, type Group, type Filter, type Show } from "@/lib/navigator-plan";
@@ -18,6 +18,7 @@ import { itemLink, type Where } from "./parts";
 import { ReadinessChip } from "./readiness";
 import type { ReadyTicket } from "@/lib/readiness";
 import { placeWords, type GiveQueue, type QueueEntry } from "@/lib/give-all";
+import { RunPlaceChip } from "@/components/run-place";
 
 /** Cards a column starts with, and more once a filter has narrowed the list. */
 const FIRST = 6;
@@ -161,7 +162,7 @@ export const TicketCard = memo(function TicketCard({ item, mine = false, where, 
         {ready?.plan?.kind === "attached" && <span data-testid="navigator-plan-version">Plan v{ready.plan.version}</span>}
         {!(mine && who.kind === "person") && <span className={who.kind === "coderhelm" ? "text-accent" : "[overflow-wrap:anywhere]"}>{who.kind === "coderhelm" ? "CoderHelm" : who.kind === "nobody" ? "Nobody yet" : who.name || "A person"}</span>}
       </span>
-      {item.runs_on && <RunsOn r={item.runs_on} />}
+      {item.runs_on && <RunsOn r={item.runs_on} place={itemPlace(item)} />}
       {(stuck || late || noplan || person || verdict) && (
         <span className="mt-1.5 flex flex-wrap gap-1.5">
           {verdict && <ReadinessChip r={verdict} withReason={false} />}
@@ -261,11 +262,11 @@ function StageList({ groups, openAll, ...rest }: { groups: Group[]; openAll: boo
 }
 
 /** Where its run runs: a laptop badge with the machine's name, or the cloud, with progress. */
-function RunsOn({ r }: { r: NonNullable<CourseItem["runs_on"]> }) {
+function RunsOn({ r, place }: { r: NonNullable<CourseItem["runs_on"]>; place: CourseItem["place"] }) {
   return (
     <span className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-muted" data-testid="navigator-runs-on" data-place={r.executor}>
-      <WhereChip place={r.executor} label={r.executor === "local" ? r.machine_name || `${r.person_name ?? "A person"}'s machine` : "CoderHelm cloud"} />
-      {r.offline && <span className="text-warn-strong">Offline</span>}
+      <RunPlaceChip place={place} />
+      {r.offline && !place?.waits && <span className="text-warn-strong">Offline</span>}
       {r.task && r.of ? (
         <>
           <Segments done={r.task - 1} of={r.of} />

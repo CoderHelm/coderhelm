@@ -39,7 +39,9 @@ function aRun(over: Record<string, unknown> = {}) {
   };
 }
 
-async function mockApi(page: Page, openspec: Record<string, string> | null, run: Record<string, unknown> = aRun()) {
+/** `failures`: how many times reading the plan fails first (a server error). */
+async function mockApi(page: Page, openspec: Record<string, string> | null, run: Record<string, unknown> = aRun(), failures = 0) {
+  const reads = { plan: 0 };
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
@@ -53,6 +55,7 @@ async function mockApi(page: Page, openspec: Record<string, string> | null, run:
     if (p === "/api/agents/approvals") return json(route, { approvals: [], can: { approve: false, always: false } });
     if (p === "/api/skills/asks") return json(route, { asks: [] });
     if (p === "/api/runs/01RUNP") return json(route, run);
+    if (p === "/api/runs/01RUNP/openspec" && ++reads.plan <= failures) return json(route, { error: "Try again." }, 500);
     if (p === "/api/runs/01RUNP/openspec") return openspec ? json(route, openspec) : json(route, { error: "No plan." }, 404);
     if (p === "/api/runs/01RUNP/traces") return json(route, { traces: [] });
     if (p === "/api/runs/01RUNP/agent-log") return json(route, { passes: [], live_events: [] });
@@ -60,6 +63,7 @@ async function mockApi(page: Page, openspec: Record<string, string> | null, run:
     if (p === "/api/runs/01RUNP/activity") return json(route, { entries: [], earlier: null, total: 0 });
     return json(route, { error: `Not mocked: ${p}` }, 404);
   });
+  return reads;
 }
 
 async function noSideScroll(page: Page) {
@@ -126,6 +130,28 @@ test.describe("the run's Plan tab", () => {
     await expect(page).toHaveURL(/tab=overview/);
     await expect(page.getByTestId("run-tab-overview")).toBeVisible();
     await expect(page.getByTestId("run-tab-plan")).toHaveCount(0);
+  });
+
+  test("a finished run's plan that fails to load once is read again, without a reload", async ({ page }) => {
+    const reads = await mockApi(page, PLAN, aRun(), 1);
+    await page.goto("/runs/detail?id=01RUNP&tab=plan");
+    await expect(page.getByTestId("run-tab-plan")).toContainText("The receipt has no order total.");
+    expect(reads.plan).toBe(2);
+  });
+
+  test("a plan that keeps failing says so on its tab, and Try again reads it", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const reads = await mockApi(page, PLAN, aRun(), 3);
+    await page.goto("/runs/detail?id=01RUNP&tab=plan");
+    const failed = page.getByTestId("plan-failed");
+    await expect(failed).toContainText("The plan didn’t load", { timeout: 15_000 });
+    expect(reads.plan).toBe(3);
+    await shot(page, "plan-failed-1440");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await noSideScroll(page);
+    await shot(page, "plan-failed-390");
+    await failed.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByTestId("run-tab-plan")).toContainText("The receipt has no order total.");
   });
 
   test("a run with no plan has no Plan tab, and a link to it shows the Overview", async ({ page }) => {

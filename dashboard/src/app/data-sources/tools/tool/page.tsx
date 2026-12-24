@@ -141,7 +141,7 @@ function ToolPage() {
   };
 
   return (
-    <div className="max-w-3xl">
+    <div data-page="" className="max-w-3xl">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <PageHeader detail eyebrow="Team tool" title={tool.name} />

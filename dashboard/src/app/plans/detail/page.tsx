@@ -480,7 +480,7 @@ function PlanDetail() {
                   : undefined
             }
           >
-            <TaskChecklist planId={planId} tasks={tasks} planRepo={plan.repo} started={started} repos={repos} actions={actions} />
+            <TaskChecklist planId={planId} tasks={tasks} planRepo={plan.repo} started={started} repos={repos} actions={actions} places={plan.run_places} />
           </DocSection>
 
           <section id="spec" aria-labelledby="spec-heading" className="min-w-0 scroll-mt-8">

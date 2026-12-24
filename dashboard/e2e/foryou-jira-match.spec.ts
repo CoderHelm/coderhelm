@@ -93,7 +93,9 @@ test("Not me removes the match and says it won't come back", async ({ page }) =>
   await openForYou(page, "busy", DESKTOP, sent, { mutate: matchedBy("email") });
   await openAccounts(page);
   await page.getByTestId("fy-match-not-me").click();
-  expect(sent.filter((s) => s.path === "/api/foryou/link/jira/not-me").map((s) => JSON.parse(s.body ?? "{}"))).toEqual([{ account_id: "557058:dana0001" }]);
+  await expect
+    .poll(() => sent.filter((s) => s.path === "/api/foryou/link/jira/not-me").map((s) => JSON.parse(s.body ?? "{}")))
+    .toEqual([{ account_id: "557058:dana0001" }]);
   await expect(page.getByTestId("toast")).toContainText("won't match you to that Jira user again");
 });
 

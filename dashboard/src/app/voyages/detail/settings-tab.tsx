@@ -429,7 +429,9 @@ function TrackerDialog({ open, onOpenChange, tracker, onSave }: { open: boolean;
       setJira(!!tracker.jira);
       setGithub(!!tracker.github);
     }
-  }, [open, tracker.jira, tracker.github]);
+    // Only when it opens: a refresh of the page must not clear what was ticked.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   const row = (checked: boolean, on: (v: boolean) => void, label: string, help: ReactNode) => (
     <label className="flex items-start gap-2 text-sm">
       <input type="checkbox" checked={checked} onChange={(e) => on(e.target.checked)} className={`mt-0.5 h-4 w-4 shrink-0 accent-[var(--ch-accent-solid)] ${focusRing}`} />

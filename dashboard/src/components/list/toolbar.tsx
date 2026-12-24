@@ -68,9 +68,14 @@ export function ListToolbar({ search, status, repo, sort, filters, actions, onCl
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {search && <SearchField {...search} />}
         {status && <StatusToggles {...status} />}
-        {filters}
-        {showRepo && <RepoFilter {...repo} />}
-        {sort && <SortSelect {...sort} />}
+        {/* Together, so one of them never wraps to a line of its own. */}
+        {(filters || showRepo || sort) && (
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {filters}
+            {showRepo && <RepoFilter {...repo} />}
+            {sort && <SortSelect {...sort} />}
+          </div>
+        )}
         {/* The actions wrap as a group on a narrow phone instead of pushing past the edge. */}
         {actions && <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>

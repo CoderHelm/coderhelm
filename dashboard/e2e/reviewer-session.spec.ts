@@ -16,6 +16,7 @@ import {
   timeline,
   triggerLabel,
 } from "../src/app/reviewer/session/session";
+import { keepReadyOff } from "./keep-ready-data";
 
 // A review's session page: where a PR's "CoderHelm review" check links. Every
 // API call is answered here; nothing reaches a real backend.
@@ -204,6 +205,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       if (typeof answer === "number") return json(route, { error: "nope" }, answer);
       return json(route, answer);
     }
+    if (keepReadyOff(p)) return json(route, keepReadyOff(p));
     if (p === "/api/reviewer/gate" && db.gate) return json(route, db.gate);
     // The review a finished session posted: an approval with nothing to say.
     if (p === "/api/reviewer/review") {

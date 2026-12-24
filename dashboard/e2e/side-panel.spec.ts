@@ -224,3 +224,80 @@ test("a repository panel on a phone fills the screen", async ({ page }) => {
   expect(await panel.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
   await expectOnScreen(page, panel.getByRole("button", { name: "Done" }), "Done");
 });
+
+/** Opens a repository's connection while its saved values are still being read; `answer` lets the read finish. */
+async function openWhileReading(page: Page, path: string, button: RegExp) {
+  await mockSidePanelApi(page);
+  let answer = () => {};
+  const held = new Promise<void>((done) => (answer = done));
+  let hold = false;
+  await page.route(
+    (url) => url.pathname.endsWith(path),
+    async (route) => {
+      if (hold) await held;
+      await route.fallback();
+    },
+  );
+  await page.goto(`/settings/repos/?repo=${encodeURIComponent(`${ORG}/storefront-web`)}`);
+  const panel = page.getByTestId("repo-panel");
+  await expect(panel.getByRole("button", { name: button })).toBeVisible();
+  hold = true;
+  await panel.getByRole("button", { name: button }).click();
+  return { panel, answer };
+}
+
+for (const [what, path, button, label, typed] of [
+  ["staging content", "/staging-cms", /Change staging content/, "Staging dataset", "staging-two"],
+  ["preview access", "/preview-access", /Change preview access/, "Preview address (optional)", "https://pr-{pr}.preview.example.com"],
+] as const) {
+  test(`${what}: nothing can be typed until the saved values are read, then Escape asks`, async ({ page }) => {
+    const { panel, answer } = await openWhileReading(page, path, button);
+    await expect(panel.getByText("Loading…")).toBeVisible();
+    await expect(panel.getByRole("textbox")).toHaveCount(0);
+    answer();
+    const field = panel.getByLabel(label, { exact: true });
+    await field.fill(typed);
+    await page.keyboard.press("Escape");
+    await expect(panel.getByText("Discard your changes?")).toBeVisible();
+    await panel.getByRole("button", { name: "Keep editing" }).click();
+    await expect(field).toHaveValue(typed);
+  });
+
+  test(`${what}: a failed read says so and can be tried again`, async ({ page }) => {
+    await mockSidePanelApi(page);
+    let fail = true;
+    await page.route(
+      (url) => url.pathname.endsWith(path),
+      (route) => (fail ? route.fulfill({ status: 500, contentType: "application/json", body: "{}" }) : route.fallback()),
+    );
+    await page.goto(`/settings/repos/?repo=${encodeURIComponent(`${ORG}/storefront-web`)}`);
+    const panel = page.getByTestId("repo-panel");
+    await panel.getByRole("button", { name: new RegExp(`${what} for`) }).click();
+    await expect(panel.getByText("Nothing has changed.")).toBeVisible();
+    await expect(panel.getByRole("textbox")).toHaveCount(0);
+    fail = false;
+    await panel.getByRole("button", { name: "Try again" }).click();
+    await expect(panel.getByLabel(label, { exact: true })).toBeVisible();
+  });
+}
+
+test("Escape in the same moment as a keystroke still asks", async ({ page }) => {
+  await mockSidePanelApi(page);
+  await page.goto(`/settings/repos/?repo=${encodeURIComponent(`${ORG}/storefront-web`)}`);
+  const panel = page.getByTestId("repo-panel");
+  await panel.getByRole("button", { name: /Change staging content/ }).click();
+  const field = panel.getByLabel("Staging dataset", { exact: true });
+  await expect(field).toHaveValue("staging");
+  for (let i = 0; i < 10; i++) {
+    // Both events in one task: nothing gets to run between them.
+    await field.evaluate((el: HTMLInputElement) => {
+      el.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, `${el.value}x`);
+      el.dispatchEvent(new InputEvent("input", { bubbles: true }));
+      el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    await expect(panel.getByText("Discard your changes?")).toBeVisible();
+    await panel.getByRole("button", { name: "Keep editing" }).click();
+    await field.fill("staging");
+  }
+});

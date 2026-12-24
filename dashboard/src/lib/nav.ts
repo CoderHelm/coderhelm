@@ -109,6 +109,7 @@ export const NAV_SECTIONS: NavSection[] = [
     pages: [
       { href: "/reviewer", label: "Reviewer", need: ANY_CHANGE },
       { href: "/reviewer/stale", label: "Stale PRs", need: ANY_CHANGE },
+      { href: "/reviewer/risk", label: "Risk", need: ANY_CHANGE },
       { href: "/tests", label: "Tests", need: ANY_CHANGE },
       { href: "/releases", label: "Releases", need: "reviews" },
     ],

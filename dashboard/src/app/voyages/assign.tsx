@@ -367,7 +367,7 @@ export function AnswerPanel({
       footer={
         <>
           {standing !== true && accepted > 0 && (
-            <label className="mr-auto flex min-w-0 items-start gap-2 text-sm text-fg" data-testid="answer-always-row">
+            <label className="mr-auto flex min-w-0 items-start gap-2 text-sm text-fg max-sm:order-last" data-testid="answer-always-row">
               <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} className={`mt-0.5 h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`} data-testid="answer-always" />
               <span className="min-w-0">
                 Accept items teammates give me from now on
@@ -376,7 +376,7 @@ export function AnswerPanel({
             </label>
           )}
           <ModalCancel />
-          <button type="submit" disabled={busy || missing} className={buttonClass("primary", "md")} data-testid="answer-submit">
+          <button type="submit" disabled={busy || missing} className={`${buttonClass("primary", "md")} whitespace-nowrap`} data-testid="answer-submit">
             {busy ? "Sending…" : label}
           </button>
         </>

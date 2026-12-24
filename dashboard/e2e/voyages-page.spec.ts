@@ -286,6 +286,22 @@ test.describe("settings", () => {
     expect(posted(db, "/archive")).toHaveLength(1);
   });
 
+  test("ticks in the tickets dialog stay when the voyage is read again", async ({ page }) => {
+    await page.clock.install();
+    const db = await open(page, "on_track", `${PAGE}&tab=settings`);
+    await page.getByTestId("tracker-change").click();
+    const github = page.getByTestId("tracker-dialog").getByRole("checkbox", { name: /GitHub issues/ });
+    const jira = page.getByTestId("tracker-dialog").getByRole("checkbox", { name: /Jira/ });
+    await expect(jira).toBeChecked();
+    await github.check();
+    // A teammate turns Jira off and renames the voyage; the page reads it again.
+    db.voyage = { ...db.voyage, title: "Checkout, renamed", settings: { ...db.voyage.settings, tracker: { ...db.voyage.settings.tracker, jira: false } } };
+    await page.clock.fastForward(31_000);
+    await expect(page.locator("h1")).toContainText("Checkout, renamed");
+    await expect(github).toBeChecked();
+    await expect(jira).toBeChecked();
+  });
+
   test("abandon shows what was undone", async ({ page }) => {
     const db = await open(page, "on_track", `${PAGE}&tab=settings`);
     await page.getByTestId("abandon").click();

@@ -154,7 +154,7 @@ function Row({ r, elsewhere = false, onChanged }: { r: LocalForYouRun; elsewhere
         </>
       ) : (
         <span className="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
-          {elsewhere && <WhereChip place={r.executor} label={r.executor === "cloud" ? "CoderHelm cloud" : r.machine_name ?? "A machine"} />}
+          {elsewhere && <WhereChip place={r.executor} label={r.executor === "cloud" ? "Cloud" : r.machine_name ?? "A machine"} />}
           <Segments done={Math.max(0, r.task - 1)} of={r.of} />
           <span className="tabular-nums text-fg-secondary">{r.task} of {r.of}</span>
           {!elsewhere && <span>{r.line}</span>}

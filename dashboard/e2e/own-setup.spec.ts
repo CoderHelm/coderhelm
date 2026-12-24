@@ -153,6 +153,67 @@ test.describe("Use my setup, for the person", () => {
     expect(lastSettings(db).setup.dev_mac["acme/web"].skills).toContain("plugin:acme-tools:frontend-review");
   });
 
+  const BY_DEFAULT = { ...INVENTORY, by_default: true, skills: [...INVENTORY.skills, { id: "user:release-notes", name: "release-notes", source: "~/.claude/skills" }] };
+
+  test("the person's own items are on for every repo until turned off", async ({ page }) => {
+    const db = await open(page, { setup: BY_DEFAULT });
+    const section = page.getByTestId("own-setup");
+    await expect(section).toContainText("Runs on this Mac use your own skills, helper agents, CLAUDE.md and tool versions.");
+    // Their own three and no plugin's; a refused one can't be turned on.
+    const skills = section.getByTestId("own-skill");
+    await expect(skills).toHaveCount(3);
+    await expect(skills.nth(0).getByRole("switch")).toBeChecked();
+    await expect(skills.nth(1)).toContainText("Not offered: it runs shell commands when it loads");
+    await expect(section.getByTestId("own-agent").getByRole("switch")).toBeChecked();
+    await expect(section.getByTestId("own-claude-md").getByRole("switch")).toBeChecked();
+    await expect(section.getByTestId("own-hosts")).toHaveCount(0);
+    await expect(page.getByTestId("own-setup-sent")).toContainText("never the files");
+    await shot(page, "own-setup-every-repo");
+    if (process.env.MCP_SHOTS_DIR) {
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await partShot(page, "own-setup", `${process.env.MCP_SHOTS_DIR}/use-my-setup-desktop.png`);
+    }
+
+    await skills.nth(2).getByRole("switch").click();
+    await expect.poll(() => lastSettings(db)?.setup_off?.dev_mac?.skill_ids).toEqual(["user:release-notes"]);
+    await section.getByTestId("own-toolchains").getByRole("switch").click();
+    await expect.poll(() => lastSettings(db)?.setup_off?.dev_mac?.toolchains).toBe(true);
+    // What acme/web has saved is as it was.
+    expect(lastSettings(db).setup.dev_mac["acme/web"].skills).toEqual(["user:acme-migrations"]);
+  });
+
+  test("a repo with nothing saved starts from the same items, and can go back to them", async ({ page }) => {
+    const db = await open(page, { setup: BY_DEFAULT, settings: { setup_off: { dev_mac: { skill_ids: ["user:release-notes"] } }, setup: {} } });
+    const section = page.getByTestId("own-setup");
+    await section.getByRole("combobox", { name: "Repo" }).click();
+    await page.getByRole("option", { name: "acme/api" }).click();
+    await expect(section).toContainText("The same as every repo for acme/api on this Mac.");
+    const notes = section.getByTestId("own-skill").filter({ hasText: "release-notes" });
+    await expect(notes).toContainText("Off for every repo");
+    await expect(notes.getByRole("switch")).toBeDisabled();
+
+    // Turning one thing off keeps the rest on.
+    await section.getByTestId("own-claude-md").getByRole("switch").click();
+    await expect.poll(() => lastSettings(db)?.setup?.dev_mac?.["acme/api"]).toEqual({ skills: ["user:acme-migrations"], agents: ["user:db-explainer"], claude_md: false, toolchain_install: true });
+    await expect(section).toContainText("Your choice for acme/api on this Mac.");
+    await section.getByTestId("own-setup-same").click();
+    await expect.poll(() => Object.keys(lastSettings(db)?.setup?.dev_mac ?? { x: 1 })).toEqual([]);
+  });
+
+  test("picks saved before the defaults show together with them, and a change is the whole choice", async ({ page }) => {
+    const db = await open(page, { setup: BY_DEFAULT, settings: { setup: { dev_mac: { "acme/api": { skills: ["plugin:acme-tools:frontend-review"], adds: true } } } } });
+    const section = page.getByTestId("own-setup");
+    await section.getByRole("combobox", { name: "Repo" }).click();
+    await page.getByRole("option", { name: "acme/api" }).click();
+    await expect(section).toContainText("The same as every repo for acme/api on this Mac.");
+    await expect(section.getByTestId("own-agent").getByRole("switch")).toBeChecked();
+    await section.getByTestId("own-agent").getByRole("switch").click();
+    await expect.poll(() => lastSettings(db)?.setup?.dev_mac?.["acme/api"]?.agents).toEqual([]);
+    const saved = lastSettings(db).setup.dev_mac["acme/api"];
+    expect(saved.skills).toEqual(["plugin:acme-tools:frontend-review", "user:acme-migrations", "user:release-notes"]);
+    expect(saved.adds).toBeUndefined();
+  });
+
   test("private hosts come from the team's list; what is never used is said", async ({ page }) => {
     const db = await open(page);
     const hosts = page.getByTestId("own-hosts");

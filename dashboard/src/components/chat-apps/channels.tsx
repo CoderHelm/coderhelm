@@ -84,7 +84,7 @@ export function ChatChannels({ platform }: { platform: ChatPlatform }) {
                 </span>
                 <Switch checked={c.on} disabled={saving === c.id} onChange={(on) => void save(c, { on })} label={`Listen in ${c.name}`} />
               </div>
-              <div className="min-w-0 sm:w-72">
+              <div className="flex min-w-0 sm:w-72">
                 <Select
                   className="w-full"
                   value={c.repo}

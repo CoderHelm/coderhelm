@@ -10,6 +10,7 @@
 // An older server has none of these routes: the drawer then shows neither
 // section.
 
+import type { RunPlace } from "./run-place";
 import { ApiError, request } from "@/lib/api";
 
 export interface TicketComment {
@@ -32,6 +33,7 @@ export interface TicketRun {
   repo: string;
   pull_request: string | null;
   created_at: string;
+  place?: RunPlace | null;
 }
 
 export interface ApproachFile {

@@ -128,6 +128,17 @@ async function expectWellFormed(page: Page, dialog: Locator, label: string) {
   expect(scroll.bodyLocked, `${label}: the page behind is locked`).toBe(true);
 }
 
+/** The footer's controls never touch, side by side or stacked on a phone. A button with its own menu part counts as one. */
+async function expectButtonsApart(footer: Locator, label: string) {
+  const boxes = await footer.locator(":scope > div > *").evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ l: r.left, r: r.right, t: r.top, b: r.bottom })));
+  boxes.forEach((a, i) =>
+    boxes.slice(i + 1).forEach((b) => {
+      const gap = Math.max(b.l - a.r, a.l - b.r, b.t - a.b, a.t - b.b);
+      expect(gap, `${label}: space between the footer's buttons`).toBeGreaterThanOrEqual(8);
+    }),
+  );
+}
+
 for (const size of SIZES) {
   test.describe(`dialogs at ${size.width}x${size.height}`, () => {
     for (const d of DIALOGS) {
@@ -148,6 +159,7 @@ for (const size of SIZES) {
         const label = `${d.name} @${size.width}`;
         await expectReachable(page, primary, label);
         await expectWellFormed(page, dialog, label);
+        await expectButtonsApart(footer, label);
         // Scrolled to the end of a long body, the button is still there.
         await dialog.locator("[data-modal-body]").evaluate((el) => el.scrollTo(0, el.scrollHeight));
         await expectReachable(page, primary, `${label} (body scrolled)`);

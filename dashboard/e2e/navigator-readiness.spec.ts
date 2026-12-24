@@ -159,3 +159,30 @@ test("Needs a decision: one row per ticket, and a ticket that isn't ready is nev
   await expect(rows249).toHaveCount(1);
   await expect(rows249.getByTestId("navigator-also")).toContainText("Plan more");
 });
+
+test("opening the ready rules again waits for the saved ones before anything can be typed", async ({ page }) => {
+  await open(page);
+  let held: Promise<void> | null = null;
+  let answer = () => {};
+  await page.route(
+    (url) => url.pathname === "/api/navigator/ready-rules",
+    async (route) => {
+      await held;
+      await route.fulfill({ json: { rules: { require_criteria: true, require_estimate: false, require_owner: false, max_points: 5, max_parts: 3, jira_note: false }, can_edit: true } });
+    },
+  );
+  await page.getByTestId("navigator-ready-rules").click();
+  const sheet = page.getByTestId("ready-rules-sheet");
+  const points = sheet.getByTestId("rule-max_points");
+  await expect(points).toHaveValue("5");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  held = new Promise<void>((done) => (answer = done));
+  await page.getByTestId("navigator-ready-rules").click();
+  await expect(sheet).toBeVisible();
+  // A number typed over the last read's fields would be lost to the answer.
+  await expect(points).toHaveCount(0);
+  answer();
+  await points.fill("7");
+  await expect(points).toHaveValue("7");
+});

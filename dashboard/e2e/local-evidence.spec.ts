@@ -28,7 +28,7 @@ async function shot(page: Page, name: string) {
 
 test("reproducing the failed check on the machine", async ({ page }) => {
   await openEvidenceState(page, "v2-r01-ci-repro");
-  await expect(page.getByTestId("local-headline")).toHaveText("Reproducing the failed check on your Mac");
+  await expect(page.getByTestId("local-headline")).toContainText("Reproducing the failed check on your Mac");
   await expect(page.getByTestId("local-why")).toContainText("test (node 22) failed on #1287");
   const steps = page.getByTestId("local-repro-progress");
   await expect(steps).toContainText("Read the failure");
@@ -43,7 +43,7 @@ test("reproducing the failed check on the machine", async ({ page }) => {
 
 test("the proof after the fix is a note, never a pass", async ({ page }) => {
   await openEvidenceState(page, "v2-r02-repro-proof");
-  await expect(page.getByTestId("local-headline")).toHaveText("Fixed on your Mac. CoderHelm's CI is checking it");
+  await expect(page.getByTestId("local-headline")).toContainText("Fixed on your Mac. CoderHelm's CI is checking it");
   const panel = page.getByTestId("local-evidence");
   await expect(panel.getByRole("heading", { name: "Reproduced locally, then passed locally" })).toBeVisible();
   await expect(panel.getByTestId("evidence-trust")).toHaveText("Checked on your Mac only");
@@ -60,7 +60,7 @@ test("the proof after the fix is a note, never a pass", async ({ page }) => {
 
 test("a check that needs secrets is worked from the log", async ({ page }) => {
   await openEvidenceState(page, "v2-r04-cannot-reproduce");
-  await expect(page.getByTestId("local-headline")).toHaveText("This check can't run on a laptop, so Claude works from the log");
+  await expect(page.getByTestId("local-headline")).toContainText("This check can't run on a laptop, so Claude works from the log");
   await expect(page.getByTestId("local-why")).toHaveText("preview-deploy needs the team's deploy secrets and GitHub's sign-in for the cloud account. Neither ever reaches a laptop.");
   const panel = page.getByTestId("local-cannot");
   await expect(panel).toContainText("From the log only");

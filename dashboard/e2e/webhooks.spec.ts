@@ -239,6 +239,25 @@ test("an endpoint's page: test, reveal and rotate, resend and replay", async ({ 
   expect(typeof replay?.body?.since).toBe("string");
 });
 
+test("what is typed in Edit stays when the endpoint is read again", async ({ page }) => {
+  await mockApi(page);
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/api/webhooks/endpoints/ep_one", async (route) => {
+    if (route.request().method() === "PUT") await held;
+    await route.fallback();
+  });
+  await page.goto("/settings/webhooks/?endpoint=ep_one");
+  // Turning it off is still on its way when Edit opens.
+  await page.getByTestId("toggle-endpoint").click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const address = page.getByTestId("webhook-panel").getByLabel("Address");
+  await address.fill("https://hooks.example.com/new-address");
+  release();
+  await expect(page.getByTestId("toggle-endpoint")).toHaveText("Turn on");
+  await expect(address).toHaveValue("https://hooks.example.com/new-address");
+});
+
 test("turning a failing endpoint back on, and deleting one", async ({ page }) => {
   const db = await mockApi(page);
   await page.goto("/settings/webhooks/?endpoint=ep_two");

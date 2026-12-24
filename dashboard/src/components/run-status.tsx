@@ -87,6 +87,8 @@ const DRAFT_HELD: RunLook = { label: "PR held", tone: "waiting", group: "waiting
 /** The same, when GitHub refused every try to mark it ready. */
 const DRAFT_NOT_MARKED: RunLook = { label: "PR held", tone: "attention", group: "waiting" };
 /** The pull request is held because its CI fails: named so, never "Done". */
+/** Cancelled, while its work is still stopping (a few seconds; at most two minutes). */
+const CANCELLING: RunLook = { label: "Cancelling", tone: "waiting", live: true, group: "active" };
 const CI_FAILING: RunLook = { label: "CI failing", tone: "attention", group: "waiting" };
 /** Planned work is left on the run's pull request; its draft names each item with why it was deferred. */
 const STOPPED_UNFINISHED: RunLook = { label: "Finished, work deferred", tone: "attention", group: "waiting" };
@@ -137,8 +139,11 @@ export function RunStatusBadge({
   waitingOn,
   heldOn,
   pause,
+  cancelState,
 }: {
   status: string | null | undefined;
+  /** `cancel_state`: a cancel whose work is still stopping reads "Cancelling". */
+  cancelState?: string | null;
   unfinishedRound?: boolean;
   /** The run's `draft_hold.kind`, when its pull request is still a draft. */
   draftHold?: string | null;
@@ -149,7 +154,7 @@ export function RunStatusBadge({
   /** `waiting_on.pause.kind`, when the token limit holds the run. */
   pause?: string | null;
 }) {
-  const look = runPauseLook(status, pause) ?? (heldOn === "ci_failing"
+  const look = cancelState === "cancelling" ? CANCELLING : runPauseLook(status, pause) ?? (heldOn === "ci_failing"
     ? CI_FAILING
     : heldOn === "unfinished"
       ? STOPPED_UNFINISHED

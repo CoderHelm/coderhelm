@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { mockKnowledge, newBackend, source, type State } from "./knowledge-page-data";
+import { baseJson, mockKnowledge, newBackend, source, type State } from "./knowledge-page-data";
 
 // The knowledge base page: one status for the base, four tiles, a problems
 // banner only when something is wrong, Connections (how each source
@@ -149,6 +149,22 @@ test.describe("knowledge base page", () => {
     db.sources[0] = source({ items: 1000, failed_items: 0 });
     await expect.poll(() => db.calls.filter((c) => c.includes("/items")).length, { timeout: 10_000 }).toBeGreaterThan(reads);
     await expect(page.getByTestId("base-status")).toHaveText("Up to date");
+  });
+
+  test("what is typed in the settings stays when a sync reads the base again", async ({ page }) => {
+    const db = newBackend("first_sync");
+    await mockKnowledge(page, db);
+    let base = baseJson(db);
+    await page.route("**/api/knowledge/kb_dw/sources", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ base, sources: db.sources, uploads_working: false }) }));
+    await page.goto("/knowledge/base/?id=kb_dw");
+    await page.getByRole("button", { name: "More" }).first().click();
+    await page.getByRole("menuitem", { name: "Settings" }).click();
+    const about = page.getByTestId("base-form").getByRole("textbox", { name: /What's in it/ });
+    await about.fill("Runbooks for the on call engineer.");
+    // A teammate renames the base while it syncs.
+    base = { ...base, name: "Warehouse handbook", updated_at: new Date().toISOString() };
+    await expect(page.locator("h1")).toContainText("Warehouse handbook");
+    await expect(about).toHaveValue("Runbooks for the on call engineer.");
   });
 
   test("an empty base asks for one thing: add where its knowledge lives", async ({ page }) => {

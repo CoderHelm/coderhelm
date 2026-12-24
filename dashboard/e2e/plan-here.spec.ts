@@ -203,14 +203,15 @@ test("run page: a plan on the Mac shows where, in which folder, and ticks its ch
   await expect(prog).toContainText("Step 1 of 3");
   await expect(prog).toContainText("Read the ticket and the code");
   await expect(prog).toContainText("Running a command");
-  await expect(page.getByTestId("local-stats")).toContainText("3 min");
+  // The time is in the strip's line, not repeated in the stats.
+  await expect(page.getByTestId("local-strip-line")).toContainText("3 min");
   await expect(page.getByTestId("local-stats")).toContainText(/On your Claude plan\s*11K tokens/);
   await shot(page, "run-planning-on-mac-1280.png");
   // The machine reports more: the page moves by itself (no reload).
   db.local = runLocal({ state: "running", round: 0, rounds: [PLAN_ROUND], progress: planProgress(2) });
   await expect(prog).toContainText("Step 2 of 3", { timeout: 20_000 });
   await expect(page.getByTestId("local-stats")).toContainText(/On your Claude plan\s*22K tokens/);
-  await expect(page.getByTestId("local-stats")).toContainText("4 min");
+  await expect(page.getByTestId("local-strip-line")).toContainText("4 min");
   // The Agent log carries the machine's steps too.
   await page.goto("/runs/detail?id=run_412&tab=log");
   const steps = page.getByTestId("log-machine-steps");

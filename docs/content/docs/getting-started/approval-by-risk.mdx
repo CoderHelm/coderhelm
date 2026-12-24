@@ -1,0 +1,72 @@
+---
+title: Approval by risk
+description: CoderHelm rates how risky each pull request is, says why, and shows what your policy would approve without a person. It only watches until an admin turns approving on for a repository.
+---
+
+CoderHelm rates how risky each pull request is, at its exact commit, and says why. Your policy says which low risk ones may be approved without a person.
+
+**It starts by watching.** CoderHelm shows what your policy would have approved beside what people did, and posts nothing on GitHub. Approving for real is off until an admin turns it on for a repository.
+
+## See the ratings
+
+Open **Code review**, **Risk**. Each pull request shows its risk, what your policy would do and what people decided. **People disagreed** lists the ones your policy would have approved and a person asked to change, closed without merging, or reverted later. Read those before you let CoderHelm approve anything.
+
+A pull request's own page shows the same rating with every reason. It is also in [the API](/api) (`GET /api/prs/risk`) and the [MCP tools](/mcp) (`get_pr_risk`).
+
+## What the rating looks at
+
+| What | Raises the risk |
+| --- | --- |
+| What it touches | Sign in, secrets, payments, infrastructure, workflows, code owners, database changes, packages, deleted files, and code many others use |
+| Its size | More than 400 changed lines or 20 files. More than 1,500 lines or 60 files is high |
+| Its tests | Code that changes and adds nothing to a test, and tests that shrink |
+| Past reverts | A change to the same files that was reverted in the last 90 days |
+| What can't be read | A file GitHub doesn't show, or owners or history CoderHelm couldn't read |
+
+The rating is low only when nothing raises it. The title, description, labels, comments and commit messages are never part of it, so nothing written in a pull request can change its rating. No AI model decides it.
+
+## Set the policy
+
+Add `.coderhelm/approvals.yml` to the repository:
+
+```yaml
+# Which low risk pull requests may be approved without a person.
+max_lines: 100        # changed lines, lockfiles left out
+max_files: 5
+only:                 # every changed file must match one of these
+  - docs
+  - src/components/**
+never:                # none may match one of these
+  - src/components/checkout
+```
+
+Every line is optional. Without the file, the policy is up to 200 lines in 10 files, in any folder. A folder's name covers everything in it.
+
+CoderHelm reads the policy from the base branch, never from the pull request. A pull request that changes the policy is always high risk. If the file has a mistake in it, nothing is approved and the reason says what is wrong.
+
+## Let CoderHelm approve
+
+An admin chooses for each repository on the **Settings** tab of **Risk**:
+
+| Setting | What CoderHelm does |
+| --- | --- |
+| **Off** | Rates nothing |
+| **Watch only** | Rates and shows. This is the default |
+| **Approve** | Approves the low risk pull requests the policy allows, once their checks pass |
+
+These always wait for a person, whatever the policy says:
+
+- a file with code owners
+- a pull request from a fork, or a draft
+- one CoderHelm wrote or pushed to
+- one where someone, or CoderHelm's own review, asked for changes
+- one with a failing check, or where no check has passed
+- one into a branch that is neither the default nor protected
+
+An approval is for one commit. A new commit, another base branch, a failing check or a request for changes takes it back. If someone dismisses it on GitHub, CoderHelm doesn't approve that commit again. Approvals, the ones taken back and every change to the setting are in the team's audit log.
+
+### Your repository's rules still decide
+
+CoderHelm's approval is one review like any other. Your branch rules say how many are needed and whose count, and CoderHelm never goes around them. It doesn't merge either: your team's [auto-merge](/getting-started/reviewer) setting does, so with auto-merge on, an approved pull request can merge without a person.
+
+Turn on **Dismiss stale pull request approvals when new commits are pushed** in GitHub's branch rules too. CoderHelm takes its approval back as soon as GitHub tells it about a new commit, and GitHub's own setting leaves no moment in between.

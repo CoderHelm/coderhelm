@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { capture, prepare, SHOTS_DIR } from "./landing-shots-kit";
+import { keepReadyOff } from "./keep-ready-data";
 
 // The run page and the Releases page for coderhelm.com, from made up data
 // only (team Acme, acme/web, acme/api, invented people). Only runs with
@@ -255,6 +256,7 @@ test("release: a release of acme/api with its notes published everywhere", async
       return json(route, { releases: repo ? RELEASES.filter((r) => r.repo === repo) : RELEASES, next: null });
     }
     if (p === "/api/releases/pending") return json(route, { waiting: [], blocked: [] });
+    if (keepReadyOff(p)) return json(route, keepReadyOff(p));
     if (p.startsWith("/api/reviewer/config/")) return json(route, RELEASE_CONFIG);
     return null;
   });

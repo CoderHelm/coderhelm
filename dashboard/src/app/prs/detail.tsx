@@ -7,6 +7,8 @@ import { Chip, ShapeIcon, StatusText, Time, TONES, type Shape, type Tone } from 
 import { ChevronRightIcon } from "@/components/icons";
 import { SectionHeading } from "@/components/page";
 import { CoderHelmAvatar } from "@/components/support";
+import { RiskCard } from "@/components/risk/card";
+import { KeepReadyCard } from "@/components/keep-ready/card";
 import { focusRing, linkButton, secondaryButton } from "@/components/ui";
 import { actorWords, foldTimeline, isCoderHelm, ledgerLook, ledgerShares, longSecs, nextActor, RULE_WORDS, stateLook, type TimelineItem } from "./model";
 import { runHref, reviewSessionHref } from "@/lib/links";
@@ -216,6 +218,10 @@ export function PrDetailPanel({
               </div>
             </div>
           )}
+
+          {pr && !isCoderHelm(pr.author?.login ?? "", false) && <KeepReadyCard repo={repo} number={number} className="mt-3" />}
+
+          {pr && <RiskCard repo={repo} number={number} className="mt-3" />}
 
           {error && (
             <p role="alert" className="mt-3 text-sm text-bad">

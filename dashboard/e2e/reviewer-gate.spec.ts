@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { quietForYou } from "./foryou-data";
+import { keepReadyOff } from "./keep-ready-data";
 
 // Stopping and re-arming a PR's auto-merge: the PR page the status comment
 // links to, and the controls on the Reviewer list rows. Every API call is
@@ -85,6 +86,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       });
       return json(route, { prs });
     }
+    if (keepReadyOff(p)) return json(route, keepReadyOff(p));
     if (p === "/api/reviewer/gate" && req.method() === "GET") {
       const key = `${url.searchParams.get("repo")}#${url.searchParams.get("pr")}`;
       const g = db.gates[key];

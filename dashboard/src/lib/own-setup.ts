@@ -72,6 +72,39 @@ export interface RepoSetup {
   toolchain_install?: boolean;
   private_hosts?: boolean;
   auto_memory?: boolean;
+  /** Saved before own setup was on by default: runs use these and the defaults. A save drops it. */
+  adds?: boolean;
+}
+
+/** What a person keeps out of every run on one machine (`PersonSettings.setup_off[device]`). */
+export interface SetupOff {
+  skills?: boolean;
+  agents?: boolean;
+  claude_md?: boolean;
+  /** No tool versions installed with mise. */
+  toolchains?: boolean;
+  skill_ids?: string[];
+  agent_ids?: string[];
+}
+
+/** What runs of a repo with nothing saved use: the person's own skills, helper agents, CLAUDE.md and tool versions, but what is off everywhere. The runner works out the same (`SetupOff::pick`). */
+export function defaultPick(inv: SetupInventory, off: SetupOff): RepoSetup {
+  const own = (list: InvItem[], ids: string[] | undefined) => list.filter((i) => i.id.startsWith("user:") && !i.refused && !ids?.includes(i.id)).map((i) => i.id);
+  return {
+    skills: off.skills ? [] : own(inv.skills, off.skill_ids),
+    agents: off.agents ? [] : own(inv.agents, off.agent_ids),
+    claude_md: !off.claude_md && inv.claude_md_lines != null,
+    toolchain_install: !off.toolchains && !!inv.mise,
+  };
+}
+
+/** What runs of a repo use: what is saved, with the defaults when it was saved before them. */
+export function pickOf(saved: RepoSetup | undefined, def: RepoSetup): RepoSetup {
+  if (!saved) return def;
+  if (!saved.adds) return saved;
+  const { adds: _was, ...p } = saved;
+  const both = (a: string[] | undefined, b: string[] | undefined) => [...new Set([...(a ?? []), ...(b ?? [])])];
+  return { ...p, skills: both(p.skills, def.skills), agents: both(p.agents, def.agents), claude_md: !!p.claude_md || !!def.claude_md, toolchain_install: !!p.toolchain_install || !!def.toolchain_install };
 }
 
 export interface InvItem {
@@ -100,6 +133,8 @@ export interface SetupInventory {
   memory?: boolean;
   toolchains?: string[];
   mise?: boolean;
+  /** This runner uses the person's own items on a repo with nothing saved; an older one uses only what is saved. */
+  by_default?: boolean;
 }
 
 export const SETUP_POLICY_DEFAULT: SetupPolicy = { on: true, kinds: ["skills", "agents", "mcp", "claude_md", "toolchains"], mcp_servers: [], private_hosts: [] };

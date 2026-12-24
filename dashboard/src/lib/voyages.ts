@@ -2,6 +2,7 @@
 // Voyages tag) by hand-run script; keep it in step with that document.
 // `npm run typecheck` checks the fields against src/lib/openapi-fields.ts.
 
+import type { RunPlace } from "./run-place";
 import { request } from "@/lib/api";
 
 /** What abandoning undid. */
@@ -1450,6 +1451,8 @@ export interface Voyage {
   waves?: Wave[];
   /** The caller's user id, so a page knows which items are theirs to answer (`assignee_id`). */
   viewer?: string;
+  /** Where the items' runs run, by run id; one that isn't decided or known is left out. */
+  run_places?: Record<string, RunPlace>;
 }
 
 /** The voyages list: one page of a tab. */

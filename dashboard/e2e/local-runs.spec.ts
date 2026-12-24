@@ -346,7 +346,8 @@ for (const [name, headline, pill] of RUN_CASES) {
     await expect(page.getByTestId("local-headline")).toContainText(headline);
     await expect(page.getByTestId("local-pill")).toContainText(pill);
     await expect(page.getByTestId("local-stages")).toContainText("Plan");
-    await expect(page.getByTestId("local-why-here")).toContainText("Why here:");
+    await expect(page.getByTestId("local-strip-line")).not.toBeEmpty();
+    await expect(page.getByTestId("local-stages").locator("[aria-current=step]")).toHaveCount(pill === "Done" || pill === "PR open" ? 0 : 1);
     expect(await page.getByTestId("local-actions").locator("a, button").count()).toBeLessThanOrEqual(2);
   });
 }
@@ -356,7 +357,9 @@ test("run page: the live checklist has one live dot, and says the session isn't 
   const prog = page.getByTestId("local-progress");
   await expect(prog).toContainText("Task 2 of 5");
   await expect(prog.locator(".animate-pulse")).toHaveCount(1);
-  await expect(page.getByTestId("local-here")).toContainText("Your Mac");
+  // The strip says where, so no chip beside the title repeats it.
+  await expect(page.getByTestId("local-here")).toHaveCount(0);
+  await expect(page.getByTestId("local-stages").locator("[data-stage=code] [data-testid=local-stage-place]")).toContainText("Your Mac");
   await expect(page.getByTestId("local-side-reach")).toContainText("Credentials and keys");
   await expect(page.getByTestId("local-session-note")).toHaveText("The full session isn’t kept, for security. Progress is above.");
   await expect(page.getByText("Open in terminal")).toHaveCount(0);
@@ -461,7 +464,7 @@ test("notifications: each channel's last delivery, a test, the grid without a ch
   const zone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/notifications").map((c) => (c.body as { time_zone?: string }).time_zone)).toEqual([zone]);
   await desktop.getByRole("button", { name: "Send a test" }).click();
-  await expect(desktop.getByTestId("channel-status")).toHaveText(/^Last sent \d{1,2}:\d{2}\s?[AP]M · delivered$/);
+  await expect(desktop.getByTestId("channel-status")).toHaveText(/^Last sent (yesterday )?\d{1,2}:\d{2}\s?[AP]M · delivered$/);
   expect(db.calls.some((c) => c.method === "POST" && c.path === "/api/local-runs/notifications/test" && (c.body as { channel?: string }).channel === "desktop")).toBe(true);
   // A change saves the grid.
   await page.getByRole("checkbox", { name: "Started on my machine: Desktop app" }).check();

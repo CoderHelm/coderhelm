@@ -29,6 +29,7 @@ import { holdNeedsPerson, waitingLine } from "@/lib/waiting-line";
 import { RunAnswered, RunQuestions } from "./run-questions";
 import { AsksHistory, WaitingOnYou, blockingCount, useRunApprovals } from "./agent-asks";
 import { RunWhere } from "./run-where";
+import { readAgain } from "@/lib/read-again";
 import { repoChosen } from "@/lib/run-where";
 import { WorkUsedLine } from "@/components/work-used";
 import { useJiraSite } from "@/lib/use-jira-site";
@@ -51,8 +52,10 @@ import { checkWait, checksSentence, runTimeline, spanSeconds, stillToCome } from
 import { ChecksPanel, FilesChanged, noFilesNote, RunTimeline } from "./run-timeline";
 import { AgentLogPanel, BuildDigest } from "./agent-log";
 import { RunActivity } from "./run-activity";
+import { RunLiveTerminal } from "./run-live-terminal";
 import { UsageDetails, UsageStats } from "./run-usage";
 import { WaitsForList } from "./waits-for";
+import { useKeepsTerminals } from "@/lib/run-terminal";
 import { usageSides } from "@/lib/run-usage";
 import { changesNamed, changeWords, failedEnding, firstSentence, mendText, noChangeFinding, waitsFor, wholeLine, type WaitingChange } from "@/lib/run-ending";
 import { VerdictPill } from "@/app/reviewer/labels";
@@ -199,9 +202,10 @@ function RunDetailInner() {
   const [loadError, setLoadError] = useState<"missing" | "failed" | null>(null);
   const [busy, setBusy] = useState<"retry" | "review" | "reset" | "cancel" | "close" | "reopen" | "close-superseded" | null>(null);
   const [closeOpen, setCloseOpen] = useState(false);
-  // The plan's documents have been asked for and answered (or failed): a
-  // `?tab=plan` link to a run without one can then fall back to the Overview.
-  const [planChecked, setPlanChecked] = useState(false);
+  // How reading the plan's documents went. Only "none" (the run has no plan)
+  // sends a `?tab=plan` link to the Overview: a read that failed keeps the tab
+  // and says so.
+  const [planRead, setPlanRead] = useState<"waiting" | "read" | "none" | "failed">("waiting");
   const [usage, setUsage] = useState<UsageInfo | null>(null);
   const { can } = useCan();
   const [catalog, setCatalog] = useState<PluginDef[]>([]);
@@ -239,6 +243,19 @@ function RunDetailInner() {
   // would only ever see them fail. Unknown role (still loading) hides them too.
   const canAct = can("runs");
 
+  const loadPlan = useCallback(() => {
+    openspecLoaded.current = true;
+    readAgain(() => api.getRunOpenspec(runId))
+      .then((d) => {
+        setOpenspec(d);
+        setPlanRead("read");
+      })
+      .catch((e: unknown) => {
+        openspecLoaded.current = false;
+        setPlanRead(errorStatus(e) === 404 ? "none" : "failed");
+      });
+  }, [runId]);
+
   const watchedAt = useRef(0);
   const fetchRun = useCallback(() => {
     if (!runId) return;
@@ -251,15 +268,12 @@ function RunDetailInner() {
         setRun(r);
         setLoadError(null);
         if (r.status !== "running" || PASSES.indexOf(r.current_pass ?? "") >= 1) {
-          if (!openspecLoaded.current) {
-            openspecLoaded.current = true;
-            api.getRunOpenspec(runId).then(setOpenspec).catch(() => { openspecLoaded.current = false; }).finally(() => setPlanChecked(true));
-          }
+          if (!openspecLoaded.current) loadPlan();
         }
         if (r.status !== "running" && r.status !== "queued") {
           if (!tracesLoaded.current) {
             tracesLoaded.current = true;
-            api.getRunTraces(runId).then((t) => setTraces(t.traces)).catch(() => { tracesLoaded.current = false; });
+            readAgain(() => api.getRunTraces(runId)).then((t) => setTraces(t.traces)).catch(() => { tracesLoaded.current = false; });
           }
         }
       })
@@ -268,17 +282,18 @@ function RunDetailInner() {
         setLoadError(errorStatus(e) === 404 ? "missing" : "failed");
       })
       .finally(() => setLoading(false));
-  }, [runId]);
+  }, [runId, loadPlan]);
 
   useEffect(() => { fetchRun(); }, [fetchRun]);
 
   // Keep refreshing while the run is still working.
   useEffect(() => {
-    if (!run || !isActive(run.status)) return;
+    // A cancel reads "Cancelling" until its work has stopped: keep reading.
+    if (!run || (!isActive(run.status) && run.cancel_state !== "cancelling")) return;
     const interval = setInterval(fetchRun, run.status === "awaiting_ci" ? 15000 : 3000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run?.status, fetchRun]);
+  }, [run?.status, run?.cancel_state, fetchRun]);
 
   const loadAgentLog = useCallback(() => {
     setAgentLogFailed(false);
@@ -288,6 +303,7 @@ function RunDetailInner() {
   // A link into the log from before it had its own tab (Details, or no tab,
   // with a step, a search or a filter) lands on the Agent log tab.
   const tabParam = searchParams.get("tab");
+  const keepsTerminals = useKeepsTerminals(runId);
   const oldLogLink = (!tabParam || tabParam === "details") && LOG_PARAMS.some((k) => searchParams.has(k));
   useEffect(() => {
     if (!oldLogLink) return;
@@ -299,7 +315,7 @@ function RunDetailInner() {
   // The log loads the first time its tab opens, and on the Overview for the
   // build's digest; the other tabs never fetch it.
   const onLogTab = tabParam === "log" || oldLogLink;
-  const onOverview = !oldLogLink && (!tabParam || tabParam === "overview" || !(RUN_TABS as readonly string[]).includes(tabParam));
+  const onOverview = !oldLogLink && (!tabParam || tabParam === "overview" || (tabParam === "terminal" && keepsTerminals === false) || !(RUN_TABS as readonly string[]).includes(tabParam));
   const hasBuild = !!run?.pass_history?.some((h) => h.pass.startsWith("implement"));
   const wantsLog = onLogTab || (onOverview && hasBuild);
   useEffect(() => {
@@ -432,7 +448,8 @@ function RunDetailInner() {
   const activeSpecTab = docParam && specTabs.includes(docParam) ? docParam : specTabs.includes("proposal") ? "proposal" : specTabs[0];
   const hasPlan = specTabs.length > 0;
   // The plan's documents are still on their way: they load once the run is past triage.
-  const planPending = !hasPlan && !planChecked && (run.status !== "running" || PASSES.indexOf(run.current_pass ?? "") >= 1);
+  const planPending = !hasPlan && planRead === "waiting" && (run.status !== "running" || PASSES.indexOf(run.current_pass ?? "") >= 1);
+  const planFailed = !hasPlan && planRead === "failed";
 
   const implementStarted = maxPassIdx >= 2 || ["completed", "merged", "failed", "archived", "cancelled", "closed"].includes(run.status);
   const showTaskSidebar = taskItems.length > 0 && implementStarted;
@@ -658,8 +675,9 @@ function RunDetailInner() {
   // A plan written on the person's Mac shows live on the Overview, with its steps; there is no plan to read until it's back.
   const planOnMac = planFieldsOf(run).plan_where?.on === "mac" && ["running", "waiting"].includes(planFieldsOf(run).plan_where?.state ?? "");
   const planning = run.status === "running" && (run.current_pass ?? "").startsWith("plan") && !planOnMac;
-  const tab: RunTab = asked === "plan" && !hasPlan && !planPending ? "overview" : !tabParam && !oldLogLink && planning && hasPlan ? "plan" : asked;
-  const shownTabs = RUN_TABS.filter((t) => t !== "plan" || hasPlan || tab === "plan");
+  const tab: RunTab = (asked === "plan" && !hasPlan && !planPending && !planFailed) || (asked === "terminal" && keepsTerminals === false) ? "overview" : !tabParam && !oldLogLink && planning && hasPlan ? "plan" : asked;
+  // The Terminal is the cloud's: work on a person's machine is followed there.
+  const shownTabs = RUN_TABS.filter((t) => (t !== "plan" || hasPlan || planFailed || tab === "plan") && (t !== "terminal" || (keepsTerminals && (!localDetail || tab === "terminal"))));
   // Every tab names itself, Overview included: a run still planning opens on
   // its plan when no tab is named, so an unnamed Overview link would land on
   // the Plan tab again.
@@ -1348,6 +1366,7 @@ function RunDetailInner() {
             <LocalStatus view={localView} />
           ) : <RunStatusBadge
             status={run.status}
+            cancelState={run.cancel_state}
             draftHold={hold?.kind}
             waitingOn={!run.questions?.length && !!run.waiting_on?.action}
             pause={pause?.kind}
@@ -1583,7 +1602,20 @@ function RunDetailInner() {
       {tab === "plan" && (
         <section aria-labelledby="plan-heading" className="mt-6 min-w-0 space-y-3" data-testid="run-tab-plan">
           <h2 id="plan-heading" className="sr-only">Plan</h2>
-          {!hasPlan ? (
+          {planFailed ? (
+            <Callout
+              variant="error"
+              title="The plan didn’t load"
+              testId="plan-failed"
+              actions={
+                <button type="button" onClick={() => { setPlanRead("waiting"); loadPlan(); }} className={buttonClass("secondary", "sm")}>
+                  Try again
+                </button>
+              }
+            >
+              <p>Its documents couldn’t be read just now. Nothing about the run changed.</p>
+            </Callout>
+          ) : !hasPlan ? (
             <p className="text-sm text-fg-muted" role="status">Loading the plan…</p>
           ) : (
             <div className="min-w-0 overflow-hidden rounded-lg border border-line">
@@ -1702,6 +1734,8 @@ function RunDetailInner() {
         </div>
       )}
 
+      {tab === "terminal" && keepsTerminals && <RunLiveTerminal runId={runId} live={isActive(run.status)} endedAt={run.updated_at} />}
+
       {tab === "log" && (
         <section aria-labelledby="agent-log-heading" className="mt-6 min-w-0" data-testid="run-tab-log">
           <h2 id="agent-log-heading" className="sr-only">Agent log</h2>
@@ -1796,9 +1830,9 @@ function RunDetailInner() {
   );
 }
 
-const RUN_TABS = ["overview", "plan", "changes", "activity", "log", "details"] as const;
+const RUN_TABS = ["overview", "plan", "changes", "activity", "terminal", "log", "details"] as const;
 type RunTab = (typeof RUN_TABS)[number];
-const RUN_TAB_LABEL: Record<RunTab, string> = { overview: "Overview", plan: "Plan", changes: "Changes", activity: "Activity", log: "Agent log", details: "Details" };
+const RUN_TAB_LABEL: Record<RunTab, string> = { overview: "Overview", plan: "Plan", changes: "Changes", activity: "Activity", terminal: "Terminal", log: "Agent log", details: "Details" };
 /** The agent log's own URL state (agent-log.tsx): a link carrying any of these points into the log. */
 const LOG_PARAMS = ["step", "log_q", "log_filter", "log_file", "log_view", "log_time"];
 

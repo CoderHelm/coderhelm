@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ROUTES } from "../src/lib/routes";
+import { openPage } from "./open-page";
 import { mockWideApi } from "./wide-data";
 import { SAMPLE_QUERY } from "./wide-data/addresses";
 import { NOTES, REPO } from "./wide-data/long";
@@ -224,9 +225,7 @@ test.describe("no page prints raw markdown", () => {
   for (const path of Object.keys(ROUTES).filter((p) => !REDIRECTS.has(p))) {
     test(`raw markdown: ${path}`, async ({ page }) => {
       await mockWideApi(page);
-      await page.goto(path + (SAMPLE_QUERY[path] ?? ""));
-      await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
-      await expect(page.getByTestId("topbar")).toBeVisible();
+      await openPage(page, path + (SAMPLE_QUERY[path] ?? ""));
       const raw = await page.evaluate(() => {
         const skip = (el: Element | null) => !!el?.closest("textarea, pre, code, [data-raw-text], .sr-only, [aria-hidden='true'], [hidden]");
         const hits: string[] = [];

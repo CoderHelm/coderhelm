@@ -1,3 +1,4 @@
+import type { RunPlace, RunningNow } from "./run-place";
 import { apiBase } from "@/lib/runtime-config";
 import type {
   AgentEvent, AgentKey, Approval, ApprovalCan, Choice, PolicyView, Preset, Rule, TestResult, Via,
@@ -616,9 +617,9 @@ export const api = {
    * The server reads a bounded number of runs per call, so a filtered page
    * can be short or empty while `next` is still set.
    */
-  listRuns: (cursor?: string, filters: { q?: string; status?: string; repo?: string; started_by?: string } = {}) =>
-    request<{ runs: RunListItem[]; next?: string | null }>(
-      `/api/runs${qs({ cursor, q: filters.q, status: filters.status, repo: filters.repo, started_by: filters.started_by })}`,
+  listRuns: (cursor?: string, filters: { q?: string; status?: string; repo?: string; started_by?: string; where?: string } = {}) =>
+    request<{ runs: RunListItem[]; next?: string | null; /** What runs now, by place; the first page only, and older backends leave it out. */ running?: RunningNow | null }>(
+      `/api/runs${qs({ cursor, q: filters.q, status: filters.status, repo: filters.repo, started_by: filters.started_by, where: filters.where })}`,
     ),
   /**
    * The command palette's search: a few runs, reviewed PRs, releases and plans
@@ -1641,6 +1642,26 @@ export const api = {
     const s = params.toString();
     return request<PrsPage>(`/api/prs${s ? `?${s}` : ""}`);
   },
+  /** Whether CoderHelm keeps this pull request ready to merge, and what it is doing there. */
+  getPrCare: (repo: string, number: number) =>
+    request<PrCare>(`/api/prs/care?repo=${encodeURIComponent(repo)}&number=${number}`),
+  /** Asks CoderHelm to keep it ready, or stops it at once. */
+  /** Starts it, stops it, or (with `answer`) answers what it was handed over with. */
+  setPrCare: (repo: string, number: number, keep: boolean, answer?: string) =>
+    request<PrCare>(`/api/prs/care`, { method: "POST", body: JSON.stringify({ repo, number, keep, answer }) }),
+  getPrCareSettings: () => request<PrCareSettings>(`/api/prs/care/settings`),
+  setPrCareMine: (on: boolean) => request<{ mine: boolean }>(`/api/prs/care/mine`, { method: "PUT", body: JSON.stringify({ on }) }),
+  /** Allows or forbids it on one repository. Admin. */
+  setPrCareRepo: (repo: string, allowed: boolean) =>
+    request<{ repo: string; allowed: boolean }>(`/api/prs/care/repo`, { method: "PUT", body: JSON.stringify({ repo, allowed }) }),
+  /** How risky a pull request is at its newest rated commit, and why. */
+  getPrRisk: (repo: string, number: number) =>
+    request<PrRisk>(`/api/prs/risk?repo=${encodeURIComponent(repo)}&number=${number}`),
+  /** The ratings of the last 90 days beside what people did, and each repository's setting. */
+  getPrRisks: (repo?: string) => request<PrRisks>(`/api/prs/risk/list${repo ? `?repo=${encodeURIComponent(repo)}` : ""}`),
+  /** What CoderHelm does with ratings on one repository. Admin. */
+  setPrRiskMode: (repo: string, mode: RiskMode) =>
+    request<{ repo: string; mode: RiskMode }>(`/api/prs/risk/mode`, { method: "PUT", body: JSON.stringify({ repo, mode }) }),
   /** One pull request: the path to merge, the wait ledger and the timeline. */
   getPr: (repo: string, number: number) =>
     request<PrDetail>(`/api/prs/detail?repo=${encodeURIComponent(repo)}&number=${number}`),
@@ -3060,6 +3081,78 @@ export interface PrRun {
   url?: string;
 }
 
+export type RiskMode = "off" | "watch" | "approve";
+export type RiskLevel = "low" | "medium" | "high";
+
+/** A pull request's risk at one commit, and whether the policy would let it be approved without a person. */
+export interface RiskRating {
+  repo: string;
+  number: number;
+  title: string;
+  author: string;
+  head_sha: string;
+  base: string;
+  risk: RiskLevel;
+  reasons: { about: string; level: RiskLevel; text: string }[];
+  would_approve: boolean;
+  /** What stands in the way of an approval; empty when the policy allows it. */
+  blocked_by: string[];
+  policy: { from_file: boolean; base_sha: string; error?: string | null };
+  rated_at: string;
+  approved_by_coderhelm: boolean;
+  people: { approved_by: string[]; changes_by: string[]; merged: boolean; closed: boolean; reverted_by?: number | null };
+  /** How what the policy would do sits beside what people did. */
+  beside: "open" | "same" | "people_disagreed" | "left_to_people";
+}
+
+export interface PrRisk {
+  /** none: CoderHelm hasn't rated it. */
+  state: "rated" | "none";
+  mode: RiskMode;
+  rating?: RiskRating | null;
+}
+
+export interface PrRisks {
+  days: number;
+  counts: { rated: number; would_approve: number; same: number; people_disagreed: number; open: number; low: number; medium: number; high: number };
+  pull_requests: RiskRating[];
+  /** Repositories (lower case) an admin set; every other one has `default_mode`. */
+  modes: Record<string, RiskMode>;
+  default_mode: RiskMode;
+  policy_path: string;
+  may_change: boolean;
+}
+
+/** What CoderHelm does on a pull request it was asked to get ready to merge. */
+export interface PrCare {
+  /** off: nobody asked. refused: this answer changed nothing, and `message` says why. */
+  state: "off" | "on" | "stopped" | "handed_over" | "finished" | "refused";
+  message: string;
+  reason?: string | null;
+  care?: {
+    status: string;
+    run_id?: string | null;
+    started_by: string;
+    started_at: string;
+    /** Checks red because of the pull request, and red on its base branch too. */
+    red: string[];
+    red_on_base: string[];
+    base: string;
+    open_comments: number;
+    needs?: string | null;
+    tried: string[];
+    /** Why a fix that is written isn't pushed yet. */
+    unpushed?: string | null;
+  } | null;
+}
+
+/** Keeping pull requests ready: the person's own switch and the repositories an admin turned it off for. */
+export interface PrCareSettings {
+  mine: boolean;
+  github_login?: string | null;
+  repos_off: string[];
+}
+
 export interface PrDetail {
   pr: PrRow;
   checklist: PrChecklistLine[];
@@ -3348,6 +3441,8 @@ export interface Run {
 export interface RunListItem extends Run {
   /** Held by the team's monthly token limit: shown as paused, never as waiting on a person. Older backends leave it out. */
   pause?: RunPause | null;
+  /** Where it runs. Null while that isn't decided or known; older backends leave it out. */
+  place?: RunPlace | null;
 }
 
 /** What started a run, as the runs list filters it. */
@@ -3676,6 +3771,8 @@ export interface RunDetail extends Run {
   close_reason?: string | null;
   /** The status it had when it was closed. */
   closed_from?: string | null;
+  /** A cancelled or closed run: `cancelling` while its work is still stopping, `cancelled` once it has. */
+  cancel_state?: "cancelling" | "cancelled" | null;
   /** What the run asked when it stopped to wait on a person (`needs_input`). */
   questions?: RunQuestion[];
   /** While `needs_input`: what it waits for from a person, by name. */
@@ -4679,6 +4776,8 @@ export interface Task {
 
 /** A plan with its tasks, criteria, what waits on people and the start estimate. */
 export type FullPlan = Plan & {
+  /** Where the tasks' runs run, by run id; one that isn't decided or known is left out. Older backends send none. */
+  run_places?: Record<string, RunPlace>;
   tasks: Task[];
   criteria?: PlanCriterion[];
   needs?: NeedsItem[];
@@ -4995,6 +5094,7 @@ export interface AlertEventDetail {
     title?: string | null;
     pr_url?: string | null;
     created_at?: string | null;
+    place?: RunPlace | null;
   }[];
 }
 
@@ -5425,7 +5525,8 @@ export interface MemoryProposalList {
 
 export interface MemoryPreview {
   pinned: MemoryItem[];
-  recalled: { memory: MemoryItem; score: number }[];
+  /** `similarity`: how close it is to the text, 0 to 1 (a server from before it sends only `score`). */
+  recalled: { memory: MemoryItem; score: number; similarity?: number }[];
 }
 
 export interface AgentProfile {

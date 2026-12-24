@@ -35,6 +35,7 @@ const PAGES: { path: string; name: string }[] = [
   { path: "/settings", name: "settings" },
   { path: "/settings/team", name: "settings-team" },
   { path: "/settings/notifications", name: "settings-notifications" },
+  { path: "/settings/pull-requests", name: "settings-pull-requests" },
   { path: "/settings/security", name: "settings-security" },
   { path: "/settings/workflow", name: "settings-workflow" },
   { path: "/settings/guardrails", name: "settings-guardrails" },

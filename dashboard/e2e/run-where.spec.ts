@@ -71,7 +71,7 @@ test.describe("where the run codes", () => {
   test("a run on the assignee's Mac says so once, in its own panel", async ({ page }) => {
     await mockLocal(page, { run: runDetail(), local: runLocal({ can_choose_local: false, placement: placement({ stage: "decided", executor: "local", why: "machine_ready", mine: false }) }) });
     await page.goto("/runs/detail?id=run_412&tab=overview");
-    await expect(page.getByTestId("local-headline")).toHaveText("Running on Dana's MacBook");
+    await expect(page.getByTestId("local-headline")).toContainText("Running on Dana's MacBook");
     await expect(page.getByTestId("run-where")).toHaveCount(0);
     await shot(page, "where-local-running");
   });

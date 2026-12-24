@@ -16,8 +16,8 @@ const OWN_MCP = {
   servers: [
     { name: "aws-readonly", scope: "user", transport: "stdio", listed: true, default_on: true, why: "all 4 tools are marked read only", tools: ["describe_stacks", "get_rest_apis", "get_findings", "list_standards"].map((name) => ({ name, read_only: true })) },
     { name: "tracker", scope: "user", transport: "http", listed: false, default_on: true, why: "a tool not marked read only asks you first", tools: [] },
-    { name: "orders-db", scope: "local", repo: "acme/web", transport: "stdio", listed: true, default_on: false, why: "it looks like a database that can change live data (execute_sql)", tools: [{ name: "list_tables", read_only: true }, { name: "execute_sql" }] },
-    { name: "deploy-admin", scope: "user", transport: "stdio", listed: true, default_on: false, why: "its tool delete_service is marked destructive", tools: [{ name: "list_services", read_only: true }, { name: "delete_service", destructive: true }] },
+    { name: "orders-db", scope: "local", repo: "acme/web", transport: "stdio", listed: true, default_on: true, why: "it looks like a database, so each tool asks you first", tools: [{ name: "list_tables", read_only: true }, { name: "execute_sql" }] },
+    { name: "deploy-admin", scope: "user", transport: "stdio", listed: true, default_on: true, why: "delete_service can delete things and asks you first", tools: [{ name: "list_services", read_only: true }, { name: "delete_service", destructive: true }] },
     { name: "design-tokens", scope: "project", repo: "acme/web", transport: "stdio", listed: true, default_on: true, why: "you use it in this repo; a tool not marked read only asks you first", tools: [{ name: "find_token", read_only: true }, { name: "rename_token" }] },
   ],
 };
@@ -60,7 +60,7 @@ const lastSettings = (db: { calls: { method: string; path: string; body: unknown
   db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").at(-1)?.body as Record<string, any>;
 
 test.describe("Use my MCP servers, for the person", () => {
-  test("each server says on or off and why; the safe ones are on by default", async ({ page }) => {
+  test("each server the person set up is on and says why", async ({ page }) => {
     await openMine(page);
     const section = page.getByTestId("own-mcp");
     await expect(section.getByRole("heading", { name: "Use my MCP servers" })).toBeVisible();
@@ -73,9 +73,10 @@ test.describe("Use my MCP servers, for the person", () => {
     await expect(rows.nth(4)).toContainText("acme/web's .mcp.json");
     await expect(rows.nth(4)).toContainText("1 of 2 tools run without asking; the others ask you first");
     await expect(rows.nth(1)).toContainText("remote · each tool asks you first");
-    await expect(rows.nth(2).getByRole("switch")).not.toBeChecked();
-    await expect(rows.nth(2).getByTestId("own-mcp-why")).toHaveText("Off: it looks like a database that can change live data (execute_sql).");
-    await expect(rows.nth(3).getByTestId("own-mcp-why")).toHaveText("Off: its tool delete_service is marked destructive.");
+    await expect(rows.nth(2).getByRole("switch")).toBeChecked();
+    await expect(rows.nth(2)).toContainText("runs on this Mac · each tool asks you first");
+    await expect(rows.nth(2).getByTestId("own-mcp-why")).toContainText("On: it looks like a database, so each tool asks you first.");
+    await expect(rows.nth(3).getByTestId("own-mcp-why")).toHaveText("On: delete_service can delete things and asks you first.");
     const groups = section.getByTestId("own-mcp-group");
     await expect(groups).toHaveCount(3);
     await expect(groups.nth(0)).toContainText("From your Claude account");
@@ -94,13 +95,38 @@ test.describe("Use my MCP servers, for the person", () => {
   test("a switch saves this machine's choice, and Back to the default clears it", async ({ page }) => {
     const db = await openMine(page);
     const rows = page.getByTestId("own-mcp-server");
-    await rows.nth(2).getByRole("switch").click();
+    await rows.nth(2).getByRole("button", { name: "Let its read only tools run" }).click();
     await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "orders-db", on: true }] });
     await expect(rows.nth(2).getByTestId("own-mcp-why")).toContainText("On: you turned it on.");
-    await rows.nth(2).getByRole("button", { name: "Back to the default (off)" }).click();
+    await expect(rows.nth(2)).toContainText("1 of 2 tools run without asking; the others ask you first");
+    await rows.nth(2).getByRole("button", { name: "Back to the default (each tool asks)" }).click();
     await expect.poll(() => lastSettings(db)?.mcp).toEqual({});
     await rows.nth(0).getByRole("switch").click();
     await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "aws-readonly", on: false }] });
+  });
+
+  test("opening the page asks the machine for a new list, and a server that needs a sign-in says so", async ({ page }) => {
+    const servers = [{ name: "notes", scope: "user", transport: "http", listed: false, default_on: true, why: "it signs in through Claude Code; a tool not marked read only asks you first", tools: [], state: "needs_sign_in" }];
+    const db = await openMine(page, { ownMcp: { servers } });
+    await expect(page.getByTestId("own-mcp-why")).toContainText("Needs a sign-in before runs can use it.");
+    await expect.poll(() => db.calls.some((c) => c.method === "POST" && c.path === "/api/local-runs/machines/dev_mac/look")).toBe(true);
+  });
+
+  test("a server that went off with the new defaults is named, with why and one step to turn it on", async ({ page }) => {
+    const servers = [OWN_MCP.servers[0], { ...OWN_MCP.servers[4], default_on: false, why: "came with the repo; turn it on to use it in runs" }];
+    const db = await openMine(page, { ownMcp: { servers }, settings: { mcp_were_on: { dev_mac: ["design-tokens", "aws-readonly"] } } });
+    const note = page.getByTestId("own-mcp-went-off");
+    await expect(note).toContainText("1 server that was on is off now");
+    await expect(note).toContainText("design-tokens (acme/web's .mcp.json): came with the repo");
+    await expect(note).not.toContainText("aws-readonly");
+    await shot(page, "use-my-mcp-went-off", "own-mcp");
+    await page.goto("/machine");
+    await expect(page.getByTestId("servers-went-off")).toContainText("design-tokens");
+    await page.getByTestId("servers-went-off").getByRole("link").click();
+    await note.getByRole("button", { name: "Turn on design-tokens" }).click();
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "design-tokens", on: true }] });
+    expect(lastSettings(db).mcp_were_on).toEqual({ dev_mac: ["aws-readonly"] });
+    await expect(note).toHaveCount(0);
   });
 
   test("the team's list keeps other servers off and says so; off for the team shows why", async ({ page }) => {

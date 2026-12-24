@@ -4,6 +4,7 @@ import path from "node:path";
 import type { PrDetail, PrsPage } from "../src/lib/api";
 import { detail, many, page as prsPage, ROWS } from "./prs-data";
 import { bothThemes } from "./theme-shots";
+import { keepReadyOff } from "./keep-ready-data";
 
 bothThemes();
 
@@ -44,6 +45,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       if (typeof answer === "number") return json(route, { error: "nope" }, answer);
       return json(route, answer);
     }
+    if (keepReadyOff(p)) return json(route, keepReadyOff(p));
     if (p === "/api/prs/detail") {
       if (typeof db.detail === "number") return json(route, { error: "nope" }, db.detail);
       return json(route, db.detail);

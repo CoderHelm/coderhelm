@@ -20,6 +20,7 @@ import { courseHref } from "@/lib/navigator";
 import { changeStart } from "@/lib/start";
 import { Badge, choicesOf, Confirm, FixOn, fixChoice, hasBadge, MainButton, menuOf, readingTime, Wait, type MoveActions } from "./moves";
 import { ago, Inline } from "./parts";
+import { RunPlaceChip } from "@/components/run-place";
 
 const isExternal = (href: string | null | undefined) => !!href && href.startsWith("http");
 const outside = (href: string | null | undefined) => (isExternal(href) ? { target: "_blank", rel: "noreferrer" } : {});
@@ -264,6 +265,7 @@ export function WorkLine({ at }: { at: AtWork }) {
           {words}
         </span>
         <span className="max-w-40 truncate">{[w.ticket, w.repo].filter(Boolean).join(" · ")}</span>
+        <RunPlaceChip place={w.place} />
       </div>
       <div className={ACTIONS}>
         {w.pr && (
