@@ -131,6 +131,7 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/settings/sign-in/microsoft": { label: "Microsoft Entra", parent: "/settings/sign-in", tab: "Microsoft Entra sign-in", description: "Set up your own Microsoft Entra tenant for single sign-on: the tenant ID, a test sign-in, your email domains, and turning it on." },
   "/settings/support-access": { label: "Support access", parent: "/settings", description: "Whether support may look at your team's setup, and for how long." },
   "/settings/repos": { label: "Repositories", parent: "/settings", description: "The repositories CoderHelm works in, and the settings for each one." },
+  "/settings/repos/environment": { label: "Cloud environment", parent: "/settings/repos", description: "What a repository's commands run in when CoderHelm works in the cloud: versions, services, setup steps and secrets." },
   "/settings/repos/codegen": { label: "Codegen environment", parent: "/settings/repos", description: "The environment CoderHelm builds and tests code in: tools, versions and setup commands." },
   "/settings/workflow": { label: "Pull requests and plans", parent: "/settings", description: "How CoderHelm names branches and commits, what it puts in a pull request, and where plan tasks go." },
   "/settings/agents": { label: "Agent approvals", parent: "/settings", description: "What CoderHelm's agents may do on their own, and what needs someone's approval." },

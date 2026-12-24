@@ -57,7 +57,7 @@ The stack reports its phase, a plain message and, at the end, its address to Cod
 - Lambda functions and an HTTP API: CoderHelm itself, paid per use. Each function's log group is part of the stack.
 - DynamoDB tables, an S3 data bucket, SQS queues and KMS keys: your runs, settings and files, encrypted.
 - CloudFront and a Cognito user pool: the web address and sign in.
-- CodeBuild projects: a build sandbox for your repositories' own build scripts, and a read only release check that verifies a new release's signature. Neither can deploy anything.
+- CodeBuild projects: a build sandbox for your repositories' own build scripts, and a read only release check that verifies a new release's signature. Neither can deploy anything. What a repository's [cloud environment](https://docs.coderhelm.com/concepts/cloud-environments/) was built to is kept for 30 days in a private bucket that only CoderHelm's worker reads. With no environment saved it is empty and costs nothing.
 - An updater function that looks for new releases every hour, prepares and applies each update as a change set, and emails your admins only when one needs them or something went wrong (plus an optional weekly email on what people can now do, from the release notes).
 - An IAM role for each service, with only the tables, queues, keys and actions that service uses. [Security model](/self-host/security/) lists them.
 
