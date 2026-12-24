@@ -39,6 +39,7 @@ import {
   smallDangerButton,
 } from "@/components/ui";
 import { Select } from "@/components/select";
+import { KeyRepos } from "@/components/key-repos";
 
 export default function ApiKeysPageGuarded() {
   return (
@@ -268,6 +269,13 @@ function KeyRow({ apiKey: k, scopeLabels, onRevoke }: { apiKey: ApiKey; scopeLab
       meta={[
         <Code key="hint">{k.hint}</Code>,
         `${k.rate_limit_per_minute.toLocaleString()} requests a minute`,
+        ...(k.repos?.length
+          ? [
+              <span key="repos" title={k.repos.join(", ")}>
+                Works in {k.repos.length === 1 ? k.repos[0] : `${k.repos.length} repositories`}
+              </span>,
+            ]
+          : []),
         used ? `Last used ${used}` : "Never used",
         k.expires_at ? `Expires ${formatDate(k.expires_at)}` : "Never expires",
         <span key="made" title={k.created_by}>
@@ -301,7 +309,7 @@ function KeyRow({ apiKey: k, scopeLabels, onRevoke }: { apiKey: ApiKey; scopeLab
   );
 }
 
-/** "Retry, re-run, re-review, cancel…" is a scope's full help; its chip shows the first words. */
+/** "Retry or cancel runs, answer…" is a scope's full help; its chip shows the first words. */
 function shortScope(label: string): string {
   const first = label.split(/[,:(]/)[0].trim();
   return first.length > 28 ? `${first.slice(0, 27)}…` : first;
@@ -325,6 +333,10 @@ function CreateKeyModal({
   const [scopes, setScopes] = useState<string[]>([]);
   const [expiry, setExpiry] = useState("90");
   const [rate, setRate] = useState(String(list.limits.default_rate_per_minute));
+  // null: every repository.
+  const mustPick = list.github_linked === false;
+  const [repos, setRepos] = useState<string[] | null>([]);
+  const works = list.scopes.some((s) => s.works && scopes.includes(s.key));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -334,6 +346,7 @@ function CreateKeyModal({
       setScopes([]);
       setExpiry("90");
       setRate(String(list.limits.default_rate_per_minute));
+      setRepos([]);
       setError("");
     }
   }, [open, list.limits.default_rate_per_minute]);
@@ -347,6 +360,7 @@ function CreateKeyModal({
         `Pick a rate limit from ${list.limits.min_rate_per_minute} to ${list.limits.max_rate_per_minute} requests a minute.`,
       );
     }
+    if (works && repos?.length === 0) return setError("Pick at least one repository this key may work in.");
     setSaving(true);
     setError("");
     try {
@@ -356,6 +370,7 @@ function CreateKeyModal({
           scopes,
           expires_in_days: expiry === "never" ? null : Number(expiry),
           rate_limit_per_minute: n,
+          ...(works && repos ? { repos } : {}),
         }),
       );
     } catch (err) {
@@ -439,6 +454,17 @@ function CreateKeyModal({
             })}
           </ul>
         </fieldset>
+
+        {works && (
+          <KeyRepos
+            value={repos}
+            onChange={(v) => {
+              setRepos(v);
+              setError("");
+            }}
+            mustPick={mustPick}
+          />
+        )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field id={`${ids}-expiry`} label="Expires after">

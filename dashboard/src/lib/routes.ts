@@ -39,6 +39,7 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/prs": { label: "Pull requests", description: "Every open pull request in your repos, people's and CoderHelm's: whose turn it is, what each one needs next and from whom, and its path to merge." },
   "/prs/overview": { label: "Overview", parent: "/prs", tab: "Pull requests overview", description: "Where your org's pull requests wait, for whom, and whether that is usual: a summary, open work by age, each repo's health, review and CoderHelm's part." },
   "/prs/overview/settings": { label: "Settings", parent: "/prs/overview", description: "Sensitive paths per repo, security deadlines, and the opt-in weekly digest and nudges." },
+  "/automatic-tasks": { label: "Automatic tasks", parent: "/", description: "Work CoderHelm starts by itself: tasks on a schedule, on an event or by a signed call, and scheduled skill runs with their reports." },
   "/runs/waits": { label: "Open waits", parent: "/", tab: "Open waits", description: "Every finished run still waiting on a conflict, a review, a person or a question, oldest first: what it waits for, why, until when and what happens next." },
   "/runs/detail": { label: "Run", parent: "/", detail: true, description: "One run, step by step: from the ticket to the plan, the code, the tests and the pull request." },
 
@@ -106,7 +107,8 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/skills": { label: "Skills", description: "Skills and agents CoderHelm uses: how-tos, checks and instructions it follows on each run." },
   "/skills/item": { label: "Skill", parent: "/skills", detail: true, description: "One skill: what it tells CoderHelm to do, when it applies and how often it is used." },
   "/skills/agent": { label: "Agent", parent: "/skills", detail: true, description: "One agent: its role, the skills it uses and what it may do." },
-  "/skills/schedules": { label: "Scheduled runs", parent: "/skills", description: "Team skills CoderHelm runs on a schedule, read-only by default, with Run now to test one and each run's report." },
+  // Automatic tasks' old address, which redirects to it.
+  "/skills/schedules": { label: "Automatic tasks", parent: "/", description: "Work CoderHelm starts by itself: tasks on a schedule, on an event or by a signed call, and scheduled skill runs with their reports." },
 
   "/connections": { label: "Integrations", parent: "/settings", description: "MCP servers and other tools agents can reach: this page moved into Integrations." },
 

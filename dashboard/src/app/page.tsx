@@ -15,6 +15,7 @@ import { Code } from "@/components/settings/code";
 import { CloudIcon, LaptopIcon, PlayIcon } from "@/components/icons";
 import { RunTriggerLine, startedByOptions, startedByValue } from "@/components/run-trigger";
 import { Select } from "@/components/select";
+import { StartBox } from "@/components/start-box";
 import { RunPlaceChip } from "@/components/run-place";
 import { runningParts, whereValue, type RunningNow } from "@/lib/run-place";
 import {
@@ -187,12 +188,8 @@ function RunsPage() {
       <PageHeader
         title="Runs"
         lead="Everything CoderHelm is working on or has finished, across your projects."
-        actions={
-          <Link href="/plans/new" className={primaryButton} data-testid="start-task">
-            Start a task
-          </Link>
-        }
       />
+      {can("start_runs") && <StartBox />}
       <ListToolbar
         className="mt-6 mb-4"
         search={{
@@ -232,6 +229,7 @@ function RunsPage() {
           </>
         }
         repo={{ value: repo, onChange: (v) => setParams({ repo: v }), repos: teamRepos }}
+        phoneFilters={[where, startedBy, repo].filter(Boolean).length}
         onClear={filtered ? clear : undefined}
         summary={
           runningNow.length > 0 && (
@@ -275,13 +273,8 @@ function RunsPage() {
           icon={<PlayIcon />}
           title="Nothing here yet"
           testId="list-empty"
-          action={
-            <Link href="/plans/new" className={primaryButton}>
-              Write a plan
-            </Link>
-          }
         >
-          <p>Ask CoderHelm to do something. Work arrives here three ways:</p>
+          <p>{can("start_runs") ? "Ask CoderHelm to do something in the box above. Work also arrives three other ways:" : "Work arrives here three ways:"}</p>
           <ul className="mx-auto mt-3 max-w-md space-y-1.5 text-left" data-testid="ways-in">
             <li>
               <span className="font-medium text-fg">Write a plan</span> and CoderHelm works through it step by step.

@@ -29,6 +29,8 @@ const BUILT_IN_MIN: Record<string, "viewer" | "member" | "admin" | "owner"> = {
   brain_ask: "member",
   plans: "member",
   runs: "member",
+  start_runs: "member",
+  auto_tasks: "admin",
   reviews: "member",
   recommendations: "member",
   view_alerts: "member",

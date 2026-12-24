@@ -21,7 +21,7 @@ export interface CapabilityGroup {
 }
 
 export const CAPABILITY_GROUPS: CapabilityGroup[] = [
-  { id: "runs", label: "Runs & plans", keys: ["view", "plans", "runs", "recommendations", "delete_plans"] },
+  { id: "runs", label: "Runs & plans", keys: ["view", "plans", "start_runs", "runs", "auto_tasks", "recommendations", "delete_plans"] },
   { id: "reviews", label: "Reviews, releases & tests", keys: ["reviews", "tests"] },
   { id: "chat", label: "Chat & knowledge", keys: ["brain_read", "brain_ask", "knowledge_manage"] },
   {

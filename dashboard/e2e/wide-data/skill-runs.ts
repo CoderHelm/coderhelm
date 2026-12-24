@@ -35,8 +35,24 @@ const schedule = {
   next_run: { at: iso(-600), label: "Mon 30 Nov 07:23 ART" },
 };
 
+// Automatic tasks on the same page: one of each kind, one turned off by CoderHelm.
+const autoTask = (id: string, trigger: unknown, more: object = {}) => ({
+  id, name: SENTENCE.slice(0, 80), text: SENTENCE, repo: REPO, plan_first: false, cloud: false, trigger, per_day: 3, on: true, owner_name: EMAIL, off_why: "",
+  mine: true, can_stop: true, secret_hint: "", starts_today: 1, next: null,
+  last: { id: "e1", at: iso(60), did: "refused", label: TOKEN, link: "", why: SENTENCE, run_id: "", ticket_id: "" },
+  ...more,
+});
+const autoTasks = [
+  autoTask("t1", { kind: "schedule", cron: "0 9 * * MON", timezone: "America/Argentina/ComodRivadavia" }, { next: { at: iso(-600), label: "Mon 30 Nov 09:00 ART" } }),
+  autoTask("t2", { kind: "event", event: "issue_labeled", repo: REPO, filter: TOKEN }, { on: false, off_why: SENTENCE }),
+  autoTask("t3", { kind: "webhook" }, { hook_url: `https://api.example.com/webhooks/tasks/${TOKEN}`, secret_hint: "whsec_…a1b2" }),
+];
+
 export const skillRunsData: Handler = ({ method, path }) => {
   if (method !== "GET") return undefined;
+  if (path === "/api/auto-tasks") return { on: true, switched_by: EMAIL, can_switch: true, can_create: true, tasks: autoTasks };
+  if (path === "/api/runs/start/options") return { repos: [{ repo: REPO, about: SENTENCE }], stopped: null };
+  if (path === "/api/runs/start/where") return { placement: { stage: "after_plan", executor: "cloud", why: "no_machine", mine: true } };
   if (path === "/api/skill-runs") return { schedules: [schedule], can_edit: true };
   if (path === "/api/skill-runs/options")
     return {
