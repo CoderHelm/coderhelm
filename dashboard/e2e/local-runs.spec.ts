@@ -542,3 +542,11 @@ test("machine settings: a window opens when I press the button, unless I turn it
   await row.getByRole("switch").click();
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").map((c) => (c.body as { open_window?: boolean }).open_window)).toEqual([false]);
 });
+
+test("machine settings: a server that doesn't know the window setting shows no switch for it", async ({ page }) => {
+  const db = await mockLocal(page);
+  delete (db.me.settings as { open_window?: boolean }).open_window;
+  await page.goto("/machine/settings?id=dev_mac");
+  await expect(page.getByTestId("setting-keep-awake")).toBeVisible();
+  await expect(page.getByTestId("setting-open-window")).toHaveCount(0);
+});

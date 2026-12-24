@@ -47,7 +47,7 @@ export function me(over: Record<string, unknown> = {}) {
   return {
     team: { policy_on: true, paused: false, fallback_minutes: 10 },
     settings: {
-      on: true, repos: ["acme/web", "acme/api", "acme/billing"], fixes: "always", limit: "ask", pause_on_low_battery: true, slots: 1, paused: false, version: 3,
+      open_window: true, on: true, repos: ["acme/web", "acme/api", "acme/billing"], fixes: "always", limit: "ask", pause_on_low_battery: true, slots: 1, paused: false, version: 3,
       ask_before_start: false,
       machine_offline: {},
       allowed_commands: { dev_mac: [{ shape: "docker compose up *", repo: "acme/web", note: "from the repo's compose file", on: false }] },
@@ -215,6 +215,8 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "claude-back-asked": withDana({ step: "open", back_asked: true }),
   "claude-sending": withDana({ step: "sending" }),
   "claude-locked": withDana({ step: "not_opened", why: "locked" }),
+  "claude-turned-off": withDana({ step: "not_opened", why: "turned_off" }),
+  "claude-back-asleep": { ...withDana({ step: "back_pressed", can_open: false, cant_open: "offline" }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
   "claude-cant-give-back": withDana({ step: "kept", give_back: "not", no_push: { code: "several_repositories", message: "This run changes several repositories, and CoderHelm can only take back a run in one." } }),
   "claude-back-failed": withDana({ step: "kept", back_failed: "CoderHelm is being updated and can't take a run back from its branch now. Try again in a few minutes.", back_again: true }),
   "claude-back-pressed": withDana({ step: "back_pressed" }),

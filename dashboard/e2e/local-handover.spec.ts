@@ -80,7 +80,7 @@ test("run page: one press opens Claude on your Mac, with no command to type", as
   await expect(page.getByText("coderhelm takeover")).toHaveCount(0);
   await actions.getByRole("button", { name: "Work on it in Claude Code" }).click();
   await expect.poll(() => db.calls.filter((c) => c.path === "/api/runs/run_412/local/open" && c.method === "POST").length).toBe(1);
-  await expect(page.getByText("Claude opens on Dana's MacBook.")).toBeVisible();
+  await expect(page.getByText("Asked Dana's MacBook to open Claude.")).toBeVisible();
   await expect(page.getByTestId("local-headline")).toHaveText("With you, on Dana's MacBook");
   await expect(page.getByTestId("local-why")).toHaveText("Claude is opening there.");
 });
@@ -118,6 +118,8 @@ test("run page: with you, each step says one thing and offers what works", async
     ["claude-open", "With you, on Dana's MacBook", ["Give it back"]],
     ["claude-kept", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
     ["claude-locked", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
+    ["claude-turned-off", "With you, on Dana's MacBook", ["Give it back"]],
+    ["claude-back-asleep", "With you, on Dana's MacBook.", []],
     ["claude-back-asked", "Give it back in Claude's window", []],
     ["claude-sending", "Putting your work on the branch.", []],
     ["claude-cant-give-back", "With you, on Dana's MacBook", ["Open Claude"]],
@@ -133,6 +135,13 @@ test("run page: with you, each step says one thing and offers what works", async
     await expect(page.getByTestId("local-outcome").getByRole("button"), state).toHaveText(buttons);
     await expect(page.getByText("coderhelm giveback"), state).toHaveCount(0);
   }
+});
+
+test("run page: with windows off the command is there, and a sleeping Mac gives it back later", async ({ page }) => {
+  await openRunState(page, "claude-turned-off");
+  await expect(page.getByTestId("local-outcome").getByText("coderhelm takeover ACME-412")).toBeVisible();
+  await openRunState(page, "claude-back-asleep");
+  await expect(page.getByTestId("local-why")).toHaveText("It's offline. It's given back when your Mac is on again.");
 });
 
 test("run page: why it can't go back is the server's sentence, as text, and Try again reads it anew", async ({ page }) => {
@@ -175,7 +184,7 @@ for (const [size, viewport] of [["d1728", { width: 1728, height: 1080 }], ["d144
     const { capture, prepare } = await import("./landing-shots-kit");
     await prepare(page);
     await page.setViewportSize(viewport);
-    for (const state of ["claude-can-open", "claude-open", "claude-kept", "claude-locked", "claude-back-asked", "claude-sending", "claude-cant-give-back", "claude-back-failed", "claude-back-pressed", "claude-no-answer", "claude-updating", "claude-offline", "claude-waiting"]) {
+    for (const state of ["claude-can-open", "claude-open", "claude-kept", "claude-locked", "claude-turned-off", "claude-back-asleep", "claude-back-asked", "claude-sending", "claude-cant-give-back", "claude-back-failed", "claude-back-pressed", "claude-no-answer", "claude-updating", "claude-offline", "claude-waiting"]) {
       await openRunState(page, state);
       await expect(page.getByTestId("local-headline")).toBeVisible();
       await page.waitForTimeout(400);

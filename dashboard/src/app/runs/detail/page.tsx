@@ -456,7 +456,7 @@ function RunDetailInner() {
   const filesModified = run.files_modified ?? [];
 
   // What each action is allowed for, matching the gateway's own checks.
-  const canRetry = ["failed", "needs_input", "needs_outside_change", "covered_by_pr", "no_change", "cancelled", "closed"].includes(run.status) && run.current_pass !== "feedback";
+  const canRetry = !run.questions_closed && ["failed", "needs_input", "needs_outside_change", "covered_by_pr", "no_change", "cancelled", "closed"].includes(run.status) && run.current_pass !== "feedback";
   // A closed run is reopened first; the gateway refuses a re-review of it.
   // Offered only when there is something to address: the reviewer asked for
   // changes. (The run doesn't report other people's review comments yet.)
@@ -476,7 +476,7 @@ function RunDetailInner() {
   // The pull request is open but its last fix round didn't finish: Retry
   // resumes that round on the same run (the gateway's retry path).
   const unfinished = run.round_incomplete ?? null;
-  const canResume = !!unfinished?.can_resume;
+  const canResume = !!unfinished?.can_resume && !run.questions_closed;
   const resumeRound = async () => {
     setBusy("retry");
     try {
@@ -1190,6 +1190,8 @@ function RunDetailInner() {
                 next: "If a check fails, CoderHelm fixes it and pushes again. When they pass, it hands the pull request over for review.",
                 actions: openPrButtons("secondary"),
               }
+            : run.status === "needs_input" && run.questions_closed
+              ? { tone: "neutral", title: "Someone is working on this run", body: <span data-testid="questions-closed">{run.questions_closed}</span>, actions: openPrButtons("secondary") }
             : run.status === "needs_input" && run.questions?.length
               ? {
                   tone: "waiting",

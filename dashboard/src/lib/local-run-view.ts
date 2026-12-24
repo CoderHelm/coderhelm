@@ -458,6 +458,8 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
   const on = c.machine || machineInText(d);
   const open: Action = { id: "open_claude", label: "Open Claude", primary: true, icon: "laptop" };
   const back: Action = { id: "give_back", label: "Give it back" };
+  const typed: Extra = { kind: "fix_line", label: "In a terminal there", command: `coderhelm takeover ${d.ticket || d.run_id}` };
+  const onceOn = `It's given back when your ${/mac/i.test(d.machine?.kind ?? on) ? "Mac" : "machine"} is on again.`;
   // Theirs is no warning: only what went wrong and needs them stands out.
   const tone: OutcomeTone = c.step === "sending" || c.step === "back_pressed" ? "live" : c.step === "no_answer" || (c.cant_open !== "offline" && (c.step === "not_opened" || (c.step === "kept" && c.back_failed))) ? "waiting" : "neutral";
   const code = c.no_push?.code ?? (c.planning ? "planning" : "");
@@ -476,9 +478,10 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
     return { ...v, side: c.cant_open === "offline" ? { ...v.side, machine: "offline" } : v.side, outcome: { ...v.outcome, tone, headline, why, who: undefined, actions: can, extras } };
   };
   // "Give it back" was pressed, and the machine hasn't said how it went.
-  if (c.step === "no_answer") return say(`It didn't answer. Your work is still there. Check that it's awake and online.`, [back]);
-  if (c.step === "back_pressed") return say(`Asked it to give the run back.`, []);
-  if (c.cant_open === "offline") return say(`It's offline. Your work is safe there, and you can go on when it's back.`, []);
+  const asleep = c.cant_open === "offline";
+  if (c.step === "no_answer") return asleep ? say(`It didn't answer. Your work is still there. ${onceOn}`, []) : say("It didn't answer. Your work is still there. Check that it's awake and online.", [back]);
+  if (c.step === "back_pressed") return say(asleep ? `It's offline. ${onceOn}` : "Asked it to give the run back.", []);
+  if (asleep) return say(`It's offline. Your work is safe there, and you can go on when it's back.`, []);
   switch (c.step) {
     case "stopping":
       return say("CoderHelm is stopping. Claude opens there in a moment.", []);
@@ -497,9 +500,9 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
         case "locked":
           return say("Its screen was locked, so Claude didn't open.", [open, back]);
         case "turned_off":
-          return say("Windows are off in your settings, so it showed a notification. Claude opens from there.", [back]);
+          return say("Windows are off in your settings, so it showed a notification. Claude opens from there, or in a terminal.", [back], [typed]);
         case "no_windows":
-          return say("This machine doesn't open windows. Start Claude in a terminal there.", [back], [{ kind: "fix_line", label: "In a terminal there", command: `coderhelm takeover ${d.ticket || d.run_id}` }]);
+          return say("This machine doesn't open windows. Start Claude in a terminal there.", [back], [typed]);
         case "late":
           return say("It was asleep when you pressed, so Claude didn't open.", [open, back]);
         default:

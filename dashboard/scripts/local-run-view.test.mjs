@@ -540,7 +540,12 @@ test("Give it back always ends: asked, sending, or no answer, and only trouble i
   assert.match(o({ step: "no_answer" }).why, /didn't answer.*Your work is still there/);
   assert.deepEqual(o({ step: "no_answer" }).actions.map((a) => a.id), ["give_back"]);
   // Asleep since the press: that is the answer it owes, not "go on later".
-  assert.match(o({ step: "no_answer", can_open: false, cant_open: "offline" }).why, /didn't answer/);
+  // Pressed for a Mac that sleeps: it does it when it's back, so nothing to press again.
+  for (const s of ["no_answer", "back_pressed"]) {
+    const asleep = o({ step: s, can_open: false, cant_open: "offline" });
+    assert.match(asleep.why, /It's given back when your Mac is on again\./);
+    assert.deepEqual(asleep.actions, []);
+  }
   for (const over of [{ step: "stopping" }, { step: "opening" }, { step: "open" }, { step: "kept" }, { step: "asking" }, { step: "open", back_asked: true }, { step: "kept", can_open: false, cant_open: "offline" }]) assert.equal(o(over).tone, "neutral", JSON.stringify(over));
   for (const over of [{ step: "not_opened", why: "locked" }, { step: "kept", back_failed: "No." }, { step: "no_answer" }]) assert.equal(o(over).tone, "waiting", JSON.stringify(over));
 });

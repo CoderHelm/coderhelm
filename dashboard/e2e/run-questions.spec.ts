@@ -263,6 +263,26 @@ test.describe("a run waiting on an answer", () => {
     expect(db.answerBodies[0]).toEqual({ answers: [{ question_id: "q1", answer: "Open my own" }] });
   });
 
+  for (const [size, width, height] of [["d1440", 1440, 1000], ["phone", 390, 844]] as const) {
+    test(`a run somebody took over says who has it, with no answer box and no Retry (${size})`, async ({ page }) => {
+      const has = "Priya took this run over and works on it now. It goes on when they give it back.";
+      await page.setViewportSize({ width, height });
+      await mockApi(page, { runs: { "01RUNQ": asking({ questions_closed: has }) } });
+      await page.goto("/runs/detail?id=01RUNQ");
+      await expect(page.getByTestId("questions-closed")).toHaveText(has);
+      await expect(page.getByRole("textbox")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+      await noSideScroll(page);
+      await page.screenshot({ path: path.join(SHOTS_DIR, `questions-closed-${size}.png`) });
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(SHOTS_DIR, `questions-closed-${size}-dark.png`) });
+      // The answer page a notification opens says the same.
+      await page.goto("/foryou/answer?run=01RUNQ");
+      await expect(page.getByTestId("questions-closed")).toHaveText(has);
+    });
+  }
+
   test("a viewer sees the questions but no answer boxes", async ({ page }) => {
     await mockApi(page, { role: "viewer" });
     await page.goto("/runs/detail?id=01RUNQ");

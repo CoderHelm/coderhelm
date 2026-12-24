@@ -270,7 +270,7 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
           if (yes !== "primary") return;
         }
         const r = await localApi.openClaude(d.run_id);
-        toast(`Claude opens on ${r.machine}.`, "success");
+        toast(`Asked ${r.machine} to open Claude.`, "success");
       } else if (a.id === "look_again") {
         // Reading the run again, below, is all it does.
       } else if (a.id === "take_over") {
