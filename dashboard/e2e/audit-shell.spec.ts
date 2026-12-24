@@ -94,6 +94,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       }
       return json(route, { runs: RUNS, next: db.more ? "01RUN00000000000000000000" : null });
     }
+    if (p === "/api/runs/start/options") return json(route, { repos: [{ repo: "your-team/web", about: "" }, { repo: "your-team/api", about: "" }], stopped: null });
     if (p === "/api/integrations/jira/events") return json(route, { events: [] });
     // Stale pull requests are off: the Reviewer page shows no stale line.
     if (p === "/api/reviewer/stale/config") {
@@ -140,8 +141,9 @@ test("runs list: plain status words, readable times, grouped attempts with a nam
   await mockApi(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Runs" })).toBeVisible();
-  // The page's main action sits beside its title.
-  await expect(page.getByTestId("page-actions").getByRole("link", { name: "Start a task" })).toHaveAttribute("href", /\/plans\/new/);
+  // The box is the one way to start here.
+  await expect(page.getByRole("form", { name: "Start a task" })).toBeVisible();
+  await expect(page.getByTestId("page-actions")).toHaveCount(0);
   const table = page.getByRole("list", { name: "Runs" });
   await expect(table.getByText("Needs your answer").filter({ visible: true })).toBeVisible();
   await expect(table.getByText("Merged").filter({ visible: true })).toBeVisible();
@@ -184,9 +186,9 @@ test("runs list: empty state says how to start a run", async ({ page }) => {
   await mockApi(page, { empty: true });
   await page.goto("/");
   await expect(page.getByText("Nothing here yet")).toBeVisible();
-  // The three ways work arrives, and one button to start.
+  // The box to start from, and the three other ways work arrives.
+  await expect(page.getByRole("form", { name: "Start a task" })).toBeVisible();
   await expect(page.getByTestId("ways-in").getByRole("listitem")).toHaveCount(3);
-  await expect(page.getByTestId("list-empty").getByRole("link", { name: "Write a plan" })).toHaveAttribute("href", /\/plans\/new/);
   await shot(page, "shell-runs-empty");
   expect(errors).toEqual([]);
 });
@@ -367,8 +369,8 @@ test("a role guarded page tells a viewer why it is closed and links back to runs
   await expect(page.getByText("This page needs a different role")).toBeVisible();
   await page.getByRole("link", { name: "Back to Runs" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Runs" })).toBeVisible();
-  // The page's main action sits beside its title.
-  await expect(page.getByTestId("page-actions").getByRole("link", { name: "Start a task" })).toHaveAttribute("href", /\/plans\/new/);
+  // A viewer starts nothing.
+  await expect(page.getByRole("form", { name: "Start a task" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -382,8 +384,6 @@ test("a link to a page that does not exist shows a 404 with a way back", async (
   await shot(page, "shell-404");
   await next.getByRole("link", { name: "Runs" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Runs" })).toBeVisible();
-  // The page's main action sits beside its title.
-  await expect(page.getByTestId("page-actions").getByRole("link", { name: "Start a task" })).toHaveAttribute("href", /\/plans\/new/);
   expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
 });
 

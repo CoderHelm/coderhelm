@@ -332,8 +332,8 @@ function SkillsPage() {
         lead="Write down how your team works, in skills, agent briefs and commands kept in a repository, and CoderHelm follows them on every task."
         actions={
           <div className="flex flex-wrap gap-2">
-            <a href="/skills/schedules" className={secondaryButton}>
-              Scheduled runs
+            <a href="/automatic-tasks" className={secondaryButton}>
+              Automatic tasks
             </a>
             {canManage && (
               <button type="button" className={primaryButton} onClick={() => setConnectOpen(true)}>

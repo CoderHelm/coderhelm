@@ -166,6 +166,7 @@ test("on a phone it opens as a bottom sheet", async ({ page }) => {
   await mockApi(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   const filter = filterOf(page);
   await filter.click();
   const sheet = page.getByTestId("select-sheet");
