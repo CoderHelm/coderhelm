@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useState, useLayoutEffect } from "react";
+import { useCallback, useEffect, useId, useState, useLayoutEffect } from "react";
 import { api, type PreviewAccess, type PreviewAccessKind } from "@/lib/api";
+import { Callout } from "./callout";
 import { SecretInput } from "./field";
 import { ModalFooter } from "./modal";
 import { Select } from "./select";
@@ -72,12 +73,16 @@ export function PreviewAccessForm({
   const [single, setSingle] = useState("");
   const [user, setUser] = useState("");
   const [required, setRequired] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const ids = { required: useId(), address: useId(), kind: useId(), single: useId(), user: useId(), h0: useId(), h1: useId(), v0: useId(), v1: useId() };
 
-  // Reads what is saved; the secret is never sent back.
-  useEffect(() => {
+  // Reads what is saved; the secret is never sent back. The fields show only
+  // once it is read: text typed before then would be replaced by the answer,
+  // and Escape would close the panel without asking.
+  const load = useCallback(() => {
+    setLoadError(false);
     setError("");
     setSaved(null);
     setNames(["", ""]);
@@ -92,8 +97,9 @@ export function PreviewAccessForm({
         setKind(a.kind ?? "none");
         setRequired(!!a.ui_proof_required);
       })
-      .catch(() => setError("Couldn't load the preview access. Try again."));
+      .catch(() => setLoadError(true));
   }, [repo]);
+  useEffect(load, [load]);
 
   const problem = templateProblem(address);
   const keepsSecret = !!saved?.secret_set && saved?.kind === kind;
@@ -145,6 +151,14 @@ export function PreviewAccessForm({
   useLayoutEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
   const secretHint = keepsSecret ? "Saved. Enter a new one to replace it." : "";
+
+  if (loadError)
+    return (
+      <Callout variant="error" title="Couldn't load the preview access" actions={<button type="button" onClick={load} className={secondaryButton}>Try again</button>}>
+        <p>Nothing has changed.</p>
+      </Callout>
+    );
+  if (!saved) return <p role="status" className="text-sm text-fg-muted">Loading…</p>;
 
   return (
       <form

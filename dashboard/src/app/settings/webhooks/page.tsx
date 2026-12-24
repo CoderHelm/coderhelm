@@ -769,7 +769,9 @@ function EditEndpointModal({
       setEvents(ep.events);
       setErrors({});
     }
-  }, [open, ep]);
+    // Only when it opens: a refresh of the page must not clear what was typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

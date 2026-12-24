@@ -11,7 +11,7 @@
 
 import { ApiError, request } from "./api";
 import { apiOrigin } from "./runtime-config";
-import type { RepoSetup, SetupInventory, SetupPolicy } from "./own-setup";
+import type { RepoSetup, SetupInventory, SetupOff, SetupPolicy } from "./own-setup";
 import type { AllowedTool, McpChoice, OwnMcpInventory, OwnMcpPolicy } from "./own-mcp";
 
 export type { LocalRunDetail, LocalRunState, LocalEvent, Place } from "./local-run-view";
@@ -208,8 +208,12 @@ export interface PersonSettings {
   local_review?: boolean;
   /** "Use my setup": device_id, then repo, to what runs may use. */
   setup?: Record<string, Record<string, RepoSetup>>;
+  /** Per machine: what of the person's own setup no run uses, whatever the repo. */
+  setup_off?: Record<string, SetupOff>;
   /** "Use my MCP servers": device_id to the person's on or off per server; a server with no choice follows its default. */
   mcp?: Record<string, McpChoice[]>;
+  /** Per machine: servers that were on before the defaults changed and take their default since. A new choice takes one out. */
+  mcp_were_on?: Record<string, string[]>;
   /** MCP tools the person said Always to: device_id to tools, per repo. */
   allowed_tools?: Record<string, AllowedTool[]>;
   /** "How this repo runs on your machine": device_id, then repo, to the person's confirmed choices. */
@@ -905,6 +909,8 @@ export const localApi = {
   machines: () => request<Machine[]>("/api/local-runs/machines").then(shaped<Machine[]>(Array.isArray)).then((ms) => ms.map(machineOf)),
   pause: (deviceId: string, paused: boolean) =>
     request<Machine>(`/api/local-runs/machines/${enc(deviceId)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
+  /** The owner opened the machine's page: its runner lists connectors, servers and own setup again. */
+  look: (deviceId: string) => request<unknown>(`/api/local-runs/machines/${enc(deviceId)}/look`, { method: "POST" }),
   remove: (deviceId: string) => request<unknown>(`/api/local-runs/machines/${enc(deviceId)}`, { method: "DELETE" }),
   policy: () => request<LocalRunsPolicy>("/api/local-runs/policy").then(shaped<LocalRunsPolicy>((p) => Array.isArray(p.repos))),
   savePolicy: (p: LocalRunsPolicy) => request<LocalRunsPolicy>("/api/local-runs/policy", { method: "PUT", body: JSON.stringify(p) }),

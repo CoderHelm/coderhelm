@@ -29,6 +29,7 @@ import { holdNeedsPerson, waitingLine } from "@/lib/waiting-line";
 import { RunAnswered, RunQuestions } from "./run-questions";
 import { AsksHistory, WaitingOnYou, blockingCount, useRunApprovals } from "./agent-asks";
 import { RunWhere } from "./run-where";
+import { readAgain } from "@/lib/read-again";
 import { repoChosen } from "@/lib/run-where";
 import { WorkUsedLine } from "@/components/work-used";
 import { useJiraSite } from "@/lib/use-jira-site";
@@ -201,9 +202,10 @@ function RunDetailInner() {
   const [loadError, setLoadError] = useState<"missing" | "failed" | null>(null);
   const [busy, setBusy] = useState<"retry" | "review" | "reset" | "cancel" | "close" | "reopen" | "close-superseded" | null>(null);
   const [closeOpen, setCloseOpen] = useState(false);
-  // The plan's documents have been asked for and answered (or failed): a
-  // `?tab=plan` link to a run without one can then fall back to the Overview.
-  const [planChecked, setPlanChecked] = useState(false);
+  // How reading the plan's documents went. Only "none" (the run has no plan)
+  // sends a `?tab=plan` link to the Overview: a read that failed keeps the tab
+  // and says so.
+  const [planRead, setPlanRead] = useState<"waiting" | "read" | "none" | "failed">("waiting");
   const [usage, setUsage] = useState<UsageInfo | null>(null);
   const { can } = useCan();
   const [catalog, setCatalog] = useState<PluginDef[]>([]);
@@ -241,6 +243,19 @@ function RunDetailInner() {
   // would only ever see them fail. Unknown role (still loading) hides them too.
   const canAct = can("runs");
 
+  const loadPlan = useCallback(() => {
+    openspecLoaded.current = true;
+    readAgain(() => api.getRunOpenspec(runId))
+      .then((d) => {
+        setOpenspec(d);
+        setPlanRead("read");
+      })
+      .catch((e: unknown) => {
+        openspecLoaded.current = false;
+        setPlanRead(errorStatus(e) === 404 ? "none" : "failed");
+      });
+  }, [runId]);
+
   const watchedAt = useRef(0);
   const fetchRun = useCallback(() => {
     if (!runId) return;
@@ -253,15 +268,12 @@ function RunDetailInner() {
         setRun(r);
         setLoadError(null);
         if (r.status !== "running" || PASSES.indexOf(r.current_pass ?? "") >= 1) {
-          if (!openspecLoaded.current) {
-            openspecLoaded.current = true;
-            api.getRunOpenspec(runId).then(setOpenspec).catch(() => { openspecLoaded.current = false; }).finally(() => setPlanChecked(true));
-          }
+          if (!openspecLoaded.current) loadPlan();
         }
         if (r.status !== "running" && r.status !== "queued") {
           if (!tracesLoaded.current) {
             tracesLoaded.current = true;
-            api.getRunTraces(runId).then((t) => setTraces(t.traces)).catch(() => { tracesLoaded.current = false; });
+            readAgain(() => api.getRunTraces(runId)).then((t) => setTraces(t.traces)).catch(() => { tracesLoaded.current = false; });
           }
         }
       })
@@ -270,7 +282,7 @@ function RunDetailInner() {
         setLoadError(errorStatus(e) === 404 ? "missing" : "failed");
       })
       .finally(() => setLoading(false));
-  }, [runId]);
+  }, [runId, loadPlan]);
 
   useEffect(() => { fetchRun(); }, [fetchRun]);
 
@@ -436,7 +448,8 @@ function RunDetailInner() {
   const activeSpecTab = docParam && specTabs.includes(docParam) ? docParam : specTabs.includes("proposal") ? "proposal" : specTabs[0];
   const hasPlan = specTabs.length > 0;
   // The plan's documents are still on their way: they load once the run is past triage.
-  const planPending = !hasPlan && !planChecked && (run.status !== "running" || PASSES.indexOf(run.current_pass ?? "") >= 1);
+  const planPending = !hasPlan && planRead === "waiting" && (run.status !== "running" || PASSES.indexOf(run.current_pass ?? "") >= 1);
+  const planFailed = !hasPlan && planRead === "failed";
 
   const implementStarted = maxPassIdx >= 2 || ["completed", "merged", "failed", "archived", "cancelled", "closed"].includes(run.status);
   const showTaskSidebar = taskItems.length > 0 && implementStarted;
@@ -662,9 +675,9 @@ function RunDetailInner() {
   // A plan written on the person's Mac shows live on the Overview, with its steps; there is no plan to read until it's back.
   const planOnMac = planFieldsOf(run).plan_where?.on === "mac" && ["running", "waiting"].includes(planFieldsOf(run).plan_where?.state ?? "");
   const planning = run.status === "running" && (run.current_pass ?? "").startsWith("plan") && !planOnMac;
-  const tab: RunTab = (asked === "plan" && !hasPlan && !planPending) || (asked === "terminal" && keepsTerminals === false) ? "overview" : !tabParam && !oldLogLink && planning && hasPlan ? "plan" : asked;
+  const tab: RunTab = (asked === "plan" && !hasPlan && !planPending && !planFailed) || (asked === "terminal" && keepsTerminals === false) ? "overview" : !tabParam && !oldLogLink && planning && hasPlan ? "plan" : asked;
   // The Terminal is the cloud's: work on a person's machine is followed there.
-  const shownTabs = RUN_TABS.filter((t) => (t !== "plan" || hasPlan || tab === "plan") && (t !== "terminal" || (keepsTerminals && (!localDetail || tab === "terminal"))));
+  const shownTabs = RUN_TABS.filter((t) => (t !== "plan" || hasPlan || planFailed || tab === "plan") && (t !== "terminal" || (keepsTerminals && (!localDetail || tab === "terminal"))));
   // Every tab names itself, Overview included: a run still planning opens on
   // its plan when no tab is named, so an unnamed Overview link would land on
   // the Plan tab again.
@@ -1589,7 +1602,20 @@ function RunDetailInner() {
       {tab === "plan" && (
         <section aria-labelledby="plan-heading" className="mt-6 min-w-0 space-y-3" data-testid="run-tab-plan">
           <h2 id="plan-heading" className="sr-only">Plan</h2>
-          {!hasPlan ? (
+          {planFailed ? (
+            <Callout
+              variant="error"
+              title="The plan didn’t load"
+              testId="plan-failed"
+              actions={
+                <button type="button" onClick={() => { setPlanRead("waiting"); loadPlan(); }} className={buttonClass("secondary", "sm")}>
+                  Try again
+                </button>
+              }
+            >
+              <p>Its documents couldn’t be read just now. Nothing about the run changed.</p>
+            </Callout>
+          ) : !hasPlan ? (
             <p className="text-sm text-fg-muted" role="status">Loading the plan…</p>
           ) : (
             <div className="min-w-0 overflow-hidden rounded-lg border border-line">

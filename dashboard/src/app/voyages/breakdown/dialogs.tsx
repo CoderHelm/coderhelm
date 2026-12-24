@@ -6,6 +6,7 @@
 // breakdown (or why it refused).
 
 import { useEffect, useState } from "react";
+import { Callout } from "@/components/callout";
 import { Modal, ModalCancel } from "@/components/modal";
 import { buttonClass, inputClass } from "@/components/ui";
 import type { EditOp, Item, Milestone, RunWhere } from "@/lib/voyages";
@@ -27,9 +28,16 @@ function Choice({ name, value, checked, onChange, title, sub, testId }: { name: 
 
 const nums = (its: Item[]) => its.map((i) => i.n).join(", ");
 
+/** What the message says when picked items left the breakdown while the dialog was open. */
+function goneWords(action: Action | null, left: Item[]): string {
+  if (action === "ask") return left.length ? `CoderHelm is asked about ${nums(left)} only. What you typed is still here.` : "CoderHelm is asked about the whole breakdown. What you typed is still here.";
+  if ((action === "move" || action === "run_on") && left.length) return `This changes ${nums(left)} only.`;
+  return `Close this and pick again.${action === "split" ? " What you typed is still here to copy." : ""}`;
+}
+
 export function EditDialog({
   action,
-  selected,
+  selected: selectedNow,
   items,
   milestones,
   people,
@@ -50,22 +58,34 @@ export function EditDialog({
   const [where, setWhere] = useState("cloud");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  // The items the dialog opened for, as they were then.
+  const [picked, setPicked] = useState<Item[]>([]);
 
   useEffect(() => {
     if (!action) return;
+    const selected = selectedNow;
+    setPicked(selected);
     setTitles("");
     setOther("");
     setText("");
     setMilestone(milestones.find((m) => m.id !== selected[0]?.milestone_id)?.id ?? milestones[0]?.id ?? "");
     const first = selected[0];
     setWhere(first?.run_where === "person" ? `person:${first.assignee ?? ""}` : first?.run_where === "machine" ? `machine:${first.assignee ?? ""}` : first?.run_where ?? "cloud");
-  }, [action, selected, milestones]);
+    // Only when it opens: the voyage is read again while people type, and that
+    // must not clear what they typed or picked.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [action]);
 
+  // The voyage can change under the dialog: go on with the picked items still in it.
+  const selected = picked.flatMap((p) => items.find((i) => i.id === p.id) ?? []);
+  const gone = busy ? [] : picked.filter((p) => !items.some((i) => i.id === p.id));
+  // Merging the picked items together, or one item with another chosen here.
+  const together = picked.length > 1;
   const ids = selected.map((i) => i.id);
   const submit = async () => {
     let ops: EditOp[] = [];
     if (action === "split") ops = [{ op: "split", item: ids[0], titles: titles.split("\n").map((t) => t.trim()).filter(Boolean) }];
-    if (action === "merge") ops = [{ op: "merge", items: selected.length > 1 ? ids : [ids[0], other] }];
+    if (action === "merge") ops = [{ op: "merge", items: together ? ids : [ids[0], other] }];
     if (action === "move") ops = [{ op: "move", items: ids, milestone }];
     if (action === "run_on") {
       const [kind, person] = where.split(":");
@@ -78,11 +98,17 @@ export function EditDialog({
     if (ok) onClose();
   };
 
-  const one = selected[0];
+  const one = selected[0] ?? picked[0];
   const ready =
-    action === "merge" ? selected.length > 1 || !!other : action === "move" ? !!milestone : action === "ask" ? text.trim().length > 2 : action === "split" ? selected.length === 1 : true;
+    action === "merge"
+      ? together ? selected.length > 1 : selected.length === 1 && items.some((i) => i.id === other)
+      : action === "move" ? selected.length > 0 && milestones.some((m) => m.id === milestone)
+      : action === "ask" ? text.trim().length > 2
+      : action === "split" ? selected.length === 1
+      : selected.length > 0;
+  const named = selected.length ? selected : picked;
   const title =
-    action === "split" ? `Split ${one?.n ?? ""}` : action === "merge" ? (selected.length > 1 ? `Merge ${nums(selected)}` : `Merge ${one?.n ?? ""} with…`) : action === "move" ? `Move ${nums(selected)}` : action === "run_on" ? `Where ${nums(selected)} ${selected.length === 1 ? "runs" : "run"}` : "Ask CoderHelm to change it";
+    action === "split" ? `Split ${one?.n ?? ""}` : action === "merge" ? (together ? `Merge ${nums(named)}` : `Merge ${one?.n ?? ""} with…`) : action === "move" ? `Move ${nums(named)}` : action === "run_on" ? `Where ${nums(named)} ${named.length === 1 ? "runs" : "run"}` : "Ask CoderHelm to change it";
   const verb = action === "split" ? "Split" : action === "merge" ? "Merge" : action === "move" ? "Move" : action === "run_on" ? "Save" : "Ask";
 
   return (
@@ -106,6 +132,13 @@ export function EditDialog({
         </>
       }
     >
+      {gone.length > 0 && (
+        <div className="mb-4">
+          <Callout variant="warning" title={`${gone.map((i) => `“${i.title}”`).join(", ")} ${gone.length === 1 ? "is" : "are"} no longer in the breakdown`} testId="edit-gone">
+            <p>{goneWords(action, selected)}</p>
+          </Callout>
+        </div>
+      )}
       {action === "split" && one && (
         <div className="space-y-3">
           <p className="text-sm text-fg-muted">
@@ -119,8 +152,8 @@ export function EditDialog({
         </div>
       )}
       {action === "merge" &&
-        (selected.length > 1 ? (
-          <p className="text-sm text-fg-muted">{nums(selected)} become one item. Their checks, files and order rules are kept.</p>
+        (together ? (
+          <p className="text-sm text-fg-muted">{nums(named)} become one item. Their checks, files and order rules are kept.</p>
         ) : (
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm text-fg-muted">Which item does {one?.n} merge with? Their checks, files and order rules are kept.</legend>
