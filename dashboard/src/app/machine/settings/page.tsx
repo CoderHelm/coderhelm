@@ -58,6 +58,16 @@ function Inner() {
   const machines = me?.machines.filter((m) => m.state !== "removed" && m.state !== "left") ?? [];
   const machine = machines.find((m) => m.device_id === id) ?? (me ? mainMachine(me) : null);
 
+  // The runner lists connectors, servers and own setup again; show them when they come.
+  const looked = machine?.device_id;
+  useEffect(() => {
+    if (!looked) return;
+    localApi.look(looked).catch(() => {});
+    const again = () => localApi.me().then((f) => setMe((m) => (m ? { ...m, machines: f.machines } : f))).catch(() => {});
+    const timers = [20_000, 60_000, 120_000].map((ms) => setTimeout(again, ms));
+    return () => timers.forEach(clearTimeout);
+  }, [looked]);
+
   const save = async (next: PersonSettings, what: string) => {
     if (!me) return;
     const before = me.settings;

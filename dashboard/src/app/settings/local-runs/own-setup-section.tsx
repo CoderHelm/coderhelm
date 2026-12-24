@@ -30,7 +30,7 @@ export function OwnSetupAdmin({ value, edit, dirty, onChange, turnedOff }: { val
       <SettingsRow
         layout="toggle"
         label="People may use parts of their own Claude setup"
-        help="Skills, helper agents and their CLAUDE.md, picked per repo. Their MCP servers have their own switch above. Hooks, credentials and shell profiles never."
+        help="Their skills, helper agents and CLAUDE.md are on until they turn them off. Their MCP servers have their own switch above. Hooks, credentials and shell profiles never."
         unsaved={dirty}
         testId="admin-own-setup"
         marks={<OffMark off={offRecord(turnedOff, "own_setup", p.on)} testId="admin-own-setup-off" />}
@@ -39,7 +39,7 @@ export function OwnSetupAdmin({ value, edit, dirty, onChange, turnedOff }: { val
         {p.on ? (
           <div className="space-y-4">
             <fieldset className="min-w-0">
-              <legend className="text-xs font-medium text-fg-muted">What people may pick</legend>
+              <legend className="text-xs font-medium text-fg-muted">What runs may use</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {KINDS.map((k) => (
                   <label key={k.value} className="flex items-center gap-2 text-sm text-fg">

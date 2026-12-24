@@ -321,6 +321,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       return json(route, db.policy);
     }
     if (p === "/api/local-runs/machines") return json(route, db.machines);
+    if (/^\/api\/local-runs\/machines\/[^/]+\/look$/.test(p) && method === "POST") return json(route, { looking: true });
     const pause = p.match(/^\/api\/local-runs\/machines\/([^/]+)\/pause$/);
     if (pause && method === "POST") {
       const paused = (body as { paused?: boolean })?.paused;
