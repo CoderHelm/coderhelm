@@ -19,7 +19,8 @@ type None<T extends never> = T;
 // The runs list and one run (the run detail page).
 export type RunsPageContract = None<Undocumented<Answer<"listRuns">, "RunsPage">>;
 export type RunListContract = None<Undocumented<RunListItem, "RunSummary">>;
-export type RunContract = None<Undocumented<RunDetail, "Run">>;
+// `questions_closed` is newer than the committed schema: a server without it leaves the page as it was.
+export type RunContract = None<Undocumented<Omit<RunDetail, "questions_closed">, "Run">>;
 // The checks on a run's pull request, and the reviewer's verdict on it.
 export type RunChecksContract = None<Undocumented<RunChecks, "RunChecks">>;
 export type RunCheckContract = None<Undocumented<RunCheck, "RunCheck">>;
