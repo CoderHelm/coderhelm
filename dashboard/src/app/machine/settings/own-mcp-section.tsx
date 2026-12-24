@@ -11,13 +11,19 @@
 // The runner reports names and tool annotations only: commands, URLs,
 // headers and keys stay on the machine.
 
+import { Children, useId, type ReactNode } from "react";
+
 import { Callout } from "@/components/callout";
+import { CopyLine } from "@/components/local/parts";
 import { SectionHeading } from "@/components/page";
-import { SettingsRow, Switch } from "@/components/settings";
+import { Switch } from "@/components/settings";
 import { Code } from "@/components/settings/code";
 import { linkButton } from "@/components/ui";
 import type { LocalRunsPolicy, Machine, PersonSettings } from "@/lib/local-runs";
-import { asksForAll, byRepo, choiceFor, decide, groupOf, groupTitle, MCP_GROUPS, OWN_MCP_DEFAULT, serverKey, serversByName, shownName, stateWord, teamRefuses, toolsWord, transportWord, wentOff, whereWord, withChoice, type McpChoice, type McpGroup, type OwnMcpPolicy, type OwnServer } from "@/lib/own-mcp";
+import { approveCommand, asksForAll, byRepo, choiceFor, decide, groupOf, groupTitle, leftOutWhy, MCP_GROUPS, onWhy, OWN_MCP_DEFAULT, rowLine, serverKey, serversByName, shownName, stateWord, teamRefuses, wentOff, whereWord, withChoice, type McpChoice, type McpGroup, type OwnMcpPolicy, type OwnServer } from "@/lib/own-mcp";
+
+/** A link inside a line of text: the line is no taller than the others. */
+const inLine = `${linkButton} !inline !min-h-0 !py-0 !text-xs`;
 
 /** What each group is, in a line. */
 function groupNote(g: McpGroup, verb: string): string {
@@ -88,7 +94,7 @@ export function OwnMcpSection({
                     {off.map((x) => (
                       <li key={serverKey(x)}>
                         <span className="font-medium text-fg">{shownName(x)}</span> ({whereWord(x)}): {x.why}.{" "}
-                        <button type="button" className={linkButton} disabled={saving} onClick={() => choose(x, true)}>
+                        <button type="button" className={`${linkButton} !inline !min-h-0 !py-0`} disabled={saving} onClick={() => choose(x, true)}>
                           Turn on {shownName(x)}
                         </button>
                       </li>
@@ -101,7 +107,7 @@ export function OwnMcpSection({
           </>
         )}
         <p className="px-4 py-3 text-xs text-fg-muted" data-testid="own-mcp-never">
-          Each server runs with your own settings and sign-ins on this {verb}; its keys and addresses never reach CoderHelm. A run that used one says so on its page and in the pull request, since the cloud and the reviewer can&rsquo;t call it. The same switches in a terminal: <Code>coderhelm settings mcp</Code>.
+          Each server runs with your own settings and sign-ins on this {verb}; its keys and addresses never reach CoderHelm. A run that used one says so on its page and in the pull request, since the cloud and the reviewer can&rsquo;t call it. The same switches in a terminal: <Code className="whitespace-nowrap">coderhelm settings mcp</Code>.
         </p>
       </div>
     </section>
@@ -145,62 +151,79 @@ function McpGroupRows({
             const d = decide(srv, choices, team, repos);
             const refused = teamRefuses(team, srv.name);
             const asks = asksForAll(srv);
-            const differs = d.chosen && (d.on !== srv.default_on || (d.on && asks));
-            const state = d.on ? stateWord(srv) : null;
-            const leftOut = d.on ? srv.left_out : "";
+            const leftOut = d.on ? (srv.left_out ?? "") : "";
             // A yes from here holds for what the machine listed: a newer listing needs a new one.
             const newer = !!leftOut && !!srv.look && srv.look !== choiceFor(srv, choices, repos)?.look;
+            const more = d.on ? [onWhy(srv, d.chosen), stateWord(srv)].filter(Boolean).join(". ") : "";
+            const line = rowLine(srv, d.on && !leftOut, d.chosen && d.on);
             return (
-              <SettingsRow
-                key={serverKey(srv)}
-                layout="toggle"
-                label={shownName(srv)}
-                testId="own-mcp-server"
-                help={srv.scope === "account" ? `${whereWord(srv)} · ${toolsWord(srv)}` : `${whereWord(srv)} · ${transportWord(srv.transport, verb)} · ${toolsWord(srv, d.chosen && d.on)}`}
-                control={(ids) => (
-                  <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={d.on} disabled={!!refused || saving} onChange={(v) => choose(srv, v)} />
-                )}
-              >
-                <p className="text-xs text-fg-secondary" data-testid="own-mcp-why">
-                  {leftOut ? (
-                    <>
-                      <span className="font-medium text-fg">On, but runs leave it out:</span> {leftOut}.
-                    </>
-                  ) : (
-                    <>
-                      <span className="font-medium text-fg">{d.on ? "On" : "Off"}:</span> {d.why}.{state && ` ${state}`}
-                    </>
-                  )}
-                  {newer && (
-                    <>
-                      {" "}
-                      <button type="button" className={`${linkButton} !text-xs mr-2`} disabled={saving} onClick={() => choose(srv, true)}>
+              <ServerRow key={serverKey(srv)} name={shownName(srv)} line={line} on={d.on} disabled={!!refused || saving} onChange={(v) => choose(srv, v)}>
+                {leftOut ? (
+                  <>
+                    <span className="font-medium text-fg">On, but runs leave it out:</span> {leftOutWhy(leftOut)}.{" "}
+                    {newer ? (
+                      <button type="button" className={inLine} disabled={saving} onClick={() => choose(srv, true)}>
                         Approve it as it is now
                       </button>
-                    </>
-                  )}
-                  {asks && d.on && !d.chosen && srv.tools.some((t) => t.read_only) && (
-                    <>
-                      {" "}
-                      <button type="button" className={`${linkButton} !text-xs`} disabled={saving} onClick={() => choose(srv, true)}>
-                        Let its read only tools run
-                      </button>
-                    </>
-                  )}
-                  {differs && (
-                    <>
-                      {" "}
-                      <button type="button" className={`${linkButton} !text-xs`} disabled={saving} onClick={() => choose(srv, null)}>
-                        Back to the default ({asks ? "each tool asks" : srv.default_on ? "on" : "off"})
-                      </button>
-                    </>
-                  )}
-                </p>
-              </SettingsRow>
+                    ) : (
+                      leftOut.includes("coderhelm settings mcp on") && `To approve it as it is now, update your clone on this ${verb} and run:`
+                    )}
+                    {!newer && leftOut.includes("coderhelm settings mcp on") && (
+                      <span className="mt-2 block">
+                        <CopyLine command={approveCommand(srv)} wrap />
+                      </span>
+                    )}
+                  </>
+                ) : !d.on ? (
+                  <>
+                    <span className="font-medium text-fg">Off:</span> {d.why}.
+                  </>
+                ) : more ? (
+                  `${more.charAt(0).toUpperCase()}${more.slice(1).replace(/\.$/, "")}.`
+                ) : null}
+                {asks && d.on && !d.chosen && srv.tools.some((t) => t.read_only) && (
+                  <button type="button" className={inLine} disabled={saving} onClick={() => choose(srv, true)}>
+                    Let its read only tools run
+                  </button>
+                )}
+                {asks && d.on && d.chosen && (
+                  <button type="button" className={inLine} disabled={saving} onClick={() => choose(srv, null)}>
+                    Have each tool ask again
+                  </button>
+                )}
+              </ServerRow>
             );
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+/** One server: its name, a line under it, and a second only when there is more to say or to choose. */
+function ServerRow({ name, line, on, disabled, onChange, children }: { name: string; line: string; on: boolean; disabled: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  const id = useId();
+  const more = Children.toArray(children).length > 0;
+  return (
+    <div className="flex min-w-0 items-start justify-between gap-4 px-4 py-3 sm:gap-6" data-testid="own-mcp-server">
+      <div className="min-w-0 flex-1">
+        <label id={`${id}-name`} htmlFor={`${id}-switch`} className="text-sm font-medium text-fg">
+          <span className="[overflow-wrap:anywhere]">{name}</span>
+        </label>
+        {line && (
+          <p id={`${id}-line`} className="mt-0.5 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="own-mcp-line">
+            {line}
+          </p>
+        )}
+        {more && (
+          <div id={`${id}-why`} className="mt-1 text-xs text-fg-secondary [overflow-wrap:anywhere]" data-testid="own-mcp-why">
+            {children}
+          </div>
+        )}
+      </div>
+      <div className="shrink-0 pt-0.5">
+        <Switch id={`${id}-switch`} labelledBy={`${id}-name`} describedBy={[line && `${id}-line`, more && `${id}-why`].filter(Boolean).join(" ") || undefined} checked={on} disabled={disabled} onChange={onChange} />
+      </div>
     </div>
   );
 }

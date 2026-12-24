@@ -83,14 +83,14 @@ export function MachinePill({ state, testId }: { state: string; testId?: string 
   }
 }
 
-/** A command with a prompt and a Copy button. */
-export function CopyLine({ command, testId, large = false }: { command: string; testId?: string; large?: boolean }) {
+/** A command with a prompt and a Copy button. `wrap` shows a long one whole. */
+export function CopyLine({ command, testId, large = false, wrap = false }: { command: string; testId?: string; large?: boolean; wrap?: boolean }) {
   return (
     <div
       data-testid={testId ?? "copy-line"}
       className={`flex min-w-0 items-center gap-3 rounded-lg border border-line-strong bg-inset ${large ? "py-2 pl-4 pr-2" : "py-1.5 pl-3 pr-1.5"}`}
     >
-      <code className={`min-w-0 flex-1 truncate font-mono text-fg ${large ? "text-sm" : "text-xs"}`} title={command}>
+      <code className={`min-w-0 flex-1 ${wrap ? "[overflow-wrap:anywhere]" : "truncate"} font-mono text-fg ${large ? "text-sm" : "text-xs"}`} title={command}>
         <span aria-hidden="true" className="mr-2 select-none text-fg-muted">$</span>
         {command}
       </code>

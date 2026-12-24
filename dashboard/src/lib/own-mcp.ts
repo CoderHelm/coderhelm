@@ -182,21 +182,42 @@ export function whereWord(s: OwnServer): string {
   return "Your Claude settings";
 }
 
-/** "runs on this Mac", "remote". */
-export function transportWord(t: McpTransport, machineWord = "machine"): string {
-  return t === "stdio" ? `runs on this ${machineWord}` : "remote";
-}
-
 /** "2 of 5 tools run without asking". */
 export function toolsWord(s: OwnServer, chosen = false): string {
   if (s.scope === "account" || (asksForAll(s) && !chosen)) return "each tool asks you first";
-  if (!s.listed) return s.transport === "stdio" ? "its tools are listed at its next check" : "each tool asks you first";
+  if (!s.listed) return s.transport === "stdio" ? "a tool not marked read only asks you first" : "each tool asks you first";
   const free = s.tools.filter((t) => t.read_only && !t.destructive).length;
   const n = s.tools.length;
   if (!n) return "no tools";
   if (free === n) return n === 1 ? "its tool runs without asking" : `all ${n} tools run without asking`;
   if (!free) return n === 1 ? "its tool asks you first" : `all ${n} tools ask you first`;
   return `${free} of ${n} tools run without asking; the others ask you first`;
+}
+
+/** The line under a server's name: which repository or plugin it is from, and which of its tools ask. The group it is in says the rest. */
+export function rowLine(s: OwnServer, on: boolean, chosen: boolean): string {
+  const from = s.scope === "project" ? s.repo : s.scope === "local" ? `for ${s.repo}` : s.scope === "plugin" ? "from a plugin" : "";
+  const remote = s.scope !== "account" && s.transport !== "stdio" ? "remote" : "";
+  // Off, only tools the machine has read are worth naming.
+  const tools = on ? (asksForAll(s) && !chosen ? s.why : toolsWord(s, chosen)) : s.listed ? toolsWord(s, true) : "";
+  const line = [from, remote, tools].filter(Boolean).join(" · ");
+  return from === s.repo ? line : line.charAt(0).toUpperCase() + line.slice(1);
+}
+
+/** Why a server is on, when that says more than which of its tools ask, or "". */
+export function onWhy(s: OwnServer, chosen: boolean): string {
+  return chosen || s.why === "connected on claude.ai" || /asks? you first|marked read only/.test(s.why) ? "" : s.why;
+}
+
+/** Why runs leave out a server that is on, without how to approve it: the page shows that beside it. */
+export function leftOutWhy(why: string): string {
+  if (why.startsWith("approve it again")) return "your yes was for an older version";
+  return why.includes("coderhelm settings mcp on") ? why.split("; ")[0] : why;
+}
+
+/** The command that approves a repository's server on the machine. */
+export function approveCommand(s: OwnServer): string {
+  return `coderhelm settings mcp on ${s.name}${repoOf(s) ? ` --repo ${repoOf(s)}` : ""}`;
 }
 
 /** One row per choice: a name in two scopes is one, but each repository's own server is its own. */
