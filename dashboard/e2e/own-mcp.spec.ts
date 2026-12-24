@@ -124,9 +124,29 @@ test.describe("Use my MCP servers, for the person", () => {
     await expect(page.getByTestId("servers-went-off")).toContainText("design-tokens");
     await page.getByTestId("servers-went-off").getByRole("link").click();
     await note.getByRole("button", { name: "Turn on design-tokens" }).click();
-    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "design-tokens", on: true }] });
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "design-tokens", on: true, repo: "acme/web" }] });
     expect(lastSettings(db).mcp_were_on).toEqual({ dev_mac: ["aws-readonly"] });
     await expect(note).toHaveCount(0);
+  });
+
+  test("each repository's server has its own switch, and one runs leave out says why", async ({ page }) => {
+    const tokens = { ...OWN_MCP.servers[4], default_on: false, why: "came with the repo; turn it on to use it in runs", look: "a1" };
+    const servers = [tokens, { ...tokens, repo: "acme/api", look: "b1", left_out: ".mcp.json changed since you approved it" }];
+    const db = await openMine(page, { ownMcp: { servers }, settings: { mcp: { dev_mac: [{ server: "design-tokens", on: true, repo: "acme/api", look: "b0" }] } } });
+    const rows = page.getByTestId("own-mcp-server");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0).getByRole("switch")).not.toBeChecked();
+    await expect(rows.nth(1).getByTestId("own-mcp-why")).toContainText("On, but runs leave it out: .mcp.json changed since you approved it.");
+    await shot(page, "use-my-mcp-left-out", "own-mcp");
+    await rows.nth(1).getByRole("button", { name: "Approve it as it is now" }).click();
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "design-tokens", on: true, repo: "acme/api", look: "b1" }] });
+    await rows.nth(0).getByRole("switch").click();
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({
+      dev_mac: [
+        { server: "design-tokens", on: true, repo: "acme/api", look: "b1" },
+        { server: "design-tokens", on: true, repo: "acme/web", look: "a1" },
+      ],
+    });
   });
 
   test("the team's list keeps other servers off and says so; off for the team shows why", async ({ page }) => {

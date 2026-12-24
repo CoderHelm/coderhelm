@@ -15,7 +15,7 @@ import { Select } from "@/components/select";
 import { SettingsRow, Switch } from "@/components/settings";
 import { buttonClass, focusRing } from "@/components/ui";
 import type { LocalRunsPolicy, Machine, PersonSettings } from "@/lib/local-runs";
-import { defaultPick, pickOf, SETUP_POLICY_DEFAULT, type InvItem, type RepoSetup, type SetupOff } from "@/lib/own-setup";
+import { byItself, defaultPick, pickOf, SETUP_POLICY_DEFAULT, type InvItem, type RepoSetup, type SetupOff } from "@/lib/own-setup";
 
 const EVERY = "";
 
@@ -59,11 +59,11 @@ export function OwnSetupSection({
   // "Every repo": an item is on unless kept out. Turning one on where the whole kind was off keeps the others out by name.
   const setEvery = (kind: "skills" | "agents", items: InvItem[], id: string, on: boolean, what: string) => {
     const key = kind === "skills" ? "skill_ids" : "agent_ids";
-    const out = off[kind] ? [...new Set([...(off[key] ?? []), ...items.filter((i) => i.id.startsWith("user:")).map((i) => i.id)])] : (off[key] ?? []);
+    const out = off[kind] ? [...new Set([...(off[key] ?? []), ...items.map((i) => i.id)])] : (off[key] ?? []);
     setOff({ ...off, [kind]: false, [key]: toggleList(out, id, !on) }, what);
   };
-  const skills = (inv?.skills ?? []).filter((k) => !every || k.id.startsWith("user:"));
-  const agents = (inv?.agents ?? []).filter((a) => !every || a.id.startsWith("user:"));
+  const skills = (inv?.skills ?? []).filter((k) => !every || byItself(inv!, k.id));
+  const agents = (inv?.agents ?? []).filter((a) => !every || byItself(inv!, a.id));
 
   const header = (
     <div className="flex flex-wrap items-end justify-between gap-3">

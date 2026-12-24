@@ -11,6 +11,8 @@
 // turn the whole thing off or allow only named servers. Tools marked read only
 // run; every other tool asks the person first.
 
+import { atLeast } from "./update-state";
+
 export type McpScope = "user" | "project" | "local" | "plugin" | "account";
 export type McpTransport = "stdio" | "http" | "sse";
 
@@ -36,6 +38,20 @@ export interface OwnServer {
   label?: string;
   /** What keeps it from working just now. */
   state?: "needs_sign_in" | "unreachable" | "not_connected" | null;
+  /** A repository's server the person said yes to that runs leave out, and why. */
+  left_out?: string;
+  /** A repository's server as this listing has it: a yes given here carries it back. */
+  look?: string;
+}
+
+/** The server's repository when it came with one; two with one name are two servers when these differ. */
+export function repoOf(s: OwnServer): string {
+  return s.scope === "project" ? (s.repo ?? "") : "";
+}
+
+/** One server, for a list key. */
+export function serverKey(s: OwnServer): string {
+  return `${repoOf(s).toLowerCase()} ${s.name}`;
 }
 
 /** The name to show: a connector's own name, else the server's. */
@@ -69,6 +85,39 @@ export interface OwnMcpInventory {
 export interface McpChoice {
   server: string;
   on: boolean;
+  /** owner/name: only for the server in that repository's .mcp.json. Without it: the person's own server of that name, and off for every one. */
+  repo?: string;
+  /** What the person was looking at when they turned it on (`OwnServer.look`). */
+  look?: string;
+}
+
+/** The runner version that knows a choice for one repository's server (mirrors `own_mcp::REPO_CHOICES_RUNNER`). */
+export const REPO_CHOICES_RUNNER = "0.1.26";
+
+/** Whether this machine keeps a choice for each repository; an older one takes a name for every server with it. */
+export function byRepo(m: { runner_version?: string | null }): boolean {
+  return atLeast(m.runner_version, REPO_CHOICES_RUNNER);
+}
+
+const sameRepo = (a: string | undefined, b: string | undefined) => (a ?? "").toLowerCase() === (b ?? "").toLowerCase();
+
+/** The person's choice that covers one server (mirrors `own_mcp::choice_for`). */
+export function choiceFor(s: OwnServer, choices: McpChoice[], repos: boolean): McpChoice | undefined {
+  const named = choices.filter((c) => c.server === s.name);
+  if (!repos) return named.find((c) => !c.repo) ?? named.find((c) => !c.on);
+  if (s.scope !== "project") return named.find((c) => !c.repo);
+  return named.find((c) => !!c.repo && sameRepo(c.repo, s.repo)) ?? named.find((c) => !c.repo && !c.on);
+}
+
+/** The choices with one server turned on, off, or back to its default. */
+export function withChoice(s: OwnServer, on: boolean | null, choices: McpChoice[], repos: boolean): McpChoice[] {
+  const repo = repos ? repoOf(s) : "";
+  const left = choices.filter((c) => c.server !== s.name || (repos && !sameRepo(c.repo, repo)));
+  if (on === null) {
+    // One turned off by its name alone goes back too.
+    return repo ? left.filter((c) => c.server !== s.name || !!c.repo || c.on) : left;
+  }
+  return [...left, { server: s.name, on, ...(repo ? { repo, ...(on && s.look ? { look: s.look } : {}) } : {}) }];
 }
 
 /** A tool the person said Always to, for one repo on one machine (`PersonSettings.allowed_tools[device]`). */
@@ -98,10 +147,10 @@ export function teamRefuses(p: OwnMcpPolicy, server: string): string | null {
 }
 
 /** Whether a server is on in runs on this machine, and why (mirrors `own_mcp::decide`). */
-export function decide(s: OwnServer, choices: McpChoice[], p: OwnMcpPolicy): { on: boolean; why: string; chosen: boolean } {
+export function decide(s: OwnServer, choices: McpChoice[], p: OwnMcpPolicy, repos: boolean): { on: boolean; why: string; chosen: boolean } {
   const team = teamRefuses(p, s.name);
   if (team) return { on: false, why: team, chosen: false };
-  const c = choices.find((x) => x.server === s.name);
+  const c = choiceFor(s, choices, repos);
   if (c) return { on: c.on, why: c.on ? "you turned it on" : "you turned it off", chosen: true };
   return { on: s.default_on, why: s.why, chosen: false };
 }
@@ -119,8 +168,9 @@ export function stateWord(s: OwnServer): string | null {
 }
 
 /** The servers that were on before the defaults changed and are off now by their default (mirrors `own_mcp::went_off`). */
-export function wentOff(inv: OwnMcpInventory | null | undefined, wereOn: string[] | undefined, choices: McpChoice[], p: OwnMcpPolicy): OwnServer[] {
-  return serversByName(inv).filter((s) => !!wereOn?.includes(s.name) && !teamRefuses(p, s.name) && !choices.some((c) => c.server === s.name) && !s.default_on);
+export function wentOff(inv: OwnMcpInventory | null | undefined, wereOn: string[] | undefined, choices: McpChoice[], p: OwnMcpPolicy, repos: boolean): OwnServer[] {
+  const byName = (s: OwnServer) => repos && s.scope === "project" && choices.some((c) => c.on && !c.repo && c.server === s.name);
+  return serversByName(inv, repos).filter((s) => (!!wereOn?.includes(s.name) || byName(s)) && !teamRefuses(p, s.name) && !choiceFor(s, choices, repos) && !s.default_on);
 }
 
 /** "Your Claude settings", "acme/web's .mcp.json", "Your Claude settings for acme/web". */
@@ -149,10 +199,10 @@ export function toolsWord(s: OwnServer, chosen = false): string {
   return `${free} of ${n} tools run without asking; the others ask you first`;
 }
 
-/** One row per server name: the same name in two scopes is one choice. */
-export function serversByName(inv: OwnMcpInventory | null | undefined): OwnServer[] {
+/** One row per choice: a name in two scopes is one, but each repository's own server is its own. */
+export function serversByName(inv: OwnMcpInventory | null | undefined, repos: boolean): OwnServer[] {
   const out: OwnServer[] = [];
-  for (const s of inv?.servers ?? []) if (!out.some((x) => x.name === s.name)) out.push(s);
+  for (const s of inv?.servers ?? []) if (!out.some((x) => (repos ? serverKey(x) === serverKey(s) : x.name === s.name))) out.push(s);
   return out;
 }
 
