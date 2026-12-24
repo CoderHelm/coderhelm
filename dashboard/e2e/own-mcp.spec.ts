@@ -66,24 +66,27 @@ test.describe("Use my MCP servers, for the person", () => {
     await expect(section.getByRole("heading", { name: "Use my MCP servers" })).toBeVisible();
     const rows = section.getByTestId("own-mcp-server");
     await expect(rows).toHaveCount(5);
-    await expect(rows.nth(0)).toContainText("Your Claude settings · runs on this Mac · all 4 tools run without asking");
-    await expect(rows.nth(0).getByTestId("own-mcp-why")).toHaveText("On: all 4 tools are marked read only.");
+    await expect(rows.nth(0)).toContainText("All 4 tools run without asking");
+    // One that is on with nothing to add fits in two lines.
+    await expect(rows.nth(0).getByTestId("own-mcp-why")).toHaveCount(0);
     await expect(rows.nth(0).getByRole("switch")).toBeChecked();
     // Grouped: this Mac's own first, then the repository's.
-    await expect(rows.nth(4)).toContainText("acme/web's .mcp.json");
-    await expect(rows.nth(4)).toContainText("1 of 2 tools run without asking; the others ask you first");
-    await expect(rows.nth(1)).toContainText("remote · each tool asks you first");
+    await expect(rows.nth(4).getByTestId("own-mcp-line")).toHaveText("acme/web · 1 of 2 tools run without asking; the others ask you first");
+    await expect(rows.nth(1).getByTestId("own-mcp-line")).toHaveText("Remote · each tool asks you first");
     await expect(rows.nth(2).getByRole("switch")).toBeChecked();
-    await expect(rows.nth(2)).toContainText("runs on this Mac · each tool asks you first");
-    await expect(rows.nth(2).getByTestId("own-mcp-why")).toContainText("On: it looks like a database, so each tool asks you first.");
-    await expect(rows.nth(3).getByTestId("own-mcp-why")).toHaveText("On: delete_service can delete things and asks you first.");
+    await expect(rows.nth(2).getByTestId("own-mcp-line")).toHaveText("For acme/web · it looks like a database, so each tool asks you first");
+    await expect(rows.nth(2).getByTestId("own-mcp-why")).toHaveText("Let its read only tools run");
+    await expect(rows.nth(3).getByTestId("own-mcp-line")).toHaveText("1 of 2 tools run without asking; the others ask you first");
+    // The line and the reason are one size, smaller than the name.
+    const size = (id: string) => rows.nth(2).getByTestId(id).evaluate((e) => getComputedStyle(e).fontSize);
+    expect(await size("own-mcp-line")).toBe(await size("own-mcp-why"));
     const groups = section.getByTestId("own-mcp-group");
     await expect(groups).toHaveCount(3);
     await expect(groups.nth(0)).toContainText("From your Claude account");
     await expect(groups.nth(0).getByTestId("own-mcp-group-empty")).toHaveText("None.");
     await expect(groups.nth(1)).toContainText("On this Mac");
     await expect(groups.nth(1).getByTestId("own-mcp-server")).toHaveCount(4);
-    await expect(groups.nth(2)).toContainText("From this repository");
+    await expect(groups.nth(2)).toContainText("From your repositories");
     await expect(groups.nth(2).getByTestId("own-mcp-server")).toHaveCount(1);
     // Nothing secret is on the page: no commands, addresses or keys.
     await expect(section).not.toContainText("http");
@@ -92,14 +95,13 @@ test.describe("Use my MCP servers, for the person", () => {
     await shot(page, "use-my-mcp", "own-mcp");
   });
 
-  test("a switch saves this machine's choice, and Back to the default clears it", async ({ page }) => {
+  test("a switch saves this machine's choice, and each tool can ask again", async ({ page }) => {
     const db = await openMine(page);
     const rows = page.getByTestId("own-mcp-server");
     await rows.nth(2).getByRole("button", { name: "Let its read only tools run" }).click();
     await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "orders-db", on: true }] });
-    await expect(rows.nth(2).getByTestId("own-mcp-why")).toContainText("On: you turned it on.");
     await expect(rows.nth(2)).toContainText("1 of 2 tools run without asking; the others ask you first");
-    await rows.nth(2).getByRole("button", { name: "Back to the default (each tool asks)" }).click();
+    await rows.nth(2).getByRole("button", { name: "Have each tool ask again" }).click();
     await expect.poll(() => lastSettings(db)?.mcp).toEqual({});
     await rows.nth(0).getByRole("switch").click();
     await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "aws-readonly", on: false }] });
@@ -124,9 +126,40 @@ test.describe("Use my MCP servers, for the person", () => {
     await expect(page.getByTestId("servers-went-off")).toContainText("design-tokens");
     await page.getByTestId("servers-went-off").getByRole("link").click();
     await note.getByRole("button", { name: "Turn on design-tokens" }).click();
-    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "design-tokens", on: true }] });
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "design-tokens", on: true, repo: "acme/web" }] });
     expect(lastSettings(db).mcp_were_on).toEqual({ dev_mac: ["aws-readonly"] });
     await expect(note).toHaveCount(0);
+  });
+
+  test("each repository's server has its own switch, and one runs leave out says why", async ({ page }) => {
+    const tokens = { ...OWN_MCP.servers[4], default_on: false, why: "came with the repo; turn it on to use it in runs", look: "a1" };
+    const servers = [tokens, { ...tokens, repo: "acme/api", look: "b1", left_out: "approve it again on this machine: run coderhelm settings mcp on with its name" }];
+    const db = await openMine(page, { ownMcp: { servers }, settings: { mcp: { dev_mac: [{ server: "design-tokens", on: true, repo: "acme/api", look: "b0" }] } } });
+    const rows = page.getByTestId("own-mcp-server");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0).getByRole("switch")).not.toBeChecked();
+    await expect(rows.nth(1).getByTestId("own-mcp-why")).toHaveText("On, but runs leave it out: your yes was for an older version. Approve it as it is now");
+    await shot(page, "use-my-mcp-left-out", "own-mcp");
+    await rows.nth(1).getByRole("button", { name: "Approve it as it is now" }).click();
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "design-tokens", on: true, repo: "acme/api", look: "b1" }] });
+    await rows.nth(0).getByRole("switch").click();
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({
+      dev_mac: [
+        { server: "design-tokens", on: true, repo: "acme/api", look: "b1" },
+        { server: "design-tokens", on: true, repo: "acme/web", look: "a1" },
+      ],
+    });
+  });
+
+  test("a server that changed after the yes is approved on the machine", async ({ page }) => {
+    const why = ".mcp.json isn't as you approved it; to approve it as it is now, update your clone on this machine and run coderhelm settings mcp on with its name";
+    const servers = [{ ...OWN_MCP.servers[4], default_on: false, why: "came with the repo; turn it on to use it in runs", look: "a1", left_out: why }];
+    await openMine(page, { ownMcp: { servers }, settings: { mcp: { dev_mac: [{ server: "design-tokens", on: true, repo: "acme/web", look: "a1" }] } } });
+    const row = page.getByTestId("own-mcp-server");
+    await expect(row.getByTestId("own-mcp-why")).toContainText("On, but runs leave it out: .mcp.json isn't as you approved it. To approve it as it is now, update your clone on this Mac and run:");
+    await expect(row.getByTestId("copy-line")).toContainText("coderhelm settings mcp on design-tokens --repo acme/web");
+    await expect(row.getByRole("button", { name: /^Copy/ })).toBeVisible();
+    await expect(row.getByRole("button", { name: "Approve it as it is now" })).toHaveCount(0);
   });
 
   test("the team's list keeps other servers off and says so; off for the team shows why", async ({ page }) => {
@@ -155,7 +188,7 @@ test.describe("Use my MCP servers, for the person", () => {
     const rows = groups.nth(0).getByTestId("own-mcp-server");
     await expect(rows).toHaveCount(3);
     await expect(rows.nth(0)).toContainText("Notion");
-    await expect(rows.nth(0)).toContainText("Your Claude account · each tool asks you first");
+    await expect(rows.nth(0)).toHaveText("NotionEach tool asks you first");
     await expect(rows.nth(0).getByRole("switch")).toBeChecked();
     await expect(rows.nth(1)).toContainText("Google Drive");
     await expect(rows.nth(2).getByRole("switch")).not.toBeChecked();

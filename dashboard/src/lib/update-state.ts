@@ -58,7 +58,7 @@ function parse(v: string | null | undefined): number[] | null {
 }
 
 /** Whether release `a` is at least `b` (unknown versions compare as not newer). */
-function atLeast(a: string | null | undefined, b: string | null | undefined): boolean {
+export function atLeast(a: string | null | undefined, b: string | null | undefined): boolean {
   const pa = parse(a);
   const pb = parse(b);
   if (!pa || !pb) return false;

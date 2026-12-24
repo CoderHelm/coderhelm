@@ -36,7 +36,7 @@ import { githubLinkHref } from "@/lib/foryou";
 import { oneOrg, repoName } from "@/lib/repo-names";
 import { apiBase } from "@/lib/runtime-config";
 import { authWord, localApi, mainMachine, osWord, readinessFix, readinessLine, shortMachine, teamFallback, type Fallback, type Machine, type Me, type RecentRun } from "@/lib/local-runs";
-import { OWN_MCP_DEFAULT, shownName, wentOff, whereWord } from "@/lib/own-mcp";
+import { byRepo, OWN_MCP_DEFAULT, serverKey, shownName, wentOff, whereWord } from "@/lib/own-mcp";
 import { meanwhile, personStatus, type MachineStatus } from "@/lib/machine-status";
 import { MachineStatusCard } from "@/components/local/machine-status";
 import { machineChanged } from "@/hooks/use-machine-status";
@@ -313,7 +313,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
 
   const noRuns = !me.stats || me.stats.runs_30d === 0;
   const verb = m.os === "macos" ? "Mac" : "machine";
-  const off = wentOff(m.own_mcp, me.settings.mcp_were_on?.[m.device_id], me.settings.mcp?.[m.device_id] ?? [], OWN_MCP_DEFAULT);
+  const off = wentOff(m.own_mcp, me.settings.mcp_were_on?.[m.device_id], me.settings.mcp?.[m.device_id] ?? [], OWN_MCP_DEFAULT, byRepo(m));
 
   return (
     <div className="mt-6 min-w-0 max-w-4xl" data-testid="control-centre">
@@ -336,7 +336,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
           <Callout variant="warning" title={off.length === 1 ? "1 MCP server that was on is off now" : `${off.length} MCP servers that were on are off now`} testId="servers-went-off">
             <ul className="space-y-1 text-fg-secondary">
               {off.map((x) => (
-                <li key={x.name}>
+                <li key={serverKey(x)}>
                   <span className="font-medium text-fg">{shownName(x)}</span> ({whereWord(x)}): {x.why}.
                 </li>
               ))}

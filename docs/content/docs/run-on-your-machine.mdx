@@ -680,13 +680,13 @@ Runs can use the connectors on your Claude account and the MCP servers you set u
 
 - **From your Claude account:** the connectors you added at claude.ai, such as Notion or Google Drive. Runs get them while the runs' Claude is signed in with that account (setup's Claude sign-in). They aren't on your Mac, so `claude mcp list` is the only place the runner reads them, and CoderHelm gets only their names.
 - **On this Mac:** servers in your Claude Code settings, for every project or for one repo's folder, and servers from plugins you turned on.
-- **From this repository:** servers a repo lists in its `.mcp.json`.
+- **From your repositories:** servers a repo lists in its `.mcp.json`.
 
-![Use my MCP servers in three groups: Notion and Google Drive on from your Claude account, Linear off until it is connected on claude.ai, and none on this Mac or from the repository](/images/local-runs/use-my-mcp.png)
+![Use my MCP servers in three groups: Notion and Google Drive on from your Claude account, Linear off until it is connected on claude.ai, and none on this Mac or from your repositories](/images/local-runs/use-my-mcp.png)
 
 CoderHelm gets only names, where they're set up, tool names and read-only marks. Commands, addresses, headers and keys stay on your machine.
 
-- **On by default:** every server you set up yourself, connected connectors from your Claude account, and `.mcp.json` servers you approved in Claude Code. A server that signs in through Claude Code says it needs a sign-in until runs have one.
+- **On by default:** every server you set up yourself, connected connectors from your Claude account, and `.mcp.json` servers you approved in Claude Code. A server that signs in through Claude Code says it needs a sign-in until runs have one. Setup offers it, and `coderhelm settings mcp signin <server>` does it later: your browser opens once, and your own Claude Code's sign-ins aren't used or changed.
 - **Off by default:** connectors not connected on claude.ai yet, and servers with production settings.
 - **A repo's server you haven't approved here** is off and listed as "came with the repo": turn it on and runs use it. Turning it on in CoderHelm is all a run needs; your own Claude Code isn't changed.
 
@@ -711,7 +711,7 @@ $ coderhelm settings mcp on orders-db
 $ coderhelm settings mcp off claude_ai_Notion
 ```
 
-The list is made again when you open it, here or in a terminal. `coderhelm settings mcp reset <server>` restores the default. What you turned off stays off; a server that was on before this default takes its default until you turn it on again. **Your machine**, `coderhelm status` and `coderhelm settings mcp` name each one that went off that way, with why and how to turn it on. A connector goes by the name Claude Code gives its tools: `claude_ai_` and its name, spaces as `_`.
+The list is made again when you open it, here or in a terminal. `coderhelm settings mcp reset <server>` restores the default. A server that came with a repo is on for that repo only; when two repos have one by the same name, say which: `coderhelm settings mcp on <server> --repo owner/name`. If it changes after you approve it, runs leave it out until you approve it again, and the list says so. What you turned off stays off; a server that was on before this default takes its default until you turn it on again. **Your machine**, `coderhelm status` and `coderhelm settings mcp` name each one that went off that way, with why and how to turn it on. A connector goes by the name Claude Code gives its tools: `claude_ai_` and its name, spaces as `_`.
 
 In a run, tools marked read only just run. **Every other tool asks you first**, like a command. A connector's tools always ask first, since CoderHelm can't see which of them only read; **Always in this repo** stops the asking for one tool. Only the machine's owner can answer.
 
@@ -731,13 +731,13 @@ Runs use a locked copy of Claude Code, with your own skills, helper agents, CLAU
 
 - **Your skills**, from `~/.claude/skills`, with their `references/` files.
 - **Your helper agents**, from `~/.claude/agents`, with only the run's tools. An agent keeps its own model if it's among the models your team's settings give the run. Their own mode, MCP servers and hooks are dropped.
+- **The skills and helper agents of plugins** you turned on in Claude Code. When two have the same name, the plugin's gets the plugin's name in front, such as `tools-lint`. A skill that needs its plugin's own files is left out.
 - **Your CLAUDE.md**, up to 32 KB. Your team's rules come after it and win. Lines that look like secrets are left out.
 - **Tool versions.** When mise is installed, the runner installs the versions a repo pins before Claude starts.
 
 **Off until you turn it on, for each repo:**
 
 - **A skill's scripts.** A skill whose script starts with a command runs never get isn't used.
-- **Skills and helper agents from your plugins.**
 - **Hosts on your company network**, from your team's list only.
 - **Your auto memory**, read only, if your team allows it.
 
