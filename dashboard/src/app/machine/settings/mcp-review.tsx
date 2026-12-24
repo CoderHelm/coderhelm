@@ -6,21 +6,20 @@
 // the yes, the machine keeps it off and shows the newer one.
 
 import { Modal, ModalCancel, modalActions } from "@/components/modal";
+import { Code } from "@/components/settings/code";
 import { primaryButton } from "@/components/ui";
-import { changeLine, notShown, startsWith, type McpShown, type McpView } from "@/lib/mcp-shown";
+import { changeWords, codeOf, comparedLines, lettersOf, nameOk, notShown, startsWith, type McpShown, type McpView } from "@/lib/mcp-shown";
 import { shownName, type OwnServer } from "@/lib/own-mcp";
 
-/** What it starts, a part on each line. Beside another version, the parts only this one has stand out. */
-function Starts({ title, view, other, testId }: { title: string; view: McpView; other?: McpView | null; testId: string }) {
-  const lines = startsWith(view);
-  const others = other ? startsWith(other) : null;
+/** What it starts, a part on each line. */
+function Starts({ title, view }: { title: string; view: McpView }) {
   return (
-    <div className="min-w-0" data-testid={testId}>
+    <div className="min-w-0" data-testid="mcp-review-now">
       <h3 className="text-xs font-medium text-fg-muted">{title}</h3>
-      <ol className="mt-1 min-w-0 rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs leading-5">
-        {lines.map((l, i) => (
-          <li key={i} className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${i ? "pl-4" : ""} ${!others ? "text-fg" : others.includes(l) ? "text-fg-muted" : "font-semibold text-fg"}`}>
-            {l}
+      <ol className="mt-1 min-w-0 rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs leading-5 text-fg">
+        {startsWith(view).map((l, i) => (
+          <li key={i} className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${i ? "pl-4" : ""}`}>
+            <Letters text={l} />
           </li>
         ))}
       </ol>
@@ -28,12 +27,58 @@ function Starts({ title, view, other, testId }: { title: string; view: McpView; 
   );
 }
 
-function Names({ title, names }: { title: string; names?: string[] }) {
+/** The approved one and this one in one block: what both have once, and each difference marked "was" or "now". */
+function Compared({ title, was, now }: { title: string; was: McpView; now: McpView }) {
+  return (
+    <div className="min-w-0" data-testid="mcp-review-compared">
+      <h3 className="text-xs font-medium text-fg-muted">{title}</h3>
+      <ol className="mt-1 min-w-0 rounded-md border border-line bg-canvas px-3 py-2 font-mono text-xs leading-5">
+        {comparedLines(was, now).map((l, i) => (
+          <li key={i} className="flex min-w-0 gap-2">
+            <span className={`w-7 shrink-0 font-sans ${l.in === "now" ? "font-semibold text-fg" : "text-fg-muted"}`}>{l.in === "both" ? "" : l.in}</span>
+            <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {l.in === "was" ? <del className="text-fg-muted line-through"><Letters text={l.text} /></del> : l.in === "now" ? <ins className="font-semibold text-fg no-underline"><Letters text={l.text} /></ins> : <span className="text-fg-muted"><Letters text={l.text} /></span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** A line as it is, with each letter that isn't plain ASCII marked and its code beside it. */
+function Letters({ text }: { text: string }) {
+  return (
+    <>
+      {lettersOf(text).map((t, i) =>
+        t.plain ? (
+          t.text
+        ) : (
+          <mark key={i} className="rounded-sm bg-warn-soft px-0.5 text-warn-strong">
+            {t.text}
+            <span className="font-sans"> {codeOf(t.text)} </span>
+          </mark>
+        ),
+      )}
+    </>
+  );
+}
+
+function Names({ title, kind, names }: { title: string; kind: "variable" | "header" | "file"; names?: string[] }) {
   if (!names?.length) return null;
   return (
     <div className="min-w-0">
       <dt className="text-xs font-medium text-fg-muted">{title}</dt>
-      <dd className="mt-0.5 font-mono text-xs leading-5 text-fg [overflow-wrap:anywhere]">{names.join(", ")}</dd>
+      <dd className="mt-1 flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-xs text-fg-secondary">
+        {names.map((n, i) => (
+          <span key={i} className="min-w-0">
+            <Code>
+              <Letters text={n} />
+            </Code>
+            {kind !== "file" && !nameOk(kind, n) && <span className="text-warn-strong"> isn&rsquo;t a valid {kind} name</span>}
+          </span>
+        ))}
+      </dd>
     </div>
   );
 }
@@ -80,23 +125,27 @@ export function McpReview({
           <div>
             <h3 className="text-xs font-medium text-fg-muted">What changed</h3>
             <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-fg" data-testid="mcp-review-changes">
-              {changes.map((c, i) => (
-                <li key={i} className="[overflow-wrap:anywhere]">
-                  {changeLine(c)}
-                </li>
-              ))}
+              {changes.map((c, i) => {
+                const w = changeWords(c);
+                return (
+                  <li key={i}>
+                    {w.before}{" "}
+                    {w.name && (
+                      <>
+                        <Code>
+                          <Letters text={w.name} />
+                        </Code>{" "}
+                      </>
+                    )}
+                    {w.after}
+                  </li>
+                );
+              })}
+              {!!shown.more && <li>{shown.more} more that {shown.more === 1 ? "isn\u2019t" : "aren\u2019t"} listed here</li>}
             </ul>
           </div>
         )}
-        {before && <Starts title="As you approved it" view={before} other={now} testId="mcp-review-was" />}
-        <Starts title={now.address ? "Its address now" : before ? "What it runs now" : "What it runs"} view={now} other={before} testId="mcp-review-now" />
-        {(now.env?.length || now.headers?.length || now.files?.length) && (
-          <dl className="space-y-3">
-            <Names title="Variables it is given" names={now.env} />
-            <Names title="Headers it sends" names={now.headers} />
-            <Names title="Files of the repository it names" names={now.files} />
-          </dl>
-        )}
+        {before ? <Compared title={now.command ? "What it runs" : "Its address"} was={before} now={now} /> : <Starts title={now.command ? "What it runs" : "Its address"} view={now} />}
         {missing.length > 0 && (
           <div>
             <h3 className="text-xs font-medium text-fg-muted">What this doesn&rsquo;t show</h3>
@@ -106,6 +155,13 @@ export function McpReview({
               ))}
             </ul>
           </div>
+        )}
+        {(now.env?.length || now.headers?.length || now.files?.length) && (
+          <dl className="space-y-3">
+            <Names title="Variables it is given" kind="variable" names={now.env} />
+            <Names title="Headers it sends" kind="header" names={now.headers} />
+            <Names title="Files of the repository it names" kind="file" names={now.files} />
+          </dl>
         )}
       </div>
     </Modal>

@@ -31,6 +31,8 @@ export interface McpShown {
   now: McpView;
   was?: McpView;
   changes?: McpChange[];
+  /** How many more changes there are than `changes` has. */
+  more?: number;
   was_unknown?: boolean;
   other_clone?: boolean;
 }
@@ -49,25 +51,22 @@ export function fromWord(from: McpApproval["from"]): string {
   return "on this page";
 }
 
-const HOW = { added: "added", removed: "removed", changed: "changed" } as const;
-
-/** One difference, in a sentence without its end. */
-export function changeLine(c: McpChange): string {
-  const unseen = c.unseen ? ", in a part that isn't shown" : "";
-  if (c.part === "command") return `Command ${HOW[c.how]}${unseen}`;
-  if (c.part === "arguments") return `Arguments ${HOW[c.how]}${unseen}`;
-  if (c.part === "address") return `Address ${HOW[c.how]}${unseen}`;
-  if (c.part === "env") return c.how === "changed" ? `Value of the variable ${c.name} changed` : `Variable ${c.name} ${HOW[c.how]}`;
-  if (c.part === "header") return c.how === "changed" ? `Value of the header ${c.name} changed` : `Header ${c.name} ${HOW[c.how]}`;
-  if (c.part === "file") return `${c.name} ${HOW[c.how]}`;
-  return `Setting ${c.name} ${HOW[c.how]}`;
+/** One difference: the words before the name of what changed, the name, and the words after it. */
+export function changeWords(c: McpChange): { before: string; name: string; after: string } {
+  const name = c.name ?? "";
+  const part = { command: "Command", arguments: "Arguments", address: "Address" }[c.part as string];
+  if (part) return { before: part, name: "", after: `${c.how}${c.unseen ? ", in a part that isn't shown" : ""}` };
+  if (c.part === "env") return { before: c.how === "changed" ? "Value of the variable" : "Variable", name, after: c.how };
+  if (c.part === "header") return { before: c.how === "changed" ? "Value of the header" : "Header", name, after: c.how };
+  return { before: c.part === "file" ? "File" : "Setting", name, after: c.how };
 }
 
 /** What the person can't see here, each in a sentence. */
 export function notShown(s: McpShown): string[] {
   const out: string[] = [];
   const n = s.now.hidden ?? 0;
-  if (n) out.push(`${n === 1 ? "1 part looks" : `${n} parts look`} like a secret and ${n === 1 ? "is" : "are"} hidden. Read ${n === 1 ? "it" : "them"} in the repository's .mcp.json.`);
+  if (n) out.push(`${n === 1 ? "1 part looks" : `${n} parts look`} like a secret and ${n === 1 ? "is" : "are"} hidden. A hidden part can be part of what it runs: read it in the repository's .mcp.json.`);
+  if (startsWith(s.now).some((l) => lettersOf(l).some((t) => !t.plain))) out.push("Marked letters aren't plain ones and can look like others. Their code is beside them.");
   if (s.now.cut) out.push("Some of it is too long to show here. Read all of it in the repository's .mcp.json.");
   if (s.now.env?.length || s.now.headers?.length) out.push("Variables and headers show their names, never their values.");
   if (s.changes?.some((c) => c.part === "file" && c.how === "changed")) out.push("A file changed: this says which one, not what changed in it.");
@@ -78,8 +77,49 @@ export function notShown(s: McpShown): string[] {
   return out;
 }
 
-/** The command and its arguments, one a line, or the address. */
+/** All of it, one part a line: the command with its arguments whenever it has one, and the address. */
 export function startsWith(v: McpView): string[] {
-  if (v.address) return [v.address];
-  return [v.command ?? "", ...(v.args ?? [])].filter((x) => x !== "");
+  return [v.command ?? "", ...(v.args ?? []), v.address ?? ""].filter((x) => x !== "");
+}
+
+/** `text` in pieces, the ones that aren't plain ASCII apart: a letter there can look like another one. */
+export function lettersOf(text: string): { text: string; plain: boolean }[] {
+  return (text.match(/[\x20-\x7e]+|[^\x20-\x7e]/gu) ?? []).map((t) => ({ text: t, plain: /^[\x20-\x7e]/.test(t) }));
+}
+
+/** "U+0430" */
+export function codeOf(letter: string): string {
+  return `U+${(letter.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`;
+}
+
+/** Whether a variable or a header can have this name. */
+export function nameOk(kind: "variable" | "header", name: string): boolean {
+  return (kind === "variable" ? /^[A-Za-z_][A-Za-z0-9_]*$/ : /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/).test(name);
+}
+
+export interface McpLine {
+  text: string;
+  /** Only in the approved one ("was"), only in this one ("now"), or in both. */
+  in: "both" | "was" | "now";
+}
+
+/** What it started and what it starts, as one list: each line once, an old one before the one in its place. */
+export function comparedLines(was: McpView, now: McpView): McpLine[] {
+  const a = startsWith(was);
+  const b = startsWith(now);
+  // The longest run of lines both have, counted from each place to the end.
+  const same = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) same[i][j] = a[i] === b[j] ? same[i + 1][j + 1] + 1 : Math.max(same[i + 1][j], same[i][j + 1]);
+  const out: McpLine[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      out.push({ text: a[i], in: "both" });
+      i++;
+      j++;
+    } else if (i < a.length && (j === b.length || same[i + 1][j] >= same[i][j + 1])) out.push({ text: a[i++], in: "was" });
+    else out.push({ text: b[j++], in: "now" });
+  }
+  return out;
 }

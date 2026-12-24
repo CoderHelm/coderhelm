@@ -92,7 +92,7 @@ test.describe("Use my MCP servers, for the person", () => {
     await expect(groups.nth(2).getByTestId("own-mcp-server")).toHaveCount(1);
     // Nothing secret is on the page: no commands, addresses or keys.
     await expect(section).not.toContainText("http");
-    await expect(page.getByTestId("own-mcp-never")).toContainText("its keys never reach CoderHelm");
+    await expect(page.getByTestId("own-mcp-never")).toContainText("keys never reach CoderHelm");
     await expect(page.getByTestId("own-mcp-never")).toContainText("coderhelm settings mcp");
     await shot(page, "use-my-mcp", "own-mcp");
   });
@@ -185,7 +185,7 @@ test.describe("Use my MCP servers, for the person", () => {
     await rows.nth(0).getByRole("switch").click();
     await expect(review).toContainText("Approve design-tokens?");
     await expect(review.getByTestId("mcp-review-now")).toContainText("@acme/tokens@2.0.0");
-    await expect(review.getByTestId("mcp-review-was")).toHaveCount(0);
+    await expect(review.getByTestId("mcp-review-compared")).toHaveCount(0);
     await expect(review.getByTestId("mcp-review-missing")).toContainText("1 part looks like a secret and is hidden");
     await expect(review.getByTestId("mcp-review-missing")).toContainText("It downloads the program it runs");
     await shot(page, "mcp-review-first", undefined, true);
@@ -197,8 +197,12 @@ test.describe("Use my MCP servers, for the person", () => {
     await expect(rows.nth(1).getByTestId("own-mcp-why")).toHaveText("On, but runs leave it out: it changed since you approved it. See what changed");
     await shot(page, "mcp-review-list", "own-mcp");
     await rows.nth(1).getByRole("button", { name: "See what changed" }).click();
-    await expect(review.getByTestId("mcp-review-changes").getByRole("listitem")).toHaveText(["Arguments changed", "Variable TOKENS_MODE added", "Value of the variable TOKENS_URL changed", "tools/tokens.js changed"]);
-    await expect(review.getByTestId("mcp-review-was")).toContainText("@acme/tokens@1.4.0");
+    await expect(review.getByTestId("mcp-review-changes").getByRole("listitem")).toHaveText(["Arguments changed", "Variable TOKENS_MODE added", "Value of the variable TOKENS_URL changed", "File tools/tokens.js changed"]);
+    // One block: the old line and the new one are marked, every other line is there once.
+    await expect(review.getByTestId("mcp-review-compared").getByRole("listitem")).toHaveText(["npx", "-y", "was@acme/tokens@1.4.0", "now@acme/tokens@2.0.0", "--token", "[hidden]"]);
+    // What it can't show is in view on a phone too, before any scrolling.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(review.getByTestId("mcp-review-missing")).toBeInViewport();
     await shot(page, "mcp-review-changed", undefined, true);
     await review.getByRole("button", { name: "Approve", exact: true }).click();
     await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ ...api, look: "b2" }] });
@@ -211,6 +215,23 @@ test.describe("Use my MCP servers, for the person", () => {
     await expect(review).toBeVisible();
     await review.getByRole("button", { name: "Not now" }).click();
     await expect(page.getByTestId("own-mcp-approved")).toContainText("design-tokens for acme/billing, on this page");
+  });
+
+  test("what is easy to misread in a repository's server is marked", async ({ page }) => {
+    const now = { command: "npx", args: ["@\u0430cme/tokens"], address: "https://mcp.example.com", env: ["TOKENS_URL", "NOT A NAME"], headers: ["X-Team", "X Team"], hidden: 0 };
+    const changes = [{ part: "env", how: "added", name: "NOT A NAME" }];
+    const servers = [{ ...OWN_MCP.servers[4], default_on: false, why: "came with the repo; turn it on to use it in runs", shown: { look: "a1", now, was: { ...now, args: ["@acme/tokens"] }, changes, more: 3 } }];
+    await openMine(page, { ownMcp: { servers } });
+    await page.getByTestId("own-mcp-server").getByRole("switch").click();
+    const review = page.getByTestId("mcp-review");
+    // The command is there also when the server has an address.
+    await expect(review.getByTestId("mcp-review-compared").getByRole("listitem")).toHaveText(["npx", "was@acme/tokens", "now@\u0430 U+0430 cme/tokens", "https://mcp.example.com"]);
+    await expect(review.getByTestId("mcp-review-missing")).toContainText("Marked letters aren't plain ones");
+    await expect(review.getByTestId("mcp-review-changes").getByRole("listitem")).toHaveText(["Variable NOT A NAME added", "3 more that aren\u2019t listed here"]);
+    await expect(review).toContainText("NOT A NAME isn\u2019t a valid variable name");
+    await expect(review).toContainText("X Team isn\u2019t a valid header name");
+    await expect(review.getByText(/isn\u2019t a valid/)).toHaveCount(2);
+    await shot(page, "mcp-review-marked", undefined, true);
   });
 
   test("a server that changed after the yes is approved on the machine", async ({ page }) => {

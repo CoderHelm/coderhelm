@@ -128,7 +128,7 @@ export function OwnMcpSection({
           </div>
         )}
         <p className="px-4 py-3 text-xs text-fg-muted" data-testid="own-mcp-never">
-          Each server runs with your own settings and sign-ins on this {verb}; its keys never reach CoderHelm. Its command and address do only while a repository&rsquo;s server waits for your yes, so you can see them here. A run that used one says so on its page and in the pull request, since the cloud and the reviewer can&rsquo;t call it. The same switches in a terminal: <Code className="whitespace-nowrap">coderhelm settings mcp</Code>.
+          A server&rsquo;s keys never reach CoderHelm. The same switches in a terminal: <Code className="whitespace-nowrap">coderhelm settings mcp</Code>.
         </p>
       </div>
       {reviewed?.shown && (

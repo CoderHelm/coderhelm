@@ -671,17 +671,13 @@ Runs can use the connectors on your Claude account and the MCP servers you set u
 
 ![Use my MCP servers in three groups: Notion and Google Drive on from your Claude account, Linear off until it is connected on claude.ai, and none on this Mac or from your repositories](/images/local-runs/use-my-mcp.png)
 
-CoderHelm gets only names, where they're set up, tool names and read-only marks. Keys, and the values of variables and headers, stay on your machine. The command and address of a repository's server reach CoderHelm only while it waits for your yes, so you can see them. Only you can: not an admin, and not an API key.
+CoderHelm gets only names, where they're set up, tool names and read-only marks. Commands, addresses, headers and keys stay on your machine.
 
 - **On by default:** every server you set up yourself, connected connectors from your Claude account, and `.mcp.json` servers you approved in Claude Code. A server that signs in through Claude Code says it needs a sign-in until runs have one.
 - **Off by default:** connectors not connected on claude.ai yet, and servers with production settings.
 - **A repo's server you haven't approved here** is off and listed as "came with the repo": turn it on and runs use it. Turning it on in CoderHelm is all a run needs; your own Claude Code isn't changed.
 
-Your yes to a repository's server covers its settings and any repository file its command, arguments or environment name, as they are when you say yes. If one changes, runs leave the server out and say which file is different. To approve the change, update your clone on that machine. Then open **See what changed** on the page, or run `coderhelm settings mcp on <server>` there. It doesn't cover other files that one loads, or package scripts such as `npm run`.
-
-Before you say yes, the page shows what the server would start: its command and arguments or its address, the names of its variables and headers, and the repository files it names. For one that changed, it also shows what you approved before and which parts differ. What looks like a secret is hidden, and the page says so. If the server changes again before your machine takes the yes, it stays off and the page shows the newer one.
-
-Your machine tells you about each yes given on the page, with the command to undo it. The page and `coderhelm status` list the last approvals. This needs `coderhelm` 0.1.30; with an older one, approve a changed server in a terminal.
+Your yes to a repository's server covers its settings and any repository file its command, arguments or environment name, as they are when you say yes. If one changes, runs leave the server out and say which file is different. To approve the change, update your clone on that machine and run `coderhelm settings mcp on <server>` there. It doesn't cover other files that one loads, or package scripts such as `npm run`.
 
 A server you already approved in Claude Code is taken over once, when your clone has it as the default branch does. Only your own files count as a yes: settings committed in a repository can turn a server off, never on.
 
@@ -696,7 +692,7 @@ On this machine
   aws-readonly      on   your Claude settings, all 4 tools are marked read only
   orders-db         on   your Claude settings for fernway/web, it looks like a database, so each tool asks you first
 
-From your repositories
+From this repository
   none
 $ coderhelm settings mcp on orders-db
 $ coderhelm settings mcp off claude_ai_Notion
