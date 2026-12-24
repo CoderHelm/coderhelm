@@ -537,7 +537,7 @@ test("machine settings: a window opens when I press the button, unless I turn it
   const db = await mockLocal(page);
   await page.goto("/machine/settings?id=dev_mac");
   const row = page.getByTestId("setting-open-window");
-  await expect(row).toContainText("Open a window on this Mac when I press the button");
+  await expect(row).toContainText("Open Claude on this Mac from a run's page");
   await expect(row.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await row.getByRole("switch").click();
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").map((c) => (c.body as { open_window?: boolean }).open_window)).toEqual([false]);

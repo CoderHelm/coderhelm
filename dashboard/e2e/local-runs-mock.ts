@@ -207,6 +207,7 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "r25-finished": { local: runLocal({ state: "pushed", progress: progress(5, null, 9), trust: "verified_on_coderhelm" }), run: { status: "completed", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
   "taken-over": { local: runLocal({ state: "taken_over", progress: progress(2, null, 3) }), run: { status: "needs_input", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
   "claude-can-open": { local: runLocal({ claude: claudeHere() }) },
+  "claude-planning": { local: runLocal({ claude: claudeHere({ planning: true, give_back: "not" }) }) },
   "claude-old-runner": { local: runLocal({ claude: claudeHere({ can_open: false, cant_open: "old_runner", give_back: "older" }) }) },
   "claude-opening": withDana({ step: "opening" }),
   "claude-open": withDana({ step: "open" }),
@@ -214,8 +215,13 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "claude-back-asked": withDana({ step: "open", back_asked: true }),
   "claude-sending": withDana({ step: "sending" }),
   "claude-locked": withDana({ step: "not_opened", why: "locked" }),
-  "claude-cant-give-back": withDana({ step: "kept", give_back: "not" }),
-  "claude-offline": withDana({ step: "kept", can_open: false, cant_open: "offline" }),
+  "claude-cant-give-back": withDana({ step: "kept", give_back: "not", no_push: { code: "several_repositories", message: "This run changes several repositories, and CoderHelm can only take back a run in one." } }),
+  "claude-back-failed": withDana({ step: "kept", back_failed: "CoderHelm is being updated and can't take a run back from its branch now. Try again in a few minutes.", back_again: true }),
+  "claude-back-pressed": withDana({ step: "back_pressed" }),
+  "claude-no-answer": withDana({ step: "no_answer" }),
+  "claude-updating": withDana({ step: "kept", give_back: "not", no_push: { code: "updating", message: "CoderHelm is being updated and can't take a run back from its branch now. Try again in a few minutes." } }),
+  "claude-offline": { ...withDana({ step: "kept", can_open: false, cant_open: "offline" }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
+  "claude-waiting": withDana({ step: "kept", waiting: true }),
   "r06-asleep-followup": {
     local: runLocal({
       state: "pushed", round: 1, progress: finishedProgress(), trust: "verified_on_coderhelm",

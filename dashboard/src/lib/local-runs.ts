@@ -576,7 +576,7 @@ export interface RunLocal {
 }
 
 /** How the copy the person has is doing on their machine. */
-export type CopyStep = "stopping" | "kept" | "opening" | "open" | "asking" | "sending" | "not_opened";
+export type CopyStep = "stopping" | "kept" | "opening" | "open" | "asking" | "sending" | "not_opened" | "back_pressed" | "no_answer";
 
 /** The run page's "in Claude Code" part (`runner_api::open_here::ClaudeHere`). */
 export interface ClaudeHere {
@@ -589,7 +589,17 @@ export interface ClaudeHere {
   why?: "locked" | "turned_off" | "no_windows" | "late" | "failed";
   /** "Give it back" was pressed while Claude was open: its window asks. */
   back_asked?: boolean;
+  /** Why the last "Give it back" didn't go through; the run is still theirs. */
+  back_failed?: string;
+  /** Trying that again can help. */
+  back_again?: boolean;
   give_back: "branch" | "older" | "not";
+  /** No plan yet: code written now can't go back, which is asked before the run is taken over. */
+  planning?: boolean;
+  /** Why it can't go back, in the server's words; a code this page doesn't know has words too. */
+  no_push?: { code: string; message: string } | null;
+  /** Somebody wrote to the run since; it takes that up once it goes on. */
+  waiting?: boolean;
 }
 
 /** Tokens by what they were. */

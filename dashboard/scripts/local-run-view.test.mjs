@@ -497,6 +497,50 @@ test("with you: each step has its line, and the buttons that work", () => {
   assert.match(step({ step: "not_opened", why: "turned_off" }).why, /settings/);
   const not = step({ step: "kept", give_back: "not" });
   assert.deepEqual(ids(not), ["open_claude"]);
-  assert.match(JSON.stringify(not.extras), /stays on Dana's MacBook/);
+  assert.equal(not.why, "CoderHelm can't take this run's work back yet. Push it yourself from there.");
+  assert.deepEqual(not.extras, []);
+  assert.deepEqual(ids(step({ step: "not_opened", why: "failed", give_back: "not" })), ["open_claude", "give_back"]);
+  assert.match(step({ step: "open", give_back: "not", planning: true }).why, /still planning.*If you change nothing/);
   assert.deepEqual(ids(step({ step: "kept", can_open: false, cant_open: "offline" })), []);
+  const side = (over) => localRunView(base("taken_over", { ...EXPECT.taken_over[2], claude_here: here({ step: "kept", ...over }) }), clock).side.machine;
+  assert.equal(side({ can_open: false, cant_open: "offline" }), "offline");
+  assert.equal(side({}), "online");
+});
+
+test("a give-back that didn't go through is the headline, with both ways on", () => {
+  const o = seen("taken_over", here({ step: "kept", back_failed: "CoderHelm is being updated." }));
+  assert.match(o.why, /^Your work is safe on Dana's MacBook. CoderHelm is being updated\.$/);
+  assert.deepEqual(o.actions.map((a) => a.id), ["open_claude", "give_back"]);
+  const again = seen("taken_over", here({ step: "kept", back_failed: "CoderHelm is being updated.", back_again: true })).actions;
+  assert.deepEqual(again.map((a) => [a.id, a.label, !!a.primary]), [["give_back", "Try again", true], ["open_claude", "Open Claude", false]]);
+});
+
+test("a message that waits for the give-back is said once, and not while the work travels", () => {
+  const says = (over) => JSON.stringify(seen("taken_over", here(over)).extras).split("There's a new message").length - 1;
+  assert.equal(says({ step: "kept", waiting: true }), 1);
+  assert.equal(says({ step: "kept" }), 0);
+  assert.equal(says({ step: "sending", waiting: true }), 0);
+});
+
+test("why it can't go back is said in the server's words, and Try again only when that helps", () => {
+  const o = (code, message = "Words from the server.") => seen("taken_over", here({ step: "kept", give_back: "not", no_push: { code, message } }));
+  for (const code of ["updating", "unknown"]) assert.deepEqual(o(code).actions.map((a) => a.id), ["open_claude", "look_again"], code);
+  for (const code of ["planning", "several_repositories", "no_ticket", "no_branch", "other_machine", "a_newer_one"]) {
+    assert.deepEqual(o(code).actions.map((a) => a.id), ["open_claude"], code);
+    assert.match(o(code).why, /^Words from the server\./, code);
+    assert.deepEqual(o(code).extras, [], code);
+    assert.equal(/Push it yourself/.test(o(code).why), ["several_repositories", "no_ticket", "no_branch"].includes(code), code);
+  }
+  assert.match(o("no_branch", "").why, /^CoderHelm can\'t take this run\'s work back yet\. Push it yourself/);
+});
+
+test("Give it back always ends: asked, sending, or no answer, and only trouble is amber", () => {
+  const o = (over) => seen("taken_over", here(over));
+  assert.deepEqual([o({ step: "back_pressed" }).tone, o({ step: "back_pressed" }).actions.length], ["live", 0]);
+  assert.match(o({ step: "no_answer" }).why, /didn't answer.*Your work is still there/);
+  assert.deepEqual(o({ step: "no_answer" }).actions.map((a) => a.id), ["give_back"]);
+  // Asleep since the press: that is the answer it owes, not "go on later".
+  assert.match(o({ step: "no_answer", can_open: false, cant_open: "offline" }).why, /didn't answer/);
+  for (const over of [{ step: "stopping" }, { step: "opening" }, { step: "open" }, { step: "kept" }, { step: "asking" }, { step: "open", back_asked: true }, { step: "kept", can_open: false, cant_open: "offline" }]) assert.equal(o(over).tone, "neutral", JSON.stringify(over));
+  for (const over of [{ step: "not_opened", why: "locked" }, { step: "kept", back_failed: "No." }, { step: "no_answer" }]) assert.equal(o(over).tone, "waiting", JSON.stringify(over));
 });

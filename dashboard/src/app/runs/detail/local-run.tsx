@@ -139,12 +139,14 @@ export function LocalOutcome({ detail: d, me, onChanged, onClose, question }: { 
   const ctx: Ctx = { d, v, me, onChanged, onClose, question };
   // Nothing for a person to do: the strip is the run's one status, right under the title.
   if (quietOutcome(v, d)) {
+    const under = v.outcome.extras.filter((x) => x.kind === "note" && x.under);
+    const above = v.outcome.extras.filter((x) => !under.includes(x));
     return (
       <div className="min-w-0 space-y-3" data-testid="local-outcome" data-state={d.state} data-quiet="true">
-        <Stages strip={stripOf(v, d)} headline />
-        {v.outcome.extras.length > 0 && (
+        <Stages strip={stripOf(v, d)} acts={acts(v)} headline />
+        {above.length > 0 && (
           <div className="text-sm text-fg-secondary">
-            {v.outcome.extras.map((x, i) => (
+            {above.map((x, i) => (
               <Extra key={i} x={x} ctx={ctx} />
             ))}
           </div>
@@ -156,40 +158,47 @@ export function LocalOutcome({ detail: d, me, onChanged, onClose, question }: { 
             ))}
           </div>
         )}
+        {under.map((x, i) => (
+          <Extra key={i} x={x} ctx={ctx} />
+        ))}
       </div>
     );
   }
+  // The steps stay under the title in every state; the box with what to do comes right after them.
   return (
-    <section aria-label="Outcome" data-testid="local-outcome" data-state={d.state} className={`min-w-0 rounded-lg border px-4 py-4 sm:px-5 ${OUTCOME_BOX[v.outcome.tone]}`}>
-      <div className="flex min-w-0 items-start gap-3">
-        {mark ? (
-          <span aria-hidden="true" className={`mt-0.5 shrink-0 ${mark.cls}`}>{mark.icon}</span>
-        ) : (
-          <span aria-hidden="true" className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${DOT[v.outcome.tone]}`} />
-        )}
-        <div className="min-w-0 flex-1 text-sm text-fg-secondary">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="min-w-0 text-base font-semibold text-fg-strong" data-testid="local-headline">{v.outcome.headline}</p>
-            {v.outcome.verified ? (
-              d.trust === "machine_only" ? <Pill tone="waiting" label={`Checked on ${d.viewer_is_assignee ? "your" : `${d.assignee.first}'s`} machine only`} /> : <Pill tone="success" label="Verified on CoderHelm" icon="check" />
-            ) : v.outcome.who ? (
-              <span className="whitespace-nowrap text-xs text-fg-muted">{v.outcome.who}</span>
-            ) : null}
-          </div>
-          <p className="mt-1 max-w-prose" data-testid="local-why">{v.outcome.why}</p>
-          {v.outcome.extras.map((x, i) => (
-            <Extra key={i} x={x} ctx={ctx} />
-          ))}
-          {v.outcome.actions.length > 0 && (
-            <div className="flex flex-col gap-2 pt-3 sm:flex-row sm:flex-wrap sm:items-center max-sm:[&>*]:w-full" data-testid="local-actions">
-              {v.outcome.actions.map((a) => (
-                <ActionButton key={a.id} a={a} ctx={ctx} />
-              ))}
-            </div>
+    <div className="min-w-0 space-y-5">
+      <Stages strip={stripOf(v, d)} acts={acts(v)} />
+      <section aria-label="Outcome" data-testid="local-outcome" data-state={d.state} className={`min-w-0 rounded-lg border px-4 py-4 sm:px-5 ${OUTCOME_BOX[v.outcome.tone]}`}>
+        <div className="flex min-w-0 items-start gap-3">
+          {mark ? (
+            <span aria-hidden="true" className={`mt-0.5 shrink-0 ${mark.cls}`}>{mark.icon}</span>
+          ) : (
+            <span aria-hidden="true" className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${DOT[v.outcome.tone]}`} />
           )}
+          <div className="min-w-0 flex-1 text-sm text-fg-secondary">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+              <p className="min-w-0 text-base font-semibold text-fg-strong" data-testid="local-headline">{v.outcome.headline}</p>
+              {v.outcome.verified ? (
+                d.trust === "machine_only" ? <Pill tone="waiting" label={`Checked on ${d.viewer_is_assignee ? "your" : `${d.assignee.first}'s`} machine only`} /> : <Pill tone="success" label="Verified on CoderHelm" icon="check" />
+              ) : v.outcome.who ? (
+                <span className="whitespace-nowrap text-xs text-fg-muted">{v.outcome.who}</span>
+              ) : null}
+            </div>
+            <p className="mt-1 max-w-prose" data-testid="local-why">{v.outcome.why}</p>
+            {v.outcome.extras.map((x, i) => (
+              <Extra key={i} x={x} ctx={ctx} />
+            ))}
+            {v.outcome.actions.length > 0 && (
+              <div className="flex flex-col gap-2 pt-3 sm:flex-row sm:flex-wrap sm:items-center max-sm:[&>*]:w-full" data-testid="local-actions">
+                {v.outcome.actions.map((a) => (
+                  <ActionButton key={a.id} a={a} ctx={ctx} />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 
@@ -250,8 +259,20 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       } else if (a.id === "close") {
         ctx.onClose();
       } else if (a.id === "open_claude") {
+        // Asked before anything is taken over: code has nowhere to go back to yet.
+        if (d.state !== "taken_over" && d.claude_here?.planning) {
+          const yes = await confirm({
+            title: `Take ${d.ticket} over while it's still planning?`,
+            message: "CoderHelm hasn't finished the plan. You can write code with Claude, but you can't give code back yet. If you change nothing, you can give it back and the planning goes on.",
+            confirmLabel: "Take it over anyway",
+            cancelLabel: "Leave it planning",
+          });
+          if (yes !== "primary") return;
+        }
         const r = await localApi.openClaude(d.run_id);
         toast(`Claude opens on ${r.machine}.`, "success");
+      } else if (a.id === "look_again") {
+        // Reading the run again, below, is all it does.
       } else if (a.id === "take_over") {
         const yes = await confirm({
           title: `Continue ${d.ticket} yourself?`,
@@ -264,20 +285,20 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       } else if (a.id === "give_back") {
         const yes = await confirm({
           title: `Give ${d.ticket} back?`,
-          message: d.claude_here?.give_back === "branch" ? "Your work goes on the run's branch, and CoderHelm goes on from it." : "If no code changed in this round, CoderHelm goes on from the run's branch and the copy is removed. If something did, your work stays on your machine and you get the commands to push it.",
+          message: d.claude_here?.give_back === "branch" ? `${machineInText(d)} puts your work on the run's branch, and CoderHelm goes on from there. If that can't be done now, the run and your work stay with you.`.replace(/^./, (c) => c.toUpperCase()) : d.claude_here?.give_back === "not" ? "CoderHelm goes on from where it was. If you changed something in the copy, the run stays yours." : "If no code changed in this round, CoderHelm goes on from the run's branch and the copy is removed. If something did, your work stays on your machine and you get the commands to push it.",
           confirmLabel: "Give it back",
         });
         if (yes !== "primary") return;
         const r = await localApi.giveBack(d.run_id);
-        toast(d.claude_here?.give_back === "branch" ? (d.claude_here.step === "open" ? "Leave Claude in its window to give it back." : "Your work is on its way.") : r.waiting_for ? `${r.waiting_for} answers when it's next online.` : "Given back. CoderHelm carries on.", "success");
+        toast(d.claude_here?.give_back === "branch" ? (d.claude_here.step === "open" ? "Leave Claude in its window to give it back." : `Asked ${machineInText(d)} to give it back.`) : r.waiting_for ? `${r.waiting_for} answers when it's next online.` : "Given back. CoderHelm carries on.", "success");
       } else if (a.id === "hand_over") {
         await localApi.where(d.run_id, "cloud");
         toast("Handed over. The rest runs where the new assignee's settings say.", "success");
       }
       ctx.onChanged();
     } catch (e) {
-      // Why no window can open there now, in the server's words.
-      const why = a.id === "open_claude" && e instanceof ApiError && [403, 409, 429].includes(e.status) && typeof e.body?.message === "string" ? e.body.message : "";
+      // Why it can't be done now, in the server's words.
+      const why = ["open_claude", "take_over", "give_back"].includes(a.id) && e instanceof ApiError && [403, 409, 429].includes(e.status) && typeof e.body?.message === "string" ? e.body.message : "";
       toast(why || "Couldn't do that just now. Try again in a moment.", "error");
     } finally {
       setBusy(false);
@@ -513,10 +534,13 @@ const STEP_MARK: Record<Stage["state"], ReactNode> = {
   fail: <span className="flex h-4 w-4 items-center justify-center rounded-full border border-bad text-bad"><Ico size="h-2.5 w-2.5"><XIcon /></Ico></span>,
   stop: <span className="flex h-4 w-4 items-center justify-center rounded-full border border-line-strong text-fg-muted"><Ico size="h-2.5 w-2.5"><BanIcon /></Ico></span>,
 };
+/** Paused, with nothing wrong. */
+const PAUSED = <span className="flex h-4 w-4 items-center justify-center rounded-full border border-fg-muted text-fg-muted"><Ico size="h-2.5 w-2.5"><PauseIcon /></Ico></span>;
+const acts = (v: LocalRunView) => v.outcome.tone !== "neutral" && v.outcome.tone !== "live";
 const STEP_WORD: Record<Stage["state"], string> = { done: "done", now: "now", next: "to come", wait: "waiting", fail: "stopped here", stop: "stopped here" };
 
 /** What happens now, where, and what comes after: one line, then the four parts in a row, a place mark only where the place changes. */
-function Stages({ strip, headline }: { strip: Strip; /** The run's one status: its line is the headline. */ headline?: boolean }) {
+function Stages({ strip, acts, headline }: { strip: Strip; /** Somebody must do something: a pause stands out. */ acts: boolean; /** The run's one status: its line is the headline. */ headline?: boolean }) {
   const last = strip.steps.length - 1;
   return (
     <section aria-label="Where the run is" className="min-w-0" data-testid="local-stages">
@@ -534,7 +558,7 @@ function Stages({ strip, headline }: { strip: Strip; /** The run's one status: i
             className={`flex min-w-0 flex-col gap-1 ${i < last ? "flex-1" : "flex-none"}`}
           >
             <div className="flex items-center" aria-hidden="true">
-              <span className="shrink-0">{STEP_MARK[s.state]}</span>
+              <span className="shrink-0">{s.state === "wait" && !acts ? PAUSED : STEP_MARK[s.state]}</span>
               {i < last && <span className={`mx-2 h-px flex-1 ${s.state === "done" ? "bg-fg-muted" : "bg-line"}`} />}
             </div>
             <span className={`pr-2 text-xs ${s.current ? "font-medium text-fg" : s.state === "done" ? "text-fg-secondary" : "text-fg-muted"}`}>
@@ -693,11 +717,13 @@ function SideWhere({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
   const proj = d.project ?? d.setup_used?.project ?? null;
   const w = worksIn(proj, d.repo);
   const f = yourFiles(proj);
-  rows.push(["Works in", <span key="w" data-testid="local-works-in"><span className="[overflow-wrap:anywhere]">{w.main}</span><span className="block text-xs text-fg-muted">{w.sub}</span></span>]);
-  rows.push([d.viewer_is_assignee ? "Your files" : `${d.assignee.first}'s files`, <span key="f" data-testid="local-your-files"><span className="inline-flex items-center gap-1.5"><Ico className="text-good"><CheckIcon /></Ico>{f.main}</span><span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">{d.viewer_is_assignee ? f.sub : f.sub.replace(/\byours\b/, "theirs").replace(/\byour\b/g, "their")}</span></span>]);
+  // Their own Claude works in the copy now, and nothing moves by itself.
+  const taken = d.state === "taken_over";
+  rows.push(["Works in", <span key="w" data-testid="local-works-in"><span className="[overflow-wrap:anywhere]">{w.main}</span><span className="block text-xs text-fg-muted">{taken ? "It stays on this machine until the run is given back" : w.sub}</span></span>]);
+  if (!taken) rows.push([d.viewer_is_assignee ? "Your files" : `${d.assignee.first}'s files`, <span key="f" data-testid="local-your-files"><span className="inline-flex items-center gap-1.5"><Ico className="text-good"><CheckIcon /></Ico>{f.main}</span><span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">{d.viewer_is_assignee ? f.sub : f.sub.replace(/\byours\b/, "theirs").replace(/\byour\b/g, "their")}</span></span>]);
   const more = usedLines(proj);
   if (more.length) rows.push(["Set up", <ul key="s" className="space-y-0.5" data-testid="local-project-lines">{more.map((l) => <li key={l} className="[overflow-wrap:anywhere]">{l}</li>)}</ul>]);
-  rows.push(["If it goes offline", d.waits_for_machine || !d.fallback_minutes ? "Wait for the machine" : `Wait ${d.fallback_minutes} min, then the cloud`]);
+  if (!taken) rows.push(["If it goes offline", d.waits_for_machine || !d.fallback_minutes ? "Wait for the machine" : `Wait ${d.fallback_minutes} min, then the cloud`]);
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="where-h" data-testid="local-side-where">
       <h2 id="where-h" className="text-sm font-semibold text-fg">Where it runs</h2>
@@ -829,7 +855,6 @@ export function LocalOverview({ detail: d, top, files, bottom, usage, onChanged 
       {top}
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-6">
-          {!quietOutcome(v, d) && <Stages strip={stripOf(v, d)} />}
           {d.machine && <RunAsks runId={d.run_id} first={d.viewer_is_assignee ? "you" : d.assignee.first} />}
           {d.local_review && <LocalReviewPanel review={d.local_review} machine={machineInText(d)} whose={d.viewer_is_assignee ? "your" : `${d.assignee.first}'s`} />}
           {v.progress && (

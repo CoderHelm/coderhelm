@@ -198,7 +198,7 @@ export type PillTone = "live" | "queued" | "waiting" | "danger" | "success" | "m
 export type ActionId =
   | "cloud" | "wait" | "pause" | "local" | "retry" | "stop" | "hand_over" | "two_at_once"
   | "keep_all" | "start" | "open_pr" | "see_review" | "read_plan" | "settings" | "team_rule" | "read_revert" | "new_run" | "tell_why" | "check_again" | "close" | "fix_local" | "fix_cloud"
-  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit" | "take_over" | "open_claude" | "give_back" | "accept" | "pick_machine";
+  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit" | "take_over" | "open_claude" | "look_again" | "give_back" | "accept" | "pick_machine";
 
 export interface Action {
   id: ActionId;
@@ -216,7 +216,7 @@ export type Extra =
   | { kind: "fix_line"; label: string; command: string }
   | { kind: "own_changes"; path: string; uncommitted: number }
   | { kind: "compare" }
-  | { kind: "note"; text: string }
+  | { kind: "note"; text: string; /** Drawn under the buttons it explains. */ under?: boolean }
   | { kind: "nudge" }
   | { kind: "rate" }
   | { kind: "held" }
@@ -420,7 +420,7 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
 }
 
 /** What "Work on it in Claude Code" does, under the button. */
-export const OPEN_LINE = "Claude opens with the work so far, and the automatic work stops until you give it back.";
+export const OPEN_LINE = "Claude opens with the work so far. CoderHelm stops until you give it back.";
 
 /** A round of the person's own is on their machine: they can take it from here. */
 const WORK_ON_IT: ReadonlySet<LocalRunState> = new Set<LocalRunState>(["running", "stalled", "needs_answer", "interrupted", "blocked_command", "review_fixes", "ci_fix", "ci_reproducing", "ci_from_log"]);
@@ -429,6 +429,17 @@ const WORK_ON_IT: ReadonlySet<LocalRunState> = new Set<LocalRunState>(["running"
 export function canOpenClaude(d: Pick<LocalRunDetail, "claude_here" | "viewer_is_assignee">): boolean {
   return d.viewer_is_assignee && !!d.claude_here?.can_open;
 }
+
+const CANT_GO_BACK = "CoderHelm can't take this run's work back yet.";
+const PUSH_IT = " Push it yourself from there.";
+/** What the person can do when the run can't go back, by the server's reason. One this page doesn't know has only the server's words. */
+const NEXT_STEP: Record<string, string> = {
+  "": PUSH_IT,
+  several_repositories: PUSH_IT,
+  no_ticket: PUSH_IT,
+  no_branch: PUSH_IT,
+  planning: " If you change nothing, the planning goes on when you give it back in Claude's window.",
+};
 
 /** The view with "Work on it in Claude Code", and what the person's machine says once the run is theirs. An older server or runner leaves it as it was. */
 function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
@@ -441,31 +452,46 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
     const actions: Action[] = [{ id: "open_claude", label: "Work on it in Claude Code", icon: "laptop" }, ...rest].slice(0, 2) as Action[];
     if (rest.some((a) => a.primary)) actions.sort((a, b) => Number(!!b.primary) - Number(!!a.primary));
     const extras = v.outcome.extras.filter((x) => !(x.kind === "note" && (x.text === TAKE_OVER_LINE || x.text.includes("coderhelm "))));
-    return { ...v, outcome: { ...v.outcome, actions, extras: d.state === "running" ? [{ kind: "note", text: OPEN_LINE }, ...extras] : extras } };
+    return { ...v, outcome: { ...v.outcome, actions, extras: d.state === "running" ? [{ kind: "note", text: OPEN_LINE, under: true }, ...extras] : extras } };
   }
   if (c.cant_open === "no_copy" || c.cant_open === "old_runner" || !c.step) return v;
   const on = c.machine || machineInText(d);
   const open: Action = { id: "open_claude", label: "Open Claude", primary: true, icon: "laptop" };
   const back: Action = { id: "give_back", label: "Give it back" };
+  // Theirs is no warning: only what went wrong and needs them stands out.
+  const tone: OutcomeTone = c.step === "sending" || c.step === "back_pressed" ? "live" : c.step === "no_answer" || (c.cant_open !== "offline" && (c.step === "not_opened" || (c.step === "kept" && c.back_failed))) ? "waiting" : "neutral";
+  const code = c.no_push?.code ?? (c.planning ? "planning" : "");
+  const lasting = c.give_back === "not" && !["updating", "unknown"].includes(code);
+  // Why it can't go back, and what the person can do now.
+  const instead = `${c.no_push?.message || (code === "planning" ? "CoderHelm was still planning this, so it can't take code back yet." : CANT_GO_BACK)}${NEXT_STEP[code] ?? ""}`;
   const say = (why: string, actions: Action[], extras: Extra[] = [], headline = `With you, on ${on}`): LocalRunView => {
-    const can = actions.filter((a) => a.id !== "give_back" || c.give_back !== "not");
-    if (can.length < actions.length) extras = [...extras, { kind: "note", text: `CoderHelm can't take this run's work back yet, so it stays on ${on}.` }];
-    return { ...v, outcome: { ...v.outcome, tone: "waiting", headline, why, who: undefined, actions: can, extras } };
+    // With no window ever open, nothing changed: it goes back as it was.
+    const can = actions.filter((a) => a.id !== "give_back" || c.give_back !== "not" || c.step === "not_opened");
+    const waits = c.give_back === "not" && actions.some((a) => a.id === "give_back");
+    // A moment's reason: looking again can offer it.
+    if (waits && can.length < actions.length && ["updating", "unknown"].includes(c.no_push?.code ?? "")) can.push({ id: "look_again", label: "Try again" });
+    // A lasting reason is in the sentence itself where Claude is open or was closed.
+    if (waits && !(lasting && (c.step === "open" || c.step === "kept"))) extras = [...extras, { kind: "note", text: c.no_push?.message || CANT_GO_BACK }];
+    if (c.waiting && c.step !== "sending") extras = [...extras, { kind: "note", text: "There's a new message for CoderHelm. It reads it once you give the run back." }];
+    return { ...v, side: c.cant_open === "offline" ? { ...v.side, machine: "offline" } : v.side, outcome: { ...v.outcome, tone, headline, why, who: undefined, actions: can, extras } };
   };
-  if (c.cant_open === "offline") return say(`${on} is offline. Your work is safe there, and you can go on when it's back.`, []);
+  // "Give it back" was pressed, and the machine hasn't said how it went.
+  if (c.step === "no_answer") return say(`It didn't answer. Your work is still there. Check that it's awake and online.`, [back]);
+  if (c.step === "back_pressed") return say(`Asked it to give the run back.`, []);
+  if (c.cant_open === "offline") return say(`It's offline. Your work is safe there, and you can go on when it's back.`, []);
   switch (c.step) {
     case "stopping":
-      return say("The automatic work is stopping. Claude opens there in a moment.", []);
+      return say("CoderHelm is stopping. Claude opens there in a moment.", []);
     case "opening":
       return say("Claude is opening there.", []);
     case "open":
       return c.back_asked
         ? say("Claude is open there. Leave it, and that window asks what to do with your work.", [], [], "Give it back in Claude's window")
-        : say("Claude is open there. CoderHelm waits until you give it back.", [back]);
+        : say(lasting ? `Claude is open there. ${instead}` : "Claude is open there. CoderHelm waits until you give it back.", [back]);
     case "asking":
       return say("You left Claude. Its window asks what to do with your work.", []);
     case "sending":
-      return { ...say("CoderHelm goes on from it as soon as it's there.", [], [], "Putting your work on the branch"), pill: { label: "Sending", tone: "live" } };
+      return { ...say("CoderHelm goes on from the run's branch once your work is there.", [], [], "Putting your work on the branch"), pill: { label: "Sending", tone: "live" } };
     case "not_opened":
       switch (c.why) {
         case "locked":
@@ -480,7 +506,13 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
           return say("Claude didn't open there. Your work is safe.", [open, back]);
       }
     default:
-      return say("Claude isn't open. Your work stays there until you give it back.", [open, back]);
+      if (c.back_failed) {
+        const why = `Your work is safe on ${on}. ${c.back_failed}`;
+        const news = "It wasn't given back";
+        // Trying again comes first when it can help; else Claude settles it.
+        return c.back_again ? say(why, [{ ...back, label: "Try again", primary: true }, { ...open, primary: undefined }], [], news) : say(why, [open, back], [], news);
+      }
+      return say(lasting ? instead : "Claude isn't open. Your work stays there until you give it back.", [open, back]);
   }
 }
 
@@ -1114,6 +1146,8 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
     case "taken_over":
       return {
         ...base,
+        // Their own Claude Code has it now, with what they let it reach.
+        side: { ...base.side, reach: false },
         pill: { label: "With you", tone: "muted" },
         here: null,
         outcome: {
@@ -1123,7 +1157,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           actions: d.viewer_is_assignee ? [{ id: "give_back", label: "Give it back", primary: true }] : [],
           extras: d.viewer_is_assignee ? [{ kind: "note", text: `In a terminal on ${the}: coderhelm giveback ${d.ticket}` }] : [],
         },
-        stages: [P(), C("wait", mine ? "You finish it" : `${who} finishes it`), R(), PR()],
+        stages: [P(), C("wait", `Paused while it's with ${to}`), R(), PR()],
         progress: null,
       };
     case "reassigned": {
