@@ -6,11 +6,13 @@
 // local and plugin scope) and the connectors of the Claude account runs sign in
 // with (account scope: claude.ai connectors, which aren't in any file on the
 // machine). It reports names, scopes, transports and tool annotations only:
-// never a command, URL, header or environment value. Each server has a
+// never a command, URL, header or environment value. The one exception is a
+// repository's server that waits for a yes (mcp-shown.ts). Each server has a
 // default with a reason; the person can turn any one on or off; the team can
 // turn the whole thing off or allow only named servers. Tools marked read only
 // run; every other tool asks the person first.
 
+import type { McpApproval, McpShown } from "./mcp-shown";
 import { atLeast } from "./update-state";
 
 export type McpScope = "user" | "project" | "local" | "plugin" | "account";
@@ -42,6 +44,8 @@ export interface OwnServer {
   left_out?: string;
   /** A repository's server as this listing has it: a yes given here carries it back. */
   look?: string;
+  /** A repository's server that waits for a yes: what it would start. */
+  shown?: McpShown | null;
 }
 
 /** The server's repository when it came with one; two with one name are two servers when these differ. */
@@ -79,6 +83,8 @@ export const MCP_GROUPS: McpGroup[] = ["account", "machine", "repo"];
 
 export interface OwnMcpInventory {
   servers: OwnServer[];
+  /** The last servers approved on this machine, newest first. */
+  approved?: McpApproval[];
 }
 
 /** The person's choice for one server on one machine (`PersonSettings.mcp[device]`). */
@@ -109,6 +115,17 @@ export function choiceFor(s: OwnServer, choices: McpChoice[], repos: boolean): M
   return named.find((c) => !!c.repo && sameRepo(c.repo, s.repo)) ?? named.find((c) => !c.repo && !c.on);
 }
 
+/** The word a yes to a server carries back. */
+export function lookOf(s: OwnServer): string {
+  return s.shown?.look || s.look || "";
+}
+
+/** The person's yes to what is shown is saved, and the machine hasn't taken it yet. */
+export function yesOnItsWay(s: OwnServer, choices: McpChoice[], repos: boolean): boolean {
+  const c = choiceFor(s, choices, repos);
+  return !!s.shown && !!c?.on && c.look === s.shown.look;
+}
+
 /** The choices with one server turned on, off, or back to its default. */
 export function withChoice(s: OwnServer, on: boolean | null, choices: McpChoice[], repos: boolean): McpChoice[] {
   const repo = repos ? repoOf(s) : "";
@@ -117,7 +134,7 @@ export function withChoice(s: OwnServer, on: boolean | null, choices: McpChoice[
     // One turned off by its name alone goes back too.
     return repo ? left.filter((c) => c.server !== s.name || !!c.repo || c.on) : left;
   }
-  return [...left, { server: s.name, on, ...(repo ? { repo, ...(on && s.look ? { look: s.look } : {}) } : {}) }];
+  return [...left, { server: s.name, on, ...(repo ? { repo, ...(on && lookOf(s) ? { look: lookOf(s) } : {}) } : {}) }];
 }
 
 /** A tool the person said Always to, for one repo on one machine (`PersonSettings.allowed_tools[device]`). */
