@@ -29,13 +29,15 @@ const ACCOUNT = [
   { name: "claude_ai_Linear", label: "Linear", scope: "account", transport: "http", listed: false, default_on: false, why: "not connected on claude.ai yet; connect it there", tools: [] },
 ];
 
-async function shot(page: Page, name: string, el?: string) {
+async function shot(page: Page, name: string, el?: string, dialog = false) {
   if (!SHOTS) return;
   for (const [w, h, tag] of [[1440, 1000, "desktop"], [390, 844, "phone"]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForLoadState("networkidle").catch(() => {});
     await page.waitForTimeout(400);
-    if (el) {
+    if (dialog) {
+      await page.screenshot({ path: `${SHOTS}/${name}-${tag}.png` });
+    } else if (el) {
       await partShot(page, el, `${SHOTS}/${name}-${tag}.png`);
     } else {
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -90,7 +92,7 @@ test.describe("Use my MCP servers, for the person", () => {
     await expect(groups.nth(2).getByTestId("own-mcp-server")).toHaveCount(1);
     // Nothing secret is on the page: no commands, addresses or keys.
     await expect(section).not.toContainText("http");
-    await expect(page.getByTestId("own-mcp-never")).toContainText("its keys and addresses never reach CoderHelm");
+    await expect(page.getByTestId("own-mcp-never")).toContainText("its keys never reach CoderHelm");
     await expect(page.getByTestId("own-mcp-never")).toContainText("coderhelm settings mcp");
     await shot(page, "use-my-mcp", "own-mcp");
   });
@@ -149,6 +151,66 @@ test.describe("Use my MCP servers, for the person", () => {
         { server: "design-tokens", on: true, repo: "acme/web", look: "a1" },
       ],
     });
+  });
+
+  test("what a repository's server would start is shown before the yes", async ({ page }) => {
+    const base = { ...OWN_MCP.servers[4], listed: false, tools: [], default_on: false, why: "came with the repo; turn it on to use it in runs" };
+    const now = { command: "npx", args: ["-y", "@acme/tokens@2.0.0", "--token", "[hidden]"], env: ["TOKENS_MODE", "TOKENS_URL"], files: ["tools/tokens.js"], hidden: 1, downloads: true };
+    const servers = [
+      { ...base, shown: { look: "a1", now } },
+      {
+        ...base,
+        repo: "acme/api",
+        left_out: ".mcp.json isn't as you approved it",
+        shown: {
+          look: "b2",
+          now,
+          was: { ...now, args: ["-y", "@acme/tokens@1.4.0", "--token", "[hidden]"], env: ["TOKENS_URL"] },
+          changes: [
+            { part: "arguments", how: "changed" },
+            { part: "env", how: "added", name: "TOKENS_MODE" },
+            { part: "env", how: "changed", name: "TOKENS_URL" },
+            { part: "file", how: "changed", name: "tools/tokens.js" },
+          ],
+        },
+      },
+    ];
+    const approved = [{ server: "design-tokens", repo: "acme/billing", at: Date.UTC(2026, 11, 22, 15, 4), from: "page" }];
+    const api = { server: "design-tokens", on: true, repo: "acme/api", look: "b1" };
+    const db = await openMine(page, { ownMcp: { servers, approved }, settings: { mcp: { dev_mac: [api] } } });
+    const rows = page.getByTestId("own-mcp-server");
+    const review = page.getByTestId("mcp-review");
+
+    // A first yes: the switch shows it, and saves nothing by itself.
+    await rows.nth(0).getByRole("switch").click();
+    await expect(review).toContainText("Approve design-tokens?");
+    await expect(review.getByTestId("mcp-review-now")).toContainText("@acme/tokens@2.0.0");
+    await expect(review.getByTestId("mcp-review-was")).toHaveCount(0);
+    await expect(review.getByTestId("mcp-review-missing")).toContainText("1 part looks like a secret and is hidden");
+    await expect(review.getByTestId("mcp-review-missing")).toContainText("It downloads the program it runs");
+    await shot(page, "mcp-review-first", undefined, true);
+    await review.getByRole("button", { name: "Not now" }).click();
+    await expect(review).toHaveCount(0);
+    expect(lastSettings(db)).toBeUndefined();
+
+    // A changed one: what changed, before and now, then the yes to this one.
+    await expect(rows.nth(1).getByTestId("own-mcp-why")).toHaveText("On, but runs leave it out: it changed since you approved it. See what changed");
+    await shot(page, "mcp-review-list", "own-mcp");
+    await rows.nth(1).getByRole("button", { name: "See what changed" }).click();
+    await expect(review.getByTestId("mcp-review-changes").getByRole("listitem")).toHaveText(["Arguments changed", "Variable TOKENS_MODE added", "Value of the variable TOKENS_URL changed", "tools/tokens.js changed"]);
+    await expect(review.getByTestId("mcp-review-was")).toContainText("@acme/tokens@1.4.0");
+    await shot(page, "mcp-review-changed", undefined, true);
+    await review.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ ...api, look: "b2" }] });
+    await expect(rows.nth(1).getByTestId("own-mcp-why")).toHaveText("You approved it; this Mac takes your yes at its next check.");
+
+    // Off then on shows it again.
+    await rows.nth(1).getByRole("switch").click();
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "design-tokens", on: false, repo: "acme/api" }] });
+    await rows.nth(1).getByRole("switch").click();
+    await expect(review).toBeVisible();
+    await review.getByRole("button", { name: "Not now" }).click();
+    await expect(page.getByTestId("own-mcp-approved")).toContainText("design-tokens for acme/billing, on this page");
   });
 
   test("a server that changed after the yes is approved on the machine", async ({ page }) => {
