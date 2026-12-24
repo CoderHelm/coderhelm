@@ -54,8 +54,8 @@ export const STALE_DAYS = 30;
 /** Kinds only a team admin is sent; shown only when the item says so. */
 const ADMIN_KINDS = new Set(["update_held", "merge_blocked"]);
 
-/** A broken main or deploy holds up everyone, not just you. */
-const BROKEN_KINDS = new Set(["main_red", "deploy_failed"]);
+/** A broken main or deploy holds up everyone, and a change that made something worse is live. */
+const BROKEN_KINDS = new Set(["main_red", "deploy_failed", "change_worse"]);
 
 function isStale(since: string | null | undefined, now: number): boolean {
   const t = since ? Date.parse(since) : NaN;
@@ -118,6 +118,7 @@ function pausedRuns(d: ForYou): NeedItem[] {
 const single = (items: NeedItem[]): Move[] => items.map((item) => ({ item, more: [] }));
 
 function reasonFor(group: MoveGroupId, item: NeedItem): string {
+  if (item.kind === "change_worse") return "First because it is already live";
   if (BROKEN_KINDS.has(item.kind)) return "First because it holds up everyone";
   if (group === "answer") return "First because CoderHelm has stopped until you answer";
   if (group === "unblock") return "First because work has stopped on it";

@@ -151,7 +151,7 @@ const RELEASES = [
 
 const CONFIG = {
   enabled: true, label: "ch-review", trigger: "label", killed: false, instructions: "Watch database changes.", auto_merge: false, merge_method: "squash",
-  require_human_approval: true, auto_tag: false, tag_mode: "semver", tag_prefix: "v", tag_batch_minutes: 15, health_check: false,
+  require_human_approval: true, auto_tag: false, tag_mode: "semver", tag_prefix: "v", tag_batch_minutes: 15, health_check: false, after_deploy: "coderhelm", after_deploy_hours: 24, after_deploy_auto_fix: false,
   verify_tests: false, require_tests: false, auto_labels: false, auto_label_allow: "", auto_label_requires: "", auto_label_guide: "",
   release_notes: false, release_notes_branch: "", release_notes_confluence_space: "", release_notes_confluence_parent_id: "",
   release_notes_confluence_container: "Changelog", release_notes_email_webhook_url: "", release_notes_email_webhook_secret_set: false,
@@ -816,7 +816,7 @@ test("reviewer settings load for a repo, with labelled fields and switches", asy
   await expect(summary).toContainText("Leaves merging to people.");
   // Every repo section is one tab away across the top, as on the other pages, and only that section shows.
   const nav = page.getByRole("navigation", { name: "Settings sections" });
-  for (const name of ["Reviews", "Tests", "CI labels", "Auto-merge", "Tags and health check", "Release notes", "Review reminders"]) {
+  for (const name of ["Reviews", "Tests", "CI labels", "Auto-merge", "After merge", "Release notes", "Review reminders"]) {
     await expect(nav.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
   }
   await expect(nav.getByRole("link", { name: /^Reviews/ })).toHaveAttribute("aria-current", "page");
@@ -984,7 +984,7 @@ test("saving sends the same settings body as before, with every edit in it", asy
   await page.getByRole("switch", { name: /Auto-merge on approve/ }).click();
   await page.getByRole("group", { name: "Merge method" }).getByRole("button", { name: "Rebase" }).click();
   await page.getByRole("textbox", { name: /Deploy labels/ }).fill("deploy-staging");
-  await nav.getByRole("link", { name: /^Tags and health check/ }).click();
+  await nav.getByRole("link", { name: /^After merge/ }).click();
   await page.getByRole("switch", { name: /Tag after merge/ }).click();
   await page.getByRole("group", { name: "Tag style" }).getByRole("button", { name: "Date and time" }).click();
   await page.getByRole("spinbutton", { name: /Batch window/ }).fill("30");

@@ -497,6 +497,12 @@ export const SIGNALS = {
     title: "The production deploy after your merge of #488 failed at the migrate step", why: "Your merge of #488 was in this deploy.", since: ago(50),
     action: { label: "Open the deploy", href: "https://github.com/acme/web/actions/runs/41" },
   }),
+  changeWorse: need({
+    key: "worse:acme/web#488", group: "fix", kind: "change_worse", label: "Worse after deploy", where: "acme/web",
+    title: "Something got worse after #488 was deployed", why: "1 new error in /ecs/web that the same hours of earlier days didn't have.", since: ago(45),
+    action: { label: "Open pull request", href: "https://github.com/acme/web/pull/488" },
+    more: [{ label: "Fix with CoderHelm", op: "fix" }, { label: "Revert", op: "revert" }], pr: { repo: "acme/web", number: 488 },
+  }),
   securitySla: need({
     key: "security_sla:acme/billing:7", group: "fix", kind: "security_sla", label: "Security alert past its deadline", where: "acme/billing",
     title: "Critical alert in jsonwebtoken, open 9 days (deadline was 7)", why: "You own acme/billing.", since: ago(60 * 24 * 2),

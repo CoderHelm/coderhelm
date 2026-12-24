@@ -678,7 +678,7 @@ export const FEATURES: { id: string; label: string }[] = [
   { id: "tests", label: "Tests" },
   { id: "ci_labels", label: "CI labels" },
   { id: "auto_merge", label: "Auto-merge" },
-  { id: "tags", label: "Tags and health check" },
+  { id: "tags", label: "After merge" },
   { id: "release_notes", label: "Release notes" },
   { id: "reminders", label: "Review reminders" },
   { id: "stale_prs", label: "Stale pull requests" },

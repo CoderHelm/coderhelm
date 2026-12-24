@@ -1,0 +1,63 @@
+---
+title: After a deploy
+description: Whether a merged change fixed the problem it was for, and whether anything got worse once it was in production.
+---
+
+A pull request can pass every check and still not fix the problem, or break something nobody tested. Once a merged change is in production, CoderHelm answers two questions about it:
+
+- **Did the problem stop?**
+- **Did anything get worse?**
+
+You see the answers on the run's page, on the pull request under **Code review**, and in a comment on GitHub.
+
+## What it says
+
+| Answer | What it means |
+| --- | --- |
+| Fixed | The problem stopped, in a service that was in use, and it would have happened several times by now |
+| Not fixed | The problem was seen again after the deploy |
+| Something got worse | A new error or alert appeared, or errors at least doubled for the same amount of use |
+| Couldn't tell | There was too little to go on, with the reason |
+
+CoderHelm doesn't take silence for success. If the service was hardly used, or the problem was rare before the change, the answer is **Couldn't tell**.
+
+It also doesn't blame a change for its timing. Everything else that was merged or deployed close to it is listed beside the answer.
+
+## How it decides
+
+1. **Before the merge**, CoderHelm writes down what should change and where it can be seen: an error in your logs, an alert, or a Sentry issue the pull request links to.
+2. **When the change reaches production**, it starts watching. It learns this from GitHub's deployments, or from your deploy workflow. A deploy to staging doesn't count.
+3. **An hour later** it looks for anything that got worse.
+4. **After 24 hours** it gives its answer. It compares errors for each line logged with the same hours on earlier days, so a busy afternoon isn't read as a worse one.
+
+If the change hasn't reached production in 7 days, CoderHelm says so and stops.
+
+## When something got worse
+
+The person who merged the change is told once, by email. If they aren't on your team, the message goes to the Slack or Teams channel you chose for things that need a person. It is also on their **For you** page. From there, or from the run's page, a member can:
+
+- **Fix with CoderHelm**: starts a run with the evidence, which opens a pull request.
+- **Revert**: opens a pull request that undoes the change.
+
+CoderHelm never merges either one by itself.
+
+## Choose what is watched
+
+Open **Code review**, then **Settings**, pick a repository and open **After merge**.
+
+| Setting | Choices | At first |
+| --- | --- | --- |
+| Watch changes after they deploy | None, CoderHelm's pull requests, or all of them | CoderHelm's |
+| How long to watch | 6 hours, 24 hours or 3 days | 24 hours |
+| Log groups to read | The service's CloudWatch log groups. Up to 4 are read for each change | None |
+| Start a fix when something got worse | On or off | Off |
+
+**Health check after merge**, in the same place, answers an earlier question: did the deploy itself pass? It follows the merge's checks and deploy jobs until they finish, and stops there. A deploy can pass and still bring errors, which is what watching the change is for.
+
+## What it reads
+
+- **Your logs**, with the read-only role of a [connected AWS account](/concepts/aws-accounts). It needs no new permission. AWS charges your account for log searches by the data they scan, so CoderHelm stops at 50 GB for one change and 300 GB a day for your team.
+- **Your alerts**, when they are sent to CoderHelm.
+- **Sentry**, when it is [connected](/concepts/connections).
+
+With none of these, CoderHelm still finds the deploy, and says what it would need to tell you more.

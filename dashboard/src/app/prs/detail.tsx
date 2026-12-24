@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError, type PrDetail, type PrRow, type PrTimelineEvent } from "@/lib/api";
 import { Chip, ShapeIcon, StatusText, Time, TONES, type Shape, type Tone } from "@/components/list";
 import { ChevronRightIcon } from "@/components/icons";
+import { AfterDeployPanel } from "@/components/after-deploy";
 import { SectionHeading } from "@/components/page";
+import { useCan } from "@/hooks/use-can";
 import { CoderHelmAvatar } from "@/components/support";
 import { RiskCard } from "@/components/risk/card";
 import { KeepReadyCard } from "@/components/keep-ready/card";
@@ -65,6 +67,7 @@ export function PrDetailPanel({
   const heading = useRef<HTMLHeadingElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const { repo, number } = prKey;
+  const { can } = useCan();
 
   useEffect(() => {
     let live = true;
@@ -175,6 +178,11 @@ export function PrDetailPanel({
           </h2>
         </div>
         {close}
+      </div>
+
+      {/* A merged change is still watched after its row has left the list. */}
+      <div className="mt-3 empty:hidden">
+        <AfterDeployPanel repo={repo} pr={number} canAct={can("runs")} level={3} />
       </div>
 
       {missing ? (

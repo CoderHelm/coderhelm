@@ -1,5 +1,5 @@
 import type { Handler } from "./index";
-import { BRANCH, FILE, ORG, PR_URL, REPO, REPO_2, SENTENCE, SHA, TITLE, TOKEN, iso } from "./long";
+import { BRANCH, FILE, LONG_URL, ORG, PR_URL, REPO, REPO_2, SENTENCE, SHA, TITLE, TOKEN, iso } from "./long";
 import { keepReadyOff } from "../keep-ready-data";
 
 // The Pull requests page: rows and a detail full of long titles, logins,
@@ -66,6 +66,23 @@ export const prsData: Handler = ({ method, path }) => {
     };
   }
   if (keepReadyOff(path)) return keepReadyOff(path);
+  // A merged change made worse in production, read by the run page and the pull request panel.
+  if (path === "/api/after-deploy") {
+    return {
+      watch: {
+        repo: REPO, pr: 12345, stage: "watching", expected: `${SENTENCE} ${TOKEN}`, hours: 24,
+        deployed: { at: iso(120), environment: TOKEN, url: LONG_URL },
+        answer_due_at: iso(-600), verdict: "got_worse",
+        fixed: { is: "could_not_tell", why: `${SENTENCE} ${TOKEN}` },
+        worse: { is: "yes", why: `${SENTENCE} ${TOKEN}` },
+        evidence: [`/ecs/${TOKEN}: ${SENTENCE}`],
+        missing: [`${SENTENCE} ${TOKEN}`],
+        also_changed: [{ what: `${TITLE} ${TOKEN} (#12344)`, url: LONG_URL }],
+        asked: [{ op: "fix", by: LOGIN, what: `${SENTENCE} ${TOKEN}`, url: LONG_URL }],
+        can_ask: true,
+      },
+    };
+  }
   if (path === "/api/prs/detail") {
     return {
       pr: row(1),

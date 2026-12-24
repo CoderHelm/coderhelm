@@ -116,7 +116,7 @@ export function optionNote(o: RunOnOption): string {
 
 /** The kind of work a For you fix starts: a red main is an alert, failing checks a CI fix. `null` when the item's fix isn't one. */
 export function forYouFixKind(itemKind: string): "alert" | "ci_and_review" | null {
-  if (itemKind === "main_red") return "alert";
+  if (itemKind === "main_red" || itemKind === "change_worse") return "alert";
   if (itemKind === "checks_failing") return "ci_and_review";
   return null;
 }
