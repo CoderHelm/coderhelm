@@ -83,7 +83,7 @@ test.describe("Use my MCP servers, for the person", () => {
     await expect(groups.nth(0).getByTestId("own-mcp-group-empty")).toHaveText("None.");
     await expect(groups.nth(1)).toContainText("On this Mac");
     await expect(groups.nth(1).getByTestId("own-mcp-server")).toHaveCount(4);
-    await expect(groups.nth(2)).toContainText("From this repository");
+    await expect(groups.nth(2)).toContainText("From your repositories");
     await expect(groups.nth(2).getByTestId("own-mcp-server")).toHaveCount(1);
     // Nothing secret is on the page: no commands, addresses or keys.
     await expect(section).not.toContainText("http");
@@ -131,12 +131,12 @@ test.describe("Use my MCP servers, for the person", () => {
 
   test("each repository's server has its own switch, and one runs leave out says why", async ({ page }) => {
     const tokens = { ...OWN_MCP.servers[4], default_on: false, why: "came with the repo; turn it on to use it in runs", look: "a1" };
-    const servers = [tokens, { ...tokens, repo: "acme/api", look: "b1", left_out: ".mcp.json changed since you approved it" }];
+    const servers = [tokens, { ...tokens, repo: "acme/api", look: "b1", left_out: "approve it again on this machine: run coderhelm settings mcp on with its name" }];
     const db = await openMine(page, { ownMcp: { servers }, settings: { mcp: { dev_mac: [{ server: "design-tokens", on: true, repo: "acme/api", look: "b0" }] } } });
     const rows = page.getByTestId("own-mcp-server");
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0).getByRole("switch")).not.toBeChecked();
-    await expect(rows.nth(1).getByTestId("own-mcp-why")).toContainText("On, but runs leave it out: .mcp.json changed since you approved it.");
+    await expect(rows.nth(1).getByTestId("own-mcp-why")).toContainText("On, but runs leave it out: approve it again on this machine: run coderhelm settings mcp on with its name.");
     await shot(page, "use-my-mcp-left-out", "own-mcp");
     await rows.nth(1).getByRole("button", { name: "Approve it as it is now" }).click();
     await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "design-tokens", on: true, repo: "acme/api", look: "b1" }] });
@@ -147,6 +147,15 @@ test.describe("Use my MCP servers, for the person", () => {
         { server: "design-tokens", on: true, repo: "acme/web", look: "a1" },
       ],
     });
+  });
+
+  test("a server that changed after the yes is approved on the machine", async ({ page }) => {
+    const why = ".mcp.json isn't as you approved it; to approve it as it is now, update your clone on this machine and run coderhelm settings mcp on with its name";
+    const servers = [{ ...OWN_MCP.servers[4], default_on: false, why: "came with the repo; turn it on to use it in runs", look: "a1", left_out: why }];
+    await openMine(page, { ownMcp: { servers }, settings: { mcp: { dev_mac: [{ server: "design-tokens", on: true, repo: "acme/web", look: "a1" }] } } });
+    const row = page.getByTestId("own-mcp-server");
+    await expect(row.getByTestId("own-mcp-why")).toContainText(`On, but runs leave it out: ${why}.`);
+    await expect(row.getByRole("button", { name: "Approve it as it is now" })).toHaveCount(0);
   });
 
   test("the team's list keeps other servers off and says so; off for the team shows why", async ({ page }) => {

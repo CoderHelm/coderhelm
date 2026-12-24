@@ -174,7 +174,7 @@ function McpGroupRows({
                   {newer && (
                     <>
                       {" "}
-                      <button type="button" className={`${linkButton} mr-2`} disabled={saving} onClick={() => choose(srv, true)}>
+                      <button type="button" className={`${linkButton} !text-xs mr-2`} disabled={saving} onClick={() => choose(srv, true)}>
                         Approve it as it is now
                       </button>
                     </>
@@ -182,7 +182,7 @@ function McpGroupRows({
                   {asks && d.on && !d.chosen && srv.tools.some((t) => t.read_only) && (
                     <>
                       {" "}
-                      <button type="button" className={linkButton} disabled={saving} onClick={() => choose(srv, true)}>
+                      <button type="button" className={`${linkButton} !text-xs`} disabled={saving} onClick={() => choose(srv, true)}>
                         Let its read only tools run
                       </button>
                     </>
@@ -190,7 +190,7 @@ function McpGroupRows({
                   {differs && (
                     <>
                       {" "}
-                      <button type="button" className={linkButton} disabled={saving} onClick={() => choose(srv, null)}>
+                      <button type="button" className={`${linkButton} !text-xs`} disabled={saving} onClick={() => choose(srv, null)}>
                         Back to the default ({asks ? "each tool asks" : srv.default_on ? "on" : "off"})
                       </button>
                     </>

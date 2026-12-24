@@ -68,10 +68,10 @@ export function groupOf(s: OwnServer): McpGroup {
   return "machine";
 }
 
-/** "From your Claude account", "On this Mac", "From this repository". */
+/** "From your Claude account", "On this Mac", "From your repositories". */
 export function groupTitle(g: McpGroup, machineWord = "machine"): string {
   if (g === "account") return "From your Claude account";
-  if (g === "repo") return "From this repository";
+  if (g === "repo") return "From your repositories";
   return `On this ${machineWord}`;
 }
 

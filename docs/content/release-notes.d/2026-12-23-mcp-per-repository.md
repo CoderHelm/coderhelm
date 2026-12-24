@@ -8,6 +8,6 @@ link: /machine/
 ---
 
 - **Each repository has its own switch**, even when two of them have a server with the same name.
-- **Your machine says when runs leave a server out**, why, and lets you approve it as it is now.
+- **Your machine says when runs leave a server out**, why, and how to approve it as it is now.
 - **In a terminal**, `coderhelm settings mcp on <server>` asks you to add `--repo owner/name` when more than one repository has that server.
 - **A repository's server you turned on before** is off until you turn it on for its repository. Your machine and `coderhelm status` name it.

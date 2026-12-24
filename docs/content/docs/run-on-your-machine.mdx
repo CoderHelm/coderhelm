@@ -659,9 +659,9 @@ Runs can use the connectors on your Claude account and the MCP servers you set u
 
 - **From your Claude account:** the connectors you added at claude.ai, such as Notion or Google Drive. Runs get them while the runs' Claude is signed in with that account (setup's Claude sign-in). They aren't on your Mac, so `claude mcp list` is the only place the runner reads them, and CoderHelm gets only their names.
 - **On this Mac:** servers in your Claude Code settings, for every project or for one repo's folder, and servers from plugins you turned on.
-- **From this repository:** servers a repo lists in its `.mcp.json`.
+- **From your repositories:** servers a repo lists in its `.mcp.json`.
 
-![Use my MCP servers in three groups: Notion and Google Drive on from your Claude account, Linear off until it is connected on claude.ai, and none on this Mac or from the repository](/images/local-runs/use-my-mcp.png)
+![Use my MCP servers in three groups: Notion and Google Drive on from your Claude account, Linear off until it is connected on claude.ai, and none on this Mac or from your repositories](/images/local-runs/use-my-mcp.png)
 
 CoderHelm gets only names, where they're set up, tool names and read-only marks. Commands, addresses, headers and keys stay on your machine.
 
