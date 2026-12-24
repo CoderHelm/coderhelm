@@ -546,6 +546,6 @@ test("Give it back always ends: asked, sending, or no answer, and only trouble i
     assert.match(asleep.why, /It's given back when your Mac is on again\./);
     assert.deepEqual(asleep.actions, []);
   }
-  for (const over of [{ step: "stopping" }, { step: "opening" }, { step: "open" }, { step: "kept" }, { step: "asking" }, { step: "open", back_asked: true }, { step: "kept", can_open: false, cant_open: "offline" }]) assert.equal(o(over).tone, "neutral", JSON.stringify(over));
+  for (const over of [{ step: "stopping" }, { step: "opening" }, { step: "open" }, { step: "kept" }, { step: "asking" }, { step: "open", back_asked: true }, { step: "not_opened", why: "turned_off" }, { step: "kept", can_open: false, cant_open: "offline" }]) assert.equal(o(over).tone, "neutral", JSON.stringify(over));
   for (const over of [{ step: "not_opened", why: "locked" }, { step: "kept", back_failed: "No." }, { step: "no_answer" }]) assert.equal(o(over).tone, "waiting", JSON.stringify(over));
 });

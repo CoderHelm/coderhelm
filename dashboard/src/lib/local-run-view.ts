@@ -461,7 +461,7 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
   const typed: Extra = { kind: "fix_line", label: "In a terminal there", command: `coderhelm takeover ${d.ticket || d.run_id}` };
   const onceOn = `It's given back when your ${/mac/i.test(d.machine?.kind ?? on) ? "Mac" : "machine"} is on again.`;
   // Theirs is no warning: only what went wrong and needs them stands out.
-  const tone: OutcomeTone = c.step === "sending" || c.step === "back_pressed" ? "live" : c.step === "no_answer" || (c.cant_open !== "offline" && (c.step === "not_opened" || (c.step === "kept" && c.back_failed))) ? "waiting" : "neutral";
+  const tone: OutcomeTone = c.step === "sending" || c.step === "back_pressed" ? "live" : c.step === "no_answer" || (c.cant_open !== "offline" && ((c.step === "not_opened" && c.why !== "turned_off") || (c.step === "kept" && c.back_failed))) ? "waiting" : "neutral";
   const code = c.no_push?.code ?? (c.planning ? "planning" : "");
   const lasting = c.give_back === "not" && !["updating", "unknown"].includes(code);
   // Why it can't go back, and what the person can do now.

@@ -118,7 +118,7 @@ test("run page: with you, each step says one thing and offers what works", async
     ["claude-open", "With you, on Dana's MacBook", ["Give it back"]],
     ["claude-kept", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
     ["claude-locked", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
-    ["claude-turned-off", "With you, on Dana's MacBook", ["Give it back"]],
+    ["claude-turned-off", "With you, on Dana's MacBook", ["Copy", "Give it back"]],
     ["claude-back-asleep", "With you, on Dana's MacBook.", []],
     ["claude-back-asked", "Give it back in Claude's window", []],
     ["claude-sending", "Putting your work on the branch.", []],

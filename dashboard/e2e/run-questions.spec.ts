@@ -272,6 +272,10 @@ test.describe("a run waiting on an answer", () => {
       await expect(page.getByTestId("questions-closed")).toHaveText(has);
       await expect(page.getByRole("textbox")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+      // Nothing on the page asks for an answer nobody can give.
+      await expect(page.getByText("Taken over")).toBeVisible();
+      await expect(page.getByTestId("run-timeline")).toContainText("Waiting until it's given back");
+      await expect(page.getByText(/Needs you|Waiting for your answer/)).toHaveCount(0);
       await noSideScroll(page);
       await page.screenshot({ path: path.join(SHOTS_DIR, `questions-closed-${size}.png`) });
       await page.emulateMedia({ colorScheme: "dark" });

@@ -647,6 +647,7 @@ function RunDetailInner() {
     // A paused run's line carries the time in the viewer's zone, not the gateway's UTC.
     waitingOn: pause ? pauseLine(pause) : run.status === "needs_input" && run.waiting_on?.action ? wholeLine(run.waiting_on.action, run.waiting_on.detail) : null,
     paused: !!pause,
+    takenOver: !!run.questions_closed,
     closedBy: run.closed_by,
     error: run.error,
     finished: !!finding,
@@ -1372,6 +1373,7 @@ function RunDetailInner() {
             draftHold={hold?.kind}
             waitingOn={!run.questions?.length && !!run.waiting_on?.action}
             pause={pause?.kind}
+            takenOver={!!run.questions_closed}
             heldOn={run.status === "needs_input" || hold ? runHeldOn([...(hold?.reasons ?? []).map((r) => r.what), run.status === "needs_input" ? run.waiting_on?.detail : null]) : null}
             unfinishedRound={!!run.round_incomplete && ["completed", "success"].includes(run.status)}
           />
