@@ -320,6 +320,11 @@ test("a phone keeps the filters behind one button, and the statuses on one line"
   // A link straight to a status far along the line shows it.
   await page.goto("/?status=closed&where=cloud");
   await expect(statuses.getByRole("button", { name: "Closed" })).toBeInViewport({ ratio: 1 });
+  // Also when the statuses before it grow later, as when their counts arrive.
+  await statuses.evaluate((line) => {
+    for (const b of line.querySelectorAll<HTMLElement>("button:not([aria-pressed='true'])")) b.style.paddingRight = "40px";
+  });
+  await expect(statuses.getByRole("button", { name: "Closed" })).toBeInViewport({ ratio: 1 });
   await expect(filters).toHaveAccessibleName("Filters, 1 on");
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(filters).toBeHidden();

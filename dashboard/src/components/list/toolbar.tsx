@@ -250,11 +250,28 @@ export function StatusToggles({
 }) {
   const box = useRef<HTMLDivElement>(null);
   // The one that is on is in view, also when a link opened the page with it.
+  // Counts and the font arrive later and widen the line, so it is kept in view
+  // until the person scrolls the line themselves.
   useEffect(() => {
-    const on = box.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!oneLine || !box.current || !on) return;
-    box.current.scrollLeft = on.offsetLeft - (box.current.clientWidth - on.offsetWidth) / 2;
-  }, [oneLine, value]);
+    const line = box.current;
+    if (!oneLine || !line) return;
+    const show = () => {
+      const on = line.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (on) line.scrollLeft = on.offsetLeft - (line.clientWidth - on.offsetWidth) / 2;
+    };
+    show();
+    const sizes = new ResizeObserver(show);
+    sizes.observe(line);
+    for (const b of line.children) sizes.observe(b);
+    const stop = () => sizes.disconnect();
+    line.addEventListener("wheel", stop, { passive: true });
+    line.addEventListener("touchmove", stop, { passive: true });
+    return () => {
+      stop();
+      line.removeEventListener("wheel", stop);
+      line.removeEventListener("touchmove", stop);
+    };
+  }, [oneLine, value, options.length]);
   return (
     // On a phone the toggles wrap onto a second line rather than hiding off
     // the edge of the screen, unless the page asks for one line.
