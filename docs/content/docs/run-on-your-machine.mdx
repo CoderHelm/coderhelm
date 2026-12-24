@@ -669,6 +669,10 @@ CoderHelm gets only names, where they're set up, tool names and read-only marks.
 - **Off by default:** connectors not connected on claude.ai yet, and servers with production settings.
 - **A repo's server you haven't approved here** is off and listed as "came with the repo": turn it on and runs use it. Turning it on in CoderHelm is all a run needs; your own Claude Code isn't changed.
 
+Your yes to a repository's server covers its settings and any repository file its command, arguments or environment name, as they are when you say yes. If one changes, runs leave the server out and say which file is different. To approve the change, update your clone on that machine and run `coderhelm settings mcp on <server>` there. It doesn't cover other files that one loads, or package scripts such as `npm run`.
+
+A server you already approved in Claude Code is taken over once, when your clone has it as the default branch does. Only your own files count as a yes: settings committed in a repository can turn a server off, never on.
+
 Turn a server on or off with its switch, or in a terminal:
 
 ```bash
