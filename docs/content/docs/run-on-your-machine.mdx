@@ -311,6 +311,25 @@ Each state says what happened and what you can do:
 | Moved to CoderHelm's cloud | The machine slept past the wait. Nothing was lost. | Move to my Mac |
 | You took this over | The copy is on your machine. CoderHelm writes nothing for it. | Give it back |
 
+## Work on your own tickets with Claude
+
+Press **tab** in `coderhelm`, or run `coderhelm tickets`, to see your open tickets and the ones nobody has, in the order of **For you**. Each says where it stands: ready, with you, what CoderHelm is doing, which ticket it waits for, or its pull request.
+
+- **Enter** works on the ticket here. It becomes yours, your machine makes a copy of its repository, and your own Claude Code opens in it with the ticket. CoderHelm plans and codes nothing, and uses no model tokens. If CoderHelm doesn't know the repository, you pick it, and it is remembered for that project.
+- **g** lets CoderHelm do it instead.
+- **x** on a ticket that is with you lets it go, after a yes, so anyone can start it. Your copy stays on your machine.
+- **/** searches, finished tickets too. **o** opens the ticket.
+
+A ticket has one run at a time. While it is with you, nobody else can start it, and a teammate who tries is told that you have it. A ticket that is open on one of your machines stays there. Your ticket's status in the tracker doesn't change.
+
+When you leave Claude, you choose: give it back so that CoderHelm goes on from your work, keep it for now, or open Claude again.
+
+### From inside Claude Code
+
+`coderhelm setup` offers to add your tickets to your own Claude Code. Later, run `coderhelm claude-tools on`. Then ask Claude "what are my tickets?", start one with it, and tell it to hand the ticket back when you're done. It says which tickets are next.
+
+Claude Code asks you each time before a ticket is handed back, even if you allowed everything else. An older Claude Code that can't do that doesn't get this tool: run `coderhelm giveback FWY-412` instead. `coderhelm claude-tools off` takes the tools out again.
+
 ## Take a run over, and give it back
 
 To finish a run yourself, choose **Continue in Claude yourself**, or run `coderhelm takeover FWY-412`. They do the same: the automatic work stops at Claude's next check-in, and you get the same Claude session and its copy. Only the person whose machine it is can do this. Then:
@@ -896,6 +915,8 @@ The last line names only the keys that work on the picked run. Leaving never sto
 
 | Command | What it does |
 | --- | --- |
+| `coderhelm tickets` | Your open tickets. Enter works on one here with your own Claude Code. |
+| `coderhelm claude-tools on` | Your tickets inside your own Claude Code; `off` takes them out. |
 | `coderhelm takeover FWY-412` | The run's copy opens on this machine and Claude resumes there, for you to carry on. |
 | `coderhelm giveback FWY-412` | With nothing changed, CoderHelm goes on. With changes, it prints how to push them, and the copy stays. |
 
