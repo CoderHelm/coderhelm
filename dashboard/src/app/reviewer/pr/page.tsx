@@ -17,6 +17,7 @@ import { statusLook, stopperName } from "../status";
 import { GATE_ACTION_LABEL } from "../gate-control";
 import { isSessionId, sessionHref } from "../session/session";
 import { prUrlOrRepo } from "@/lib/links";
+import { RiskCard } from "@/components/risk/card";
 import { KeepReadyCard } from "@/components/keep-ready/card";
 
 // One PR's auto-merge: what it waits on, who stopped it, every stop and
@@ -173,6 +174,8 @@ function GatePage() {
       />
 
       <KeepReadyCard repo={gate.repo} number={gate.pr_number} open={!finished} />
+
+      <RiskCard repo={gate.repo} number={gate.pr_number} />
 
       {!gate.auto_merge && (
         <p className="text-sm text-fg-muted" data-testid="auto-merge-off">
