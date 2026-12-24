@@ -1,7 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, isValidElement, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { dangerButton, focusRing, secondaryButton } from "./ui";
 
@@ -63,6 +63,9 @@ export function ModalFooter({ children }: { children: ReactNode }) {
 
 /** The button row every dialog ends with: Cancel first, the main action last (on top on a phone). */
 export const modalActions = "flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end";
+
+/** The `footer` as the button row: a footer that brings its own box keeps it, bare buttons get the row. */
+const footerRow = (footer: ReactNode) => (isValidElement(footer) && footer.type !== "div" ? <div className={modalActions}>{footer}</div> : footer);
 
 /**
  * The right-side panel: the one place a long or form-heavy create or edit
@@ -141,7 +144,7 @@ export function Modal({
   focusBody?: boolean;
   /** Where focus goes on close when the dialog was not opened by a Radix trigger (e.g. from the address). */
   returnFocus?: React.RefObject<HTMLElement | null>;
-  /** The button row, laid out with `modalActions`. Always visible. */
+  /** The button row: plain buttons are laid out with `modalActions`. Always visible. */
   footer?: ReactNode;
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
   testId?: string;
@@ -174,16 +177,15 @@ export function Modal({
   // to it on close, but not when the page unmounts the whole dialog with the
   // close (`{editing && <Editor />}`); then focus would fall to <body>.
   const opener = useRef<HTMLElement | null>(null);
-  if (open && !opener.current && typeof document !== "undefined") {
+  if (!open) opener.current = null;
+  else if (!opener.current && typeof document !== "undefined") {
     const a = document.activeElement;
     opener.current = a instanceof HTMLElement && a !== document.body ? a : null;
   }
   useEffect(() => {
     if (!open) return;
-    const ref = opener;
-    const el = returnFocus?.current ?? ref.current;
+    const el = returnFocus?.current ?? opener.current;
     return () => {
-      ref.current = null;
       window.setTimeout(() => {
         const a = document.activeElement;
         if (el?.isConnected && (!a || a === document.body)) el.focus();
@@ -227,7 +229,7 @@ export function Modal({
       data-modal-footer
       className={`mt-auto shrink-0 bg-raised px-5 empty:hidden ${sheet ? `border-t pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 ${overflows ? "border-line" : "border-transparent"}` : "border-t border-line pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3"}`}
     >
-      {asking ? null : footer}
+      {asking ? null : footerRow(footer)}
     </div>
   );
   // The guard's question takes the footer's place, so it is where the
