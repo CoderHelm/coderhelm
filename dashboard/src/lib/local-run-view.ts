@@ -1485,6 +1485,7 @@ export function endWhy(code: string | undefined, mac: string, Mac = mac): string
   switch (code) {
     case "R-CLAUDE-SIGNED-OUT": return `Claude is signed out on ${mac}, so the cloud picked up from the last commit. Run coderhelm claude-login there to bring the next run back.`;
     case "R-CLAUDE-CHANGED": return `Claude Code changed version on ${mac} during the run, so the cloud picked up from the last commit.`;
+    case "R-GIT-MOVED": return `The copy's git folder on ${mac} wasn't the one the run started with, so nothing was sent and the cloud picked up from the last commit.`;
     case "R-CLAUDE-MISSING": return `Claude Code wasn't found on ${mac}, so the cloud picked up. Run coderhelm fix there.`;
     case "R-PRODUCTION-ENV": return `A setting in the run's local files on ${mac} looks like production, so the run stopped before anything ran and the cloud took it. coderhelm logs on ${mac} names it.`;
     case "R-SECRET-IN-CHANGE": return `The change held a value from ${mac}'s local files, so nothing was uploaded and the cloud took the run. The copy stays on ${mac}; coderhelm logs names the file.`;
@@ -1505,6 +1506,7 @@ export function endShort(code: string | undefined): string | null {
   switch (code) {
     case "R-CLAUDE-SIGNED-OUT": return "Claude was signed out there";
     case "R-CLAUDE-CHANGED": return "Claude Code changed version there";
+    case "R-GIT-MOVED": return "its copy's git folder had changed";
     case "R-CLAUDE-MISSING": return "Claude Code wasn't found there";
     case "R-PRODUCTION-ENV": return "a local setting there looked like production";
     case "R-SECRET-IN-CHANGE": return "the change held a value from its local files";
@@ -1813,7 +1815,7 @@ const NOT_READY: Record<string, string> = {
   claude_missing: "Claude Code isn't installed",
   claude_signed_out: "Claude is signed out",
   claude_plan_not_allowed: "your team doesn't allow this kind of Claude account",
-  claude_too_old: "Claude Code is older than your team needs",
+  claude_too_old: "Claude Code there is too old for runs",
   claude_too_new: "this Claude Code version has a known issue",
   sandbox_unavailable: "the Claude sandbox can't start",
   no_github_link: "link your GitHub account first",

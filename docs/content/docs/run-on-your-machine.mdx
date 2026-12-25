@@ -550,6 +550,8 @@ On a Mac, notifications come from CoderHelm Notifier, a small app the runner ins
 
 Each run works in its own copy of the repo, never your folder. Your branch and unsaved changes stay as they are. Claude Code runs it in its sandbox with a fixed safety profile. Your team can narrow it, never widen it:
 
+A run can add and commit in its copy. It can't change git's own files there or in your clone: settings, hooks, submodule settings, your branches or your other worktrees. A git repository a run creates inside its copy is left out of the change, and `coderhelm logs` says so.
+
 - It reaches only package registries, GitHub for reading and hosts your team adds.
 - It can't use `curl`, `wget`, `gh`, `ssh` or `sudo`.
 - It can't read outside its copy, or your SSH, AWS or `.env` files. Your app's own commands can still load a `.env`.
@@ -829,20 +831,25 @@ It's on for each repo unless you or your admin turn it off. To change it:
 
 **What the runner starts.** Your repo's compose file, from the pull request's base in CoderHelm's copy. It never uses the copy Claude may have edited. Compose changes in the pull request apply next round, once CoderHelm accepts them. With no compose file, after a CI failure, it starts the services the failing job names. Secrets are never filled in.
 
-**What the runner refuses.** It checks the file first and refuses it whole if any service has:
+**What the runner takes.** It checks the file first, and again after Docker Compose has read it. The usual settings work: images, commands, environment, ports, health checks, volumes and folders of the repo. Any other setting is refused, and so are:
 
 - privileged mode, or the host's network, process or IPC space
 - added capabilities, devices or security options
+- on and off settings that aren't a plain `true` or `false`
 - a mount or env file outside the repo, or the Docker socket
 - a build, unless your team allows builds
 - a remote or outside `include` or `extends`
 - an image from a registry your team doesn't list
+
+Volumes, networks and built images are always the round's own, so a `name:` in the file is ignored. Your own volumes are never used.
 
 The refusal names the setting and the service. The round goes on without services.
 
 **How it runs.** Ports open on your machine only, on free ports. So your own Postgres on 5432 never clashes. Claude gets the ports and values like `DATABASE_URL`. Services stop after your team's limit, 30 minutes by default. Claude can read their logs without secrets, reset one and query the round's databases.
 
 **When the round ends**, the runner removes everything it started, volumes included. It does the same when the round moves to the cloud, local runs turn off or the machine is removed. After a crash or sleep, it cleans up on start, on wake and every hour. It touches only what it labelled itself, and never prunes Docker. Images it pulled stay 7 days.
+
+**Which version.** Services need `coderhelm` 0.1.17 or later. Until a machine updates, Your machine says so and runs there go on without services. Update with `coderhelm update`.
 
 **Engines.** Docker Desktop, Colima, OrbStack and Podman all work. CoderHelm never installs or starts one. If none is running, the round goes on without services. On Docker Desktop and default Colima, containers can see your home folder. That's why mounts outside the repo are refused. To hide your files from containers, use a Colima profile that mounts only the runner's folder:
 
@@ -1016,7 +1023,7 @@ The settings:
 
 - **People's own setup**: on unless you turn it off. Choose which kinds runs may use, and the company hosts they may reach.
 - **Docker**: whether the runner may start services, and the allowed registries and engines. Also the most CPU, memory, disk and minutes a round's services get. You can allow only engines that can't see people's files. Local services and builds from the repo's Dockerfiles are on unless you turn them off. See [Local services](#local-services).
-- **Run job steps in the job's own container**: runs a failing CI step in the job's image, or the repo's dev container. On unless you turn it off.
+- **Run job steps in the job's own container**: runs a failing CI step in the job's image, or the image of the repo's dev container. A dev container with `features` or a build isn't used. On unless you turn it off.
 - **Machines**: every machine, its version and what it runs. **Remove machine** stops one at once.
 - **Pause all local runs**: stops every machine at once. New tickets run in the cloud, and running work moves there from its last save.
 
@@ -1039,7 +1046,7 @@ The team's audit log records machines connecting, runs moving, blocked actions a
 | Claude Code isn't installed. | `curl -fsSL https://claude.ai/install.sh \| bash` |
 | Claude is signed out for CoderHelm runs. | `coderhelm claude-login` |
 | Your team doesn't allow CoderHelm runs on this kind of Claude account. | Sign in with an account your team allows: `coderhelm claude-login` |
-| Claude Code is older than your team needs. | `claude update` |
+| Claude Code is too old for runs on this machine. | `claude update` |
 | This Claude Code version has a known issue with CoderHelm runs. | `claude update`, or install the version your team names |
 | The Claude sandbox can't start on this machine. | `coderhelm fix` |
 | Link your GitHub account first. | Link GitHub on Your machine, then allow the machine again |
