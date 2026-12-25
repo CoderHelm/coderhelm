@@ -11,6 +11,8 @@ interface ConfirmOptions {
   cancelLabel?: string;
   secondaryLabel?: string;
   destructive?: boolean;
+  /** Closes the question, as a Cancel, when what it is about goes away. */
+  until?: AbortSignal;
 }
 
 type ConfirmResult = false | "primary" | "secondary";
@@ -33,6 +35,14 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     setOpen(true);
     return new Promise<ConfirmResult>((res) => {
       resolveRef.current = res;
+      const gone = () => {
+        // Only this question: another may be open by now.
+        if (resolveRef.current !== res) return;
+        setOpen(false);
+        res(false);
+      };
+      if (o.until?.aborted) gone();
+      else o.until?.addEventListener("abort", gone, { once: true });
     });
   }, []);
 
