@@ -128,7 +128,7 @@ test("run page: with you, each step says one thing and offers what works", async
     ["claude-cant-give-back", "With you, on Dana's MacBook", ["Open Claude"]],
     ["claude-back-failed", "It wasn't given back", ["Try again", "Open Claude"]],
     ["claude-back-pressed", "With you, on Dana's MacBook.", []],
-    ["claude-no-answer", "With you, on Dana's MacBook", ["Give it back"]],
+    ["claude-no-answer", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
     ["claude-updating", "With you, on Dana's MacBook", ["Open Claude", "Try again"]],
     ["claude-offline", "With you, on Dana's MacBook", []],
   ];
@@ -154,12 +154,19 @@ test("run page: a machine that couldn't get the copy says why, as text", async (
   await expect(page.getByTestId("local-works-in")).toHaveCount(0);
   await page.getByTestId("local-actions").getByRole("button", { name: "Give it back" }).click();
   const dialog = page.getByTestId("confirm-dialog");
-  await expect(dialog).toContainText("CoderHelm goes on from what is on the run's branch. There is no copy of the run on");
+  await expect(dialog).toContainText("CoderHelm goes on from what is on the run's branch. There is no copy of the run on your Mac. Anything you didn't push isn't included.");
   await dialog.getByRole("button", { name: "Give it back" }).click();
   await expect(page.getByText("Given back. CoderHelm carries on.")).toBeVisible();
   db.local = { ...(db.local as object), claude: claudeHere({ step: "not_opened", why: "failed", failed: "<b>No</b>" }) };
   await expect(page.getByTestId("local-why")).toHaveText("<b>No</b>");
-  // Without the machine's word that nothing is there, it isn't offered.
+  // Without the machine's word that nothing is there, it looks first.
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude", "Give it back"]);
+  await page.getByTestId("local-actions").getByRole("button", { name: "Give it back" }).click();
+  await expect(dialog).toContainText("Your Mac looks for your work first. If there is none, CoderHelm goes on from what is on the run's branch.");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  // What it can't do isn't named by the reason either.
+  db.local = { ...(db.local as object), claude: claudeHere({ step: "not_opened", why: "failed", failed: "It has no branch and no code yet. Give it back, and CoderHelm goes on with it.", give_back: "not", no_push: { code: "kept_work", message: "Kept." } }) };
+  await expect(page.getByTestId("local-why")).toHaveText("It has no branch and no code yet.");
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
   await openRunState(page, "claude-no-copy-kept-work");
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);

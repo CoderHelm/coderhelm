@@ -479,7 +479,7 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
   };
   // "Give it back" was pressed, and the machine hasn't said how it went.
   const asleep = c.cant_open === "offline";
-  if (c.step === "no_answer") return asleep ? say(`It didn't answer. Your work is still there. ${onceOn}`, []) : say("It didn't answer. Your work is still there. Check that it's awake and online.", [back]);
+  if (c.step === "no_answer") return asleep ? say(`It didn't answer. Your work is still there. ${onceOn}`, []) : say("It didn't answer. Your work is still there. Check that it's awake and online.", [open, back]);
   if (c.step === "back_pressed") return say(asleep ? `It's offline. ${onceOn}` : "Asked it to give the run back.", []);
   if (asleep) return say(`It's offline. Your work is safe there, and you can go on when it's back.`, []);
   switch (c.step) {
@@ -506,9 +506,9 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
         case "late":
           return say("It was asleep when you pressed, so Claude didn't open.", [open, back]);
         default:
-          // With no copy the machine has nothing to send. Once it said so, the run goes back without it.
-          // Else the page says why it can't.
-          return c.failed ? say(c.failed, c.no_copy ? [open, back] : [open], !c.no_copy && c.no_push?.message ? [{ kind: "note", text: c.no_push.message }] : []) : say("Claude didn't open there. Your work is safe.", [open, back]);
+          // With no copy the machine is asked to look, and with nothing there the run goes back without it.
+          // What the server refuses isn't offered, by the reason either.
+          return c.failed ? (c.no_push && code !== "planning" ? say(c.failed.replace(/ ?Give it back, and CoderHelm goes on with it\.$/, ""), [open], c.no_push.message ? [{ kind: "note", text: c.no_push.message }] : []) : say(c.failed, [open, back])) : say("Claude didn't open there. Your work is safe.", [open, back]);
       }
     default:
       if (c.back_failed) {
