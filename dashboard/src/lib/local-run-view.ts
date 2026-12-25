@@ -507,7 +507,8 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
           return say("It was asleep when you pressed, so Claude didn't open.", [open, back]);
         default:
           // With no copy the machine has nothing to send. Once it said so, the run goes back without it.
-          return c.failed ? say(c.failed, c.no_copy ? [open, back] : [open]) : say("Claude didn't open there. Your work is safe.", [open, back]);
+          // Else the page says why it can't.
+          return c.failed ? say(c.failed, c.no_copy ? [open, back] : [open], !c.no_copy && c.no_push?.message ? [{ kind: "note", text: c.no_push.message }] : []) : say("Claude didn't open there. Your work is safe.", [open, back]);
       }
     default:
       if (c.back_failed) {

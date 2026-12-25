@@ -161,6 +161,9 @@ test("run page: a machine that couldn't get the copy says why, as text", async (
   await expect(page.getByTestId("local-why")).toHaveText("<b>No</b>");
   // Without the machine's word that nothing is there, it isn't offered.
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
+  await openRunState(page, "claude-no-copy-kept-work");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
+  await expect(page.getByTestId("local-outcome")).toContainText("You can't give it back from here: CoderHelm keeps half-done work of this run that isn't on its branch yet.");
 });
 
 test("run page: closing a run that's with you says what happens to your work", async ({ page }) => {
