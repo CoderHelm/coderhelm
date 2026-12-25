@@ -719,7 +719,8 @@ function SideWhere({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
   const f = yourFiles(proj);
   // Their own Claude works in the copy now, and nothing moves by itself.
   const taken = d.state === "taken_over";
-  rows.push(["Works in", <span key="w" data-testid="local-works-in"><span className="[overflow-wrap:anywhere]">{w.main}</span><span className="block text-xs text-fg-muted">{taken ? "It stays on this machine until the run is given back" : w.sub}</span></span>]);
+  // The machine said that it has no copy.
+  if (!(taken && d.claude_here?.no_copy)) rows.push(["Works in", <span key="w" data-testid="local-works-in"><span className="[overflow-wrap:anywhere]">{w.main}</span><span className="block text-xs text-fg-muted">{taken ? "It stays on this machine until the run is given back" : w.sub}</span></span>]);
   if (!taken) rows.push([d.viewer_is_assignee ? "Your files" : `${d.assignee.first}'s files`, <span key="f" data-testid="local-your-files"><span className="inline-flex items-center gap-1.5"><Ico className="text-good"><CheckIcon /></Ico>{f.main}</span><span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">{d.viewer_is_assignee ? f.sub : f.sub.replace(/\byours\b/, "theirs").replace(/\byour\b/g, "their")}</span></span>]);
   const more = usedLines(proj);
   if (more.length) rows.push(["Set up", <ul key="s" className="space-y-0.5" data-testid="local-project-lines">{more.map((l) => <li key={l} className="[overflow-wrap:anywhere]">{l}</li>)}</ul>]);

@@ -150,6 +150,8 @@ test("run page: with windows off the command is there, and a sleeping Mac gives 
 test("run page: a machine that couldn't get the copy says why, as text", async ({ page }) => {
   const db = await openRunState(page, "claude-no-copy");
   await expect(page.getByTestId("local-why")).toHaveText("ACME-412 is yours, but its copy couldn't be made. GitHub didn't accept that computer's git sign-in for acme/web. Sign in to GitHub on that computer, then open Claude again.");
+  await expect(page.getByTestId("local-side-where")).toContainText("Dana's MacBook");
+  await expect(page.getByTestId("local-works-in")).toHaveCount(0);
   await page.getByTestId("local-actions").getByRole("button", { name: "Give it back" }).click();
   const dialog = page.getByTestId("confirm-dialog");
   await expect(dialog).toContainText("CoderHelm goes on from what is on the run's branch. There is no copy of the run on");
