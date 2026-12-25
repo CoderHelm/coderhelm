@@ -47,7 +47,7 @@ export function me(over: Record<string, unknown> = {}) {
   return {
     team: { policy_on: true, paused: false, fallback_minutes: 10 },
     settings: {
-      on: true, repos: ["acme/web", "acme/api", "acme/billing"], fixes: "always", limit: "ask", pause_on_low_battery: true, slots: 1, paused: false, version: 3,
+      open_window: true, on: true, repos: ["acme/web", "acme/api", "acme/billing"], fixes: "always", limit: "ask", pause_on_low_battery: true, slots: 1, paused: false, version: 3,
       ask_before_start: false,
       machine_offline: {},
       allowed_commands: { dev_mac: [{ shape: "docker compose up *", repo: "acme/web", note: "from the repo's compose file", on: false }] },
@@ -136,6 +136,15 @@ export function runDetail(over: Record<string, unknown> = {}) {
   };
 }
 
+/** "Work on it in Claude Code", as the server sends it for the run's own person. */
+export const claudeHere = (over: Record<string, unknown> = {}) => ({ machine: "Dana's MacBook", can_open: true, give_back: "branch", ...over });
+
+/** The run is with Dana, and her Mac says this about its copy. */
+const withDana = (over: Record<string, unknown>) => ({
+  local: runLocal({ state: "taken_over", progress: progress(2, null, 3), claude: claudeHere(over) }),
+  run: { status: "needs_input" },
+});
+
 /** Every state the specs and the shots open, keyed by the mockup's name. */
 export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: Record<string, unknown>; me?: Record<string, unknown> }> = {
   "r05-running": { local: runLocal() },
@@ -197,6 +206,24 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "refused": { local: runLocal({ state: "refused", progress: progress(5, null, 2), gate: [{ code: "refused_path", path: ".github/workflows/ci.yml", message: "It edits .github/workflows/ci.yml, which runs can't change." }] }) },
   "r25-finished": { local: runLocal({ state: "pushed", progress: progress(5, null, 9), trust: "verified_on_coderhelm" }), run: { status: "completed", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
   "taken-over": { local: runLocal({ state: "taken_over", progress: progress(2, null, 3) }), run: { status: "needs_input", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
+  "claude-can-open": { local: runLocal({ claude: claudeHere() }) },
+  "claude-planning": { local: runLocal({ claude: claudeHere({ planning: true, give_back: "not" }) }) },
+  "claude-old-runner": { local: runLocal({ claude: claudeHere({ can_open: false, cant_open: "old_runner", give_back: "older" }) }) },
+  "claude-opening": withDana({ step: "opening" }),
+  "claude-open": withDana({ step: "open" }),
+  "claude-kept": withDana({ step: "kept" }),
+  "claude-back-asked": withDana({ step: "open", back_asked: true }),
+  "claude-sending": withDana({ step: "sending" }),
+  "claude-locked": withDana({ step: "not_opened", why: "locked" }),
+  "claude-turned-off": withDana({ step: "not_opened", why: "turned_off" }),
+  "claude-back-asleep": { ...withDana({ step: "back_pressed", can_open: false, cant_open: "offline" }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
+  "claude-cant-give-back": withDana({ step: "kept", give_back: "not", no_push: { code: "several_repositories", message: "This run changes several repositories, and CoderHelm can only take back a run in one." } }),
+  "claude-back-failed": withDana({ step: "kept", back_failed: "CoderHelm is being updated and can't take a run back from its branch now. Try again in a few minutes.", back_again: true }),
+  "claude-back-pressed": withDana({ step: "back_pressed" }),
+  "claude-no-answer": withDana({ step: "no_answer" }),
+  "claude-updating": withDana({ step: "kept", give_back: "not", no_push: { code: "updating", message: "CoderHelm is being updated and can't take a run back from its branch now. Try again in a few minutes." } }),
+  "claude-offline": { ...withDana({ step: "kept", can_open: false, cant_open: "offline" }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
+  "claude-waiting": withDana({ step: "kept", waiting: true }),
   "r06-asleep-followup": {
     local: runLocal({
       state: "pushed", round: 1, progress: finishedProgress(), trust: "verified_on_coderhelm",
@@ -238,6 +265,8 @@ export interface LocalDb {
   desktopTest?: { answer?: Record<string, unknown>; statuses?: Record<string, unknown>[] };
   /** "Plan on": what the run page's choice answers (a 409 when the Mac can't take it); unset: it moves. */
   planOn?: { status: number; body: Record<string, unknown> };
+  /** Why Claude can't open on the machine now, in the server's words. */
+  openRefused?: string;
   /** "Open settings on my Mac": its answer, each status read in turn (the last repeats), and the health rows once it opened. */
   openSettings?: { answer?: Record<string, unknown>; statuses?: Record<string, unknown>[]; healthAfter?: Record<string, unknown>[] };
   /** The bell's lines and whether local runs are on; unset: the server has no inbox. */
@@ -450,6 +479,11 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     if (/^\/api\/runs\/[^/]+\/local\/takeover$/.test(p) && method === "POST") {
       db.local = { ...(db.local as object), state: "taken_over" };
       return json(route, { message: "Dana Ortiz took over.", copy_on: "Dana's MacBook", branch: "coderhelm/ACME-412-save-cart", was_writing: true });
+    }
+    if (/^\/api\/runs\/[^/]+\/local\/open$/.test(p) && method === "POST") {
+      if (db.openRefused) return json(route, { code: "invalid", message: db.openRefused }, 409);
+      db.local = { ...(db.local as object), state: "taken_over", claude: claudeHere({ step: "opening" }) };
+      return json(route, { run_id: "run_412", machine: "Dana's MacBook" });
     }
     if (/^\/api\/runs\/[^/]+\/local\/giveback$/.test(p) && method === "POST") {
       return json(route, { message: "Dana's MacBook answers when it's next online. If no code changed in this round, the run goes on. If something did, your work stays there and you get the commands to push it.", waiting_for: "Dana's MacBook" });

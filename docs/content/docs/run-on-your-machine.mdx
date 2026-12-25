@@ -309,7 +309,7 @@ Each state says what happened and what you can do:
 | This change also edits a file the plan didn't name | Nothing is pushed until you choose. | Keep them, or drop each file |
 | CoderHelm didn't accept this change | It changes what runs can't change, or adds what looks like a secret. Nothing was pushed. | Fix in the cloud, or on your machine |
 | Moved to CoderHelm's cloud | The machine slept past the wait. Nothing was lost. | Move to my Mac |
-| You took this over | The copy is on your machine. CoderHelm writes nothing for it. | Give it back |
+| With you, on your machine's name | The copy is on your machine. CoderHelm writes nothing for it until you give it back. | Open Claude, or give it back |
 
 ## Work on your own tickets with Claude
 
@@ -320,9 +320,15 @@ Press **tab** in `coderhelm`, or run `coderhelm tickets`, to see your open ticke
 - **x** on a ticket that is with you lets it go, after a yes, so anyone can start it. Your copy stays on your machine.
 - **/** searches, finished tickets too. **o** opens the ticket.
 
-A ticket has one run at a time. While it is with you, nobody else can start it, and a teammate who tries is told that you have it. A ticket that is open on one of your machines stays there. Your ticket's status in the tracker doesn't change.
+A ticket has one run at a time. While it is with you, nobody else can start it, and a teammate who tries is told that you have it. Your ticket's status in the tracker doesn't change.
 
-When you leave Claude, you choose: give it back so that CoderHelm goes on from your work, keep it for now, or open Claude again.
+A ticket CoderHelm is working on can be [taken over](#take-a-run-over-and-give-it-back) with **Enter** when its run is on your machine. For any other run, the list says what to do instead: answer it on its page, or close it there to do the ticket yourself.
+
+If you use more than one machine, a ticket's copy stays on the one you started it on. The others name that machine and open nothing. Go on there, or give the ticket back from there first.
+
+When Jira doesn't answer, the list shows what it last knew, with the time. Nothing is started until Jira can say who has the ticket, so try again in a moment.
+
+When you leave Claude, you have the same choices as with [a run you took over](#take-a-run-over-and-give-it-back).
 
 ### From inside Claude Code
 
@@ -332,26 +338,39 @@ Claude Code asks you each time before a ticket is handed back, even if you allow
 
 ## Take a run over, and give it back
 
-To finish a run yourself, choose **Continue in Claude yourself**, or run `coderhelm takeover FWY-412`. They do the same: the automatic work stops at Claude's next check-in, and you get the same Claude session and its copy. Only the person whose machine it is can do this. Then:
+To finish a run yourself, choose **Work on it in Claude Code** on its page. The automatic work stops at Claude's next check-in, and a terminal window opens on your machine with Claude and the work so far. Only the person whose machine has the run can do this.
 
-- The run's copy stays on your machine, with the work so far committed. It opens in VS Code, Cursor or Finder.
-- You get the command to carry on, such as `cd ~/.coderhelm/work/run_412 && claude --resume <session>`. It also shows as a notification.
-- Claude's conversation comes along if your team keeps Claude sessions. If not, Claude starts fresh, with every change in the copy.
-- CoderHelm keeps the work so far. It writes nothing while you have the run, and never moves it to the cloud.
+![A run working on your Mac, with Work on it in Claude Code](/images/local-runs/work-on-it.png)
 
-![A taken-over run: With you, its copy on your Mac, and Give it back](/images/local-runs/taken-over.png)
+The page then says **With you, on** and your machine's name, and whether Claude is open there:
 
-CoderHelm can't take changes back from a machine yet, so finish the run yourself when you or Claude changed any code in it:
+- **Open Claude** opens the window again. There is one window for each run.
+- **Give it back** hands the run to CoderHelm again. While Claude is open, the window there asks what to do with your work.
+- **Close the window** whenever you like. The run stays yours, and a notification says so, with **Open again** and **Give it back**.
 
-1. In a terminal on that machine, run `coderhelm giveback FWY-412` and answer y. It prints the commands that push your work, and removes nothing. **Give it back** on the run page tells you the same command.
-2. Run the commands in the copy's folder. They name the repository in full, because `git push` alone goes nowhere from a copy. A run in several repositories gets a push for each one. With SSH, write `git@github.com:` in place of `https://github.com/`.
-3. Open a pull request from the new branch, then close the run on its page. A fix round's commands push to its pull request's own branch, so close the run and keep the pull request open.
+![A run that is with you: Open Claude, and Give it back](/images/local-runs/with-you.png)
 
-None of the commands force anything. If GitHub refuses a push, your work is still in the copy. Push it the same day: apps up to 0.1.23 clear a copy away after about a day.
+The window opens in Terminal or iTerm2, whichever you last used CoderHelm in. You get a notification instead when the screen is locked, on Linux, or when you turn off **Open Claude on this Mac from a run's page** in **Your machine**, **Settings** (or `coderhelm settings set open-window off`). If your machine is offline, the page says so and takes nothing over.
 
-If neither you nor Claude changed any code in the round, and the run has one repository, giving it back ends the takeover. CoderHelm goes on from the run's branch and removes the copy. Take out anything git doesn't commit first, such as a stash, an ignored file or a repository inside the copy.
+A machine with an older CoderHelm shows **Continue in Claude yourself** until it updates.
 
-A copy you took over stays until you give it back or delete it, however long that takes (runner 0.1.24 or newer). Clean up skips it, and a new round of the same run works in a folder beside it. Removing the machine from the team, or turning local runs off, still deletes it.
+**From a terminal**, press `t` on a run in `coderhelm`, or run `coderhelm takeover FWY-412`. Claude opens in that terminal. A run that worked somewhere else is fetched from its branch with your own git sign-in.
+
+Either way, it is your own Claude Code, with your settings and your usual permission prompts. It goes on with the run's conversation when there is one. Otherwise it reads the ticket, the plan, what is done and what is open first. CoderHelm writes nothing for the run while you have it, and never moves it to the cloud. A message to the run, or a comment on its pull request, waits until you give it back.
+
+When you leave Claude, you see what you changed and choose:
+
+- **Give it back**, with a note for CoderHelm if you like. What you haven't committed is committed under your name. Your work goes to the run's branch with your own git sign-in, and CoderHelm goes on from it once it is there.
+- **Keep it for now.** The run stays yours. In `coderhelm` it is under **With you**.
+- **Open Claude again.**
+
+If any step fails, nothing is given back, your copy stays as it is, and you can try again. Nothing is ever force pushed. When somebody's newer commits clash with yours, nothing is pushed and Claude can settle it with you. A push also stops when your work has something that looks like a secret, a local file your setup brought in, or an unfinished merge.
+
+Two kinds of run can't take changes back yet, and stay yours when you change something: one that is still planning, which asks you before you take it over, and one that works in several repositories. A run where you changed nothing can always go back.
+
+After you give a run back, its copy stays on your machine for 7 days, and longer if you change something in it. A copy you took over stays until you give it back or delete it, however long that takes. Removing the machine from the team, or turning local runs off, deletes it.
+
+`coderhelm giveback FWY-412` opens the same choices. In a script, add `--yes --note "..."`.
 
 ### Start from your current work
 
@@ -690,13 +709,17 @@ Runs can use the connectors on your Claude account and the MCP servers you set u
 
 ![Use my MCP servers in three groups: Notion and Google Drive on from your Claude account, Linear off until it is connected on claude.ai, and none on this Mac or from your repositories](/images/local-runs/use-my-mcp.png)
 
-CoderHelm gets only names, where they're set up, tool names and read-only marks. Commands, addresses, headers and keys stay on your machine.
+CoderHelm gets only names, where they're set up, tool names and read-only marks. Keys, and the values of variables and headers, stay on your machine. The command and address of a repository's server reach CoderHelm only while it waits for your yes, so you can see them. Only you can: not an admin, and not an API key.
 
-- **On by default:** every server you set up yourself, connected connectors from your Claude account, and `.mcp.json` servers you approved in Claude Code. A server that signs in through Claude Code says it needs a sign-in until runs have one.
+- **On by default:** every server you set up yourself, connected connectors from your Claude account, and `.mcp.json` servers you approved in Claude Code. A server that signs in through Claude Code says it needs a sign-in until runs have one. Setup offers it, and `coderhelm settings mcp signin <server>` does it later: your browser opens once, and your own Claude Code's sign-ins aren't used or changed.
 - **Off by default:** connectors not connected on claude.ai yet, and servers with production settings.
 - **A repo's server you haven't approved here** is off and listed as "came with the repo": turn it on and runs use it. Turning it on in CoderHelm is all a run needs; your own Claude Code isn't changed.
 
-Your yes to a repository's server covers its settings and any repository file its command, arguments or environment name, as they are when you say yes. If one changes, runs leave the server out and say which file is different. To approve the change, update your clone on that machine and run `coderhelm settings mcp on <server>` there. It doesn't cover other files that one loads, or package scripts such as `npm run`.
+Your yes to a repository's server covers its settings and any repository file its command, arguments or environment name, as they are when you say yes. If one changes, runs leave the server out and say which file is different. To approve the change, update your clone on that machine. Then open **See what changed** on the page, or run `coderhelm settings mcp on <server>` there: it shows what the server would start, for each version in your clones, and asks. It doesn't cover other files that one loads, or package scripts such as `npm run`.
+
+Before you say yes, the page shows what the server would start: its command and arguments or its address, the names of its variables and headers, and the repository files it names. For one that changed, it also shows what you approved before and which parts differ. What looks like a secret is hidden, and the page says so. Letters that aren't plain ASCII are marked with their code. If the server changes again before your machine takes the yes, it stays off and the page shows the newer one.
+
+Your machine tells you about each yes given on the page, with the command to undo it. The page and `coderhelm status` list the last approvals. This needs `coderhelm` 0.1.30; with an older one, approve a changed server in a terminal.
 
 A server you already approved in Claude Code is taken over once, when your clone has it as the default branch does. Only your own files count as a yes: settings committed in a repository can turn a server off, never on.
 
@@ -711,7 +734,7 @@ On this machine
   aws-readonly      on   your Claude settings, all 4 tools are marked read only
   orders-db         on   your Claude settings for fernway/web, it looks like a database, so each tool asks you first
 
-From this repository
+From your repositories
   none
 $ coderhelm settings mcp on orders-db
 $ coderhelm settings mcp off claude_ai_Notion
@@ -737,13 +760,13 @@ Runs use a locked copy of Claude Code, with your own skills, helper agents, CLAU
 
 - **Your skills**, from `~/.claude/skills`, with their `references/` files.
 - **Your helper agents**, from `~/.claude/agents`, with only the run's tools. An agent keeps its own model if it's among the models your team's settings give the run. Their own mode, MCP servers and hooks are dropped.
+- **The skills and helper agents of plugins** you turned on in Claude Code. When two have the same name, the plugin's gets the plugin's name in front, such as `tools-lint`. A skill that needs its plugin's own files is left out.
 - **Your CLAUDE.md**, up to 32 KB. Your team's rules come after it and win. Lines that look like secrets are left out.
 - **Tool versions.** When mise is installed, the runner installs the versions a repo pins before Claude starts.
 
 **Off until you turn it on, for each repo:**
 
 - **A skill's scripts.** A skill whose script starts with a command runs never get isn't used.
-- **Skills and helper agents from your plugins.**
 - **Hosts on your company network**, from your team's list only.
 - **Your auto memory**, read only, if your team allows it.
 
@@ -917,8 +940,8 @@ The last line names only the keys that work on the picked run. Leaving never sto
 | --- | --- |
 | `coderhelm tickets` | Your open tickets. Enter works on one here with your own Claude Code. |
 | `coderhelm claude-tools on` | Your tickets inside your own Claude Code; `off` takes them out. |
-| `coderhelm takeover FWY-412` | The run's copy opens on this machine and Claude resumes there, for you to carry on. |
-| `coderhelm giveback FWY-412` | With nothing changed, CoderHelm goes on. With changes, it prints how to push them, and the copy stays. |
+| `coderhelm takeover FWY-412` | Claude opens in this terminal with the run's work so far, for you to carry on. |
+| `coderhelm giveback FWY-412` | Asks what happens with your work: give it back, keep it, or open Claude again. |
 
 **Answer asks**
 

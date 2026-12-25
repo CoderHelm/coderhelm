@@ -3732,6 +3732,8 @@ export interface RunPr {
 }
 
 export interface RunDetail extends Run {
+  /** Why the run takes no answer and no Retry now, in the server's words: a person has it. Missing on an older server. */
+  questions_closed?: string | null;
   /** Why an agent loop stopped (agents paused, an approval nobody answered). */
   policy_note?: string | null;
   policy_approval?: string | null;

@@ -59,7 +59,13 @@ function sendError(e: unknown): string {
   return "Your answer wasn't sent. Try again in a moment.";
 }
 
-export function RunQuestions({
+export function RunQuestions(props: React.ComponentProps<typeof OpenQuestions>) {
+  const closed = props.run.questions_closed;
+  if (closed) return <p className="text-sm text-fg-secondary [overflow-wrap:anywhere]" data-testid="questions-closed">{closed}</p>;
+  return <OpenQuestions {...props} />;
+}
+
+function OpenQuestions({
   run,
   canAnswer,
   limitTitle,
