@@ -587,6 +587,10 @@ export interface ClaudeHere {
   step?: CopyStep;
   /** With `not_opened`. */
   why?: "locked" | "turned_off" | "no_windows" | "late" | "failed";
+  /** With `not_opened`: the machine has no copy, and why it couldn't get one. */
+  failed?: string;
+  /** The machine has nothing of the run: it goes back right away, from its branch as it is. */
+  no_copy?: boolean;
   /** "Give it back" was pressed while Claude was open: its window asks. */
   back_asked?: boolean;
   /** Why the last "Give it back" didn't go through; the run is still theirs. */

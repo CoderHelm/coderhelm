@@ -285,12 +285,12 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       } else if (a.id === "give_back") {
         const yes = await confirm({
           title: `Give ${d.ticket} back?`,
-          message: d.claude_here?.give_back === "branch" ? `${machineInText(d)} puts your work on the run's branch, and CoderHelm goes on from there. If that can't be done now, the run and your work stay with you.`.replace(/^./, (c) => c.toUpperCase()) : d.claude_here?.give_back === "not" ? "CoderHelm goes on from where it was. If you changed something in the copy, the run stays yours." : "If no code changed in this round, CoderHelm goes on from the run's branch and the copy is removed. If something did, your work stays on your machine and you get the commands to push it.",
+          message: d.claude_here?.no_copy ? `CoderHelm goes on from what is on the run's branch. There is no copy of the run on ${machineInText(d)}, so nothing of yours is left behind.` : d.claude_here?.give_back === "branch" ? `${machineInText(d)} puts your work on the run's branch, and CoderHelm goes on from there. If that can't be done now, the run and your work stay with you.`.replace(/^./, (c) => c.toUpperCase()) : d.claude_here?.give_back === "not" ? "CoderHelm goes on from where it was. If you changed something in the copy, the run stays yours." : "If no code changed in this round, CoderHelm goes on from the run's branch and the copy is removed. If something did, your work stays on your machine and you get the commands to push it.",
           confirmLabel: "Give it back",
         });
         if (yes !== "primary") return;
         const r = await localApi.giveBack(d.run_id);
-        toast(d.claude_here?.give_back === "branch" ? (d.claude_here.step === "open" ? "Leave Claude in its window to give it back." : `Asked ${machineInText(d)} to give it back.`) : r.waiting_for ? `${r.waiting_for} answers when it's next online.` : "Given back. CoderHelm carries on.", "success");
+        toast(d.claude_here?.give_back === "branch" && r.waiting_for ? (d.claude_here.step === "open" ? "Leave Claude in its window to give it back." : `Asked ${machineInText(d)} to give it back.`) : r.waiting_for ? `${r.waiting_for} answers when it's next online.` : "Given back. CoderHelm carries on.", "success");
       } else if (a.id === "hand_over") {
         await localApi.where(d.run_id, "cloud");
         toast("Handed over. The rest runs where the new assignee's settings say.", "success");
@@ -719,7 +719,8 @@ function SideWhere({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
   const f = yourFiles(proj);
   // Their own Claude works in the copy now, and nothing moves by itself.
   const taken = d.state === "taken_over";
-  rows.push(["Works in", <span key="w" data-testid="local-works-in"><span className="[overflow-wrap:anywhere]">{w.main}</span><span className="block text-xs text-fg-muted">{taken ? "It stays on this machine until the run is given back" : w.sub}</span></span>]);
+  // The machine said that it has no copy.
+  if (!(taken && d.claude_here?.no_copy)) rows.push(["Works in", <span key="w" data-testid="local-works-in"><span className="[overflow-wrap:anywhere]">{w.main}</span><span className="block text-xs text-fg-muted">{taken ? "It stays on this machine until the run is given back" : w.sub}</span></span>]);
   if (!taken) rows.push([d.viewer_is_assignee ? "Your files" : `${d.assignee.first}'s files`, <span key="f" data-testid="local-your-files"><span className="inline-flex items-center gap-1.5"><Ico className="text-good"><CheckIcon /></Ico>{f.main}</span><span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">{d.viewer_is_assignee ? f.sub : f.sub.replace(/\byours\b/, "theirs").replace(/\byour\b/g, "their")}</span></span>]);
   const more = usedLines(proj);
   if (more.length) rows.push(["Set up", <ul key="s" className="space-y-0.5" data-testid="local-project-lines">{more.map((l) => <li key={l} className="[overflow-wrap:anywhere]">{l}</li>)}</ul>]);

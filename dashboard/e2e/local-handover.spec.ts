@@ -114,12 +114,13 @@ test("run page: a Mac with an older CoderHelm keeps the button it had", async ({
 });
 
 test("run page: with you, each step says one thing and offers what works", async ({ page }) => {
-  // Thirteen pages, one after the other.
+  // Fourteen pages, one after the other.
   test.setTimeout(300_000);
   const want: [string, string, string[]][] = [
     ["claude-open", "With you, on Dana's MacBook", ["Give it back"]],
     ["claude-kept", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
     ["claude-locked", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
+    ["claude-no-copy", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
     ["claude-turned-off", "With you, on Dana's MacBook", ["Copy", "Give it back"]],
     ["claude-back-asleep", "With you, on Dana's MacBook.", []],
     ["claude-back-asked", "Give it back in Claude's window", []],
@@ -146,6 +147,25 @@ test("run page: with windows off the command is there, and a sleeping Mac gives 
   await expect(page.getByTestId("local-why")).toHaveText("It's offline. It's given back when your Mac is on again.");
 });
 
+test("run page: a machine that couldn't get the copy says why, as text", async ({ page }) => {
+  const db = await openRunState(page, "claude-no-copy");
+  await expect(page.getByTestId("local-why")).toHaveText("ACME-412 is yours, but its copy couldn't be made. GitHub didn't accept that computer's git sign-in for acme/web. Sign in to GitHub on that computer, then open Claude again.");
+  await expect(page.getByTestId("local-side-where")).toContainText("Dana's MacBook");
+  await expect(page.getByTestId("local-works-in")).toHaveCount(0);
+  await page.getByTestId("local-actions").getByRole("button", { name: "Give it back" }).click();
+  const dialog = page.getByTestId("confirm-dialog");
+  await expect(dialog).toContainText("CoderHelm goes on from what is on the run's branch. There is no copy of the run on");
+  await dialog.getByRole("button", { name: "Give it back" }).click();
+  await expect(page.getByText("Given back. CoderHelm carries on.")).toBeVisible();
+  db.local = { ...(db.local as object), claude: claudeHere({ step: "not_opened", why: "failed", failed: "<b>No</b>" }) };
+  await expect(page.getByTestId("local-why")).toHaveText("<b>No</b>");
+  // Without the machine's word that nothing is there, it isn't offered.
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
+  await openRunState(page, "claude-no-copy-kept-work");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
+  await expect(page.getByTestId("local-outcome")).toContainText("You can't give it back from here: CoderHelm keeps half-done work of this run that isn't on its branch yet.");
+});
+
 test("run page: closing a run that's with you says what happens to your work", async ({ page }) => {
   await openRunState(page, "claude-kept");
   await page.getByRole("button", { name: "Close run" }).click();
@@ -153,11 +173,17 @@ test("run page: closing a run that's with you says what happens to your work", a
 });
 
 test("run page: why it can't go back is the server's sentence, as text, and Try again reads it anew", async ({ page }) => {
+  await page.clock.install();
   const db = await openRunState(page, "claude-updating");
   await expect(page.getByTestId("local-outcome")).toContainText("CoderHelm is being updated");
+  // The page also reads by itself every few seconds. With its clock stopped, only the button does.
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  await expect(page.getByTestId("local-actions").getByRole("button", { name: "Try again" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
   db.local = { ...(db.local as object), claude: claudeHere({ step: "kept" }) };
   await page.getByTestId("local-actions").getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude", "Give it back"]);
+  await page.clock.resume();
   db.local = { ...(db.local as object), claude: claudeHere({ step: "kept", give_back: "not", no_push: { code: "new_one", message: "<b>Not now</b>" } }) };
   await expect(page.getByTestId("local-outcome")).toContainText("<b>Not now</b>");
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
@@ -192,7 +218,7 @@ for (const [size, viewport] of [["d1728", { width: 1728, height: 1080 }], ["d144
     const { capture, prepare } = await import("./landing-shots-kit");
     await prepare(page);
     await page.setViewportSize(viewport);
-    for (const state of ["claude-can-open", "claude-open", "claude-kept", "claude-locked", "claude-turned-off", "claude-back-asleep", "claude-back-asked", "claude-sending", "claude-cant-give-back", "claude-back-failed", "claude-back-pressed", "claude-no-answer", "claude-updating", "claude-offline", "claude-waiting"]) {
+    for (const state of ["claude-can-open", "claude-open", "claude-kept", "claude-locked", "claude-no-copy", "claude-turned-off", "claude-back-asleep", "claude-back-asked", "claude-sending", "claude-cant-give-back", "claude-back-failed", "claude-back-pressed", "claude-no-answer", "claude-updating", "claude-offline", "claude-waiting"]) {
       await openRunState(page, state);
       await expect(page.getByTestId("local-headline")).toBeVisible();
       await page.waitForTimeout(400);
