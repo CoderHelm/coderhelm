@@ -550,6 +550,8 @@ On a Mac, notifications come from CoderHelm Notifier, a small app the runner ins
 
 Each run works in its own copy of the repo, never your folder. Your branch and unsaved changes stay as they are. Claude Code runs it in its sandbox with a fixed safety profile. Your team can narrow it, never widen it:
 
+A run can add and commit in its copy. It can't change git's own files there or in your clone: settings, hooks, submodule settings, your branches or your other worktrees. A git repository a run creates inside its copy is left out of the change, and `coderhelm logs` says so.
+
 - It reaches only package registries, GitHub for reading and hosts your team adds.
 - It can't use `curl`, `wget`, `gh`, `ssh` or `sudo`.
 - It can't read outside its copy, or your SSH, AWS or `.env` files. Your app's own commands can still load a `.env`.
@@ -1039,7 +1041,7 @@ The team's audit log records machines connecting, runs moving, blocked actions a
 | Claude Code isn't installed. | `curl -fsSL https://claude.ai/install.sh \| bash` |
 | Claude is signed out for CoderHelm runs. | `coderhelm claude-login` |
 | Your team doesn't allow CoderHelm runs on this kind of Claude account. | Sign in with an account your team allows: `coderhelm claude-login` |
-| Claude Code is older than your team needs. | `claude update` |
+| Claude Code is too old for runs on this machine. | `claude update` |
 | This Claude Code version has a known issue with CoderHelm runs. | `claude update`, or install the version your team names |
 | The Claude sandbox can't start on this machine. | `coderhelm fix` |
 | Link your GitHub account first. | Link GitHub on Your machine, then allow the machine again |
