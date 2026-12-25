@@ -221,14 +221,14 @@ function useNow(on: boolean): number {
 function RunDetailInner({ runId }: { runId: string }) {
   const jiraSite = useJiraSite();  const searchParams = useSearchParams();
   const router = useRouter();
-  // False once the person went to another run or page.
-  const here = useRef(true);
+  // Aborted once the person went to another run or page.
+  const visit = useRef<AbortController | null>(null);
   useEffect(() => {
-    here.current = true;
-    return () => {
-      here.current = false;
-    };
+    const now = new AbortController();
+    visit.current = now;
+    return () => now.abort();
   }, []);
+  const left = () => !!visit.current?.signal.aborted;
   const [run, setRun] = useState<RunDetail | null>(null);
   const [openspec, setOpenspec] = useState<Openspec | null>(null);
   const openspecLoaded = useRef(false);
@@ -523,8 +523,13 @@ function RunDetailInner({ runId }: { runId: string }) {
   const unfinished = run.round_incomplete ?? null;
   const canResume = !!unfinished?.can_resume && !run.questions_closed;
   const failed = (e: unknown, title: string, what: string) => {
-    if (!here.current) return;
     const said = refusal(e, title);
+    if (left()) {
+      // Another page is open by now: said there in one line, with the run's name.
+      const why = said ? said.why.replace(/`/g, "") : actionError(e, what);
+      toast(`${run.title || "Untitled run"}: ${title}. ${why}`, "error");
+      return;
+    }
     if (said) setRefused(said);
     else toast(actionError(e, what), "error");
     // The run may have moved on since the page read it.
@@ -549,7 +554,7 @@ function RunDetailInner({ runId }: { runId: string }) {
     try {
       await api.retryRun(runId);
       toast("Run started again. It shows at the top of the runs list.");
-      router.push("/");
+      if (!left()) router.push("/");
     } catch (e) {
       failed(e, "This run wasn't started again", "start this run again");
       setBusy(null);
@@ -573,6 +578,7 @@ function RunDetailInner({ runId }: { runId: string }) {
       message: "This closes the pull request, deletes the working branch and starts a new run from scratch. CoderHelm's work on it that isn't merged is lost. A branch with a person's work on it is kept, and nothing starts.",
       confirmLabel: "Start over",
       destructive: true,
+      until: visit.current?.signal,
     });
     if (ok !== "primary") return;
     setBusy("reset");
@@ -580,7 +586,7 @@ function RunDetailInner({ runId }: { runId: string }) {
     try {
       await api.resetRun(runId);
       toast("Branch removed. A new run is starting.");
-      router.push("/");
+      if (!left()) router.push("/");
     } catch (e) {
       failed(e, "This run wasn't started over", "start this run over");
       setBusy(null);
@@ -626,6 +632,7 @@ function RunDetailInner({ runId }: { runId: string }) {
       title: `Close #${n}?`,
       message: `#${n} is superseded: this ticket's change is in the pull request the run continued in. Closing it is visible to everyone on the repository; its branch is kept.`,
       confirmLabel: `Close #${n}`,
+      until: visit.current?.signal,
     });
     if (ok !== "primary") return;
     setBusy("close-superseded");
