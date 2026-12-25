@@ -153,11 +153,23 @@ test("run page: closing a run that's with you says what happens to your work", a
 });
 
 test("run page: why it can't go back is the server's sentence, as text, and Try again reads it anew", async ({ page }) => {
+  // The page's looks at the run: one request each.
+  const looks = { started: 0, answered: 0 };
+  const isLook = (r: { url(): string }) => new URL(r.url()).pathname === "/api/runs/run_412/local";
+  page.on("request", (r) => { if (isLook(r)) looks.started++; });
+  page.on("requestfinished", (r) => { if (isLook(r)) looks.answered++; });
+  await page.clock.install();
   const db = await openRunState(page, "claude-updating");
   await expect(page.getByTestId("local-outcome")).toContainText("CoderHelm is being updated");
+  // The page also looks by itself every few seconds. Stopping its clock starts one last look; once that is
+  // answered, only the button looks.
+  const before = looks.started;
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  await expect.poll(() => looks.started > before && looks.answered === looks.started).toBe(true);
   db.local = { ...(db.local as object), claude: claudeHere({ step: "kept" }) };
   await page.getByTestId("local-actions").getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude", "Give it back"]);
+  await page.clock.resume();
   db.local = { ...(db.local as object), claude: claudeHere({ step: "kept", give_back: "not", no_push: { code: "new_one", message: "<b>Not now</b>" } }) };
   await expect(page.getByTestId("local-outcome")).toContainText("<b>Not now</b>");
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
