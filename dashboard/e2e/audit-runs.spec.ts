@@ -133,6 +133,8 @@ interface Backend {
   runStatus: number;
   role: string;
   actionStatus: number;
+  /** What a refused action answers besides its status. */
+  actionBody?: Record<string, unknown>;
   agentLogFail: boolean;
 }
 
@@ -166,7 +168,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       const sub = m[2] ?? "";
       if (method === "POST") {
         db.posts.push(sub);
-        if (db.actionStatus !== 200) return route.fulfill({ status: db.actionStatus, body: "" });
+        if (db.actionStatus !== 200) return db.actionBody ? json(route, db.actionBody, db.actionStatus) : route.fulfill({ status: db.actionStatus, body: "" });
         return json(route, { status: "ok" });
       }
       if (sub === "") {
@@ -212,6 +214,20 @@ async function openTab(page: Page, name: "Overview" | "Changes" | "Activity" | "
 async function fromMore(page: Page, item: string | RegExp) {
   await page.getByTestId("page-actions").getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: item }).click();
+}
+
+/** The page as a person sees it after the refusal, on a laptop and a phone (REFUSED_SHOTS_DIR). */
+async function refusedShot(page: Page, name: string) {
+  const dir = process.env.REFUSED_SHOTS_DIR;
+  if (!dir) return;
+  const before = page.viewportSize();
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.getByTestId("run-refused").evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(dir, `${name}-${width}.png`) });
+  }
+  if (before) await page.setViewportSize(before);
 }
 
 async function shot(page: Page, name: string) {
@@ -865,6 +881,42 @@ test("a failed run shows what went wrong with one retry, and a refused retry say
   await expect(page.getByText("The monthly token limit is reached, so no new work can start.")).toBeVisible();
   expect(db.posts).toContain("/retry");
   expect(errors).toEqual([]);
+});
+
+test("a refused start over keeps the server's reason on the page, with the run to go to", async ({ page }) => {
+  const newer = "01RUNNEWER00000000000000B";
+  const db = await mockApi(page, {
+    run: baseRun({ status: "failed", current_pass: "test" }),
+    actionStatus: 409,
+    actionBody: { error: "Priya is working on this ticket. Its run goes on when they give it back.", code: "conflict", run_id: newer },
+  });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  const startOver = async () => {
+    await fromMore(page, /Start over from scratch/);
+    await page.getByRole("button", { name: "Start over", exact: true }).click();
+  };
+  await startOver();
+  const refused = page.getByTestId("run-refused");
+  await expect(refused).toContainText("This run wasn't started over");
+  await expect(refused).toContainText("Priya is working on this ticket.");
+  await expect(refused.getByRole("link", { name: "Open that run" })).toHaveAttribute("href", new RegExp(`id=${newer}`));
+  await expect(page).toHaveURL(/01RUNDONE/);
+  await refusedShot(page, "refused-person");
+  // A reason with a branch in it, and no other run to go to.
+  db.actionBody = {
+    error: "`coderhelm/stock-label` holds work by priya and sam, and Start over would delete it. Retry goes on from it. To start over without it, rename or delete the branch on GitHub first.",
+    code: "conflict",
+  };
+  await startOver();
+  await expect(refused).toContainText("holds work by priya and sam");
+  await expect(refused.locator("code")).toHaveText("coderhelm/stock-label");
+  await expect(refused.getByRole("link")).toHaveCount(0);
+  await refusedShot(page, "refused-branch");
+  // Retry has its own words, and a refusal without a reason stays short.
+  db.actionBody = undefined;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("This run changed meanwhile. Refresh the page to see where it is now.")).toBeVisible();
+  await expect(refused).toHaveCount(0);
 });
 
 test("a viewer sees the run but no buttons the server would refuse", async ({ page }) => {

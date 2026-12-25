@@ -6,7 +6,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { isHere } from "@/lib/presence";
-import { api, type JiraAppUpdate, type RunDetail, type RunMergeStanding, type Openspec, type UsageInfo, type PluginDef, type PassTrace, type AgentLog, errorStatus, planFieldsOf } from "@/lib/api";
+import { api, ApiError, type JiraAppUpdate, type RunDetail, type RunMergeStanding, type Openspec, type UsageInfo, type PluginDef, type PassTrace, type AgentLog, errorStatus, planFieldsOf } from "@/lib/api";
 import { Skeleton } from "@/components/skeleton";
 import { limitName, pauseLabel, pauseLine, reachedLimit } from "@/lib/usage";
 import { useToast } from "@/components/toast";
@@ -99,12 +99,27 @@ function outsideHeading(status: string, fixLocation?: string | null): string {
 const isActive = (status: string) => runIsLive(status) || status === "queued";
 
 
-/** Plain words for a failed run action. The gateway answers with a bare status code. */
+/** What the server says about a refused run action, and the run to go to instead. */
+interface Refused {
+  title: string;
+  why: string;
+  runId?: string;
+}
+
+/** The server's own reason for a refused action; null when it gave none. */
+function refusal(e: unknown, title: string): Refused | null {
+  const why = e instanceof ApiError ? e.body?.error : undefined;
+  if (!(e instanceof ApiError) || typeof why !== "string" || !why) return null;
+  const runId = e.body?.run_id;
+  return { title, why, runId: typeof runId === "string" && runId ? runId : undefined };
+}
+
+/** Plain words for a failed run action the server gave no reason for. */
 function actionError(e: unknown, what: string): string {
   const msg = e instanceof Error ? e.message : "";
   if (msg.includes("403")) return `Only members can ${what}. Ask an admin for member access.`;
   if (msg.includes("429")) return "The monthly token limit is reached, so no new work can start.";
-  if (msg.includes("409")) return "The pull request is already merged.";
+  if (msg.includes("409")) return "This run changed meanwhile. Refresh the page to see where it is now.";
   if (msg.includes("400")) return `This run can't ${what} in its current state. Refresh the page to see where it is now.`;
   return `Couldn't ${what}. Try again in a moment.`;
 }
@@ -202,6 +217,13 @@ function RunDetailInner() {
   const [loadError, setLoadError] = useState<"missing" | "failed" | null>(null);
   const [busy, setBusy] = useState<"retry" | "review" | "reset" | "cancel" | "close" | "reopen" | "close-superseded" | null>(null);
   const [closeOpen, setCloseOpen] = useState(false);
+  // Why the last Retry or Start over was refused: it stays until the next try.
+  const [refused, setRefused] = useState<Refused | null>(null);
+  const refusedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => setRefused(null), [runId]);
+  useEffect(() => {
+    if (refused) refusedRef.current?.scrollIntoView({ block: "nearest" });
+  }, [refused]);
   // How reading the plan's documents went. Only "none" (the run has no plan)
   // sends a `?tab=plan` link to the Overview: a read that failed keeps the tab
   // and says so.
@@ -477,26 +499,33 @@ function RunDetailInner() {
   // resumes that round on the same run (the gateway's retry path).
   const unfinished = run.round_incomplete ?? null;
   const canResume = !!unfinished?.can_resume && !run.questions_closed;
+  const failed = (e: unknown, title: string, what: string) => {
+    const said = refusal(e, title);
+    if (said) setRefused(said);
+    else toast(actionError(e, what), "error");
+  };
   const resumeRound = async () => {
     setBusy("retry");
+    setRefused(null);
     try {
       await api.retryRun(runId);
       setRun((r) => (r ? { ...r, status: "awaiting_ci", round_incomplete: null } : r));
       toast("Resuming the fix round on the same pull request");
     } catch (e) {
-      toast(actionError(e, "resume this fix round"), "error");
+      failed(e, "The fix round wasn't resumed", "resume this fix round");
     } finally {
       setBusy(null);
     }
   };
   const retry = async () => {
     setBusy("retry");
+    setRefused(null);
     try {
       await api.retryRun(runId);
       toast("Run started again. It shows at the top of the runs list.");
       router.push("/");
     } catch (e) {
-      toast(actionError(e, "start this run again"), "error");
+      failed(e, "This run wasn't started again", "start this run again");
       setBusy(null);
     }
   };
@@ -515,18 +544,19 @@ function RunDetailInner() {
   const reset = async () => {
     const ok = await confirm({
       title: "Start this run over?",
-      message: "This closes the pull request, deletes the working branch and starts a new run from scratch. Work on the branch that isn't merged is lost.",
+      message: "This closes the pull request, deletes the working branch and starts a new run from scratch. CoderHelm's work on it that isn't merged is lost. A branch with a person's work on it is kept, and nothing starts.",
       confirmLabel: "Start over",
       destructive: true,
     });
     if (ok !== "primary") return;
     setBusy("reset");
+    setRefused(null);
     try {
       await api.resetRun(runId);
       toast("Branch removed. A new run is starting.");
       router.push("/");
     } catch (e) {
-      toast(actionError(e, "start this run over"), "error");
+      failed(e, "This run wasn't started over", "start this run over");
       setBusy(null);
     }
   };
@@ -1412,6 +1442,27 @@ function RunDetailInner() {
         }
         more={more.length ? more : undefined}
       />
+
+      {refused && (
+        <div ref={refusedRef} className="mt-4 scroll-mt-20">
+          <Callout
+            variant="warning"
+            title={refused.title}
+            testId="run-refused"
+            actions={
+              refused.runId && refused.runId !== run.run_id ? (
+                <Link href={runHref(refused.runId)} className={secondaryButton}>
+                  Open that run
+                </Link>
+              ) : undefined
+            }
+          >
+            <p className="[overflow-wrap:anywhere]">
+              <InlineMarkdown>{refused.why}</InlineMarkdown>
+            </p>
+          </Callout>
+        </div>
+      )}
 
       {fromJira && jiraApp?.run_note && (
         <p className="mt-2 text-sm text-fg-muted" data-testid="run-jira-app-note">
