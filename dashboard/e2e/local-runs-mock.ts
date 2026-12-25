@@ -215,6 +215,7 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "claude-back-asked": withDana({ step: "open", back_asked: true }),
   "claude-sending": withDana({ step: "sending" }),
   "claude-locked": withDana({ step: "not_opened", why: "locked" }),
+  "claude-no-copy": withDana({ step: "not_opened", why: "failed", failed: "ACME-412 is yours, but its copy couldn't be made. GitHub didn't accept this computer's git sign-in for acme/web." }),
   "claude-turned-off": withDana({ step: "not_opened", why: "turned_off" }),
   "claude-back-asleep": { ...withDana({ step: "back_pressed", can_open: false, cant_open: "offline" }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
   "claude-cant-give-back": withDana({ step: "kept", give_back: "not", no_push: { code: "several_repositories", message: "This run changes several repositories, and CoderHelm can only take back a run in one." } }),

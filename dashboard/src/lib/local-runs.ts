@@ -587,6 +587,8 @@ export interface ClaudeHere {
   step?: CopyStep;
   /** With `not_opened`. */
   why?: "locked" | "turned_off" | "no_windows" | "late" | "failed";
+  /** With `not_opened`: the machine has no copy, and why it couldn't get one. */
+  failed?: string;
   /** "Give it back" was pressed while Claude was open: its window asks. */
   back_asked?: boolean;
   /** Why the last "Give it back" didn't go through; the run is still theirs. */
