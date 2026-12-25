@@ -430,6 +430,7 @@ A run saves its work to CoderHelm every 10 minutes, and again when the machine w
 - **Asleep or offline for a while.** Claude keeps working offline. Back within the wait, the run simply goes on. After it, the cloud has taken over and the machine deletes its copy.
 - **A restart or crash mid-run.** The restarted runner sends what the run had, then hands the round back.
 - **Done, but offline.** The work goes up when the network is back. A copy unsent for 7 days is deleted.
+- **Done and sent.** CoderHelm keeps the finished work until it is on its branch. When that last step stops halfway, it is picked up again by itself. If the run ended first, **Retry** puts the work on its branch.
 
 ### While you work on the same machine
 
