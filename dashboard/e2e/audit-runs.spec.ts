@@ -919,6 +919,33 @@ test("a refused start over keeps the server's reason on the page, with the run t
   await expect(refused).toHaveCount(0);
 });
 
+test("after a refusal the page shows where the run is now, and the reason stays", async ({ page }) => {
+  const db = await mockApi(page, {
+    run: baseRun({ status: "failed", current_pass: "test" }),
+    actionStatus: 409,
+    actionBody: { error: "This run is still working. Cancel it first.", code: "conflict" },
+  });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  // Somebody else's Retry put it back to work meanwhile.
+  db.run = baseRun({ status: "running", current_pass: "test" });
+  await fromMore(page, /Start over from scratch/);
+  await page.getByRole("button", { name: "Start over", exact: true }).click();
+  const refused = page.getByTestId("run-refused");
+  await expect(refused).toContainText("This run is still working. Cancel it first.");
+  await expect(refused.locator("..")).toBeFocused();
+  const cancel = page.getByRole("button", { name: "Cancel run" });
+  await expect(cancel).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+  // The refreshes after it leave the focus where the person put it.
+  await cancel.focus();
+  const reads = () => db.calls.filter((c) => /^GET \/api\/runs\/[^/]+$/.test(c.split("?")[0])).length;
+  const before = reads();
+  await expect.poll(reads, { timeout: 10_000 }).toBeGreaterThan(before + 1);
+  await expect(cancel).toBeFocused();
+  await expect(refused).toBeVisible();
+});
+
 test("a viewer sees the run but no buttons the server would refuse", async ({ page }) => {
   await mockApi(page, { role: "viewer", run: baseRun({ status: "failed", current_pass: "test" }) });
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");

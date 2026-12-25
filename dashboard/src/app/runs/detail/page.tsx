@@ -222,7 +222,11 @@ function RunDetailInner() {
   const refusedRef = useRef<HTMLDivElement>(null);
   useEffect(() => setRefused(null), [runId]);
   useEffect(() => {
-    if (refused) refusedRef.current?.scrollIntoView({ block: "nearest" });
+    if (!refused) return;
+    // Focused once for each refusal: a screen reader may not say a box that
+    // comes with its text.
+    refusedRef.current?.focus({ preventScroll: true });
+    refusedRef.current?.scrollIntoView({ block: "nearest" });
   }, [refused]);
   // How reading the plan's documents went. Only "none" (the run has no plan)
   // sends a `?tab=plan` link to the Overview: a read that failed keeps the tab
@@ -503,6 +507,8 @@ function RunDetailInner() {
     const said = refusal(e, title);
     if (said) setRefused(said);
     else toast(actionError(e, what), "error");
+    // The run may have moved on since the page read it.
+    fetchRun();
   };
   const resumeRound = async () => {
     setBusy("retry");
@@ -1444,7 +1450,7 @@ function RunDetailInner() {
       />
 
       {refused && (
-        <div ref={refusedRef} className="mt-4 scroll-mt-20">
+        <div ref={refusedRef} tabIndex={-1} className="mt-4 scroll-mt-20 rounded-lg">
           <Callout
             variant="warning"
             title={refused.title}
