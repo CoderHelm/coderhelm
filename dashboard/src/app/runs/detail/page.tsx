@@ -148,9 +148,22 @@ function formatDuration(seconds?: number): string {
 export default function RunDetailPage() {
   return (
     <Suspense fallback={<Page><Skeleton className="h-6 w-64 mb-2" /><Skeleton className="h-4 w-96 mb-6" /></Page>}>
-      <RunDetailInner />
+      <RunDetailOf />
     </Suspense>
   );
+}
+
+/** Each run gets a page of its own: an answer about one that comes late never
+ *  shows on the next, and nothing one page holds carries over. */
+function RunDetailOf() {
+  const runId = useSearchParams().get("id") ?? "";
+  return <RunDetailInner key={runId} runId={runId} />;
+}
+
+/** Whether somebody is typing in a field of the page. */
+function typing(): boolean {
+  const el = document.activeElement as HTMLElement | null;
+  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 }
 
 interface TaskItem {
@@ -205,10 +218,17 @@ function useNow(on: boolean): number {
   return now;
 }
 
-function RunDetailInner() {
+function RunDetailInner({ runId }: { runId: string }) {
   const jiraSite = useJiraSite();  const searchParams = useSearchParams();
   const router = useRouter();
-  const runId = searchParams.get("id") ?? "";
+  // False once the person went to another run or page.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const [run, setRun] = useState<RunDetail | null>(null);
   const [openspec, setOpenspec] = useState<Openspec | null>(null);
   const openspecLoaded = useRef(false);
@@ -220,12 +240,11 @@ function RunDetailInner() {
   // Why the last Retry or Start over was refused: it stays until the next try.
   const [refused, setRefused] = useState<Refused | null>(null);
   const refusedRef = useRef<HTMLDivElement>(null);
-  useEffect(() => setRefused(null), [runId]);
   useEffect(() => {
     if (!refused) return;
     // Focused once for each refusal: a screen reader may not say a box that
-    // comes with its text.
-    refusedRef.current?.focus({ preventScroll: true });
+    // comes with its text. Never taken from somebody who types.
+    if (!typing()) refusedRef.current?.focus({ preventScroll: true });
     refusedRef.current?.scrollIntoView({ block: "nearest" });
   }, [refused]);
   // How reading the plan's documents went. Only "none" (the run has no plan)
@@ -504,6 +523,7 @@ function RunDetailInner() {
   const unfinished = run.round_incomplete ?? null;
   const canResume = !!unfinished?.can_resume && !run.questions_closed;
   const failed = (e: unknown, title: string, what: string) => {
+    if (!here.current) return;
     const said = refusal(e, title);
     if (said) setRefused(said);
     else toast(actionError(e, what), "error");

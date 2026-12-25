@@ -946,6 +946,68 @@ test("after a refusal the page shows where the run is now, and the reason stays"
   await expect(refused).toBeVisible();
 });
 
+test("a late answer about one run never shows on the next one's page", async ({ page }) => {
+  const newer = "01RUNNEWER00000000000000B";
+  await mockApi(page, {
+    run: baseRun({ status: "failed", current_pass: "test" }),
+    actionStatus: 409,
+    actionBody: { error: "This ticket has a newer run.", code: "conflict", run_id: newer },
+  });
+  let hold = false;
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  const reads = (id: string) => (url: URL) => url.hostname === "localhost" && url.pathname === `/api/runs/${id}`;
+  await page.route(reads("01RUNDONE000000000000000A"), async (route) => {
+    if (hold) await held;
+    await route.fallback();
+  });
+  await page.route(reads(newer), (route) => route.fulfill({ json: baseRun({ run_id: newer, title: "Show stock in the cart" }) }));
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  const title = (name: string) => page.getByRole("heading", { level: 1, name });
+  await expect(title("Show stock on the product page")).toBeVisible();
+  hold = true;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await page.getByTestId("run-refused").getByRole("link", { name: "Open that run" }).click();
+  await expect(title("Show stock in the cart")).toBeVisible();
+  const late = page.waitForResponse((r) => reads("01RUNDONE000000000000000A")(new URL(r.url())));
+  release();
+  await (await late).finished();
+  await page.waitForTimeout(500);
+  await expect(title("Show stock in the cart")).toBeVisible();
+  await expect(title("Show stock on the product page")).toHaveCount(0);
+  await expect(page.getByTestId("run-refused")).toHaveCount(0);
+});
+
+test("a refusal leaves the focus with somebody who is typing", async ({ page }) => {
+  await mockApi(page, {
+    run: baseRun({ status: "failed", current_pass: "test" }),
+    actionStatus: 409,
+    actionBody: { error: "This run is still working. Cancel it first.", code: "conflict" },
+  });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await page.getByRole("button", { name: "Retry" }).click();
+  const refused = page.getByTestId("run-refused");
+  await expect(refused.locator("..")).toBeFocused();
+  // Any field of the page will do; this one is the test's own.
+  await page.evaluate(() => {
+    const field = document.createElement("textarea");
+    field.id = "typing";
+    document.body.append(field);
+  });
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route((url) => url.pathname.endsWith("/retry"), async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(refused).toHaveCount(0);
+  await page.locator("#typing").focus();
+  release();
+  await expect(refused).toBeInViewport();
+  await expect(page.locator("#typing")).toBeFocused();
+});
+
 test("a viewer sees the run but no buttons the server would refuse", async ({ page }) => {
   await mockApi(page, { role: "viewer", run: baseRun({ status: "failed", current_pass: "test" }) });
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
