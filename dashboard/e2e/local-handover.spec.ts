@@ -120,7 +120,7 @@ test("run page: with you, each step says one thing and offers what works", async
     ["claude-open", "With you, on Dana's MacBook", ["Give it back"]],
     ["claude-kept", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
     ["claude-locked", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
-    ["claude-no-copy", "With you, on Dana's MacBook", ["Open Claude"]],
+    ["claude-no-copy", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
     ["claude-turned-off", "With you, on Dana's MacBook", ["Copy", "Give it back"]],
     ["claude-back-asleep", "With you, on Dana's MacBook.", []],
     ["claude-back-asked", "Give it back in Claude's window", []],
@@ -149,9 +149,16 @@ test("run page: with windows off the command is there, and a sleeping Mac gives 
 
 test("run page: a machine that couldn't get the copy says why, as text", async ({ page }) => {
   const db = await openRunState(page, "claude-no-copy");
-  await expect(page.getByTestId("local-why")).toHaveText("ACME-412 is yours, but its copy couldn't be made. GitHub didn't accept this computer's git sign-in for acme/web.");
+  await expect(page.getByTestId("local-why")).toHaveText("ACME-412 is yours, but its copy couldn't be made. GitHub didn't accept that computer's git sign-in for acme/web. Sign in to GitHub on that computer, then open Claude again.");
+  await page.getByTestId("local-actions").getByRole("button", { name: "Give it back" }).click();
+  const dialog = page.getByTestId("confirm-dialog");
+  await expect(dialog).toContainText("CoderHelm goes on from what is on the run's branch. There is no copy of the run on");
+  await dialog.getByRole("button", { name: "Give it back" }).click();
+  await expect(page.getByText("Given back. CoderHelm carries on.")).toBeVisible();
   db.local = { ...(db.local as object), claude: claudeHere({ step: "not_opened", why: "failed", failed: "<b>No</b>" }) };
   await expect(page.getByTestId("local-why")).toHaveText("<b>No</b>");
+  // Without the machine's word that nothing is there, it isn't offered.
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
 });
 
 test("run page: closing a run that's with you says what happens to your work", async ({ page }) => {

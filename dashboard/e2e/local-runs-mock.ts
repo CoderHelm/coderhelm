@@ -215,7 +215,7 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "claude-back-asked": withDana({ step: "open", back_asked: true }),
   "claude-sending": withDana({ step: "sending" }),
   "claude-locked": withDana({ step: "not_opened", why: "locked" }),
-  "claude-no-copy": withDana({ step: "not_opened", why: "failed", failed: "ACME-412 is yours, but its copy couldn't be made. GitHub didn't accept this computer's git sign-in for acme/web." }),
+  "claude-no-copy": withDana({ step: "not_opened", why: "failed", failed: "ACME-412 is yours, but its copy couldn't be made. GitHub didn't accept that computer's git sign-in for acme/web. Sign in to GitHub on that computer, then open Claude again.", no_copy: true }),
   "claude-turned-off": withDana({ step: "not_opened", why: "turned_off" }),
   "claude-back-asleep": { ...withDana({ step: "back_pressed", can_open: false, cant_open: "offline" }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
   "claude-cant-give-back": withDana({ step: "kept", give_back: "not", no_push: { code: "several_repositories", message: "This run changes several repositories, and CoderHelm can only take back a run in one." } }),
@@ -487,6 +487,8 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       return json(route, { run_id: "run_412", machine: "Dana's MacBook" });
     }
     if (/^\/api\/runs\/[^/]+\/local\/giveback$/.test(p) && method === "POST") {
+      const claude = (db.local as { claude?: { no_copy?: boolean } } | null)?.claude;
+      if (claude?.no_copy) return json(route, { message: "Nothing changed in the copy; CoderHelm goes on from the run's branch.", waiting_for: "" });
       return json(route, { message: "Dana's MacBook answers when it's next online. If no code changed in this round, the run goes on. If something did, your work stays there and you get the commands to push it.", waiting_for: "Dana's MacBook" });
     }
     if (/^\/api\/runs\/[^/]+\/local\/plan-on$/.test(p) && method === "POST") {

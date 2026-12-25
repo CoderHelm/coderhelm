@@ -285,12 +285,12 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       } else if (a.id === "give_back") {
         const yes = await confirm({
           title: `Give ${d.ticket} back?`,
-          message: d.claude_here?.give_back === "branch" ? `${machineInText(d)} puts your work on the run's branch, and CoderHelm goes on from there. If that can't be done now, the run and your work stay with you.`.replace(/^./, (c) => c.toUpperCase()) : d.claude_here?.give_back === "not" ? "CoderHelm goes on from where it was. If you changed something in the copy, the run stays yours." : "If no code changed in this round, CoderHelm goes on from the run's branch and the copy is removed. If something did, your work stays on your machine and you get the commands to push it.",
+          message: d.claude_here?.no_copy ? `CoderHelm goes on from what is on the run's branch. There is no copy of the run on ${machineInText(d)}, so nothing of yours is left behind.` : d.claude_here?.give_back === "branch" ? `${machineInText(d)} puts your work on the run's branch, and CoderHelm goes on from there. If that can't be done now, the run and your work stay with you.`.replace(/^./, (c) => c.toUpperCase()) : d.claude_here?.give_back === "not" ? "CoderHelm goes on from where it was. If you changed something in the copy, the run stays yours." : "If no code changed in this round, CoderHelm goes on from the run's branch and the copy is removed. If something did, your work stays on your machine and you get the commands to push it.",
           confirmLabel: "Give it back",
         });
         if (yes !== "primary") return;
         const r = await localApi.giveBack(d.run_id);
-        toast(d.claude_here?.give_back === "branch" ? (d.claude_here.step === "open" ? "Leave Claude in its window to give it back." : `Asked ${machineInText(d)} to give it back.`) : r.waiting_for ? `${r.waiting_for} answers when it's next online.` : "Given back. CoderHelm carries on.", "success");
+        toast(d.claude_here?.give_back === "branch" && r.waiting_for ? (d.claude_here.step === "open" ? "Leave Claude in its window to give it back." : `Asked ${machineInText(d)} to give it back.`) : r.waiting_for ? `${r.waiting_for} answers when it's next online.` : "Given back. CoderHelm carries on.", "success");
       } else if (a.id === "hand_over") {
         await localApi.where(d.run_id, "cloud");
         toast("Handed over. The rest runs where the new assignee's settings say.", "success");

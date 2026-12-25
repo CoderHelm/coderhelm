@@ -506,8 +506,8 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
         case "late":
           return say("It was asleep when you pressed, so Claude didn't open.", [open, back]);
         default:
-          // With no copy there is nothing to give back; opening it tries again.
-          return c.failed ? say(c.failed, [open]) : say("Claude didn't open there. Your work is safe.", [open, back]);
+          // With no copy the machine has nothing to send. Once it said so, the run goes back without it.
+          return c.failed ? say(c.failed, c.no_copy ? [open, back] : [open]) : say("Claude didn't open there. Your work is safe.", [open, back]);
       }
     default:
       if (c.back_failed) {
