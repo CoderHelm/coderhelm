@@ -133,6 +133,8 @@ interface Backend {
   runStatus: number;
   role: string;
   actionStatus: number;
+  /** What a refused action answers besides its status. */
+  actionBody?: Record<string, unknown>;
   agentLogFail: boolean;
 }
 
@@ -166,7 +168,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       const sub = m[2] ?? "";
       if (method === "POST") {
         db.posts.push(sub);
-        if (db.actionStatus !== 200) return route.fulfill({ status: db.actionStatus, body: "" });
+        if (db.actionStatus !== 200) return db.actionBody ? json(route, db.actionBody, db.actionStatus) : route.fulfill({ status: db.actionStatus, body: "" });
         return json(route, { status: "ok" });
       }
       if (sub === "") {
@@ -212,6 +214,20 @@ async function openTab(page: Page, name: "Overview" | "Changes" | "Activity" | "
 async function fromMore(page: Page, item: string | RegExp) {
   await page.getByTestId("page-actions").getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: item }).click();
+}
+
+/** The page as a person sees it after the refusal, on a laptop and a phone (REFUSED_SHOTS_DIR). */
+async function refusedShot(page: Page, name: string) {
+  const dir = process.env.REFUSED_SHOTS_DIR;
+  if (!dir) return;
+  const before = page.viewportSize();
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.getByTestId("run-refused").evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(dir, `${name}-${width}.png`) });
+  }
+  if (before) await page.setViewportSize(before);
 }
 
 async function shot(page: Page, name: string) {
@@ -865,6 +881,195 @@ test("a failed run shows what went wrong with one retry, and a refused retry say
   await expect(page.getByText("The monthly token limit is reached, so no new work can start.")).toBeVisible();
   expect(db.posts).toContain("/retry");
   expect(errors).toEqual([]);
+});
+
+test("a refused start over keeps the server's reason on the page, with the run to go to", async ({ page }) => {
+  const newer = "01RUNNEWER00000000000000B";
+  const db = await mockApi(page, {
+    run: baseRun({ status: "failed", current_pass: "test" }),
+    actionStatus: 409,
+    actionBody: { error: "Priya is working on this ticket. Its run goes on when they give it back.", code: "conflict", run_id: newer },
+  });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  const startOver = async () => {
+    await fromMore(page, /Start over from scratch/);
+    await page.getByRole("button", { name: "Start over", exact: true }).click();
+  };
+  await startOver();
+  const refused = page.getByTestId("run-refused");
+  await expect(refused).toContainText("This run wasn't started over");
+  await expect(refused).toContainText("Priya is working on this ticket.");
+  await expect(refused.getByRole("link", { name: "Open that run" })).toHaveAttribute("href", new RegExp(`id=${newer}`));
+  await expect(page).toHaveURL(/01RUNDONE/);
+  await refusedShot(page, "refused-person");
+  // A reason with a branch in it, and no other run to go to.
+  db.actionBody = {
+    error: "`coderhelm/stock-label` holds work by priya and sam, and Start over would delete it. Retry goes on from it. To start over without it, rename or delete the branch on GitHub first.",
+    code: "conflict",
+  };
+  await startOver();
+  await expect(refused).toContainText("holds work by priya and sam");
+  await expect(refused.locator("code")).toHaveText("coderhelm/stock-label");
+  await expect(refused.getByRole("link")).toHaveCount(0);
+  await refusedShot(page, "refused-branch");
+  // Retry has its own words, and a refusal without a reason stays short.
+  db.actionBody = undefined;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("This run changed meanwhile. Refresh the page to see where it is now.")).toBeVisible();
+  await expect(refused).toHaveCount(0);
+});
+
+test("after a refusal the page shows where the run is now, and the reason stays", async ({ page }) => {
+  const db = await mockApi(page, {
+    run: baseRun({ status: "failed", current_pass: "test" }),
+    actionStatus: 409,
+    actionBody: { error: "This run is still working. Cancel it first.", code: "conflict" },
+  });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  // Somebody else's Retry put it back to work meanwhile.
+  db.run = baseRun({ status: "running", current_pass: "test" });
+  await fromMore(page, /Start over from scratch/);
+  await page.getByRole("button", { name: "Start over", exact: true }).click();
+  const refused = page.getByTestId("run-refused");
+  await expect(refused).toContainText("This run is still working. Cancel it first.");
+  await expect(refused.locator("..")).toBeFocused();
+  const cancel = page.getByRole("button", { name: "Cancel run" });
+  await expect(cancel).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+  // The refreshes after it leave the focus where the person put it.
+  await cancel.focus();
+  const reads = () => db.calls.filter((c) => /^GET \/api\/runs\/[^/]+$/.test(c.split("?")[0])).length;
+  const before = reads();
+  await expect.poll(reads, { timeout: 10_000 }).toBeGreaterThan(before + 1);
+  await expect(cancel).toBeFocused();
+  await expect(refused).toBeVisible();
+});
+
+test("a late answer about one run never shows on the next one's page", async ({ page }) => {
+  const newer = "01RUNNEWER00000000000000B";
+  await mockApi(page, {
+    run: baseRun({ status: "failed", current_pass: "test" }),
+    actionStatus: 409,
+    actionBody: { error: "This ticket has a newer run.", code: "conflict", run_id: newer },
+  });
+  let hold = false;
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  const reads = (id: string) => (url: URL) => url.hostname === "localhost" && url.pathname === `/api/runs/${id}`;
+  await page.route(reads("01RUNDONE000000000000000A"), async (route) => {
+    if (hold) await held;
+    await route.fallback();
+  });
+  await page.route(reads(newer), (route) => route.fulfill({ json: baseRun({ run_id: newer, title: "Show stock in the cart" }) }));
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  const title = (name: string) => page.getByRole("heading", { level: 1, name });
+  await expect(title("Show stock on the product page")).toBeVisible();
+  hold = true;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await page.getByTestId("run-refused").getByRole("link", { name: "Open that run" }).click();
+  await expect(title("Show stock in the cart")).toBeVisible();
+  const late = page.waitForResponse((r) => reads("01RUNDONE000000000000000A")(new URL(r.url())));
+  release();
+  await (await late).finished();
+  await page.waitForTimeout(500);
+  await expect(title("Show stock in the cart")).toBeVisible();
+  await expect(title("Show stock on the product page")).toHaveCount(0);
+  await expect(page.getByTestId("run-refused")).toHaveCount(0);
+});
+
+test.describe("going to another run", () => {
+  const FIRST = "01RUNDONE000000000000000A";
+  const OTHER = "01RUNOTHER000000000000000B";
+  const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
+  /** From one run to another without loading the page again, as a link does. */
+  const go = async (page: Page, id: string, name: string) => {
+    await page.evaluate((to) => window.history.pushState(null, "", `/runs/detail/?id=${to}`), id);
+    await expect(title(page, name)).toBeVisible();
+  };
+  /** Two runs, and a Retry whose answer comes when the test says. */
+  const twoRuns = async (page: Page, init: Partial<Backend> = {}) => {
+    const db = await mockApi(page, { run: baseRun({ status: "failed", current_pass: "test" }), ...init });
+    await page.route((url) => url.pathname === `/api/runs/${OTHER}`, (route) => route.fulfill({ json: baseRun({ run_id: OTHER, title: "Show stock in the cart" }) }));
+    let answer = () => {};
+    const held = new Promise<void>((done) => { answer = done; });
+    await page.route((url) => url.pathname.endsWith("/retry"), async (route) => {
+      await held;
+      await route.fallback();
+    });
+    return { db, answer };
+  };
+
+  test("a refusal that comes after it is still said, with the run's name", async ({ page }) => {
+    const { answer } = await twoRuns(page, { actionStatus: 409, actionBody: { error: "Priya is working on this ticket.", code: "conflict" } });
+    await page.goto(`/runs/detail/?id=${FIRST}`);
+    await page.getByRole("button", { name: "Retry" }).click();
+    await go(page, OTHER, "Show stock in the cart");
+    answer();
+    await expect(page.getByText("Show stock on the product page: This run wasn't started again. Priya is working on this ticket.")).toBeVisible();
+    await expect(page.getByTestId("run-refused")).toHaveCount(0);
+    await expect(title(page, "Show stock in the cart")).toBeVisible();
+  });
+
+  test("a Retry that worked doesn't take the person away from it", async ({ page }) => {
+    const { answer } = await twoRuns(page);
+    await page.goto(`/runs/detail/?id=${FIRST}`);
+    await page.getByRole("button", { name: "Retry" }).click();
+    await go(page, OTHER, "Show stock in the cart");
+    answer();
+    await expect(page.getByText("Run started again.")).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expect(page).toHaveURL(new RegExp(OTHER));
+    await expect(title(page, "Show stock in the cart")).toBeVisible();
+  });
+
+  test("the question about a run closes when its page does", async ({ page }) => {
+    const { db } = await twoRuns(page);
+    await page.goto(`/runs/detail/?id=${OTHER}`);
+    await expect(title(page, "Show stock in the cart")).toBeVisible();
+    await go(page, FIRST, "Show stock on the product page");
+    await fromMore(page, /Start over from scratch/);
+    await expect(page.getByTestId("confirm-dialog")).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(OTHER));
+    await expect(page.getByTestId("confirm-dialog")).toHaveCount(0);
+    await expect(title(page, "Show stock in the cart")).toBeVisible();
+    expect(db.posts).toEqual([]);
+    // It opens again for the run it is asked about.
+    await fromMore(page, /Start over from scratch/);
+    await page.getByRole("button", { name: "Start over", exact: true }).click();
+    await expect.poll(() => db.calls.filter((c) => c.startsWith("POST"))).toEqual([`POST /api/runs/${OTHER}/reset`]);
+  });
+});
+
+test("a refusal leaves the focus with somebody who is typing", async ({ page }) => {
+  await mockApi(page, {
+    run: baseRun({ status: "failed", current_pass: "test" }),
+    actionStatus: 409,
+    actionBody: { error: "This run is still working. Cancel it first.", code: "conflict" },
+  });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await page.getByRole("button", { name: "Retry" }).click();
+  const refused = page.getByTestId("run-refused");
+  await expect(refused.locator("..")).toBeFocused();
+  // Any field of the page will do; this one is the test's own.
+  await page.evaluate(() => {
+    const field = document.createElement("textarea");
+    field.id = "typing";
+    document.body.append(field);
+  });
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route((url) => url.pathname.endsWith("/retry"), async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(refused).toHaveCount(0);
+  await page.locator("#typing").focus();
+  release();
+  await expect(refused).toBeInViewport();
+  await expect(page.locator("#typing")).toBeFocused();
 });
 
 test("a viewer sees the run but no buttons the server would refuse", async ({ page }) => {
