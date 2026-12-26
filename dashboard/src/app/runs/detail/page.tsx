@@ -240,7 +240,10 @@ function RunDetailInner({ runId }: { runId: string }) {
   // Why the last Retry or Start over was refused: it stays until the next try.
   const [refused, setRefused] = useState<Refused | null>(null);
   const refusedRef = useRef<HTMLDivElement>(null);
+  // Whether a look since that refusal said that the run is with a person.
+  const seenTaken = useRef(false);
   useEffect(() => {
+    seenTaken.current = false;
     if (!refused) return;
     // Focused once for each refusal: a screen reader may not say a box that
     // comes with its text. Never taken from somebody who types.
@@ -435,6 +438,11 @@ function RunDetailInner({ runId }: { runId: string }) {
   // A run that ended is told by how it ended, whatever its machine last reported.
   const localDetail = localRun && run && endedPastMachine(run.status, localRun.state) ? null : localRun;
   const localView = useMemo(() => (localDetail ? localRunView(localDetail) : null), [localDetail]);
+  // Given back since, by its machine or in a terminal: what was refused then may be over.
+  useEffect(() => {
+    if (localRun?.state === "taken_over") seenTaken.current = true;
+    else if (seenTaken.current) setRefused(null);
+  }, [localRun]);
 
   if (!runId) {
     return (

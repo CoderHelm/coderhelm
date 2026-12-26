@@ -170,7 +170,7 @@ test("run page: a machine that couldn't get the copy says why, as text", async (
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
   await openRunState(page, "claude-no-copy-kept-work");
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
-  await expect(page.getByTestId("local-outcome")).toContainText("You can't give it back from here: CoderHelm keeps half-done work of this run that isn't on its branch yet.");
+  await expect(page.getByTestId("local-outcome")).toContainText("You can't give it back from here: CoderHelm keeps work of this run that isn't on its branch yet. To get it, run `coderhelm takeover` with this ticket in a terminal on that machine. CoderHelm puts the work on the branch first, so your copy has it, and you can give it back from there. If that can't be done, it tells you when you give the run back.");
 });
 
 test("run page: a refused Start over is gone once the run was given back, and the run is read again", async ({ page }) => {
@@ -203,8 +203,37 @@ test("run page: a long repository name in the reason stays inside a phone's scre
   const why = page.getByTestId("local-why");
   await expect(why).toContainText(name);
   expect(await why.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const wide = () => page.evaluate(() => document.documentElement.scrollWidth);
+  expect(await wide()).toBeLessThanOrEqual(390);
+  // The longest reason of the server's.
+  await openRunState(page, "claude-no-copy-kept-work");
+  const kept = page.getByText("CoderHelm keeps work of this run that isn't on its branch yet.");
+  await expect(kept).toBeVisible();
+  expect(await kept.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  expect(await wide()).toBeLessThanOrEqual(390);
 });
+
+for (const [when, clears] of [["after the press", true], ["before the press already", false]] as const) {
+  test(`run page: a run given back in a terminal ${when} ${clears ? "clears" : "keeps"} the refusal`, async ({ page }) => {
+    let looks = 0;
+    page.on("requestfinished", (r) => { if (new URL(r.url()).pathname === "/api/runs/run_412/local") looks++; });
+    const twoLooks = async () => { const from = looks; await expect.poll(() => looks, { timeout: 40_000 }).toBeGreaterThanOrEqual(from + 2); };
+    const db = await openRunState(page, "claude-kept");
+    await page.route(/\/api\/runs\/run_412\/reset$/, (route) => route.fulfill({ status: 409, json: { error: "This was refused.", code: "conflict" } }));
+    await expect(page.getByTestId("local-headline")).toHaveText("With you, on Dana's MacBook");
+    if (!clears) db.local = runLocal();
+    await page.getByTestId("page-actions").getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: /Start over from scratch/ }).click();
+    await page.getByRole("button", { name: "Start over", exact: true }).click();
+    const refused = page.getByTestId("run-refused");
+    await expect(refused).toContainText("This was refused.");
+    await twoLooks();
+    await expect(refused).toBeVisible();
+    if (!clears) return;
+    db.local = runLocal();
+    await expect(refused).toHaveCount(0, { timeout: 40_000 });
+  });
+}
 
 test("run page: closing a run that's with you says what happens to your work", async ({ page }) => {
   await openRunState(page, "claude-kept");
