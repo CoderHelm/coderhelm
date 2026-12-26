@@ -534,11 +534,41 @@ test("why it can't go back is said in the server's words, and Try again only whe
   assert.match(o("no_branch", "").why, /^CoderHelm can\'t take this run\'s work back yet\. Push it yourself/);
 });
 
+test("why Claude couldn't open is said in the machine's words, and giving back only when the server takes it", () => {
+  const NO_CODE = "That computer couldn't get the code of this run.";
+  const failed = `${NO_CODE} Give it back, and CoderHelm goes on with it.`;
+  const o = (over) => seen("taken_over", here({ step: "not_opened", why: "failed", failed, ...over }));
+  const ids = (v) => v.actions.map((a) => a.id);
+  assert.ok(o({}).why.endsWith(failed), o({}).why);
+  assert.deepEqual(ids(o({})), ["open_claude", "give_back"]);
+  // Refused: neither the button nor the sentence sends them there, and the server's reason is beside it.
+  const no = o({ give_back: "not", no_push: { code: "kept_work", message: "Words from the server." } });
+  assert.ok(no.why.endsWith(NO_CODE), no.why);
+  assert.deepEqual(ids(no), ["open_claude"]);
+  assert.deepEqual(no.extras.filter((e) => e.kind === "note"), [{ kind: "note", text: "Words from the server." }]);
+  for (const why of ["locked", "turned_off", "no_windows", "late", "failed"]) {
+    const v = o({ why, failed: "", give_back: "not", no_push: { code: "kept_work", message: "Words from the server." } });
+    assert.ok(!ids(v).includes("give_back"), why);
+    assert.equal(v.extras.filter((e) => e.text === "Words from the server.").length, 1, why);
+  }
+  // Another reason stays whole.
+  assert.ok(o({ failed: "GitHub can't be reached from there now.", no_push: { code: "kept_work", message: "" } }).why.endsWith("GitHub can't be reached from there now."));
+});
+
+test("work is said to be safe on a machine only while it may have some", () => {
+  const o = (over) => seen("taken_over", here(over)).why;
+  const offline = { can_open: false, cant_open: "offline" };
+  for (const over of [{ step: "no_answer" }, { step: "no_answer", ...offline }, { step: "not_opened", why: "failed", ...offline }]) {
+    assert.match(o(over), /Your work is/, JSON.stringify(over));
+    for (const none of [{ no_copy: true }, { failed: "There is no copy of this run on that computer." }]) assert.doesNotMatch(o({ ...over, ...none }), /[Yy]our work/, JSON.stringify({ ...over, ...none }));
+  }
+});
+
 test("Give it back always ends: asked, sending, or no answer, and only trouble is amber", () => {
   const o = (over) => seen("taken_over", here(over));
   assert.deepEqual([o({ step: "back_pressed" }).tone, o({ step: "back_pressed" }).actions.length], ["live", 0]);
   assert.match(o({ step: "no_answer" }).why, /didn't answer.*Your work is still there/);
-  assert.deepEqual(o({ step: "no_answer" }).actions.map((a) => a.id), ["give_back"]);
+  assert.deepEqual(o({ step: "no_answer" }).actions.map((a) => a.id), ["open_claude", "give_back"]);
   // Asleep since the press: that is the answer it owes, not "go on later".
   // Pressed for a Mac that sleeps: it does it when it's back, so nothing to press again.
   for (const s of ["no_answer", "back_pressed"]) {

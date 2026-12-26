@@ -468,7 +468,8 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
   const instead = `${c.no_push?.message || (code === "planning" ? "CoderHelm was still planning this, so it can't take code back yet." : CANT_GO_BACK)}${NEXT_STEP[code] ?? ""}`;
   const say = (why: string, actions: Action[], extras: Extra[] = [], headline = `With you, on ${on}`): LocalRunView => {
     // With no window ever open, nothing changed: it goes back as it was.
-    const can = actions.filter((a) => a.id !== "give_back" || c.give_back !== "not" || c.step === "not_opened");
+    // Not with work that only CoderHelm has: the server refuses that.
+    const can = actions.filter((a) => a.id !== "give_back" || c.give_back !== "not" || (c.step === "not_opened" && code !== "kept_work"));
     const waits = c.give_back === "not" && actions.some((a) => a.id === "give_back");
     // A moment's reason: looking again can offer it.
     if (waits && can.length < actions.length && ["updating", "unknown"].includes(c.no_push?.code ?? "")) can.push({ id: "look_again", label: "Try again" });
@@ -479,9 +480,12 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
   };
   // "Give it back" was pressed, and the machine hasn't said how it went.
   const asleep = c.cant_open === "offline";
-  if (c.step === "no_answer") return asleep ? say(`It didn't answer. Your work is still there. ${onceOn}`, []) : say("It didn't answer. Your work is still there. Check that it's awake and online.", [back]);
+  // The machine said that it has no copy: nothing of theirs is safe there.
+  const none = !!(c.no_copy || c.failed);
+  const still = none ? "" : " Your work is still there.";
+  if (c.step === "no_answer") return asleep ? say(`It didn't answer.${still} ${onceOn}`, []) : say(`It didn't answer.${still} Check that it's awake and online.`, [open, back]);
   if (c.step === "back_pressed") return say(asleep ? `It's offline. ${onceOn}` : "Asked it to give the run back.", []);
-  if (asleep) return say(`It's offline. Your work is safe there, and you can go on when it's back.`, []);
+  if (asleep) return say(none ? "It's offline. You can go on when it's back." : "It's offline. Your work is safe there, and you can go on when it's back.", []);
   switch (c.step) {
     case "stopping":
       return say("CoderHelm is stopping. Claude opens there in a moment.", []);
@@ -506,7 +510,9 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
         case "late":
           return say("It was asleep when you pressed, so Claude didn't open.", [open, back]);
         default:
-          return say("Claude didn't open there. Your work is safe.", [open, back]);
+          // With no copy the machine is asked to look, and with nothing there the run goes back without it.
+          // What the server refuses isn't offered, by the reason either.
+          return c.failed ? (c.no_push && code !== "planning" ? say(c.failed.replace(/ ?Give it back, and CoderHelm goes on with it\.$/, ""), [open], c.no_push.message ? [{ kind: "note", text: c.no_push.message }] : []) : say(c.failed, [open, back])) : say("Claude didn't open there. Your work is safe.", [open, back]);
       }
     default:
       if (c.back_failed) {

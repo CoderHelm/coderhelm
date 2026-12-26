@@ -114,12 +114,13 @@ test("run page: a Mac with an older CoderHelm keeps the button it had", async ({
 });
 
 test("run page: with you, each step says one thing and offers what works", async ({ page }) => {
-  // Thirteen pages, one after the other.
+  // Fourteen pages, one after the other.
   test.setTimeout(300_000);
   const want: [string, string, string[]][] = [
     ["claude-open", "With you, on Dana's MacBook", ["Give it back"]],
     ["claude-kept", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
     ["claude-locked", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
+    ["claude-no-copy", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
     ["claude-turned-off", "With you, on Dana's MacBook", ["Copy", "Give it back"]],
     ["claude-back-asleep", "With you, on Dana's MacBook.", []],
     ["claude-back-asked", "Give it back in Claude's window", []],
@@ -127,7 +128,7 @@ test("run page: with you, each step says one thing and offers what works", async
     ["claude-cant-give-back", "With you, on Dana's MacBook", ["Open Claude"]],
     ["claude-back-failed", "It wasn't given back", ["Try again", "Open Claude"]],
     ["claude-back-pressed", "With you, on Dana's MacBook.", []],
-    ["claude-no-answer", "With you, on Dana's MacBook", ["Give it back"]],
+    ["claude-no-answer", "With you, on Dana's MacBook", ["Open Claude", "Give it back"]],
     ["claude-updating", "With you, on Dana's MacBook", ["Open Claude", "Try again"]],
     ["claude-offline", "With you, on Dana's MacBook", []],
   ];
@@ -145,6 +146,94 @@ test("run page: with windows off the command is there, and a sleeping Mac gives 
   await openRunState(page, "claude-back-asleep");
   await expect(page.getByTestId("local-why")).toHaveText("It's offline. It's given back when your Mac is on again.");
 });
+
+test("run page: a machine that couldn't get the copy says why, as text", async ({ page }) => {
+  const db = await openRunState(page, "claude-no-copy");
+  await expect(page.getByTestId("local-why")).toHaveText("ACME-412 is yours, but its copy couldn't be made. GitHub didn't accept that computer's git sign-in for acme/web. Sign in to GitHub on that computer, then open Claude again.");
+  await expect(page.getByTestId("local-side-where")).toContainText("Dana's MacBook");
+  await expect(page.getByTestId("local-works-in")).toHaveCount(0);
+  await page.getByTestId("local-actions").getByRole("button", { name: "Give it back" }).click();
+  const dialog = page.getByTestId("confirm-dialog");
+  await expect(dialog).toContainText("CoderHelm goes on from what is on the run's branch. There is no copy of the run on your Mac. Anything you didn't push isn't included.");
+  await dialog.getByRole("button", { name: "Give it back" }).click();
+  await expect(page.getByText("Given back. CoderHelm carries on.")).toBeVisible();
+  db.local = { ...(db.local as object), claude: claudeHere({ step: "not_opened", why: "failed", failed: "<b>No</b>" }) };
+  await expect(page.getByTestId("local-why")).toHaveText("<b>No</b>");
+  // Without the machine's word that nothing is there, it looks first.
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude", "Give it back"]);
+  await page.getByTestId("local-actions").getByRole("button", { name: "Give it back" }).click();
+  await expect(dialog).toContainText("Your Mac looks for your work first. If there is none, CoderHelm goes on from what is on the run's branch.");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  // What it can't do isn't named by the reason either.
+  db.local = { ...(db.local as object), claude: claudeHere({ step: "not_opened", why: "failed", failed: "It has no branch and no code yet. Give it back, and CoderHelm goes on with it.", give_back: "not", no_push: { code: "kept_work", message: "Kept." } }) };
+  await expect(page.getByTestId("local-why")).toHaveText("It has no branch and no code yet.");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
+  await openRunState(page, "claude-no-copy-kept-work");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
+  await expect(page.getByTestId("local-outcome")).toContainText("You can't give it back from here: CoderHelm keeps work of this run that isn't on its branch yet. To get it, run `coderhelm takeover` with this ticket in a terminal on that machine. CoderHelm puts the work on the branch first, so your copy has it, and you can give it back from there. If that can't be done, it tells you when you give the run back.");
+});
+
+test("run page: a refused Start over is gone once the run was given back, and the run is read again", async ({ page }) => {
+  const db = await openRunState(page, "claude-no-copy");
+  await page.route(/\/api\/runs\/run_412\/reset$/, (route) => route.fulfill({ status: 409, json: { error: "Dana took this run over. Give it back first.", code: "conflict" } }));
+  await page.getByTestId("page-actions").getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: /Start over from scratch/ }).click();
+  await page.getByRole("button", { name: "Start over", exact: true }).click();
+  const refused = page.getByTestId("run-refused");
+  await expect(refused).toContainText("Dana took this run over. Give it back first.");
+  const giveBack = async (answer: string) => {
+    await page.getByTestId("local-actions").getByRole("button", { name: "Give it back" }).click();
+    await page.getByTestId("confirm-dialog").getByRole("button", { name: answer }).click();
+  };
+  await giveBack("Cancel");
+  await expect(refused).toBeVisible();
+  const title = page.getByRole("heading", { level: 1 });
+  db.run = { ...(db.run as object), title: "Read again after the give-back" };
+  await giveBack("Give it back");
+  await expect(page.getByText("Given back. CoderHelm carries on.")).toBeVisible();
+  await expect(refused).toHaveCount(0);
+  await expect(title).toContainText("Read again after the give-back");
+});
+
+test("run page: a long repository name in the reason stays inside a phone's screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const db = await openRunState(page, "claude-no-copy");
+  const name = `acme/${"storefront".repeat(9)}`;
+  db.local = { ...(db.local as object), claude: claudeHere({ step: "not_opened", why: "failed", failed: `GitHub didn't let you into ${name}.` }) };
+  const why = page.getByTestId("local-why");
+  await expect(why).toContainText(name);
+  expect(await why.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  const wide = () => page.evaluate(() => document.documentElement.scrollWidth);
+  expect(await wide()).toBeLessThanOrEqual(390);
+  // The longest reason of the server's.
+  await openRunState(page, "claude-no-copy-kept-work");
+  const kept = page.getByText("CoderHelm keeps work of this run that isn't on its branch yet.");
+  await expect(kept).toBeVisible();
+  expect(await kept.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  expect(await wide()).toBeLessThanOrEqual(390);
+});
+
+for (const [when, clears] of [["after the press", true], ["before the press already", false]] as const) {
+  test(`run page: a run given back in a terminal ${when} ${clears ? "clears" : "keeps"} the refusal`, async ({ page }) => {
+    let looks = 0;
+    page.on("requestfinished", (r) => { if (new URL(r.url()).pathname === "/api/runs/run_412/local") looks++; });
+    const twoLooks = async () => { const from = looks; await expect.poll(() => looks, { timeout: 40_000 }).toBeGreaterThanOrEqual(from + 2); };
+    const db = await openRunState(page, "claude-kept");
+    await page.route(/\/api\/runs\/run_412\/reset$/, (route) => route.fulfill({ status: 409, json: { error: "This was refused.", code: "conflict" } }));
+    await expect(page.getByTestId("local-headline")).toHaveText("With you, on Dana's MacBook");
+    if (!clears) db.local = runLocal();
+    await page.getByTestId("page-actions").getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: /Start over from scratch/ }).click();
+    await page.getByRole("button", { name: "Start over", exact: true }).click();
+    const refused = page.getByTestId("run-refused");
+    await expect(refused).toContainText("This was refused.");
+    await twoLooks();
+    await expect(refused).toBeVisible();
+    if (!clears) return;
+    db.local = runLocal();
+    await expect(refused).toHaveCount(0, { timeout: 40_000 });
+  });
+}
 
 test("run page: closing a run that's with you says what happens to your work", async ({ page }) => {
   await openRunState(page, "claude-kept");
@@ -204,7 +293,7 @@ for (const [size, viewport] of [["d1728", { width: 1728, height: 1080 }], ["d144
     const { capture, prepare } = await import("./landing-shots-kit");
     await prepare(page);
     await page.setViewportSize(viewport);
-    for (const state of ["claude-can-open", "claude-open", "claude-kept", "claude-locked", "claude-turned-off", "claude-back-asleep", "claude-back-asked", "claude-sending", "claude-cant-give-back", "claude-back-failed", "claude-back-pressed", "claude-no-answer", "claude-updating", "claude-offline", "claude-waiting"]) {
+    for (const state of ["claude-can-open", "claude-open", "claude-kept", "claude-locked", "claude-no-copy", "claude-turned-off", "claude-back-asleep", "claude-back-asked", "claude-sending", "claude-cant-give-back", "claude-back-failed", "claude-back-pressed", "claude-no-answer", "claude-updating", "claude-offline", "claude-waiting"]) {
       await openRunState(page, state);
       await expect(page.getByTestId("local-headline")).toBeVisible();
       await page.waitForTimeout(400);
