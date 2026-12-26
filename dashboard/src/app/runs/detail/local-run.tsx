@@ -259,12 +259,12 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       } else if (a.id === "close") {
         ctx.onClose();
       } else if (a.id === "open_claude") {
-        // Asked before anything is taken over: code has nowhere to go back to yet.
+        // Asked before anything is taken over: the plan comes after their work.
         if (d.state !== "taken_over" && d.claude_here?.planning) {
           const yes = await confirm({
             title: `Take ${d.ticket} over while it's still planning?`,
-            message: "CoderHelm hasn't finished the plan. You can write code with Claude, but you can't give code back yet. If you change nothing, you can give it back and the planning goes on.",
-            confirmLabel: "Take it over anyway",
+            message: "CoderHelm hasn't finished the plan. You can start on it with Claude. When you give it back, CoderHelm plans what is left on top of your work. If you change nothing, the planning goes on.",
+            confirmLabel: "Take it over",
             cancelLabel: "Leave it planning",
           });
           if (yes !== "primary") return;

@@ -99,12 +99,12 @@ test("run page: a run that is still planning asks first, and leaving it takes no
   const button = page.getByTestId("local-actions").getByRole("button", { name: "Work on it in Claude Code" });
   const dialog = page.getByTestId("confirm-dialog");
   await button.click();
-  await expect(dialog).toContainText("you can't give code back yet");
+  await expect(dialog).toContainText("plans what is left on top of your work");
   await dialog.getByRole("button", { name: "Leave it planning" }).click();
   await expect(dialog).toHaveCount(0);
   expect(opened()).toBe(0);
   await button.click();
-  await dialog.getByRole("button", { name: "Take it over anyway" }).click();
+  await dialog.getByRole("button", { name: "Take it over" }).click();
   await expect.poll(opened).toBe(1);
 });
 

@@ -366,7 +366,9 @@ When you leave Claude, you see what you changed and choose:
 
 If any step fails, nothing is given back, your copy stays as it is, and you can try again. Nothing is ever force pushed. When somebody's newer commits clash with yours, nothing is pushed and Claude can settle it with you. A push also stops when your work has something that looks like a secret, a local file your setup brought in, or an unfinished merge.
 
-Two kinds of run can't take changes back yet, and stay yours when you change something: one that is still planning, which asks you before you take it over, and one that works in several repositories. A run where you changed nothing can always go back.
+You can also take over a run that is still planning; it asks you first. When you give it back, CoderHelm plans what is left on top of your commits. It asks you when the ticket needs something else than what you did, and never plans to redo or remove your work. A plan or notes you wrote in the copy count too.
+
+A run that works in several repositories can't take changes back yet, and stays yours when you change something. A run where you changed nothing can always go back.
 
 After you give a run back, its copy stays on your machine for 7 days, and longer if you change something in it. A copy you took over stays until you give it back or delete it, however long that takes. Removing the machine from the team, or turning local runs off, deletes it.
 
