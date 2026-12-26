@@ -83,6 +83,7 @@ export interface LocalEvent {
 
 export interface LocalRunDetail {
   run_id: string;
+  round?: number;
   state: LocalRunState;
   /** How the last round ended on the machine (the runner's code), when it said. */
   end_code?: string;
@@ -108,6 +109,8 @@ export interface LocalRunDetail {
   usage?: import("./local-runs").RunUsage | null;
   /** A person chose the cloud for it; its machine wasn't the reason. */
   sent_to_cloud?: boolean;
+  /** The files were answered for, and the run hasn't left them yet: nothing is asked. */
+  files_answered?: boolean;
   /** It went to the cloud by the choice about its files; the machine had finished. */
   after_choice?: boolean;
   /** Where the work is checked, from the server's trust tag; unknown until the check has a result. */
@@ -1217,6 +1220,14 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         progress: null,
       };
     case "held_files":
+      if (d.files_answered) return {
+        ...base,
+        pill: { label: "Running", tone: "live" },
+        here: cloud(),
+        outcome: { tone: "live", headline: "The files were decided on", why: "The run goes on from there in a moment.", who: nothing, actions: [], extras: [] },
+        stages: [P(), C("done", `${ofAll}on ${plan}`), R("now"), PR()],
+        progress: null,
+      };
       return {
         ...base,
         pill: { label: "Needs you", tone: "waiting" },
@@ -1700,6 +1711,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   const heard = last?.at;
   return {
     run_id: l.run_id,
+    round: l.round,
     state,
     end_code: l.end_code || undefined,
     ticket: f.ticket,
