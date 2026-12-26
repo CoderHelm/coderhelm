@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { claudeHere, mockLocal, openRunState, runLocal } from "./local-runs-mock";
+import { claudeHere, iso, mockLocal, openRunState, runDetail, runLocal } from "./local-runs-mock";
 
 // Taking a run over on your machine, and giving it back, from the run page.
 // Invented data only. With LOCAL_SHOTS_DIR set, it also takes the pictures
@@ -170,7 +170,7 @@ test("run page: a machine that couldn't get the copy says why, as text", async (
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
   await openRunState(page, "claude-no-copy-kept-work");
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude"]);
-  await expect(page.getByTestId("local-outcome")).toContainText("You can't give it back from here: CoderHelm keeps work of this run that isn't on its branch yet. To get it, run `coderhelm takeover` with this ticket in a terminal on that machine. CoderHelm puts the work on the branch first, so your copy has it, and you can give it back from there. If that can't be done, it tells you when you give the run back.");
+  await expect(page.getByTestId("local-outcome")).toContainText("You can't give it back from here: CoderHelm keeps work of this run that isn't on its branch yet. To get it, run coderhelm takeover with this ticket in a terminal on that machine. CoderHelm puts the work on the branch first, so your copy has it, and you can give it back from there. If that can't be done, it tells you when you give the run back.");
 });
 
 test("run page: a refused Start over is gone once the run was given back, and the run is read again", async ({ page }) => {
@@ -234,6 +234,244 @@ for (const [when, clears] of [["after the press", true], ["before the press alre
     await expect(refused).toHaveCount(0, { timeout: 40_000 });
   });
 }
+
+test("run page: a refusal is followed by a new look at the run and its machine at once", async ({ page }) => {
+  let looks = 0;
+  page.on("requestfinished", (r) => { if (new URL(r.url()).pathname === "/api/runs/run_412/local") looks++; });
+  await openRunState(page, "claude-kept");
+  await expect(page.getByTestId("local-headline")).toHaveText("With you, on Dana's MacBook");
+  let from = 0;
+  await page.route(/\/api\/runs\/run_412\/reset$/, (route) => {
+    from = looks;
+    return route.fulfill({ status: 409, json: { error: "This was refused.", code: "conflict" } });
+  });
+  // Right after a regular look, so that the next one of those is far.
+  const before = looks;
+  await expect.poll(() => looks, { timeout: 40_000 }).toBeGreaterThan(before);
+  await page.getByTestId("page-actions").getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: /Start over from scratch/ }).click();
+  await page.getByRole("button", { name: "Start over", exact: true }).click();
+  await expect(page.getByTestId("run-refused")).toContainText("This was refused.");
+  await expect.poll(() => looks, { timeout: 2500, intervals: [100] }).toBeGreaterThan(from);
+});
+
+test("run page: the run is read again when it was given back in a terminal", async ({ page }) => {
+  let reads = 0;
+  page.on("requestfinished", (r) => { if (new URL(r.url()).pathname === "/api/runs/run_412") reads++; });
+  const db = await openRunState(page, "taken-over");
+  await expect(page.getByTestId("local-headline")).toHaveText("You took this over");
+  const before = reads;
+  db.run = runDetail({ status: "running" });
+  db.local = runLocal();
+  await expect(page.getByTestId("local-headline")).toContainText("Running on your Mac", { timeout: 40_000 });
+  await expect.poll(() => reads).toBeGreaterThan(before);
+});
+
+test("run page: files outside the plan are kept or dropped in one answer", async ({ page }) => {
+  const db = await openRunState(page, "held-files-three");
+  const sent = () => db.calls.filter((c) => c.path === "/api/runs/run_412/local/held").map((c) => c.body);
+  const files = page.getByTestId("local-held");
+  const send = page.locator("[data-action=keep_all]");
+  await expect(send).toHaveText("Keep them");
+  await expect(files.getByRole("button", { name: "Drop it: web/package.json" })).toBeVisible();
+  await files.getByRole("button", { name: "Drop it: web/package.json" }).click();
+  await expect(send).toHaveText("Keep 2, drop 1");
+  // Marked, not sent: it can be taken back.
+  await files.getByRole("button", { name: "Keep it: web/package.json" }).click();
+  await expect(send).toHaveText("Keep them");
+  await files.getByRole("button", { name: "Drop it: web/package.json" }).click();
+  expect(sent()).toEqual([]);
+  await send.click();
+  await expect.poll(sent).toEqual([{ keep: ["web/src/theme.css", "web/src/checkout/summary/price-lines-with-discounts-and-taxes.tsx"], drop: ["web/package.json"] }]);
+  // One file goes with the press.
+  const one = await openRunState(page, "held-files");
+  await page.getByTestId("local-held").getByRole("button", { name: "Drop it: web/src/theme.css" }).click();
+  await expect.poll(() => one.calls.filter((c) => c.path === "/api/runs/run_412/local/held").map((c) => c.body)).toEqual([{ keep: [], drop: ["web/src/theme.css"] }]);
+});
+
+test("run page: a mark is for its round's files, and a file that waits alone goes with one press", async ({ page }) => {
+  const db = await openRunState(page, "held-files-three");
+  const sent = () => db.calls.filter((c) => c.path === "/api/runs/run_412/local/held").map((c) => c.body);
+  const files = page.getByTestId("local-held");
+  const path = "web/package.json";
+  const alone = (round: number) => runLocal({ round, state: "held_files", gate: [{ code: "out_of_scope", path, message: "The plan didn't name this file." }] });
+  await files.getByRole("button", { name: `Drop it: ${path}` }).click();
+  await expect(page.locator("[data-action=keep_all]")).toHaveText("Keep 2, drop 1");
+  db.local = alone(2);
+  await page.locator("[data-action=keep_all]").click();
+  await expect(files.getByRole("listitem")).toHaveCount(1);
+  await expect(files.getByRole("button")).toHaveText("Drop it");
+  await expect(page.locator("[data-action=keep_all]")).toHaveText("Keep it");
+  await files.getByRole("button").click();
+  await expect.poll(() => sent()[1]).toEqual({ keep: [], drop: [path] });
+  db.local = alone(3);
+  await page.locator("[data-action=keep_all]").click();
+  await expect.poll(() => sent()[2]).toEqual({ keep: [path], drop: [] });
+});
+
+test("run page: a mark is gone when a later round holds the files without an answer in between", async ({ page }) => {
+  const db = await openRunState(page, "held-files-three");
+  await page.getByRole("button", { name: "Drop it: web/package.json" }).click();
+  await expect(page.locator("[data-action=keep_all]")).toHaveText("Keep 2, drop 1");
+  db.local = { ...(db.local as object), round: 2 };
+  await expect(page.locator("[data-action=keep_all]")).toHaveText("Keep them", { timeout: 40_000 });
+});
+
+test("run page: dropping all says so, and the page goes on at what the run does now", async ({ page }) => {
+  const db = await openRunState(page, "held-files-three");
+  for (const b of ["web/src/theme.css", "web/src/checkout/summary/price-lines-with-discounts-and-taxes.tsx", "web/package.json"]) await page.getByRole("button", { name: `Drop it: ${b}` }).click();
+  const send = page.locator("[data-action=keep_all]");
+  await expect(send).toHaveText("Drop them");
+  // Said aloud too: the button is further down.
+  await expect(page.getByTestId("local-held-says")).toHaveText("Drop them");
+  db.local = runLocal({ state: "checking" });
+  await send.click();
+  await expect(page.getByText("Dropped. CoderHelm goes on with the rest of the change.")).toBeVisible();
+  await expect(page.getByTestId("local-headline")).toContainText("Checking the work on CoderHelm");
+  await expect(page.getByTestId("local-headline")).toBeFocused();
+});
+
+test("run page: a failure without a reason takes an earlier refusal away", async ({ page }) => {
+  await openRunState(page, "held-files-three");
+  let status = 403;
+  await page.route(/\/api\/runs\/run_412\/local\/held$/, (route) => route.fulfill({ status, json: status === 403 ? { code: "forbidden", message: "Not yours to say." } : {} }));
+  await page.locator("[data-action=keep_all]").click();
+  await expect(page.getByTestId("run-refused")).toContainText("Not yours to say.");
+  status = 500;
+  await page.locator("[data-action=keep_all]").click();
+  await expect(page.getByText("Couldn't do that just now. Try again in a moment.")).toBeVisible();
+  await expect(page.getByTestId("run-refused")).toHaveCount(0);
+});
+
+const OVER = "This run is over, so its files aren't waiting for you any more.";
+const DECIDED = "The files were decided on already; the run goes on in the cloud.";
+const FILES_WAIT = "This run's work is finished, but it changed files outside the plan. The person whose machine did the work, or the one the run is assigned to, says on the run's page which of them to keep and which to drop. CoderHelm then puts the work on the run's branch, and you can take the run over once that's done.";
+
+/** Presses what the server refuses, on a page that is behind: the run moved on just before. */
+async function refusedAs(page: import("@playwright/test").Page, what: "over" | "decided" | "still" | "waits" | "not-yours") {
+  const opens = what === "waits" || what === "not-yours";
+  const db = await openRunState(page, opens ? "claude-can-open" : "held-files-three");
+  const button = opens ? page.locator("[data-action=open_claude]") : page.locator("[data-action=keep_all]");
+  await expect(button).toBeVisible();
+  await page.route(/\/api\/runs\/run_412\/local\/(held|open)$/, (route) => {
+    if (what === "over") db.run = runDetail({ status: "closed", closed_by: "Sam Lee", closed_at: iso(0) });
+    if (what === "decided") db.local = { ...(db.local as object), executor: "cloud", route_reason: "runner_not_ready", state: "moved_to_cloud", rounds: [{ round: 1, kind: "continue", executor: "cloud", route_reason: "runner_not_ready", state: "working", started_at: iso(0) }] };
+    // "still": decided on, though the run has yet to leave its files.
+    if (opens) db.local = runLocal({ state: "held_files", can_choose_local: what === "waits", gate: [{ code: "out_of_scope", path: "web/src/theme.css", message: "The plan didn't name this file." }] });
+    return route.fulfill({ status: 409, json: { code: "invalid", message: what === "over" ? OVER : opens ? FILES_WAIT : DECIDED } });
+  });
+  await button.click();
+  return db;
+}
+
+test("run page: an answer about files of a run that is over says so, and nothing is left to press", async ({ page }) => {
+  await refusedAs(page, "over");
+  await expect(page.getByTestId("run-refused")).toContainText(OVER);
+  await expect(page.getByTestId("run-refused")).toContainText("This run is over");
+  await expect(page.getByText("Your choice wasn't taken")).toHaveCount(0);
+  await expect(page.getByText("This run was closed")).toBeVisible();
+  await expect(page.getByTestId("local-held")).toHaveCount(0);
+  await expect(page.locator("[data-action=keep_all]")).toHaveCount(0);
+});
+
+test("run page: a second answer about the files says that the first one counts", async ({ page }) => {
+  await refusedAs(page, "decided");
+  await expect(page.getByTestId("run-refused")).toContainText(DECIDED);
+  await expect(page.getByTestId("run-refused")).toContainText("Already decided");
+  await expect(page.getByText("Your choice wasn't taken")).toHaveCount(0);
+  await expect(page.getByTestId("local-held")).toHaveCount(0);
+  await expect(page.locator("[data-action=keep_all]")).toHaveCount(0);
+  await expect(page.getByTestId("local-outcome")).toContainText("the run went to the cloud after the choice about the files");
+  await expect(page.getByText("stopped reporting")).toHaveCount(0);
+});
+
+test("run page: files that were decided on aren't asked about while the run still lists them", async ({ page }) => {
+  const db = await refusedAs(page, "still");
+  await expect(page.getByTestId("run-refused")).toContainText("Already decided");
+  await expect(page.getByTestId("local-outcome")).toContainText("The files were decided on");
+  await expect(page.getByTestId("local-held")).toHaveCount(0);
+  await expect(page.locator("[data-action=keep_all]")).toHaveCount(0);
+  // Files of a later round are asked about again.
+  const held = db.local;
+  db.local = runLocal();
+  await expect(page.getByTestId("local-headline")).toContainText("Running on your Mac", { timeout: 40_000 });
+  db.local = held;
+  await expect(page.locator("[data-action=keep_all]")).toBeVisible({ timeout: 40_000 });
+});
+
+for (const [who, refusedToo] of [["somebody else's answer", true], ["the person's own answer", false]] as const) {
+  test(`run page: files that still wait a while after ${who} are asked about again`, async ({ page }) => {
+    await page.clock.install();
+    await openRunState(page, "held-files-three");
+    if (refusedToo) await page.route(/\/api\/runs\/run_412\/local\/held$/, (route) => route.fulfill({ status: 409, json: { code: "conflict", message: DECIDED } }));
+    const send = page.locator("[data-action=keep_all]");
+    await send.click();
+    await expect(page.getByTestId("local-headline")).toContainText("The files were decided on");
+    if (refusedToo) await expect(page.getByTestId("run-refused")).toContainText("Already decided");
+    await expect(send).toHaveCount(0);
+    await page.clock.fastForward(15_000);
+    await expect(page.getByTestId("local-headline")).toContainText("The files were decided on");
+    // The run never left its files, in the same round.
+    await page.clock.fastForward(20_000);
+    await expect(send).toBeVisible();
+    await expect(page.getByTestId("local-held").getByRole("listitem")).toHaveCount(3);
+    await expect(page.getByTestId("run-refused")).toHaveCount(0);
+  });
+}
+
+test("run page: a choice that a person may not make is refused as a warning", async ({ page }) => {
+  await openRunState(page, "held-files-three");
+  await page.route(/\/api\/runs\/run_412\/local\/held$/, (route) => route.fulfill({ status: 403, json: { code: "forbidden", message: "Only the person whose machine did the work says which files to keep." } }));
+  await page.locator("[data-action=keep_all]").click();
+  await expect(page.getByTestId("run-refused")).toContainText("Your choice wasn't taken");
+  await expect(page.locator("[data-action=keep_all]")).toBeVisible();
+});
+
+test("run page: a run whose files wait for an answer isn't taken over, and says who answers", async ({ page }) => {
+  const db = await refusedAs(page, "waits");
+  await expect(page.getByTestId("run-refused")).toContainText(`Claude wasn't opened`);
+  await expect(page.getByTestId("run-refused")).toContainText("Decide below which files to keep. Then you can open Claude.");
+  await expect(page.locator("[data-action=open_claude]")).toHaveCount(0);
+  await expect(page.getByTestId("local-held")).toContainText("web/src/theme.css");
+  // Once they are decided on, the box is gone with them.
+  db.local = runLocal();
+  await expect(page.getByTestId("run-refused")).toHaveCount(0, { timeout: 40_000 });
+});
+
+test("run page: who may not decide on the files reads whose word it is", async ({ page }) => {
+  await refusedAs(page, "not-yours");
+  await expect(page.getByTestId("run-refused")).toContainText(FILES_WAIT);
+});
+
+for (const [size, viewport] of [["d1728", { width: 1728, height: 1080 }], ["d1280", { width: 1280, height: 900 }], ["phone", { width: 390, height: 844 }]] as const) {
+  test(`shots: files outside the plan, ${size}`, async ({ page }) => {
+    test.setTimeout(240_000);
+    test.skip(!DIR, "LOCAL_SHOTS_DIR not set");
+    process.env.LANDING_SHOTS_DIR = DIR;
+    const { capture, prepare } = await import("./landing-shots-kit");
+    await prepare(page);
+    await page.setViewportSize(viewport);
+    await openRunState(page, "held-files-three");
+    await page.getByTestId("local-held").getByRole("button", { name: /^Drop it: web.package/ }).click();
+    await page.waitForTimeout(400);
+    await capture(page, `held-marked-${size}`);
+    for (const what of ["over", "decided", "still", "waits"] as const) {
+      await refusedAs(page, what);
+      await expect(page.getByTestId("run-refused")).toBeVisible();
+      await page.waitForTimeout(400);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+      await capture(page, `refused-${what}-${size}`);
+    }
+  });
+}
+
+test("run page: closing a run with no copy on your machine doesn't speak of work there", async ({ page }) => {
+  await openRunState(page, "claude-no-copy");
+  await page.getByRole("button", { name: "Close run" }).click();
+  const dialog = page.getByTestId("close-run-dialog");
+  await expect(dialog).toContainText("You took this run over. You can't give it back while the run is closed.");
+  await expect(dialog).not.toContainText("Your work stays");
+});
 
 test("run page: closing a run that's with you says what happens to your work", async ({ page }) => {
   await openRunState(page, "claude-kept");

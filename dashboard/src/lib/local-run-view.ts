@@ -83,6 +83,7 @@ export interface LocalEvent {
 
 export interface LocalRunDetail {
   run_id: string;
+  round?: number;
   state: LocalRunState;
   /** How the last round ended on the machine (the runner's code), when it said. */
   end_code?: string;
@@ -108,6 +109,10 @@ export interface LocalRunDetail {
   usage?: import("./local-runs").RunUsage | null;
   /** A person chose the cloud for it; its machine wasn't the reason. */
   sent_to_cloud?: boolean;
+  /** The files were answered for, and the run hasn't left them yet: nothing is asked. */
+  files_answered?: boolean;
+  /** It went to the cloud by the choice about its files; the machine had finished. */
+  after_choice?: boolean;
   /** Where the work is checked, from the server's trust tag; unknown until the check has a result. */
   check_place?: Place;
   /** The run itself ended this way, whatever its last round said. */
@@ -480,12 +485,13 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
   };
   // "Give it back" was pressed, and the machine hasn't said how it went.
   const asleep = c.cant_open === "offline";
-  // The machine said that it has no copy: nothing of theirs is safe there.
+  // The machine said that it has no copy, or that what is there isn't one.
+  // Offline or without an answer the server can't say it: nothing is claimed.
   const none = !!(c.no_copy || c.failed);
-  const still = none ? "" : " Your work is still there.";
+  const still = none ? "" : " Anything you changed there is still there.";
   if (c.step === "no_answer") return asleep ? say(`It didn't answer.${still} ${onceOn}`, []) : say(`It didn't answer.${still} Check that it's awake and online.`, [open, back]);
   if (c.step === "back_pressed") return say(asleep ? `It's offline. ${onceOn}` : "Asked it to give the run back.", []);
-  if (asleep) return say(none ? "It's offline. You can go on when it's back." : "It's offline. Your work is safe there, and you can go on when it's back.", []);
+  if (asleep) return say(none ? "It's offline. You can go on when it's back." : "It's offline. Anything you changed there is safe, and you can go on when it's back.", []);
   switch (c.step) {
     case "stopping":
       return say("CoderHelm is stopping. Claude opens there in a moment.", []);
@@ -512,7 +518,7 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
         default:
           // With no copy the machine is asked to look, and with nothing there the run goes back without it.
           // What the server refuses isn't offered, by the reason either.
-          return c.failed ? (c.no_push && code !== "planning" ? say(c.failed.replace(/ ?Give it back, and CoderHelm goes on with it\.$/, ""), [open], c.no_push.message ? [{ kind: "note", text: c.no_push.message }] : []) : say(c.failed, [open, back])) : say("Claude didn't open there. Your work is safe.", [open, back]);
+          return c.failed ? (c.no_push && code !== "planning" ? say(c.failed.replace(/ ?Give it back, and CoderHelm goes on with it\.$/, ""), ["updating", "unknown"].includes(code) ? [open, { id: "look_again", label: "Try again" }] : [open], c.no_push.message ? [{ kind: "note", text: c.no_push.message }] : []) : say(c.failed, [open, back])) : say("Claude didn't open there. Your work is safe.", [open, back]);
       }
     default:
       if (c.back_failed) {
@@ -708,17 +714,20 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         progress: prog("paused", { kind: "stalled", text: `No update for ${d.updated_at ? agoMin(d.updated_at) : 0} min` }),
         side: { ...base.side, machine: "asleep" },
       };
-    case "moved_to_cloud":
+    case "moved_to_cloud": {
+      const files = !endShort(d.end_code) && !!d.after_choice;
+      const left = files ? "of the choice about its files" : endShort(d.end_code);
       return {
         ...base,
         pill: { label: "Running", tone: "live" },
         here: cloud(),
-        outcome: { tone: "live", headline: `Moved to CoderHelm's cloud at ${d.moved_at ? clock(d.moved_at) : ""}`.trim(), why: endWhy(d.end_code, mac, Mac) ?? `${Mac} stopped reporting for ${n} minutes, so the cloud picked up from ${d.tasks_done ? `task ${d.tasks_done}'s commit` : "the last commit"} and the copy on ${the} was deleted. Nothing was lost.`, who: nothing, actions: canHaveIt ? [{ id: "local", label: `Move to my ${kind}`, icon: "laptop" }] : [], extras: [] },
+        outcome: { tone: "live", headline: `Moved to CoderHelm's cloud at ${d.moved_at ? clock(d.moved_at) : ""}`.trim(), why: endWhy(d.end_code, mac, Mac) ?? (files ? "The machine's work was finished, and the run went to the cloud after the choice about the files the plan didn't name." : undefined) ?? `${Mac} stopped reporting for ${n} minutes, so the cloud picked up from ${d.tasks_done ? `task ${d.tasks_done}'s commit` : "the last commit"} and the copy on ${the} was deleted. Nothing was lost.`, who: nothing, actions: canHaveIt ? [{ id: "local", label: `Move to my ${kind}`, icon: "laptop" }] : [], extras: [] },
         stages: [P(), C("now", of ? `Tasks ${list(d, "local")} on ${the}, the rest in the cloud` : "The rest in the cloud", both), R(), PR()],
-        whyHere: endShort(d.end_code) ? `Assigned to ${to}. It left ${their} ${short} because ${endShort(d.end_code)}.` : `Assigned to ${to}. ${cap(their)} ${short} was asleep for ${n} minutes.`,
+        whyHere: left ? `Assigned to ${to}. It left ${their} ${short} because ${left}.` : `Assigned to ${to}. ${cap(their)} ${short} was asleep for ${n} minutes.`,
         progress: { ...prog("live", updated("CoderHelm cloud"), false) },
-        side: endShort(d.end_code) ? { ...base.side, why: `Assigned to ${to}. It moved because ${endShort(d.end_code)}.` } : { ...base.side, machine: "asleep", why: `Assigned to ${to}. ${cap(their)} ${short} slept for ${n} minutes, so it moved.` },
+        side: left ? { ...base.side, why: `Assigned to ${to}. It moved because ${left}.` } : { ...base.side, machine: "asleep", why: `Assigned to ${to}. ${cap(their)} ${short} slept for ${n} minutes, so it moved.` },
       };
+    }
     case "woke_after_move":
       return {
         ...base,
@@ -1211,14 +1220,22 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         progress: null,
       };
     case "held_files":
+      if (d.files_answered) return {
+        ...base,
+        pill: { label: "Running", tone: "live" },
+        here: cloud(),
+        outcome: { tone: "live", headline: "The files were decided on", why: "The run goes on from there in a moment.", who: nothing, actions: [], extras: [] },
+        stages: [P(), C("done", `${ofAll}on ${plan}`), R("now"), PR()],
+        progress: null,
+      };
       return {
         ...base,
         pill: { label: "Needs you", tone: "waiting" },
         here: cloud("Waiting in CoderHelm"),
         outcome: {
           tone: "waiting", headline: d.held && d.held.length === 1 ? "This change also edits a file the plan didn't name" : `This change also edits ${d.held?.length ?? 0} files the plan didn't name`,
-          why: "Keep them and CoderHelm checks the whole change, or drop them and it checks the rest. Nothing is pushed until you choose.",
-          who: "Waiting for you", actions: [{ id: "keep_all", label: "Keep them", primary: true }], extras: [{ kind: "held" }],
+          why: `Keep ${d.held?.length === 1 ? "it" : "them"} and CoderHelm checks the whole change, or drop ${d.held?.length === 1 ? "it" : "them"} and it checks the rest. Nothing is pushed until you choose.`,
+          who: "Waiting for you", actions: [{ id: "keep_all", label: d.held?.length === 1 ? "Keep it" : "Keep them", primary: true }], extras: [{ kind: "held" }],
         },
         stages: [P(), C("done", `${ofAll}on ${plan}`), R("wait", "Waits for your choice"), PR()],
         progress: null,
@@ -1694,6 +1711,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   const heard = last?.at;
   return {
     run_id: l.run_id,
+    round: l.round,
     state,
     end_code: l.end_code || undefined,
     ticket: f.ticket,
@@ -1747,6 +1765,8 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     closed: f.closed_by ? { by: f.closed_by, at: f.closed_at ?? "", reason: f.closed_reason ?? undefined } : null,
     removed: removed ? { by: "An admin", at: mine?.last_seen ?? heard ?? startedAt } : null,
     team_paused: me?.team.paused ? { by: me.team.paused_by || "An admin", at: heard ?? startedAt } : null,
+    // The choice sends it on with this reason; a machine that went quiet has another.
+    after_choice: (st === "moved_to_cloud" && l.route_reason === "runner_not_ready" && l.gate.some((g) => g.code === "out_of_scope")) || undefined,
     held: l.gate.filter((g) => g.code === "out_of_scope").map((g) => ({ path: g.path ?? "", message: g.message })),
     refused: l.gate.filter((g) => g.code !== "out_of_scope").map((g) => ({ path: g.path, line: g.line, message: g.message })),
     trust: l.trust === "verified_on_coderhelm" ? "verified" : l.trust === "checked_on_machine_only" ? "machine_only" : null,
