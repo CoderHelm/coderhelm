@@ -112,13 +112,25 @@ export function LocalRunsBlock({ me, runs, onChanged }: { me: Me | null; runs: L
 
 function Row({ r, elsewhere = false, onChanged }: { r: LocalForYouRun; elsewhere?: boolean; onChanged?: () => void }) {
   const { toast } = useToast();
+  const toCloud = () =>
+    localApi.where(r.run_id, "cloud").then(() => {
+      toast(`${r.ticket_key} runs in CoderHelm's cloud now`, "success");
+      onChanged?.();
+    }).catch(() => toast("Couldn't move it. Try again in a moment.", "error"));
   const waitingMin = r.fallback_at ? Math.max(0, Math.round((Date.parse(r.fallback_at) - Date.now()) / 60000)) : null;
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-hover" data-testid="fy-local-row">
       <Link href={runHref(r.run_id)} className={`min-w-0 flex-1 basis-60 rounded text-sm font-medium text-fg ${focusRing}`}>
         {r.title}
       </Link>
-      {r.awaiting_start ? (
+      {r.awaiting_start && r.work_sent ? (
+        <>
+          <span className="text-xs text-fg-muted">Interrupted. In the cloud it goes on from the work it sent; a start on your machine begins again.</span>
+          <button type="button" className={buttonClass("primary", "sm")} data-testid="fy-local-cloud" onClick={toCloud}>
+            Run it in the cloud
+          </button>
+        </>
+      ) : r.awaiting_start ? (
         <>
           <span className="text-xs text-fg-muted">Waits for your yes · or run <code className="font-mono">coderhelm start {r.ticket_key}</code></span>
           <button
@@ -142,12 +154,7 @@ function Row({ r, elsewhere = false, onChanged }: { r: LocalForYouRun; elsewhere
           <button
             type="button"
             className={buttonClass("secondary", "sm")}
-            onClick={() =>
-              localApi.where(r.run_id, "cloud").then(() => {
-                toast(`${r.ticket_key} runs in CoderHelm's cloud now`, "success");
-                onChanged?.();
-              }).catch(() => toast("Couldn't move it. Try again in a moment.", "error"))
-            }
+            onClick={toCloud}
           >
             Run in cloud now
           </button>

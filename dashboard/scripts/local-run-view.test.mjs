@@ -200,6 +200,18 @@ test("contract states map to the page's states", () => {
   }
 });
 
+test("an interrupted run whose work was sent offers the cloud first, and says that a start begins again", () => {
+  const seen = (extra) => localRunView(detailFrom(local({ state: "awaiting_start", ...extra }), FACTS, ME, NOW), clock).outcome;
+  const kept = seen({ work_sent: true });
+  assert.deepEqual(kept.actions.map((a) => [a.id, !!a.primary]), [["cloud", true], ["start", false]]);
+  assert.match(kept.why, /goes on from that work/);
+  assert.match(kept.why, /begins this round again, without it/);
+  assert.match(kept.actions[1].label, /^Begin again on my /);
+  assert.deepEqual(kept.extras, []);
+  // Nothing was sent: Start stays first.
+  assert.equal(seen({}).actions[0].id, "start");
+});
+
 test("a repo kept off laptops, and a person with no machine", () => {
   assert.equal(detailFrom(local({ executor: "cloud", route_reason: "policy_denied", state: "moved_to_cloud" }), FACTS, ME, NOW).state, "repo_not_allowed");
   assert.equal(detailFrom(local({ executor: "cloud", route_reason: "no_runner", machine_name: "" }), FACTS, { ...ME, machines: [] }, NOW).state, "not_set_up");
