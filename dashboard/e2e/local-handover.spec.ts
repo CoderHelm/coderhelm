@@ -173,6 +173,39 @@ test("run page: a machine that couldn't get the copy says why, as text", async (
   await expect(page.getByTestId("local-outcome")).toContainText("You can't give it back from here: CoderHelm keeps half-done work of this run that isn't on its branch yet.");
 });
 
+test("run page: a refused Start over is gone once the run was given back, and the run is read again", async ({ page }) => {
+  const db = await openRunState(page, "claude-no-copy");
+  await page.route(/\/api\/runs\/run_412\/reset$/, (route) => route.fulfill({ status: 409, json: { error: "Dana took this run over. Give it back first.", code: "conflict" } }));
+  await page.getByTestId("page-actions").getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: /Start over from scratch/ }).click();
+  await page.getByRole("button", { name: "Start over", exact: true }).click();
+  const refused = page.getByTestId("run-refused");
+  await expect(refused).toContainText("Dana took this run over. Give it back first.");
+  const giveBack = async (answer: string) => {
+    await page.getByTestId("local-actions").getByRole("button", { name: "Give it back" }).click();
+    await page.getByTestId("confirm-dialog").getByRole("button", { name: answer }).click();
+  };
+  await giveBack("Cancel");
+  await expect(refused).toBeVisible();
+  const title = page.getByRole("heading", { level: 1 });
+  db.run = { ...(db.run as object), title: "Read again after the give-back" };
+  await giveBack("Give it back");
+  await expect(page.getByText("Given back. CoderHelm carries on.")).toBeVisible();
+  await expect(refused).toHaveCount(0);
+  await expect(title).toContainText("Read again after the give-back");
+});
+
+test("run page: a long repository name in the reason stays inside a phone's screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const db = await openRunState(page, "claude-no-copy");
+  const name = `acme/${"storefront".repeat(9)}`;
+  db.local = { ...(db.local as object), claude: claudeHere({ step: "not_opened", why: "failed", failed: `GitHub didn't let you into ${name}.` }) };
+  const why = page.getByTestId("local-why");
+  await expect(why).toContainText(name);
+  expect(await why.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("run page: closing a run that's with you says what happens to your work", async ({ page }) => {
   await openRunState(page, "claude-kept");
   await page.getByRole("button", { name: "Close run" }).click();

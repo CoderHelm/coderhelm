@@ -546,8 +546,22 @@ test("why Claude couldn't open is said in the machine's words, and giving back o
   assert.ok(no.why.endsWith(NO_CODE), no.why);
   assert.deepEqual(ids(no), ["open_claude"]);
   assert.deepEqual(no.extras.filter((e) => e.kind === "note"), [{ kind: "note", text: "Words from the server." }]);
+  for (const why of ["locked", "turned_off", "no_windows", "late", "failed"]) {
+    const v = o({ why, failed: "", give_back: "not", no_push: { code: "kept_work", message: "Words from the server." } });
+    assert.ok(!ids(v).includes("give_back"), why);
+    assert.equal(v.extras.filter((e) => e.text === "Words from the server.").length, 1, why);
+  }
   // Another reason stays whole.
   assert.ok(o({ failed: "GitHub can't be reached from there now.", no_push: { code: "kept_work", message: "" } }).why.endsWith("GitHub can't be reached from there now."));
+});
+
+test("work is said to be safe on a machine only while it may have some", () => {
+  const o = (over) => seen("taken_over", here(over)).why;
+  const offline = { can_open: false, cant_open: "offline" };
+  for (const over of [{ step: "no_answer" }, { step: "no_answer", ...offline }, { step: "not_opened", why: "failed", ...offline }]) {
+    assert.match(o(over), /Your work is/, JSON.stringify(over));
+    for (const none of [{ no_copy: true }, { failed: "There is no copy of this run on that computer." }]) assert.doesNotMatch(o({ ...over, ...none }), /[Yy]our work/, JSON.stringify({ ...over, ...none }));
+  }
 });
 
 test("Give it back always ends: asked, sending, or no answer, and only trouble is amber", () => {

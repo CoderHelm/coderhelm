@@ -1558,7 +1558,12 @@ function RunDetailInner({ runId }: { runId: string }) {
           <LocalOutcome
             detail={localDetail}
             me={localMe}
-            onChanged={() => void reloadLocal()}
+            onChanged={() => {
+              // What was refused before may be over: given back, for one.
+              setRefused(null);
+              void fetchRun();
+              void reloadLocal();
+            }}
             onClose={() => setCloseOpen(true)}
             question={run.status === "needs_input" && !!run.questions?.length ? <RunQuestions run={run} canAnswer={canAct} limitTitle={limitTitle} onAnswered={() => { void fetchRun(); void reloadLocal(); }} /> : undefined}
           />
