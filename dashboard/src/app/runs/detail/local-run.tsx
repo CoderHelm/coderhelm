@@ -152,7 +152,7 @@ const heldPaths = (d: LocalRunDetail): string[] => [...new Set((d.held ?? []).ma
 const heldLabel = (all: number, drop: number): string => (drop === all ? "Drop them" : `Keep ${all - drop}, drop ${drop}`);
 
 /** The outcome: one headline, one sentence of why, at most two actions, and what belongs under them. */
-export function LocalOutcome({ detail: d, me, onChanged, onFailed, onClose, question }: { detail: LocalRunDetail; me: Me | null } & Pick<Ctx, "onChanged" | "onFailed" | "onClose" | "question">) {
+export function LocalOutcome({ detail: d, me, onChanged, onFailed, onAnswered: taken, onClose, question }: { detail: LocalRunDetail; me: Me | null } & Pick<Ctx, "onChanged" | "onFailed" | "onAnswered" | "onClose" | "question">) {
   // Marks are for the files of one round: a later one may hold the same path again.
   const about = `${d.run_id}#${d.round ?? 0}`;
   const [marked, setMarked] = useState<{ about: string; paths: string[] }>({ about, paths: [] });
@@ -163,13 +163,14 @@ export function LocalOutcome({ detail: d, me, onChanged, onFailed, onClose, ques
   // The question goes away with the button that answered it: on to what the page says then.
   const answered = useRef(false);
   useEffect(() => {
-    if (!answered.current || d.state === "held_files") return;
+    if (!answered.current || (d.state === "held_files" && !d.files_answered)) return;
     answered.current = false;
     if (!document.activeElement || document.activeElement === document.body) document.getElementById("run-headline")?.focus({ preventScroll: true });
   }, [d]);
   const onAnswered = () => {
     answered.current = true;
     setDrop([]);
+    taken();
   };
   const v = useMemo(() => {
     setPronouns({});

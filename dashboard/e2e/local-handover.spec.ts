@@ -304,6 +304,7 @@ test("run page: a mark is for its round's files, and a file that waits alone goe
   await expect(page.locator("[data-action=keep_all]")).toHaveText("Keep it");
   await files.getByRole("button").click();
   await expect.poll(() => sent()[1]).toEqual({ keep: [], drop: [path] });
+  db.local = alone(3);
   await page.locator("[data-action=keep_all]").click();
   await expect.poll(() => sent()[2]).toEqual({ keep: [path], drop: [] });
 });
@@ -397,6 +398,26 @@ test("run page: files that were decided on aren't asked about while the run stil
   db.local = held;
   await expect(page.locator("[data-action=keep_all]")).toBeVisible({ timeout: 40_000 });
 });
+
+for (const [who, refusedToo] of [["somebody else's answer", true], ["the person's own answer", false]] as const) {
+  test(`run page: files that still wait a while after ${who} are asked about again`, async ({ page }) => {
+    await page.clock.install();
+    await openRunState(page, "held-files-three");
+    if (refusedToo) await page.route(/\/api\/runs\/run_412\/local\/held$/, (route) => route.fulfill({ status: 409, json: { code: "conflict", message: DECIDED } }));
+    const send = page.locator("[data-action=keep_all]");
+    await send.click();
+    await expect(page.getByTestId("local-headline")).toContainText("The files were decided on");
+    if (refusedToo) await expect(page.getByTestId("run-refused")).toContainText("Already decided");
+    await expect(send).toHaveCount(0);
+    await page.clock.fastForward(15_000);
+    await expect(page.getByTestId("local-headline")).toContainText("The files were decided on");
+    // The run never left its files, in the same round.
+    await page.clock.fastForward(20_000);
+    await expect(send).toBeVisible();
+    await expect(page.getByTestId("local-held").getByRole("listitem")).toHaveCount(3);
+    await expect(page.getByTestId("run-refused")).toHaveCount(0);
+  });
+}
 
 test("run page: a choice that a person may not make is refused as a warning", async ({ page }) => {
   await openRunState(page, "held-files-three");

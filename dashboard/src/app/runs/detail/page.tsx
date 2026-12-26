@@ -245,6 +245,12 @@ function RunDetailInner({ runId }: { runId: string }) {
   const [refused, setRefused] = useState<Refused | null>(null);
   // The round whose files were answered for already, though the run may still list them.
   const [filesAnswered, setFilesAnswered] = useState<number | null>(null);
+  // Not for good: files that still wait after a while are asked about again.
+  useEffect(() => {
+    if (filesAnswered === null) return;
+    const t = setTimeout(() => setFilesAnswered(null), 30_000);
+    return () => clearTimeout(t);
+  }, [filesAnswered]);
   const refusedRef = useRef<HTMLDivElement>(null);
   // Whether a look since that refusal said that the run is with a person.
   const seenTaken = useRef(false);
@@ -1509,7 +1515,7 @@ function RunDetailInner({ runId }: { runId: string }) {
         more={more.length ? more : undefined}
       />
 
-      {refused && (
+      {refused && !(refused.about === "files" && localDetail?.state === "held_files" && !localDetail.files_answered) && (
         <div ref={refusedRef} tabIndex={-1} className="mt-4 scroll-mt-20 rounded-lg">
           <Callout
             variant={refused.about === "files" ? "neutral" : "warning"}
@@ -1597,6 +1603,7 @@ function RunDetailInner({ runId }: { runId: string }) {
               void fetchRun();
               void reloadLocal();
             }}
+            onAnswered={() => setFilesAnswered(localDetail.round ?? 0)}
             onFailed={(e, title, about) => {
               if (about === "files" && errorStatus(e) === 409) setFilesAnswered(localDetail.round ?? 0);
               return failed(e, title, "Couldn't do that just now. Try again in a moment.", about);
