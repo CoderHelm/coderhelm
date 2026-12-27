@@ -430,11 +430,11 @@ test("run page: a question from a local run is answered right under the banner",
   await expect.poll(() => db.calls.find((c) => c.method === "POST" && c.path === "/api/runs/run_412/answer")?.body).toEqual({ answers: [{ question_id: "q1", answer: "The prices when it was saved" }] });
 });
 
-test("run page: a question on an open pull request says the new run goes on from it", async ({ page }) => {
+test("run page: a question on a run with a pull request says what the new run goes on from", async ({ page }) => {
   await openRunState(page, "r07-needs-answer", { pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" });
   const q = page.getByTestId("local-question");
   await expect(q).toContainText("Answer here and a new run starts with your answer.");
-  await expect(q).toContainText("The new run goes on from the pull request. What this one hadn’t pushed from your Mac isn’t in it.");
+  await expect(q).toContainText("If the pull request is still open, the new run goes on from it. What this one hadn’t pushed from your Mac isn’t in it.");
   await expect(q).not.toContainText("doesn’t have");
 });
 
