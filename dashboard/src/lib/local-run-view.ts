@@ -432,6 +432,11 @@ export const OPEN_LINE = "Claude opens with the work so far. CoderHelm stops unt
 /** A round of the person's own is on their machine: they can take it from here. */
 const WORK_ON_IT: ReadonlySet<LocalRunState> = new Set<LocalRunState>(["running", "stalled", "needs_answer", "interrupted", "blocked_command", "review_fixes", "ci_fix", "ci_reproducing", "ci_from_log"]);
 
+/** Claude still writes the plan on the person's machine. Once it is written, CoderHelm checks it, and there is nothing to take there. */
+export function writesPlan(d: Pick<LocalRunDetail, "state" | "tasks" | "tasks_done">): boolean {
+  return d.state === "planning_here" && d.tasks_done < d.tasks.length;
+}
+
 /** The person can open Claude on their machine from the run page now. */
 export function canOpenClaude(d: Pick<LocalRunDetail, "claude_here" | "viewer_is_assignee">): boolean {
   return d.viewer_is_assignee && !!d.claude_here?.can_open;
@@ -453,13 +458,13 @@ function withClaudeHere(v: LocalRunView, d: LocalRunDetail): LocalRunView {
   const c = d.claude_here;
   if (!c || !d.viewer_is_assignee) return v;
   if (d.state !== "taken_over") {
-    if (!c.can_open || !WORK_ON_IT.has(d.state)) return v;
+    if (!c.can_open || !(WORK_ON_IT.has(d.state) || writesPlan(d))) return v;
     const rest = v.outcome.actions.filter((a) => a.id !== "take_over");
     // At most two actions, and a question keeps its own answer first.
     const actions: Action[] = [{ id: "open_claude", label: "Work on it in Claude Code", icon: "laptop" }, ...rest].slice(0, 2) as Action[];
     if (rest.some((a) => a.primary)) actions.sort((a, b) => Number(!!b.primary) - Number(!!a.primary));
     const extras = v.outcome.extras.filter((x) => !(x.kind === "note" && (x.text === TAKE_OVER_LINE || x.text.includes("coderhelm "))));
-    return { ...v, outcome: { ...v.outcome, actions, extras: d.state === "running" ? [{ kind: "note", text: OPEN_LINE, under: true }, ...extras] : extras } };
+    return { ...v, outcome: { ...v.outcome, actions, extras: d.state === "running" || writesPlan(d) ? [{ kind: "note", text: OPEN_LINE, under: true }, ...extras] : extras } };
   }
   if (c.cant_open === "no_copy" || c.cant_open === "old_runner" || !c.step) return v;
   const on = c.machine || machineInText(d);
