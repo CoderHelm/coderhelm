@@ -516,9 +516,9 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
 }
 
 /** Opens a run state by its mockup name. */
-export async function openRunState(page: Page, name: string): Promise<LocalDb> {
+export async function openRunState(page: Page, name: string, run: Parameters<typeof runDetail>[0] = {}): Promise<LocalDb> {
   const s = RUN_STATES[name];
-  const db = await mockLocal(page, { local: s.local, run: runDetail(s.run ?? {}), me: me(s.me ?? {}) });
+  const db = await mockLocal(page, { local: s.local, run: runDetail({ ...s.run, ...run }), me: me(s.me ?? {}) });
   await page.goto("/runs/detail?id=run_412");
   return db;
 }

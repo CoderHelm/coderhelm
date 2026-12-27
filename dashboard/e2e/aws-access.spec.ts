@@ -254,7 +254,7 @@ test("a run refused AWS reads asks one plain question with a grant button", asyn
 
   await q.getByTestId("aws-grant-export").click();
   await page.getByLabel("Where is the export? (optional)").fill("Attached to the Jira ticket as routes.json");
-  await page.getByRole("button", { name: "Send and continue" }).click();
+  await page.getByRole("button", { name: "Send answer" }).click();
   await expect.poll(() => db.answers.length).toBe(1);
   expect(db.answers[0]).toEqual({
     answers: [{ question_id: "q1", answer: "I'll attach an export instead: Attached to the Jira ticket as routes.json" }],

@@ -9,8 +9,8 @@ import { useToast } from "@/components/toast";
 // A run that was refused AWS reads asks one plain question: what it needs
 // to read and in which account, with a button that opens the account's AWS
 // access page with that read ticked. An AWS admin of the account applies
-// the update there; CoderHelm checks the access again and the run carries
-// on by itself. The other answer is an export attached to the ticket.
+// the update there; CoderHelm checks the access again and a new run starts
+// by itself. The other answer is an export attached to the ticket.
 
 export const EXPORT_ANSWER = "I'll attach an export instead";
 
@@ -43,7 +43,7 @@ export function AwsGrantQuestion({
     const answer = note.trim() ? `${EXPORT_ANSWER}: ${note.trim()}` : `${EXPORT_ANSWER}. It is attached to the ${where}.`;
     try {
       await api.answerRun(run.run_id, [{ question_id: q.id, answer }]);
-      toast(`Sent. CoderHelm carries on with the export from the ${where}.`);
+      toast(`Sent. A new run starts with the export from the ${where}.`);
       onAnswered();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
@@ -105,7 +105,7 @@ export function AwsGrantQuestion({
             </p>
           )}
           <button type="submit" disabled={busy || !!limitTitle} title={limitTitle} className={`${primaryButton} ${fullWidthOnPhone}`}>
-            {busy ? "Sending…" : "Send and continue"}
+            {busy ? "Sending…" : "Send answer"}
           </button>
         </form>
       )}

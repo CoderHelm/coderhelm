@@ -133,6 +133,8 @@ interface Ctx {
   onAnswered: () => void;
   /** The run's own question form (the same one cloud runs answer). */
   question?: ReactNode;
+  /** The run's pull request is open: a new run for the ticket works on its branch. */
+  prOpen?: boolean;
 }
 
 /** What wasn't done, by the button, over the server's reason. */
@@ -151,8 +153,12 @@ const heldPaths = (d: LocalRunDetail): string[] => [...new Set((d.held ?? []).ma
 /** What the one button does once some are marked: "Keep 2, drop 1", "Drop them". */
 const heldLabel = (all: number, drop: number): string => (drop === all ? "Drop them" : `Keep ${all - drop}, drop ${drop}`);
 
+/** What the run that starts with an answer has of this one's work. */
+const newRunHas = (on: string, prOpen: boolean): string =>
+  prOpen ? `The new run goes on from the pull request. What this one hadn’t pushed from ${on} isn’t in it.` : `The new run doesn’t have what this one wrote on ${on}.`;
+
 /** The outcome: one headline, one sentence of why, at most two actions, and what belongs under them. */
-export function LocalOutcome({ detail: d, me, onChanged, onFailed, onAnswered: taken, onClose, question }: { detail: LocalRunDetail; me: Me | null } & Pick<Ctx, "onChanged" | "onFailed" | "onAnswered" | "onClose" | "question">) {
+export function LocalOutcome({ detail: d, me, onChanged, onFailed, onAnswered: taken, onClose, question, prOpen }: { detail: LocalRunDetail; me: Me | null } & Pick<Ctx, "onChanged" | "onFailed" | "onAnswered" | "onClose" | "question" | "prOpen">) {
   // Marks are for the files of one round: a later one may hold the same path again.
   const about = `${d.run_id}#${d.round ?? 0}`;
   const [marked, setMarked] = useState<{ about: string; paths: string[] }>({ about, paths: [] });
@@ -177,7 +183,7 @@ export function LocalOutcome({ detail: d, me, onChanged, onFailed, onAnswered: t
     return localRunView(d);
   }, [d]);
   const mark = OUTCOME_MARK[v.outcome.tone];
-  const ctx: Ctx = { d, v, me, onChanged, onFailed, onClose, drop, setDrop, onAnswered, question };
+  const ctx: Ctx = { d, v, me, onChanged, onFailed, onClose, drop, setDrop, onAnswered, question, prOpen };
   // Nothing for a person to do: the strip is the run's one status, right under the title.
   if (quietOutcome(v, d)) {
     const under = v.outcome.extras.filter((x) => x.kind === "note" && x.under);
@@ -391,7 +397,7 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
       return ctx.question ? (
         <div className="mt-3 max-w-2xl text-sm text-fg-secondary sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:p-4" data-testid="local-question">
           {ctx.question}
-          <p className="mt-2 text-xs text-fg-muted">The new run doesn&rsquo;t have what this one wrote on {machineInText(d)}.</p>
+          <p className="mt-2 text-xs text-fg-muted">{newRunHas(machineInText(d), !!ctx.prOpen)}</p>
         </div>
       ) : null;
     case "blocked":
