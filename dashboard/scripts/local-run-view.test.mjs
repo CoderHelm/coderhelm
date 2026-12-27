@@ -498,6 +498,16 @@ test("a round on your own Mac can be opened in Claude Code, with no command besi
   }
 });
 
+test("a run can be opened while Claude writes its plan on your Mac, not while CoderHelm checks it", () => {
+  const buttons = (claude, extra) => seen("planning_here", claude, extra).actions.map((a) => a.id);
+  assert.deepEqual(buttons(here({ planning: true })), ["open_claude"]);
+  assert.deepEqual(buttons(here({ planning: true }), { tasks_done: 3, current_task: null }), []);
+  assert.deepEqual(buttons(here({ planning: true, can_open: false, cant_open: "offline" })), []);
+  // Somebody else's machine: the server says nothing of Claude there.
+  assert.deepEqual(buttons(null), []);
+  assert.deepEqual(buttons(here({ planning: true }), { viewer_is_assignee: false }), []);
+});
+
 test("a Mac that can't open it, an older server and a teammate see what they did", () => {
   const was = seen("running", undefined);
   assert.deepEqual(seen("running", here({ can_open: false, cant_open: "old_runner" })), was);
