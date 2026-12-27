@@ -551,6 +551,8 @@ export interface RunLocal {
   fallback_at?: string;
   /** It waits to be started again, and CoderHelm has the work its machine sent: only the cloud goes on from it. */
   work_sent?: boolean;
+  /** Why it waits for its person instead of moving to the cloud. */
+  stays_because?: string;
   resets_at?: string;
   /** How the last round ended on the machine: the runner's code (`R-CLAUDE-SIGNED-OUT`...). */
   end_code?: string;
@@ -976,7 +978,8 @@ export const localApi = {
   followUp: (runId: string, action: FollowAction) =>
     request<RunLocal>(`/api/runs/${enc(runId)}/local/follow-up`, { method: "POST", body: JSON.stringify({ action }) }),
   /** "Ask before each start": the assignee's yes (409 unless the run waits for it). */
-  start: (runId: string) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start`, { method: "POST", body: "{}" }),
+  /** `beginAgain`: without the work it sent before, which CoderHelm keeps. */
+  start: (runId: string, beginAgain = false) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start${beginAgain ? "?begin_again=true" : ""}`, { method: "POST", body: "{}" }),
   /** Where this run's plan is written, before it starts or while it waits for the Mac. 409 says why not (and `offer`). */
   planOn: (runId: string, on: "mac" | "cloud") =>
     request<{ on: "mac" | "cloud"; state: string }>(`/api/runs/${enc(runId)}/local/plan-on`, { method: "POST", body: JSON.stringify({ on }) }),

@@ -401,12 +401,32 @@ test("run page: ask before each start, then Start", async ({ page }) => {
 test("run page: an interrupted run whose work was sent goes on in the cloud first", async ({ page }) => {
   const db = await openRunState(page, "interrupted-work-sent");
   await expect(page.getByTestId("local-headline")).toHaveText("ACME-412 was interrupted on your Mac");
-  await expect(page.getByTestId("local-outcome")).toContainText("begins this round again, without it");
+  await expect(page.getByTestId("local-outcome")).toContainText("too old to go on from it");
+  await expect(page.getByTestId("local-outcome")).toContainText("coderhelm update");
   const buttons = page.getByTestId("local-actions").getByRole("button");
   await expect(buttons.nth(0)).toHaveText("Run it in the cloud");
   await expect(buttons.nth(1)).toHaveText("Begin again on my Mac");
   await buttons.nth(0).click();
   await expect.poll(() => db.calls.some((c) => c.method === "POST" && /^\/api\/runs\/run_412\/local\//.test(c.path))).toBe(true);
+});
+
+test("run page: a round whose sent work clashes begins again only after a yes", async ({ page }) => {
+  const db = await openRunState(page, "clashes-work-sent");
+  await expect(page.getByTestId("local-outcome")).toContainText("Newer commits change the same lines");
+  await expect(page.getByTestId("local-outcome")).toContainText("because its runs stay on the machine");
+  await page.getByTestId("local-actions").getByRole("button", { name: "Begin again on my Mac" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("CoderHelm keeps that work");
+  const starts = () => db.calls.filter((c) => c.method === "POST" && c.path.startsWith("/api/runs/run_412/local/start"));
+  expect(starts()).toHaveLength(0);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Begin again" }).click();
+  await expect.poll(() => starts().length).toBe(1);
+});
+
+test("run page: an interrupted run goes on where it is started", async ({ page }) => {
+  const db = await openRunState(page, "interrupted-goes-on");
+  await expect(page.getByTestId("local-outcome")).toContainText("goes on from what it sent");
+  await page.getByTestId("local-actions").getByRole("button", { name: "Continue on my Mac" }).click();
+  await expect.poll(() => db.calls.some((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/start")).toBe(true);
 });
 
 test("run page: a finished run asks how it did, and sends the answer", async ({ page }) => {

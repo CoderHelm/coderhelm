@@ -329,6 +329,15 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       } else if (a.id === "start") {
         await localApi.start(d.run_id);
         toast(`Starting ${d.ticket} on ${machineInText(d)}`, "success");
+      } else if (a.id === "begin_again") {
+        const yes = await confirm({
+          title: `Begin ${d.ticket} again?`,
+          message: `It starts on ${machineInText(d)} without the work it sent before. CoderHelm keeps that work, but this run no longer goes on from it.`,
+          confirmLabel: "Begin again",
+        });
+        if (yes !== "primary") return;
+        await localApi.start(d.run_id, true);
+        toast(`Beginning ${d.ticket} again on ${machineInText(d)}`, "success");
       } else if (a.id === "keep_all") {
         await localApi.held(d.run_id, heldPaths(d).filter((p) => !ctx.drop.includes(p)), ctx.drop);
         toast(!ctx.drop.length ? "Kept. CoderHelm checks the whole change now." : ctx.drop.length === heldPaths(d).length ? "Dropped. CoderHelm goes on with the rest of the change." : "Sent. CoderHelm goes on with what you kept.", "success");
