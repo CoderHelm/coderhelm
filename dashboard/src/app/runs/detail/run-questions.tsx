@@ -113,8 +113,8 @@ function OpenQuestions({
       );
       toast(
         r.posted
-          ? `Sent. Your answer is on the ${where} and CoderHelm is continuing.`
-          : `CoderHelm is continuing with your answer. It couldn't post it on the ${where}.`,
+          ? `Sent. Your answer is on the ${where}, and a new run starts with it.`
+          : `A new run starts with your answer. CoderHelm couldn't post it on the ${where}.`,
       );
       onAnswered();
     } catch (err) {
@@ -133,7 +133,7 @@ function OpenQuestions({
     <form onSubmit={send} noValidate aria-label="CoderHelm's questions" className="space-y-3 pt-1" data-testid="run-questions">
       <p>
         {many ? `It stopped to ask ${questions.length} questions.` : "It stopped to ask one question."}{" "}
-        {canAnswer ? "Answer here and it carries on." : `Ask someone with member access to answer here, or reply on the ${where}.`}
+        {canAnswer ? `Answer here and a new run starts with your ${many ? "answers" : "answer"}.` : `Ask someone with member access to answer here, or reply on the ${where}.`}
       </p>
       <ol className="space-y-3">
         {questions.map((q, i) => {
@@ -214,7 +214,7 @@ function OpenQuestions({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {canAnswer && (
           <button type="submit" disabled={busy || !!limitTitle} title={limitTitle} className={`${primaryButton} ${fullWidthOnPhone}`}>
-            {busy ? "Sending…" : many ? "Send answers and continue" : "Send answer and continue"}
+            {busy ? "Sending…" : many ? "Send answers" : "Send answer"}
           </button>
         )}
         {retry}

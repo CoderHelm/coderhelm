@@ -78,7 +78,7 @@ test("phone: answer CoderHelm's question on one screen", async ({ page }) => {
   expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await choice.click();
   await expect(page.getByRole("textbox", { name: "Your answer" })).toHaveValue("Books only");
-  await page.getByRole("button", { name: "Send answer and continue" }).click();
+  await page.getByRole("button", { name: "Send answer" }).click();
   await expect(page.getByTestId("answer-sent")).toContainText("CoderHelm is continuing");
   expect(sent.find((r) => r.path === "/api/runs/run_q1/answer")?.body).toBe(JSON.stringify({ answers: [{ question_id: "q1", answer: "Books only" }] }));
   await expect(page).toHaveURL(/\/foryou\/?$/, { timeout: 10_000 });

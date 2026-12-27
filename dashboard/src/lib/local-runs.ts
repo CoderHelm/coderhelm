@@ -549,6 +549,8 @@ export interface RunLocal {
   epoch: number;
   lease_until?: string;
   fallback_at?: string;
+  /** It waits to be started again, and CoderHelm has the work its machine sent: only the cloud goes on from it. */
+  work_sent?: boolean;
   resets_at?: string;
   /** How the last round ended on the machine: the runner's code (`R-CLAUDE-SIGNED-OUT`...). */
   end_code?: string;
@@ -587,6 +589,10 @@ export interface ClaudeHere {
   step?: CopyStep;
   /** With `not_opened`. */
   why?: "locked" | "turned_off" | "no_windows" | "late" | "failed";
+  /** With `not_opened`: the machine has no copy, and why it couldn't get one. */
+  failed?: string;
+  /** The machine has nothing of the run: it goes back right away, from its branch as it is. */
+  no_copy?: boolean;
   /** "Give it back" was pressed while Claude was open: its window asks. */
   back_asked?: boolean;
   /** Why the last "Give it back" didn't go through; the run is still theirs. */
@@ -762,6 +768,8 @@ export interface LocalForYouRun {
   fallback_at?: string;
   /** "Ask before each start" is on and this run waits for the person's yes. */
   awaiting_start?: boolean;
+  /** CoderHelm has the work its machine sent before: only the cloud goes on from it, and a start there begins again. */
+  work_sent?: boolean;
 }
 
 export interface LocalForYou {

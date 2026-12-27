@@ -398,6 +398,17 @@ test("run page: ask before each start, then Start", async ({ page }) => {
   await expect.poll(() => db.calls.some((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/start")).toBe(true);
 });
 
+test("run page: an interrupted run whose work was sent goes on in the cloud first", async ({ page }) => {
+  const db = await openRunState(page, "interrupted-work-sent");
+  await expect(page.getByTestId("local-headline")).toHaveText("ACME-412 was interrupted on your Mac");
+  await expect(page.getByTestId("local-outcome")).toContainText("begins this round again, without it");
+  const buttons = page.getByTestId("local-actions").getByRole("button");
+  await expect(buttons.nth(0)).toHaveText("Run it in the cloud");
+  await expect(buttons.nth(1)).toHaveText("Begin again on my Mac");
+  await buttons.nth(0).click();
+  await expect.poll(() => db.calls.some((c) => c.method === "POST" && /^\/api\/runs\/run_412\/local\//.test(c.path))).toBe(true);
+});
+
 test("run page: a finished run asks how it did, and sends the answer", async ({ page }) => {
   const db = await openRunState(page, "r25-finished");
   const rate = page.getByTestId("local-rate");
@@ -411,10 +422,20 @@ test("run page: a question from a local run is answered right under the banner",
   const db = await openRunState(page, "r07-needs-answer");
   const q = page.getByTestId("local-question");
   await expect(q).toContainText("When a shopper restores a saved cart, which prices should it use?");
+  await expect(q).toContainText("Answer here and a new run starts with your answer.");
+  await expect(q).toContainText("The new run doesn’t have what this one wrote on your Mac.");
   await expect(q.getByTestId("run-question-default")).toContainText("it goes with: Today's prices");
   await q.getByRole("button", { name: "The prices when it was saved" }).click();
-  await q.getByRole("button", { name: "Send answer and continue" }).click();
+  await q.getByRole("button", { name: "Send answer" }).click();
   await expect.poll(() => db.calls.find((c) => c.method === "POST" && c.path === "/api/runs/run_412/answer")?.body).toEqual({ answers: [{ question_id: "q1", answer: "The prices when it was saved" }] });
+});
+
+test("run page: a question on a run with a pull request says what the new run goes on from", async ({ page }) => {
+  await openRunState(page, "r07-needs-answer", { pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" });
+  const q = page.getByTestId("local-question");
+  await expect(q).toContainText("Answer here and a new run starts with your answer.");
+  await expect(q).toContainText("If the pull request is still open, the new run goes on from it. What this one hadn’t pushed from your Mac isn’t in it.");
+  await expect(q).not.toContainText("doesn’t have");
 });
 
 test("run page: a cloud run for someone with no machine offers setup", async ({ page }) => {

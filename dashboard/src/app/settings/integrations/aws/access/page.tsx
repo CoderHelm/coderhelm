@@ -204,7 +204,7 @@ function AwsAccessPage() {
             {fromRun.length > 0 && (
               <Callout variant="info" title="A run asked for this read" testId="access-from-run">
                 <p>
-                  {fromRun.join(" and ")} {fromRun.length === 1 ? "is" : "are"} ticked below. Save, then an AWS admin of the account applies the update. The run checks the access again and carries on by itself.
+                  {fromRun.join(" and ")} {fromRun.length === 1 ? "is" : "are"} ticked below. Save, then an AWS admin of the account applies the update. CoderHelm checks the access again and starts a new run by itself.
                 </p>
               </Callout>
             )}

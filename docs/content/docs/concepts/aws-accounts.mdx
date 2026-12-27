@@ -92,8 +92,8 @@ If your data sources read through a role made by hand, such as `CoderhelmReadOnl
 
 The run asks one plain question, such as "To fix this, CoderHelm needs to read API Gateway in account 123456789012.", with two answers:
 
-- **Grant API Gateway read** opens this page with API Gateway ticked. Save, apply the update, and the run checks the access again and carries on by itself.
-- **I'll attach an export instead**: attach the data to the ticket and the run goes on with it.
+- **Grant API Gateway read** opens this page with API Gateway ticked. Save, apply the update, and CoderHelm checks the access again and starts a new run by itself.
+- **I'll attach an export instead**: attach the data to the ticket and a new run starts with it.
 
 Every AWS read a run makes is listed on its **Activity** tab, such as "Read 29 routes from API Gateway in account 123456789012".
 

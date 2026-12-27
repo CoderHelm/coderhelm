@@ -149,6 +149,8 @@ const withDana = (over: Record<string, unknown>) => ({
 export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: Record<string, unknown>; me?: Record<string, unknown> }> = {
   "r05-running": { local: runLocal() },
   "awaiting-start": { local: runLocal({ state: "awaiting_start", progress: [], fallback_at: iso(-2) }) },
+  "interrupted-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-INTERRUPTED", progress: [], fallback_at: undefined }) },
+  "plan-limit-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-PLAN-LIMIT", progress: [], fallback_at: iso(-20) }) },
   "r04-queued": { local: runLocal({ state: "queued", progress: [] }) },
   "r03-offline-at-assign": { local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-8) }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
   "waits-default-not-ready": {
@@ -203,6 +205,7 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
     run: { status: "running", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" },
   },
   "held-files": { local: runLocal({ state: "held_files", progress: progress(5, null, 2), gate: [{ code: "out_of_scope", path: "web/src/theme.css", message: "The plan didn't name this file." }] }) },
+  "held-files-three": { local: runLocal({ state: "held_files", progress: progress(5, null, 2), gate: ["web/src/theme.css", "web/src/checkout/summary/price-lines-with-discounts-and-taxes.tsx", "web/package.json"].map((path) => ({ code: "out_of_scope", path, message: "The plan didn't name this file." })) }) },
   "refused": { local: runLocal({ state: "refused", progress: progress(5, null, 2), gate: [{ code: "refused_path", path: ".github/workflows/ci.yml", message: "It edits .github/workflows/ci.yml, which runs can't change." }] }) },
   "r25-finished": { local: runLocal({ state: "pushed", progress: progress(5, null, 9), trust: "verified_on_coderhelm" }), run: { status: "completed", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
   "taken-over": { local: runLocal({ state: "taken_over", progress: progress(2, null, 3) }), run: { status: "needs_input", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
@@ -216,6 +219,8 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "claude-back-asked": withDana({ step: "open", back_asked: true }),
   "claude-sending": withDana({ step: "sending" }),
   "claude-locked": withDana({ step: "not_opened", why: "locked" }),
+  "claude-no-copy": withDana({ step: "not_opened", why: "failed", failed: "ACME-412 is yours, but its copy couldn't be made. GitHub didn't accept that computer's git sign-in for acme/web. Sign in to GitHub on that computer, then open Claude again.", no_copy: true }),
+  "claude-no-copy-kept-work": withDana({ step: "not_opened", why: "failed", failed: "GitHub can't be reached from there now. Check that computer's internet connection, then open Claude again.", give_back: "not", no_push: { code: "kept_work", message: "You can't give it back from here: CoderHelm keeps work of this run that isn't on its branch yet. To get it, run coderhelm takeover with this ticket in a terminal on that machine. CoderHelm puts the work on the branch first, so your copy has it, and you can give it back from there. If that can't be done, it tells you when you give the run back." } }),
   "claude-turned-off": withDana({ step: "not_opened", why: "turned_off" }),
   "claude-back-asleep": { ...withDana({ step: "back_pressed", can_open: false, cant_open: "offline" }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
   "claude-cant-give-back": withDana({ step: "kept", give_back: "not", no_push: { code: "several_repositories", message: "This run changes several repositories, and CoderHelm can only take back a run in one." } }),
@@ -487,6 +492,8 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       return json(route, { run_id: "run_412", machine: "Dana's MacBook" });
     }
     if (/^\/api\/runs\/[^/]+\/local\/giveback$/.test(p) && method === "POST") {
+      const claude = (db.local as { claude?: { no_copy?: boolean } } | null)?.claude;
+      if (claude?.no_copy) return json(route, { message: "Nothing changed in the copy; CoderHelm goes on from the run's branch.", waiting_for: "" });
       return json(route, { message: "Dana's MacBook answers when it's next online. If no code changed in this round, the run goes on. If something did, your work stays there and you get the commands to push it.", waiting_for: "Dana's MacBook" });
     }
     if (/^\/api\/runs\/[^/]+\/local\/plan-on$/.test(p) && method === "POST") {
@@ -510,9 +517,9 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
 }
 
 /** Opens a run state by its mockup name. */
-export async function openRunState(page: Page, name: string): Promise<LocalDb> {
+export async function openRunState(page: Page, name: string, run: Parameters<typeof runDetail>[0] = {}): Promise<LocalDb> {
   const s = RUN_STATES[name];
-  const db = await mockLocal(page, { local: s.local, run: runDetail(s.run ?? {}), me: me(s.me ?? {}) });
+  const db = await mockLocal(page, { local: s.local, run: runDetail({ ...s.run, ...run }), me: me(s.me ?? {}) });
   await page.goto("/runs/detail?id=run_412");
   return db;
 }

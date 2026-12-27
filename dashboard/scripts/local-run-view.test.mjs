@@ -200,6 +200,28 @@ test("contract states map to the page's states", () => {
   }
 });
 
+test("an interrupted run whose work was sent offers the cloud first, and says that a start begins again", () => {
+  const seen = (extra) => localRunView(detailFrom(local({ state: "awaiting_start", ...extra }), FACTS, ME, NOW), clock).outcome;
+  const kept = seen({ work_sent: true, end_code: "R-INTERRUPTED" });
+  assert.equal(kept.headline, "ACME-412 was interrupted on your Mac");
+  assert.doesNotMatch(kept.why, /No answer by/);
+  assert.deepEqual(kept.actions.map((a) => [a.id, !!a.primary]), [["cloud", true], ["start", false]]);
+  assert.match(kept.why, /goes on from that work/);
+  assert.match(kept.why, /begins this round again, without it/);
+  assert.match(kept.actions[1].label, /^Begin again on my /);
+  assert.deepEqual(kept.extras, []);
+  // It stopped at the plan's limit: nobody interrupted it, and the cloud has a time.
+  const limit = seen({ work_sent: true, end_code: "R-PLAN-LIMIT", fallback_at: at("15:40") });
+  assert.equal(limit.headline, "Start ACME-412 on your Mac?");
+  assert.match(limit.why, /goes on from that work/);
+  assert.match(limit.why, /No answer by 15:40/);
+  assert.deepEqual(limit.actions.map((a) => a.id), ["cloud", "start"]);
+  // A teammate reads whom it waits for.
+  assert.equal(seen({ work_sent: true, can_choose_local: false }).who, "Waiting for Dana");
+  // Nothing was sent: Start stays first.
+  assert.equal(seen({}).actions[0].id, "start");
+});
+
 test("a repo kept off laptops, and a person with no machine", () => {
   assert.equal(detailFrom(local({ executor: "cloud", route_reason: "policy_denied", state: "moved_to_cloud" }), FACTS, ME, NOW).state, "repo_not_allowed");
   assert.equal(detailFrom(local({ executor: "cloud", route_reason: "no_runner", machine_name: "" }), FACTS, { ...ME, machines: [] }, NOW).state, "not_set_up");
@@ -534,11 +556,60 @@ test("why it can't go back is said in the server's words, and Try again only whe
   assert.match(o("no_branch", "").why, /^CoderHelm can\'t take this run\'s work back yet\. Push it yourself/);
 });
 
+test("why Claude couldn't open is said in the machine's words, and giving back only when the server takes it", () => {
+  const NO_CODE = "That computer couldn't get the code of this run.";
+  const failed = `${NO_CODE} Give it back, and CoderHelm goes on with it.`;
+  const o = (over) => seen("taken_over", here({ step: "not_opened", why: "failed", failed, ...over }));
+  const ids = (v) => v.actions.map((a) => a.id);
+  assert.ok(o({}).why.endsWith(failed), o({}).why);
+  assert.deepEqual(ids(o({})), ["open_claude", "give_back"]);
+  // Refused: neither the button nor the sentence sends them there, and the server's reason is beside it.
+  const no = o({ give_back: "not", no_push: { code: "kept_work", message: "Words from the server." } });
+  assert.ok(no.why.endsWith(NO_CODE), no.why);
+  assert.deepEqual(ids(no), ["open_claude"]);
+  assert.deepEqual(no.extras.filter((e) => e.kind === "note"), [{ kind: "note", text: "Words from the server." }]);
+  for (const why of ["locked", "turned_off", "no_windows", "late", "failed"]) {
+    const v = o({ why, failed: "", give_back: "not", no_push: { code: "kept_work", message: "Words from the server." } });
+    assert.ok(!ids(v).includes("give_back"), why);
+    assert.equal(v.extras.filter((e) => e.text === "Words from the server.").length, 1, why);
+  }
+  // Another reason stays whole.
+  assert.ok(o({ failed: "GitHub can't be reached from there now.", no_push: { code: "kept_work", message: "" } }).why.endsWith("GitHub can't be reached from there now."));
+});
+
+test("a moment's reason not to take a run back offers a new look, also when Claude couldn't open", () => {
+  const o = (over) => seen("taken_over", here({ step: "not_opened", why: "failed", failed: "GitHub can't be reached from there now.", give_back: "not", ...over })).actions.map((a) => a.id);
+  for (const code of ["updating", "unknown"]) assert.deepEqual(o({ no_push: { code, message: "Try again in a few minutes." } }), ["open_claude", "look_again"], code);
+  assert.deepEqual(o({ no_push: { code: "kept_work", message: "Kept." } }), ["open_claude"]);
+});
+
+test("one file outside the plan is an it, and a run that went on after the choice never says that the machine was asleep", () => {
+  const held = (n) => ({ held: Array.from({ length: n }, (_, i) => ({ path: `web/f${i}.css`, message: "Not in the plan." })) });
+  assert.match(localRunView(base("held_files", held(1)), clock).outcome.why, /^Keep it and .* or drop it and/);
+  assert.match(localRunView(base("held_files", held(2)), clock).outcome.why, /^Keep them and .* or drop them and/);
+  const gate = [{ code: "out_of_scope", path: "web/f.css", message: "Not in the plan." }];
+  const moved = (route_reason) => localRunView(detailFrom(local({ executor: "cloud", state: "moved_to_cloud", route_reason, gate, progress: [{ seq: 1, at: at("15:20"), kind: "plan_task", task_id: "1", status: "done" }] }), FACTS, ME, NOW), clock);
+  const v = moved("runner_not_ready");
+  assert.match(v.outcome.why, /after the choice about the files/);
+  assert.doesNotMatch(JSON.stringify(v), /asleep|slept|stopped reporting/);
+  // Files of an earlier round explain nothing when the machine went quiet later.
+  assert.match(moved("assignee_offline_waited").outcome.why, /stopped reporting/);
+});
+
+test("work is said to be safe on a machine only while it may have some", () => {
+  const o = (over) => seen("taken_over", here(over)).why;
+  const offline = { can_open: false, cant_open: "offline" };
+  for (const over of [{ step: "no_answer" }, { step: "no_answer", ...offline }, { step: "not_opened", why: "failed", ...offline }]) {
+    assert.match(o(over), /Anything you changed there is/, JSON.stringify(over));
+    for (const none of [{ no_copy: true }, { failed: "There is no copy of this run on that computer." }]) assert.doesNotMatch(o({ ...over, ...none }), /[Yy]our work|you changed/, JSON.stringify({ ...over, ...none }));
+  }
+});
+
 test("Give it back always ends: asked, sending, or no answer, and only trouble is amber", () => {
   const o = (over) => seen("taken_over", here(over));
   assert.deepEqual([o({ step: "back_pressed" }).tone, o({ step: "back_pressed" }).actions.length], ["live", 0]);
-  assert.match(o({ step: "no_answer" }).why, /didn't answer.*Your work is still there/);
-  assert.deepEqual(o({ step: "no_answer" }).actions.map((a) => a.id), ["give_back"]);
+  assert.match(o({ step: "no_answer" }).why, /didn't answer.*Anything you changed there is still there/);
+  assert.deepEqual(o({ step: "no_answer" }).actions.map((a) => a.id), ["open_claude", "give_back"]);
   // Asleep since the press: that is the answer it owes, not "go on later".
   // Pressed for a Mac that sleeps: it does it when it's back, so nothing to press again.
   for (const s of ["no_answer", "back_pressed"]) {
