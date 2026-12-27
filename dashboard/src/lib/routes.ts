@@ -29,7 +29,7 @@ export interface RouteInfo {
 export const ROUTES: Record<string, RouteInfo> = {
   "/": { label: "Runs", description: "Every run CoderHelm is working on or has finished: tickets and issues turned into pull requests, with their status." },
   "/foryou": { label: "For you", description: "Your own page: what needs you now, your sprint, what CoderHelm is doing for you and your pull requests waiting on others. Only you can see it." },
-  "/foryou/answer": { label: "Answer", parent: "/foryou", detail: true, tab: "Answer CoderHelm", description: "Answer a question CoderHelm asked, on one screen, and let its run carry on." },
+  "/foryou/answer": { label: "Answer", parent: "/foryou", detail: true, tab: "Answer CoderHelm", description: "Answer a question CoderHelm asked, on one screen, and a new run starts with your answer." },
   "/foryou/pr": { label: "Pull request", parent: "/foryou", detail: true, tab: "Approve or merge", description: "One pull request to approve or merge: what it does, its checks and CoderHelm's review first, then the diff." },
   "/machine": { label: "Your machine", description: "Run tickets given to CoderHelm in your own Claude Code, on your own machine: set it up, then see what runs there, its queue and its repos." },
   "/machine/settings": { label: "Machine settings", parent: "/machine", detail: true, description: "What your machine runs: your tickets, its repos, what happens when it's off, and the commands you allow." },

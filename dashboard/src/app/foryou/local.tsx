@@ -88,7 +88,9 @@ export function LocalRunsBlock({ me, runs, onChanged }: { me: Me | null; runs: L
       {runs.running.length > 0 && (
         <section aria-labelledby="fy-local-running">
           <SectionHeading id="fy-local-running" count={runs.running.length}><span className="min-w-0 break-words">Running on your {name}</span></SectionHeading>
-          <p className="mt-1 text-xs text-fg-muted">Nothing to do here. It asks above when it needs you.</p>
+          <p className="mt-1 text-xs text-fg-muted">
+            {runs.running.some((r) => r.awaiting_start) ? "Something here waits for your choice." : "Nothing to do here. It asks above when it needs you."}
+          </p>
           <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {runs.running.map((r) => (
               <Row key={r.run_id} r={r} onChanged={onChanged} />
@@ -112,13 +114,25 @@ export function LocalRunsBlock({ me, runs, onChanged }: { me: Me | null; runs: L
 
 function Row({ r, elsewhere = false, onChanged }: { r: LocalForYouRun; elsewhere?: boolean; onChanged?: () => void }) {
   const { toast } = useToast();
+  const toCloud = () =>
+    localApi.where(r.run_id, "cloud").then(() => {
+      toast(`${r.ticket_key} runs in CoderHelm's cloud now`, "success");
+      onChanged?.();
+    }).catch(() => toast("Couldn't move it. Try again in a moment.", "error"));
   const waitingMin = r.fallback_at ? Math.max(0, Math.round((Date.parse(r.fallback_at) - Date.now()) / 60000)) : null;
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-hover" data-testid="fy-local-row">
       <Link href={runHref(r.run_id)} className={`min-w-0 flex-1 basis-60 rounded text-sm font-medium text-fg ${focusRing}`}>
         {r.title}
       </Link>
-      {r.awaiting_start ? (
+      {r.awaiting_start && r.work_sent ? (
+        <>
+          <span className="text-xs text-fg-muted">The cloud goes on from the work it sent; your machine begins again.</span>
+          <button type="button" className={buttonClass("primary", "sm")} data-testid="fy-local-cloud" aria-label={`Run it in the cloud: ${r.ticket_key}`} onClick={toCloud}>
+            Run it in the cloud
+          </button>
+        </>
+      ) : r.awaiting_start ? (
         <>
           <span className="text-xs text-fg-muted">Waits for your yes · or run <code className="font-mono">coderhelm start {r.ticket_key}</code></span>
           <button
@@ -142,12 +156,8 @@ function Row({ r, elsewhere = false, onChanged }: { r: LocalForYouRun; elsewhere
           <button
             type="button"
             className={buttonClass("secondary", "sm")}
-            onClick={() =>
-              localApi.where(r.run_id, "cloud").then(() => {
-                toast(`${r.ticket_key} runs in CoderHelm's cloud now`, "success");
-                onChanged?.();
-              }).catch(() => toast("Couldn't move it. Try again in a moment.", "error"))
-            }
+            aria-label={`Run in cloud now: ${r.ticket_key}`}
+            onClick={toCloud}
           >
             Run in cloud now
           </button>

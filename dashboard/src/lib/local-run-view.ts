@@ -127,6 +127,8 @@ export interface LocalRunDetail {
   updated_at?: string;
   /** When the cloud takes over if nothing changes. */
   cloud_at?: string | null;
+  /** The work its machine sent before the round stopped is with CoderHelm: only the cloud goes on from it. */
+  work_sent?: boolean;
   /** Minutes waited so far, against fallback_minutes. */
   waited_minutes?: number;
   /** Last heard from the machine. */
@@ -591,6 +593,24 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
 
   switch (d.state) {
     case "awaiting_start":
+      if (d.work_sent) {
+        // The round can have stopped at the plan's limit too, and then the cloud takes it at a time.
+        const interrupted = d.end_code === "R-INTERRUPTED";
+        return {
+          ...base,
+          pill: { label: "Needs you", tone: "waiting" },
+          here: local,
+          outcome: {
+            tone: "waiting", headline: interrupted ? `${d.ticket} was interrupted on ${mac}` : mine ? `Start ${d.ticket} on ${mac}?` : `Waiting for ${who} to start it on ${their} ${short}`,
+            why: `CoderHelm has the work it sent before it stopped. In the cloud the run goes on from that work. ${mine ? `A start on your ${short}` : `A start on ${their} ${short}`} begins this round again, without it.${cloudAt ? ` No answer by ${cloudAt}, and it goes where ${mine ? "your" : `${who}'s`} offline choice says.` : ""}`,
+            who: `Waiting for ${mine ? "you" : who}`,
+            actions: [{ id: "cloud", label: "Run it in the cloud", primary: true, icon: "cloud" }, ...(mine ? [{ id: "start" as const, label: `Begin again on my ${short}`, icon: "laptop" as const }] : [])],
+            extras: [],
+          },
+          stages: [P(), C("wait", interrupted ? "Interrupted" : `Waits for ${mine ? "your" : `${who}'s`} yes`), R(), PR()],
+          progress: null,
+        };
+      }
       return {
         ...base,
         pill: { label: "Needs you", tone: "waiting" },
@@ -1744,6 +1764,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     updated_at: heard,
     heard_at: heard,
     cloud_at: l.fallback_at || null,
+    work_sent: l.work_sent || undefined,
     waited_minutes: waited,
     offline_since: mine?.last_seen,
     wait_reason: waitReason(mine ?? undefined),

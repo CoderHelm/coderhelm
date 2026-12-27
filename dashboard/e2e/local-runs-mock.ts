@@ -149,6 +149,8 @@ const withDana = (over: Record<string, unknown>) => ({
 export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: Record<string, unknown>; me?: Record<string, unknown> }> = {
   "r05-running": { local: runLocal() },
   "awaiting-start": { local: runLocal({ state: "awaiting_start", progress: [], fallback_at: iso(-2) }) },
+  "interrupted-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-INTERRUPTED", progress: [], fallback_at: undefined }) },
+  "plan-limit-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-PLAN-LIMIT", progress: [], fallback_at: iso(-20) }) },
   "r04-queued": { local: runLocal({ state: "queued", progress: [] }) },
   "r03-offline-at-assign": { local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-8) }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
   "waits-default-not-ready": {
@@ -514,9 +516,9 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
 }
 
 /** Opens a run state by its mockup name. */
-export async function openRunState(page: Page, name: string): Promise<LocalDb> {
+export async function openRunState(page: Page, name: string, run: Parameters<typeof runDetail>[0] = {}): Promise<LocalDb> {
   const s = RUN_STATES[name];
-  const db = await mockLocal(page, { local: s.local, run: runDetail(s.run ?? {}), me: me(s.me ?? {}) });
+  const db = await mockLocal(page, { local: s.local, run: runDetail({ ...s.run, ...run }), me: me(s.me ?? {}) });
   await page.goto("/runs/detail?id=run_412");
   return db;
 }

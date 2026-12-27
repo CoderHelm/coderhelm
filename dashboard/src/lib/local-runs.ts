@@ -549,6 +549,8 @@ export interface RunLocal {
   epoch: number;
   lease_until?: string;
   fallback_at?: string;
+  /** It waits to be started again, and CoderHelm has the work its machine sent: only the cloud goes on from it. */
+  work_sent?: boolean;
   resets_at?: string;
   /** How the last round ended on the machine: the runner's code (`R-CLAUDE-SIGNED-OUT`...). */
   end_code?: string;
@@ -766,6 +768,8 @@ export interface LocalForYouRun {
   fallback_at?: string;
   /** "Ask before each start" is on and this run waits for the person's yes. */
   awaiting_start?: boolean;
+  /** CoderHelm has the work its machine sent before: only the cloud goes on from it, and a start there begins again. */
+  work_sent?: boolean;
 }
 
 export interface LocalForYou {

@@ -1609,6 +1609,7 @@ function RunDetailInner({ runId }: { runId: string }) {
               return failed(e, title, "Couldn't do that just now. Try again in a moment.", about);
             }}
             onClose={() => setCloseOpen(true)}
+            hasPr={runPrs.length > 0 || !!run.pr_number}
             question={run.status === "needs_input" && !!run.questions?.length ? <RunQuestions run={run} canAnswer={canAct} limitTitle={limitTitle} onAnswered={() => { void fetchRun(); void reloadLocal(); }} /> : undefined}
           />
         ) : outcome}
