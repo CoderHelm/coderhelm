@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { claudeHere, iso, mockLocal, openRunState, runDetail, runLocal } from "./local-runs-mock";
+import { RUN_STATES, claudeHere, iso, mockLocal, openRunState, runDetail, runLocal } from "./local-runs-mock";
 
 // Taking a run over on your machine, and giving it back, from the run page.
 // Invented data only. With LOCAL_SHOTS_DIR set, it also takes the pictures
@@ -99,13 +99,49 @@ test("run page: a run that is still planning asks first, and leaving it takes no
   const button = page.getByTestId("local-actions").getByRole("button", { name: "Work on it in Claude Code" });
   const dialog = page.getByTestId("confirm-dialog");
   await button.click();
-  await expect(dialog).toContainText("you can't give code back yet");
+  await expect(dialog).toContainText("plans what is left on top of your work");
   await dialog.getByRole("button", { name: "Leave it planning" }).click();
   await expect(dialog).toHaveCount(0);
   expect(opened()).toBe(0);
   await button.click();
-  await dialog.getByRole("button", { name: "Take it over anyway" }).click();
+  await dialog.getByRole("button", { name: "Take it over" }).click();
   await expect.poll(opened).toBe(1);
+});
+
+test("run page: once the plan is written there is nothing to open, and a press that comes too late takes nothing", async ({ page }) => {
+  const db = await openRunState(page, "claude-planning");
+  db.openRefused = "CoderHelm is checking this run's work.";
+  await expect(page.getByTestId("local-headline")).toContainText("Planning on your Mac");
+  await page.getByTestId("local-actions").getByRole("button", { name: "Work on it in Claude Code" }).click();
+  db.local = { ...db.local, state: "checking" };
+  await page.getByTestId("confirm-dialog").getByRole("button", { name: "Take it over" }).click();
+  await expect(page.getByText("CoderHelm is checking this run's work.")).toBeVisible();
+  await expect(page.getByTestId("local-headline")).toContainText("CoderHelm checks the plan");
+  await expect(page.getByRole("button", { name: "Work on it in Claude Code" })).toHaveCount(0);
+});
+
+test("run page: a plan on a Mac that can't open Claude lists the command, and somebody else's lists none", async ({ page }) => {
+  const planning = RUN_STATES["claude-planning"];
+  const takeover = page.getByTestId("run-terminal-command").filter({ hasText: "coderhelm takeover ACME-412" });
+  for (const [claude, listed] of [[claudeHere({ planning: true, can_open: false, cant_open: "old_runner", give_back: "older" }), 1], [null, 0]] as const) {
+    await mockLocal(page, { local: { ...planning.local, claude }, run: runDetail(planning.run) });
+    await page.goto("/runs/detail?id=run_412");
+    await page.getByTestId("run-terminal").locator("summary").click();
+    await expect(page.getByTestId("run-terminal-command").first()).toBeVisible();
+    await expect(takeover).toHaveCount(listed);
+    await expect(page.getByRole("button", { name: "Work on it in Claude Code" })).toHaveCount(0);
+  }
+});
+
+test("run page: when changes can't go back, the question says so before anything is taken over", async ({ page }) => {
+  const db = await openRunState(page, "claude-planning-cant");
+  await page.getByTestId("local-actions").getByRole("button", { name: "Work on it in Claude Code" }).click();
+  const dialog = page.getByTestId("confirm-dialog");
+  await expect(dialog).toContainText("CoderHelm can only take back a run in one");
+  await expect(dialog).toContainText("What you change stays in your copy");
+  await expect(dialog).not.toContainText("plans what is left");
+  await dialog.getByRole("button", { name: "Leave it planning" }).click();
+  expect(db.calls.filter((c) => c.path === "/api/runs/run_412/local/open")).toHaveLength(0);
 });
 
 test("run page: a Mac with an older CoderHelm keeps the button it had", async ({ page }) => {

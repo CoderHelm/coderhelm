@@ -600,7 +600,7 @@ export interface ClaudeHere {
   /** Trying that again can help. */
   back_again?: boolean;
   give_back: "branch" | "older" | "not";
-  /** No plan yet: code written now can't go back, which is asked before the run is taken over. */
+  /** The plan isn't finished: the page asks before the run is taken over. */
   planning?: boolean;
   /** Why it can't go back, in the server's words; a code this page doesn't know has words too. */
   no_push?: { code: string; message: string } | null;

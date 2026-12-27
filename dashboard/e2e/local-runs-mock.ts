@@ -139,6 +139,15 @@ export function runDetail(over: Record<string, unknown> = {}) {
 /** "Work on it in Claude Code", as the server sends it for the run's own person. */
 export const claudeHere = (over: Record<string, unknown> = {}) => ({ machine: "Dana's MacBook", can_open: true, give_back: "branch", ...over });
 
+/** The run's Mac is still writing its plan, and Dana may take it over. */
+const stillPlanning = (over: Record<string, unknown> = {}) => ({
+  local: runLocal({
+    progress: [], rounds: [{ round: 0, kind: "plan", executor: "local", route_reason: "assignee_runner", state: "working", started_at: iso(3) }],
+    claude: claudeHere({ planning: true, give_back: "not", ...over }),
+  }),
+  run: { current_pass: "plan", plan_where: { on: "mac", reason: "mac_setting", reason_words: "Plan on this Mac too is on", machine: "Dana's MacBook", folder: "", choice: "", state: "running" } },
+});
+
 /** The run is with Dana, and her Mac says this about its copy. */
 const withDana = (over: Record<string, unknown>) => ({
   local: runLocal({ state: "taken_over", progress: progress(2, null, 3), claude: claudeHere(over) }),
@@ -210,7 +219,8 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "r25-finished": { local: runLocal({ state: "pushed", progress: progress(5, null, 9), trust: "verified_on_coderhelm" }), run: { status: "completed", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
   "taken-over": { local: runLocal({ state: "taken_over", progress: progress(2, null, 3) }), run: { status: "needs_input", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
   "claude-can-open": { local: runLocal({ claude: claudeHere() }) },
-  "claude-planning": { local: runLocal({ claude: claudeHere({ planning: true, give_back: "not" }) }) },
+  "claude-planning": stillPlanning(),
+  "claude-planning-cant": stillPlanning({ no_push: { code: "several_repositories", message: "This run changes several repositories, and CoderHelm can only take back a run in one." } }),
   "claude-old-runner": { local: runLocal({ claude: claudeHere({ can_open: false, cant_open: "old_runner", give_back: "older" }) }) },
   "claude-opening": withDana({ step: "opening" }),
   "claude-open": withDana({ step: "open" }),
