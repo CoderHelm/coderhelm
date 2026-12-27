@@ -13,7 +13,7 @@ const POPULAR: { label: string; text: string; href: string }[] = [
   { label: 'Self-hosting', text: 'Run CoderHelm in your own AWS account.', href: '/self-host/' },
   { label: 'Build a plugin', text: 'Add your own tools and pages.', href: '/plugins/' },
   { label: 'API', text: 'Every endpoint, with examples.', href: '/api/' },
-  { label: 'coderhelm.com', text: 'The product, pricing and sign in.', href: SITE.homeUrl },
+  { label: 'coderhelm.com', text: 'The product and sign in.', href: SITE.homeUrl },
 ];
 
 export default function NotFound() {
