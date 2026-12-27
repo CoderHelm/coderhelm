@@ -31,10 +31,15 @@ const CLOUD_WHY: Record<string, string> = {
   mac_stopped: "your Mac couldn't finish the plan",
 };
 
-/** The planning line's words, or null when there's nothing to say yet. */
-export function planWhereWords(p: RunPlanWhere | undefined, past = false, own?: string): string | null {
+/**
+ * The planning line's words, or null when there's nothing to say yet. `told`:
+ * the steps right below already say that a machine plans it ("where"), or
+ * that its plan is written ("all").
+ */
+export function planWhereWords(p: RunPlanWhere | undefined, past = false, own?: string, told?: "where" | "all"): string | null {
   if (!p || !p.on) return null;
   if (p.on === "mac") {
+    if (told && !past && p.state === "running") return told === "where" && p.folder ? `Plans in ${p.folder}` : null;
     const where = `${own || p.machine || "your Mac"}${p.folder ? ` in ${p.folder}` : ""}`;
     if (past) return `Planned on ${where}`;
     if (p.state === "waiting") return `Waiting for ${where} to plan`;
@@ -65,6 +70,7 @@ export function RunPlanLine({
   canMove,
   past = false,
   own,
+  told,
   onChanged,
 }: {
   runId: string;
@@ -77,12 +83,14 @@ export function RunPlanLine({
   past?: boolean;
   /** "your Mac", when the viewer's own machine plans it; else its name is said. */
   own?: string;
+  /** What the steps below already say of the planning. */
+  told?: "where" | "all";
   onChanged: () => void;
 }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<{ text: string; offer: boolean } | null>(null);
-  const words = planWhereWords(plan, past, own);
+  const words = planWhereWords(plan, past, own, told);
   const planned = models?.planned_with ? `Planned with ${shortModel(models.planned_with)}` : "";
   const coded = models?.coded_with ? `Coded with ${shortModel(models.coded_with)}` : "";
   const movable = canMove && planCanMove(plan, status);

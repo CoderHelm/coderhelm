@@ -113,11 +113,36 @@ test("run page: once the plan is written there is nothing to open, and a press t
   db.openRefused = "CoderHelm is checking this run's work.";
   await expect(page.getByTestId("local-headline")).toContainText("Planning on your Mac");
   await page.getByTestId("local-actions").getByRole("button", { name: "Work on it in Claude Code" }).click();
-  db.local = { ...db.local, state: "checking" };
+  // The plan was finished between the page's last look and the press.
+  db.afterRefusal = { ...db.local, state: "checking" };
   await page.getByTestId("confirm-dialog").getByRole("button", { name: "Take it over" }).click();
   await expect(page.getByText("CoderHelm is checking this run's work.")).toBeVisible();
   await expect(page.getByTestId("local-headline")).toContainText("CoderHelm checks the plan");
   await expect(page.getByRole("button", { name: "Work on it in Claude Code" })).toHaveCount(0);
+});
+
+test("run page: the question closes by itself when the planning is over", async ({ page }) => {
+  const dialog = page.getByTestId("confirm-dialog");
+  const button = page.getByTestId("local-actions").getByRole("button", { name: "Work on it in Claude Code" });
+  // It writes the code now; and the plan is written, which its record still says is being made.
+  const coding = { local: RUN_STATES["claude-can-open"].local, run: runDetail(), headline: "Running on your Mac" };
+  const checked = { local: { ...RUN_STATES["claude-planning"].local, state: "checking" }, run: null, headline: "CoderHelm checks the plan" };
+  for (const over of [coding, checked]) {
+    const db = await openRunState(page, "claude-planning");
+    await button.click();
+    await expect(dialog).toBeVisible();
+    db.local = over.local;
+    if (over.run) db.run = over.run;
+    await expect(dialog).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.getByTestId("local-headline")).toContainText(over.headline);
+    expect(db.calls.filter((c) => c.path === "/api/runs/run_412/local/open")).toHaveLength(0);
+  }
+});
+
+test("run page: where it plans is said once", async ({ page }) => {
+  await openRunState(page, "claude-planning");
+  await expect(page.getByTestId("local-headline")).toContainText("Planning on your Mac");
+  await expect(page.getByText("Planning on your Mac")).toHaveCount(1);
 });
 
 test("run page: a plan on a Mac that can't open Claude lists the command, and somebody else's lists none", async ({ page }) => {
@@ -516,20 +541,24 @@ test("run page: closing a run that's with you says what happens to your work", a
 });
 
 test("run page: why it can't go back is the server's sentence, as text, and Try again reads it anew", async ({ page }) => {
-  // The page's looks at the run: one request each.
-  const looks = { started: 0, answered: 0 };
-  const isLook = (r: { url(): string }) => new URL(r.url()).pathname === "/api/runs/run_412/local";
-  page.on("request", (r) => { if (isLook(r)) looks.started++; });
-  page.on("requestfinished", (r) => { if (isLook(r)) looks.answered++; });
   await page.clock.install();
   const db = await openRunState(page, "claude-updating");
   await expect(page.getByTestId("local-outcome")).toContainText("CoderHelm is being updated");
-  // The page also looks by itself every few seconds. Stopping its clock starts one last look; once that is
-  // answered, only the button looks.
-  const before = looks.started;
+  // The page looks by itself every few seconds, until its clock stops. A look answered before the press still
+  // says what it said, so the button is there to press.
   await page.clock.pauseAt(new Date(Date.now() + 60_000));
-  await expect.poll(() => looks.started > before && looks.answered === looks.started).toBe(true);
-  db.local = { ...(db.local as object), claude: claudeHere({ step: "kept" }) };
+  await page.evaluate(() => {
+    const pressed = (e: Event) => { if ((e.target as Element).closest("button")?.textContent?.includes("Try again")) document.body.dataset.pressed = "yes"; };
+    document.addEventListener("click", pressed, true);
+  });
+  let changed = false;
+  await page.route((url) => url.pathname === "/api/runs/run_412/local", async (route) => {
+    if (!changed && (await page.evaluate(() => document.body.dataset.pressed === "yes"))) {
+      changed = true;
+      db.local = { ...(db.local as object), claude: claudeHere({ step: "kept" }) };
+    }
+    await route.fallback();
+  });
   await page.getByTestId("local-actions").getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Open Claude", "Give it back"]);
   await page.clock.resume();

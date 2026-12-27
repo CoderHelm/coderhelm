@@ -35,7 +35,7 @@ import { WorkUsedLine } from "@/components/work-used";
 import { useJiraSite } from "@/lib/use-jira-site";
 import { HelpLink } from "@/components/support";
 import { Tabs } from "@/components/tabs";
-import { localRunView, machineInText, type LocalRunState, type RunFacts } from "@/lib/local-run-view";
+import { localRunView, machineInText, writesPlan, type LocalRunState, type RunFacts } from "@/lib/local-run-view";
 import { RunTerminal } from "@/components/local/run-terminal";
 import { LocalOutcome, LocalOverview, LocalStatus, LocalTimeline, TeamWorkLine, useLocalRun } from "./local-run";
 import { RunPlanLine } from "./run-plan";
@@ -1587,6 +1587,7 @@ function RunDetailInner({ runId }: { runId: string }) {
         plan={planFieldsOf(run).plan_where}
         models={planFieldsOf(run).models}
         own={localRun?.viewer_is_assignee ? machineInText(localRun) : undefined}
+        told={localDetail?.state === "planning_here" ? (writesPlan(localDetail) ? "where" : "all") : undefined}
         past={!["running", "pending", "queued"].includes(run.status) || (!!run.current_pass && !/^(?:triage|plan)/.test(run.current_pass))}
         canMove={canAct && !!localMe?.machines.length && (localDetail ? localDetail.viewer_is_assignee : true)}
         onChanged={() => { void fetchRun(); void reloadLocal(); }}

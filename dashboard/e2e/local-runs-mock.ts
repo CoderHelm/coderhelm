@@ -282,6 +282,8 @@ export interface LocalDb {
   planOn?: { status: number; body: Record<string, unknown> };
   /** Why Claude can't open on the machine now, in the server's words. */
   openRefused?: string;
+  /** The run as the page reads it after that refusal. */
+  afterRefusal?: Record<string, unknown>;
   /** "Open settings on my Mac": its answer, each status read in turn (the last repeats), and the health rows once it opened. */
   openSettings?: { answer?: Record<string, unknown>; statuses?: Record<string, unknown>[]; healthAfter?: Record<string, unknown>[] };
   /** The bell's lines and whether local runs are on; unset: the server has no inbox. */
@@ -496,7 +498,10 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       return json(route, { message: "Dana Ortiz took over.", copy_on: "Dana's MacBook", branch: "coderhelm/ACME-412-save-cart", was_writing: true });
     }
     if (/^\/api\/runs\/[^/]+\/local\/open$/.test(p) && method === "POST") {
-      if (db.openRefused) return json(route, { code: "invalid", message: db.openRefused }, 409);
+      if (db.openRefused) {
+        if (db.afterRefusal) db.local = db.afterRefusal;
+        return json(route, { code: "invalid", message: db.openRefused }, 409);
+      }
       db.local = { ...(db.local as object), state: "taken_over", claude: claudeHere({ step: "opening" }) };
       return json(route, { run_id: "run_412", machine: "Dana's MacBook" });
     }

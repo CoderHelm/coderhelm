@@ -40,7 +40,7 @@ export function useLocalRun(runId: string, facts: RunFacts | null, active: boole
   const [team, setTeam] = useState<{ line: string; why: string | null } | null>(null);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [me, setMe] = useState<Me | null>(null);
-  const key = facts ? `${facts.status}|${facts.tasks.length}|${facts.pr?.number ?? ""}` : "";
+  const key = facts ? `${facts.status}|${facts.tasks.length}|${facts.pr?.number ?? ""}|${facts.current_pass ?? ""}|${facts.plan_where?.on ?? ""}|${facts.plan_where?.state ?? ""}` : "";
 
   const load = useCallback(async () => {
     if (!facts || !runId) return;
@@ -254,6 +254,15 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
   const { confirm } = useConfirm();
   const [busy, setBusy] = useState(false);
   const { d } = ctx;
+  // Asked while the run is planning. The question closes when that is over, or this button is gone.
+  const asksFirst = a.id === "open_claude" && d.state !== "taken_over" && !!d.claude_here?.planning;
+  const planning = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!asksFirst) return;
+    const over = new AbortController();
+    planning.current = over;
+    return () => over.abort();
+  }, [asksFirst]);
   const cls = `${buttonClass(a.primary ? "primary" : "secondary", "md")} gap-2`;
   const icon = a.icon === "pause" ? <PauseIcon /> : a.icon === "cloud" ? <CloudIcon /> : a.icon === "laptop" ? <LaptopIcon /> : null;
   const inner = (
@@ -308,8 +317,8 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
         ctx.onClose();
       } else if (a.id === "open_claude") {
         // Asked before anything is taken over: the plan comes after their work.
-        if (d.state !== "taken_over" && d.claude_here?.planning) {
-          const cant = d.claude_here.no_push?.message;
+        if (asksFirst) {
+          const cant = d.claude_here?.no_push?.message;
           const yes = await confirm({
             title: `Take ${d.ticket} over while it's still planning?`,
             message: cant
@@ -317,6 +326,7 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
               : "CoderHelm hasn't finished the plan. You can start on it with Claude. When you give it back, CoderHelm plans what is left on top of your work. If you change nothing, the planning goes on.",
             confirmLabel: "Take it over",
             cancelLabel: "Leave it planning",
+            until: planning.current?.signal,
           });
           if (yes !== "primary") return;
         }
