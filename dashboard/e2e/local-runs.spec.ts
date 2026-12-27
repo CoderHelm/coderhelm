@@ -422,10 +422,11 @@ test("run page: a question from a local run is answered right under the banner",
   const db = await openRunState(page, "r07-needs-answer");
   const q = page.getByTestId("local-question");
   await expect(q).toContainText("When a shopper restores a saved cart, which prices should it use?");
-  await expect(q).toContainText("Your answer starts the ticket again in a new run. The new run doesn’t have what this one wrote on your Mac.");
+  await expect(q).toContainText("Answer here and a new run starts with your answer.");
+  await expect(q).toContainText("The new run doesn’t have what this one wrote on your Mac.");
   await expect(q.getByTestId("run-question-default")).toContainText("it goes with: Today's prices");
   await q.getByRole("button", { name: "The prices when it was saved" }).click();
-  await q.getByRole("button", { name: "Send answer and continue" }).click();
+  await q.getByRole("button", { name: "Send answer" }).click();
   await expect.poll(() => db.calls.find((c) => c.method === "POST" && c.path === "/api/runs/run_412/answer")?.body).toEqual({ answers: [{ question_id: "q1", answer: "The prices when it was saved" }] });
 });
 

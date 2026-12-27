@@ -172,7 +172,7 @@ test.describe("a run waiting on an answer", () => {
     const db = await mockApi(page);
     await page.goto("/runs/detail?id=01RUNQ");
     const card = page.getByTestId("run-outcome");
-    const send = card.getByRole("button", { name: "Send answers and continue" });
+    const send = card.getByRole("button", { name: "Send answers" });
 
     await send.click();
     await expect(card.getByRole("alert")).toHaveText("Write an answer to at least one question.");
@@ -193,7 +193,7 @@ test.describe("a run waiting on an answer", () => {
         { question_id: "q2", answer: "120 per minute" },
       ],
     });
-    await expect(page.getByText("Sent. Your answer is on the Jira ticket and CoderHelm is continuing.")).toBeVisible();
+    await expect(page.getByText("Sent. Your answer is on the Jira ticket, and a new run starts with it.")).toBeVisible();
 
     // The page reads the run again: answered, with where the work went on.
     await expect(card).toContainText("Answered. CoderHelm is continuing in a new run.");
@@ -215,7 +215,7 @@ test.describe("a run waiting on an answer", () => {
     await page.goto("/runs/detail?id=01RUNQ");
     const card = page.getByTestId("run-outcome");
     await expect(card).toContainText("It stopped to ask one question.");
-    await card.getByRole("button", { name: "Send answer and continue" }).click();
+    await card.getByRole("button", { name: "Send answer" }).click();
     await expect(card.getByRole("alert")).toHaveText("Write your answer first.");
     await card.getByRole("textbox", { name: "Your answer" }).fill("90");
     await card.getByRole("textbox", { name: "Your answer" }).press("ControlOrMeta+Enter");
@@ -228,7 +228,7 @@ test.describe("a run waiting on an answer", () => {
     await page.goto("/runs/detail?id=01RUNQ");
     const card = page.getByTestId("run-outcome");
     await card.getByRole("textbox", { name: "Your answer to question 2" }).fill("120");
-    await card.getByRole("button", { name: "Send answers and continue" }).click();
+    await card.getByRole("button", { name: "Send answers" }).click();
     await expect(page.getByText(/This run moved on while you were writing/)).toBeVisible();
     // Read again: it is no longer waiting, so the form is gone.
     await expect(card.getByTestId("run-questions")).toHaveCount(0);
@@ -258,7 +258,7 @@ test.describe("a run waiting on an answer", () => {
       await page.evaluate(() => window.scrollTo(0, 0));
       await shot(page, `run-open-pr-choice-${name}`);
     }
-    await card.getByRole("button", { name: "Send answer and continue" }).click();
+    await card.getByRole("button", { name: "Send answer" }).click();
     await expect.poll(() => db.answerBodies.length).toBe(1);
     expect(db.answerBodies[0]).toEqual({ answers: [{ question_id: "q1", answer: "Open my own" }] });
   });
@@ -333,7 +333,7 @@ for (const [name, width, height] of [
     await shot(page, `run-questions-${name}`);
 
     await card.getByRole("textbox", { name: "Your answer to question 2" }).fill("120 per minute");
-    await card.getByRole("button", { name: "Send answers and continue" }).click();
+    await card.getByRole("button", { name: "Send answers" }).click();
     await expect(card.getByTestId("run-answered")).toBeVisible();
     await noSideScroll(page);
     // The page as it settles: from the top, after the toast has gone.
