@@ -422,6 +422,12 @@ test("run page: a round whose sent work clashes begins again only after a yes", 
   await expect.poll(() => starts().length).toBe(1);
 });
 
+test("run page: work that couldn't be fetched is tried again, sent to the cloud or left", async ({ page }) => {
+  await openRunState(page, "work-not-fetched");
+  await expect(page.getByTestId("local-headline")).toHaveText("Your Mac couldn't fetch the earlier work of ACME-412");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Continue on my Mac", "Run it in the cloud", "Begin again"]);
+});
+
 test("run page: an interrupted run goes on where it is started", async ({ page }) => {
   const db = await openRunState(page, "interrupted-goes-on");
   await expect(page.getByTestId("local-outcome")).toContainText("goes on from what it sent");

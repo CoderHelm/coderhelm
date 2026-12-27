@@ -161,6 +161,7 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "interrupted-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-INTERRUPTED", progress: [], fallback_at: undefined }) },
   "clashes-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-SENT-CLASHES", stays_because: "its runs stay on the machine", progress: [], fallback_at: undefined }) },
   "interrupted-goes-on": { local: runLocal({ state: "awaiting_start", end_code: "R-INTERRUPTED", progress: [], fallback_at: undefined }) },
+  "work-not-fetched": { local: runLocal({ state: "awaiting_start", end_code: "R-SENT-NOT-GOT", stays_because: "its runs stay on the machine", progress: [], fallback_at: undefined }) },
   "plan-limit-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-PLAN-LIMIT", progress: [], fallback_at: iso(-20) }) },
   "r04-queued": { local: runLocal({ state: "queued", progress: [] }) },
   "r03-offline-at-assign": { local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-8) }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },

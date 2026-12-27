@@ -632,7 +632,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
             tone: "waiting", headline: interrupted ? `${d.ticket} was interrupted on ${mac}` : `${Mac} couldn't fetch the earlier work of ${d.ticket}`,
             why: `${d.stays_because ? `It didn't move to the cloud by itself, because ${d.stays_because}. ` : ""}Started again on ${mine ? `your ${short}` : `${their} ${short}`} or in the cloud, it goes on from what it sent before it stopped. The cloud uses your team's tokens.`,
             who: `Waiting for ${mine ? "you" : who}`,
-            actions: [...(mine ? [{ id: "start" as const, label: `Continue on my ${short}`, primary: true, icon: "laptop" as const }] : []), { id: "cloud", label: "Run it in the cloud", icon: "cloud" }],
+            actions: [...(mine ? [{ id: "start" as const, label: `Continue on my ${short}`, primary: true, icon: "laptop" as const }] : []), { id: "cloud", label: "Run it in the cloud", icon: "cloud" }, ...(mine && !interrupted ? [{ id: "begin_again" as const, label: "Begin again" }] : [])],
             extras: [],
           },
           stages: [P(), C("wait", interrupted ? "Interrupted" : `Waits for ${mine ? "your" : `${who}'s`} yes`), R(), PR()],
