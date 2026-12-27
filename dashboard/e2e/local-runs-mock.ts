@@ -149,7 +149,8 @@ const withDana = (over: Record<string, unknown>) => ({
 export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: Record<string, unknown>; me?: Record<string, unknown> }> = {
   "r05-running": { local: runLocal() },
   "awaiting-start": { local: runLocal({ state: "awaiting_start", progress: [], fallback_at: iso(-2) }) },
-  "interrupted-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, progress: [], fallback_at: undefined }) },
+  "interrupted-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-INTERRUPTED", progress: [], fallback_at: undefined }) },
+  "plan-limit-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-PLAN-LIMIT", progress: [], fallback_at: iso(-20) }) },
   "r04-queued": { local: runLocal({ state: "queued", progress: [] }) },
   "r03-offline-at-assign": { local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-8) }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
   "waits-default-not-ready": {

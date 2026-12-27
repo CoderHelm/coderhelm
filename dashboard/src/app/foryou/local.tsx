@@ -88,7 +88,9 @@ export function LocalRunsBlock({ me, runs, onChanged }: { me: Me | null; runs: L
       {runs.running.length > 0 && (
         <section aria-labelledby="fy-local-running">
           <SectionHeading id="fy-local-running" count={runs.running.length}><span className="min-w-0 break-words">Running on your {name}</span></SectionHeading>
-          <p className="mt-1 text-xs text-fg-muted">Nothing to do here. It asks above when it needs you.</p>
+          <p className="mt-1 text-xs text-fg-muted">
+            {runs.running.some((r) => r.awaiting_start) ? "Something here waits for your choice." : "Nothing to do here. It asks above when it needs you."}
+          </p>
           <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {runs.running.map((r) => (
               <Row key={r.run_id} r={r} onChanged={onChanged} />
@@ -125,8 +127,8 @@ function Row({ r, elsewhere = false, onChanged }: { r: LocalForYouRun; elsewhere
       </Link>
       {r.awaiting_start && r.work_sent ? (
         <>
-          <span className="text-xs text-fg-muted">Interrupted. In the cloud it goes on from the work it sent; a start on your machine begins again.</span>
-          <button type="button" className={buttonClass("primary", "sm")} data-testid="fy-local-cloud" onClick={toCloud}>
+          <span className="text-xs text-fg-muted">The cloud goes on from the work it sent; your machine begins again.</span>
+          <button type="button" className={buttonClass("primary", "sm")} data-testid="fy-local-cloud" aria-label={`Run it in the cloud: ${r.ticket_key}`} onClick={toCloud}>
             Run it in the cloud
           </button>
         </>
@@ -154,6 +156,7 @@ function Row({ r, elsewhere = false, onChanged }: { r: LocalForYouRun; elsewhere
           <button
             type="button"
             className={buttonClass("secondary", "sm")}
+            aria-label={`Run in cloud now: ${r.ticket_key}`}
             onClick={toCloud}
           >
             Run in cloud now

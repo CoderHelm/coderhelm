@@ -127,7 +127,7 @@ export interface LocalRunDetail {
   updated_at?: string;
   /** When the cloud takes over if nothing changes. */
   cloud_at?: string | null;
-  /** The work its machine sent before it was interrupted is with CoderHelm: only the cloud goes on from it. */
+  /** The work its machine sent before the round stopped is with CoderHelm: only the cloud goes on from it. */
   work_sent?: boolean;
   /** Minutes waited so far, against fallback_minutes. */
   waited_minutes?: number;
@@ -594,18 +594,20 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
   switch (d.state) {
     case "awaiting_start":
       if (d.work_sent) {
+        // The round can have stopped at the plan's limit too, and then the cloud takes it at a time.
+        const interrupted = d.end_code === "R-INTERRUPTED";
         return {
           ...base,
           pill: { label: "Needs you", tone: "waiting" },
           here: local,
           outcome: {
-            tone: "waiting", headline: `${d.ticket} was interrupted on ${mac}`,
-            why: `CoderHelm has the work it sent before it stopped. In the cloud the run goes on from that work. ${mine ? `A start on your ${short}` : `A start on ${their} ${short}`} begins this round again, without it.`,
-            who: mine ? "Waiting for you" : nothing,
+            tone: "waiting", headline: interrupted ? `${d.ticket} was interrupted on ${mac}` : mine ? `Start ${d.ticket} on ${mac}?` : `Waiting for ${who} to start it on ${their} ${short}`,
+            why: `CoderHelm has the work it sent before it stopped. In the cloud the run goes on from that work. ${mine ? `A start on your ${short}` : `A start on ${their} ${short}`} begins this round again, without it.${cloudAt ? ` No answer by ${cloudAt}, and it goes where ${mine ? "your" : `${who}'s`} offline choice says.` : ""}`,
+            who: `Waiting for ${mine ? "you" : who}`,
             actions: [{ id: "cloud", label: "Run it in the cloud", primary: true, icon: "cloud" }, ...(mine ? [{ id: "start" as const, label: `Begin again on my ${short}`, icon: "laptop" as const }] : [])],
             extras: [],
           },
-          stages: [P(), C("wait", "Interrupted"), R(), PR()],
+          stages: [P(), C("wait", interrupted ? "Interrupted" : `Waits for ${mine ? "your" : `${who}'s`} yes`), R(), PR()],
           progress: null,
         };
       }

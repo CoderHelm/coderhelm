@@ -202,12 +202,22 @@ test("contract states map to the page's states", () => {
 
 test("an interrupted run whose work was sent offers the cloud first, and says that a start begins again", () => {
   const seen = (extra) => localRunView(detailFrom(local({ state: "awaiting_start", ...extra }), FACTS, ME, NOW), clock).outcome;
-  const kept = seen({ work_sent: true });
+  const kept = seen({ work_sent: true, end_code: "R-INTERRUPTED" });
+  assert.equal(kept.headline, "ACME-412 was interrupted on your Mac");
+  assert.doesNotMatch(kept.why, /No answer by/);
   assert.deepEqual(kept.actions.map((a) => [a.id, !!a.primary]), [["cloud", true], ["start", false]]);
   assert.match(kept.why, /goes on from that work/);
   assert.match(kept.why, /begins this round again, without it/);
   assert.match(kept.actions[1].label, /^Begin again on my /);
   assert.deepEqual(kept.extras, []);
+  // It stopped at the plan's limit: nobody interrupted it, and the cloud has a time.
+  const limit = seen({ work_sent: true, end_code: "R-PLAN-LIMIT", fallback_at: at("15:40") });
+  assert.equal(limit.headline, "Start ACME-412 on your Mac?");
+  assert.match(limit.why, /goes on from that work/);
+  assert.match(limit.why, /No answer by 15:40/);
+  assert.deepEqual(limit.actions.map((a) => a.id), ["cloud", "start"]);
+  // A teammate reads whom it waits for.
+  assert.equal(seen({ work_sent: true, can_choose_local: false }).who, "Waiting for Dana");
   // Nothing was sent: Start stays first.
   assert.equal(seen({}).actions[0].id, "start");
 });

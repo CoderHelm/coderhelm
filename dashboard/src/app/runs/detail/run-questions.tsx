@@ -133,7 +133,7 @@ function OpenQuestions({
     <form onSubmit={send} noValidate aria-label="CoderHelm's questions" className="space-y-3 pt-1" data-testid="run-questions">
       <p>
         {many ? `It stopped to ask ${questions.length} questions.` : "It stopped to ask one question."}{" "}
-        {canAnswer ? "Answer here and it carries on." : `Ask someone with member access to answer here, or reply on the ${where}.`}
+        {canAnswer ? "Answer here and the work goes on." : `Ask someone with member access to answer here, or reply on the ${where}.`}
       </p>
       <ol className="space-y-3">
         {questions.map((q, i) => {
