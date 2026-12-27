@@ -428,6 +428,12 @@ test("run page: work that couldn't be fetched is tried again, sent to the cloud 
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Continue on my Mac", "Run it in the cloud", "Begin again"]);
 });
 
+test("run page: kept changes that don't fit any more are picked again on the machine", async ({ page }) => {
+  await openRunState(page, "kept-changes-clash");
+  await expect(page.getByTestId("local-outcome")).toContainText("Run coderhelm start ACME-412 there to pick again");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Run it in the cloud"]);
+});
+
 test("run page: an interrupted run goes on where it is started", async ({ page }) => {
   const db = await openRunState(page, "interrupted-goes-on");
   await expect(page.getByTestId("local-outcome")).toContainText("goes on from what it sent");
