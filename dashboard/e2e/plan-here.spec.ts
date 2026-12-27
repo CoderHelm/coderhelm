@@ -197,7 +197,7 @@ test("run page: a plan on the Mac shows where, in which folder, and ticks its ch
     { status: "running", current_pass: "plan", plan_where: { on: "mac", reason: "mac_setting", reason_words: "Plan on this Mac too is on", machine: "Dana's MacBook", folder: "~/code", choice: "", state: "running" }, models: { planned_with: "", plan_model_note: "", coded_with: "", code_model_note: "" } },
     runLocal({ state: "running", round: 0, rounds: [PLAN_ROUND], progress: planProgress(1) }),
   );
-  await expect(page.getByTestId("run-plan-where")).toHaveText("Planning on your Mac in ~/code");
+  await expect(page.getByTestId("run-plan-where")).toHaveText("Plans in ~/code");
   const prog = page.getByTestId("local-progress");
   await expect(prog).toContainText("Planning");
   await expect(prog).toContainText("Step 1 of 3");
@@ -228,7 +228,7 @@ test("run page on a phone: the planning line and the checklist fit", async ({ pa
     { status: "running", current_pass: "plan", plan_where: { on: "mac", reason: "mac_setting", reason_words: "", machine: "Dana's MacBook", folder: "~/code", choice: "", state: "running" } },
     runLocal({ state: "running", round: 0, rounds: [PLAN_ROUND], progress: planProgress(2) }),
   );
-  await expect(page.getByTestId("run-plan-where")).toHaveText("Planning on your Mac in ~/code");
+  await expect(page.getByTestId("run-plan-where")).toHaveText("Plans in ~/code");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   await shot(page, "run-planning-on-mac-390.png", false);
