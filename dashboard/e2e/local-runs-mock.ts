@@ -208,6 +208,7 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "taken-over": { local: runLocal({ state: "taken_over", progress: progress(2, null, 3) }), run: { status: "needs_input", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
   "claude-can-open": { local: runLocal({ claude: claudeHere() }) },
   "claude-planning": { local: runLocal({ claude: claudeHere({ planning: true, give_back: "not" }) }) },
+  "claude-planning-cant": { local: runLocal({ claude: claudeHere({ planning: true, give_back: "not", no_push: { code: "several_repositories", message: "This run changes several repositories, and CoderHelm can only take back a run in one." } }) }) },
   "claude-old-runner": { local: runLocal({ claude: claudeHere({ can_open: false, cant_open: "old_runner", give_back: "older" }) }) },
   "claude-opening": withDana({ step: "opening" }),
   "claude-open": withDana({ step: "open" }),

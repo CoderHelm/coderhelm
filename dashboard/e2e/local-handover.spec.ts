@@ -108,6 +108,17 @@ test("run page: a run that is still planning asks first, and leaving it takes no
   await expect.poll(opened).toBe(1);
 });
 
+test("run page: when changes can't go back, the question says so before anything is taken over", async ({ page }) => {
+  const db = await openRunState(page, "claude-planning-cant");
+  await page.getByTestId("local-actions").getByRole("button", { name: "Work on it in Claude Code" }).click();
+  const dialog = page.getByTestId("confirm-dialog");
+  await expect(dialog).toContainText("CoderHelm can only take back a run in one");
+  await expect(dialog).toContainText("What you change stays in your copy");
+  await expect(dialog).not.toContainText("plans what is left");
+  await dialog.getByRole("button", { name: "Leave it planning" }).click();
+  expect(db.calls.filter((c) => c.path === "/api/runs/run_412/local/open")).toHaveLength(0);
+});
+
 test("run page: a Mac with an older CoderHelm keeps the button it had", async ({ page }) => {
   await openRunState(page, "claude-old-runner");
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Continue in Claude yourself", "Send to cloud"]);
