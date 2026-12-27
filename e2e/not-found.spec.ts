@@ -23,7 +23,8 @@ test("an unknown page answers 404 with the new page", async ({ page }) => {
   const next = page.getByRole("region", { name: "Where to next" });
   await expect(next.getByRole("link", { name: /^Home/ })).toHaveAttribute("href", "/");
   await expect(next.getByRole("link", { name: /^Docs/ })).toHaveAttribute("href", "https://docs.coderhelm.com");
-  await expect(next.getByRole("link", { name: /^Pricing/ })).toHaveAttribute("href", "/pricing/");
+  await expect(next.getByRole("link", { name: /^Pricing/ })).toHaveCount(0);
+  await expect(next.getByRole("link", { name: /^Large projects/ })).toHaveAttribute("href", "/voyages/");
   await expect(next.getByRole("link", { name: /^Sign in/ })).toHaveAttribute("href", /^https:\/\/app\.coderhelm\.com/);
   await page.getByRole("main").getByRole("link", { name: "Back to home" }).click();
   await expect(page).toHaveURL(/\/$/);

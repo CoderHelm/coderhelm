@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SITE, featureMenu, pages } from "@/content/site";
+import { PRICING_LIVE } from "@/content/flags";
 import { Logo } from "./Logo";
 import { CookieSettingsLink } from "./Consent";
 
@@ -11,7 +12,7 @@ export default function Footer() {
   const product = featureMenu()
     .flatMap((g) => g.pages)
     .filter((p) => p.slug !== "security")
-    .concat(pages.filter((p) => p.slug === "pricing"));
+    .concat(pages.filter((p) => PRICING_LIVE && p.slug === "pricing"));
   const trust = pages.find((p) => p.slug === "security")!;
   const legal = pages.filter((p) => p.kind === "legal" && p.slug !== "contact");
   return (

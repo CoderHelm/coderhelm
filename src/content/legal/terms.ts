@@ -6,7 +6,7 @@ const body = `# Terms of Service
 
 **Effective date:** July 14, 2025
 
-**Last updated:** December 13, 2026
+**Last updated:** December 27, 2026
 
 These Terms of Service ("Terms") are an agreement between you and CoderHelm ("CoderHelm", "we", "us"). They cover the CoderHelm website at coderhelm.com, the hosted service at app.coderhelm.com and api.coderhelm.com, CoderHelm's GitHub App, Jira app and other apps, the documentation at docs.coderhelm.com, and the hosted parts a self-hosted install can use (the "relay"). Together these are the "Service".
 
@@ -56,7 +56,7 @@ CoderHelm uses Claude models. You connect your own model provider: an Anthropic 
 
 ## 6. Plans and fees
 
-The hosted Service is free today. Paid plans are coming soon: the planned prices are on the [pricing page](/pricing/). Before we charge anything, we will update these Terms with how billing works and give you at least 30 days' notice. Nobody is charged unless an admin chooses a paid plan. Usage limits, such as monthly token limits your admins set, apply and are shown in the dashboard. Self-hosting is free.
+The hosted Service is free for now. Before we charge anything, we will update these Terms with how billing works and give you at least 30 days' notice. Nobody is charged unless an admin chooses a paid plan. Usage limits, such as monthly token limits your admins set, apply and are shown in the dashboard. Self-hosting is free.
 
 ## 7. Your content
 
