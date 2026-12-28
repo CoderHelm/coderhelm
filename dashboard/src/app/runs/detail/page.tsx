@@ -499,7 +499,7 @@ function RunDetailInner({ runId }: { runId: string }) {
   const localNow = useMemo(() => (localRun?.cloud_from && roomNow ? { ...localRun, cloud_from: undefined } : localRun), [localRun, roomNow]);
   // A run that ended is told by how it ended, whatever its machine last reported.
   // Closed without a pull request, the run's own words fit; the machine side's speak of one.
-  const localDetail = localNow && run && (endedPastMachine(run.status, localNow.state) || (localNow.state === "closed_unmerged" && !localNow.pr)) ? null
+  const localDetail = localNow && run && (endedPastMachine(run.status, localNow.state) || ((localNow.state === "closed_unmerged" || localNow.state === "finished") && !localNow.pr)) ? null
     : localNow?.state === "held_files" && filesAnswered === (localNow.round ?? 0) ? { ...localNow, files_answered: true } : localNow;
   const localView = useMemo(() => (localDetail ? localRunView(localDetail) : null), [localDetail]);
   // Given back since, by its machine or in a terminal: what was refused then

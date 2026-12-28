@@ -25,22 +25,26 @@ import { CannotPanel, DiffersTable, EvidencePanels, ReproProgress } from "@/comp
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
 import { buttonClass, focusRing } from "@/components/ui";
-import { localApi, type FollowAction, type FollowView, type Me, type Placement, type Where } from "@/lib/local-runs";
+import { localApi, type FollowAction, type FollowView, type Me, type Placement, type RunLocal, type Where } from "@/lib/local-runs";
 import { detailFrom, machineInText, machineLabel, teamLineOf, localRunView, offWords, setPronouns, quietOutcome, stripOf, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage, type Strip } from "@/lib/local-run-view";
 import { SideDeviations } from "@/components/local/deviations";
 import { RunAsks } from "@/components/local/run-asks";
 
 const POLL_MS = 5000;
+/** Links to the pull request, not buttons. */
+const NEEDS_PR = new Set<Action["id"]>(["open_pr", "see_review", "read_revert", "see_commit"]);
 
 /**
  * The local side of a run (null when local runs don't touch it) and where it
  * codes (null on a server that doesn't say). One request answers both.
  */
 export function useLocalRun(runId: string, facts: RunFacts | null, active: boolean) {
-  const [detail, setDetail] = useKept<LocalRunDetail | null>(`run-local:${runId}`, null);
+  const [local, setLocal] = useKept<RunLocal | null>(`run-local-answer:${runId}`, null);
   const [team, setTeam] = useKept<{ line: string; why: string | null } | null>(`run-team:${runId}`, null);
   const [placement, setPlacement] = useKept<Placement | null>(`run-place:${runId}`, null);
-  const [me, setMe] = useState<Me | null>(null);
+  // Kept beside the answer: without the machine's own state, the page would open on another one for a moment.
+  const [me, setMe] = useKept<Me | null>(`run-local-me:${runId}`, null);
+  const meRead = useRef("");
   // Whether the first look came back, whatever it said: the page waits for it
   // (shortly) so its top is drawn once.
   const [answered, setAnswered] = useState(false);
@@ -55,14 +59,22 @@ export function useLocalRun(runId: string, facts: RunFacts | null, active: boole
   }, [runId]);
   const key = facts ? `${facts.status}|${facts.tasks.length}|${facts.pr?.number ?? ""}|${facts.current_pass ?? ""}|${facts.plan_where?.on ?? ""}|${facts.plan_where?.state ?? ""}` : "";
 
+  // Two looks can cross: one that went out earlier never replaces a later one.
+  const looks = useRef({ sent: 0, shown: 0 });
   const load = useCallback(async () => {
     if (!facts || !runId) return;
+    const look = ++looks.current.sent;
     const first = early.current?.id === runId ? early.current : null;
     early.current = null;
     try {
-      const [a, m] = await Promise.all([first?.answer ?? localApi.answer(runId), me ? Promise.resolve(me) : (first?.me ?? localApi.me().catch(() => null))]);
-      if (m && !me) setMe(m);
-      setDetail(a?.local ? detailFrom(a.local, facts, m) : null);
+      const [a, m] = await Promise.all([first?.answer ?? localApi.answer(runId), meRead.current === runId ? null : (first?.me ?? localApi.me().catch(() => null))]);
+      if (m) {
+        meRead.current = runId;
+        setMe(m);
+      }
+      if (look < looks.current.shown) return;
+      looks.current.shown = look;
+      setLocal(a?.local ?? null);
       setPlacement(a?.placement ?? null);
       setTeam(a?.local ? teamLineOf(a.local) : null);
     } catch {
@@ -72,18 +84,23 @@ export function useLocalRun(runId: string, facts: RunFacts | null, active: boole
     }
     // `facts` is read through `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runId, key, me]);
+  }, [runId, key]);
+
+  // Always with the run as last read: its pull request can arrive after this answer.
+  const detail = useMemo(() => (local && facts ? detailFrom(local, facts, me) : null), [local, facts, me]);
 
   useEffect(() => {
     void load();
   }, [load]);
+  // Not on `detail` itself: it is new with every read of the run, and would start the wait over each time.
+  const follows = !!detail;
   useEffect(() => {
     // A run still planning is read again too: where it codes can change
     // before the hand-off (a machine wakes, a repo is picked).
-    if ((!detail && placement?.stage !== "after_plan" && placement?.stage !== "reading") || !active) return;
+    if ((!follows && placement?.stage !== "after_plan" && placement?.stage !== "reading") || !active) return;
     const t = setInterval(() => void load(), POLL_MS);
     return () => clearInterval(t);
-  }, [detail, placement?.stage, active, load]);
+  }, [follows, placement?.stage, active, load]);
 
   return { detail, placement, me, reload: load, team, answered };
 }
@@ -311,6 +328,8 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       <Link href={href} className={cls} data-action={a.id}>{inner}</Link>
     );
   }
+  // It would do nothing: its address comes with the run's next read.
+  if (NEEDS_PR.has(a.id)) return null;
   const follow: FollowAction | null = a.id === "follow_cloud" ? "cloud_now" : a.id === "follow_wait" || a.id === "follow_after" ? "wait_for_machine" : null;
   const where: Where | null = a.id === "cloud" || a.id === "fix_cloud" ? "cloud" : a.id === "local" || a.id === "fix_local" ? "local" : a.id === "wait" ? "wait_for_machine" : null;
   const onClick = async () => {
