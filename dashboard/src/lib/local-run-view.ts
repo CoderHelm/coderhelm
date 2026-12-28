@@ -1594,6 +1594,7 @@ export function endWhy(code: string | undefined, mac: string, Mac = mac): string
     case "R-STALL": return `Claude made no progress for a while on ${mac}, so the cloud picked up from the last commit.`;
     case "R-WALL-TIME": return `The run reached the team's time limit on ${mac}, so the cloud picked up from the last commit.`;
     case "R-DENIALS": return `Claude kept needing something runs aren't allowed on ${mac}, so the cloud picked up from the last commit.`;
+    case "R-GIT-MOVED": return `The git folder of the run's copy on ${mac} changed during the run, so nothing was sent and the cloud picked up from the last commit.`;
     case "R-UPLOAD-FAILED": return `${Mac} couldn't upload the change, so the cloud picked up from the last commit.`;
     case "R-CLONE-403": return `${Mac} couldn't read the repository on GitHub, so the cloud took the run.`;
     default: return null;
@@ -1614,6 +1615,7 @@ export function endShort(code: string | undefined): string | null {
     case "R-STALL": return "Claude made no progress for a while";
     case "R-WALL-TIME": return "it reached the team's time limit";
     case "R-DENIALS": return "Claude kept needing something runs aren't allowed";
+    case "R-GIT-MOVED": return "its copy's git folder changed, so nothing was sent";
     case "R-UPLOAD-FAILED": return "the change couldn't be uploaded";
     case "R-CLONE-403": return "it couldn't read the repository on GitHub";
     default: return null;
@@ -1928,7 +1930,7 @@ const NOT_READY: Record<string, string> = {
   claude_missing: "Claude Code isn't installed",
   claude_signed_out: "Claude is signed out",
   claude_plan_not_allowed: "your team doesn't allow this kind of Claude account",
-  claude_too_old: "Claude Code is older than your team needs",
+  claude_too_old: "Claude Code there is too old for runs",
   claude_too_new: "this Claude Code version has a known issue",
   sandbox_unavailable: "the Claude sandbox can't start",
   no_github_link: "link your GitHub account first",

@@ -17,7 +17,7 @@ import { OffMark } from "@/components/local/off-mark";
 import { ENGINE_WORD, SERVICES_DEFAULTS, offRecord, registryWord, type Engine, type ServicesPolicy, type TurnedOff } from "@/lib/local-runs";
 
 /** What the runner refuses in any compose file, whatever the settings. */
-export const NEVER_ALLOWED = "Host folders, privileged mode, host network, the Docker socket, added capabilities, devices";
+export const NEVER_ALLOWED = "Host folders, privileged mode, host network, the Docker socket, added capabilities, devices, and any setting CoderHelm doesn't know";
 
 const ENGINES: Engine[] = ["docker_desktop", "colima", "orbstack", "podman", "docker_engine"];
 
