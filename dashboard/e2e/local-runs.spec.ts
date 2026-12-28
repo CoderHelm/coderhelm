@@ -436,9 +436,9 @@ test.describe("in New York", () => {
   test("run page: a used up token limit says which one, and until when in the reader's time", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-12-27T15:00:00Z"));
     await openRunState(page, "clashes-token-limit");
-    await expect(page.getByTestId("local-outcome")).toContainText("The team's monthly limit for new tokens is reached until December 31, 7:00 PM, so the cloud waits until then.");
+    await expect(page.getByTestId("local-outcome")).toContainText("The team's monthly limit for new tokens is reached until December 31, 7:00 PM, so the cloud can't take it before then.");
     const buttons = page.getByTestId("local-actions").getByRole("button");
-    await expect(buttons).toHaveText(["Begin again on my Mac", "Run it in the cloud from December 31, 7:00 PM"]);
+    await expect(buttons).toHaveText(["Begin again on my Mac"]);
     // Once the limit is over, the cloud comes first again.
     await page.clock.setFixedTime(new Date("2027-01-01T15:00:00Z"));
     await page.reload();

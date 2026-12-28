@@ -610,8 +610,9 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
 
   switch (d.state) {
     case "awaiting_start": {
-      // The cloud can't start now: its button says from when it does.
-      const later = d.cloud_from ? `Run it in the cloud from ${dayAndTime(d.cloud_from)}` : "";
+      // The team's tokens are used up: a run sent to the cloud before the date fails there, so it isn't offered.
+      const noCloud = !!d.cloud_from;
+      const cloudFirst: Action[] = noCloud ? [] : [{ id: "cloud", label: "Run it in the cloud", primary: true, icon: "cloud" }];
       if (d.work_sent) {
         // The machine can't go on from the sent work: its CoderHelm is too old
         // for that, or newer commits change the same lines.
@@ -627,7 +628,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
             tone: "waiting", headline: clashes ? `${d.ticket} can't go on from its earlier work on ${mac}` : interrupted ? `${d.ticket} was interrupted on ${mac}` : mine ? `Start ${d.ticket} on ${mac}?` : `Waiting for ${who} to start it on ${their} ${short}`,
             why: `${clashes ? "The same lines were changed after this run sent its work." : `CoderHelm has the work this run sent, and the CoderHelm on ${on} is too old to go on from it.`} In the cloud, the run ${cloudWay}; it uses your team's tokens.${limitLine(d)}${mine ? ` On your ${short} it begins again without that work. CoderHelm keeps that work until your ${short} sends something newer.` : " CoderHelm keeps that work."}${cloudAt ? ` No answer by ${cloudAt}, and it goes where ${mine ? "your" : `${who}'s`} offline choice says.` : ""}`,
             who: `Waiting for ${mine ? "you" : who}`,
-            actions: later && mine ? [{ id: "begin_again", label: `Begin again on my ${short}`, primary: true, icon: "laptop" }, { id: "cloud", label: later, icon: "cloud" }] : [{ id: "cloud", label: later || "Run it in the cloud", primary: !later, icon: "cloud" }, ...(mine ? [{ id: "begin_again" as const, label: `Begin again on my ${short}`, icon: "laptop" as const }] : [])],
+            actions: [...cloudFirst, ...(mine ? [{ id: "begin_again" as const, label: `Begin again on my ${short}`, primary: noCloud, icon: "laptop" as const }] : [])],
             extras: clashes || !mine ? [] : [{ kind: "fix_line", label: `To go on from it on ${on}, update CoderHelm there`, command: "coderhelm update" }],
           },
           stages: [P(), C("wait", interrupted ? "Interrupted" : `Waits for ${mine ? "your" : `${who}'s`} choice`), R(), PR()],
@@ -642,9 +643,9 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           here: local,
           outcome: {
             tone: "waiting", headline: interrupted ? `${d.ticket} was interrupted on ${mac}` : `${Mac} couldn't pick up the earlier work of ${d.ticket}`,
-            why: `${interrupted ? `Started again on ${mine ? `your ${short}` : `${their} ${short}`} or in the cloud, it goes on from any work it sent before it stopped, if that still fits.` : `Started again on ${mine ? `your ${short}` : `${their} ${short}`} or in the cloud, it goes on from what it sent before it stopped, if that still fits.`} The cloud uses your team's tokens.${limitLine(d)}`,
+            why: `Started again on ${mine ? `your ${short}` : `${their} ${short}`} or in the cloud, it goes on from any work it sent before it stopped, if that still fits. The cloud uses your team's tokens.${limitLine(d)}`,
             who: `Waiting for ${mine ? "you" : who}`,
-            actions: [...(mine ? [{ id: "start" as const, label: `Continue on my ${short}`, primary: true, icon: "laptop" as const }] : []), { id: "cloud", label: later || "Run it in the cloud", icon: "cloud" }, ...(mine && !interrupted ? [{ id: "begin_again" as const, label: "Begin again" }] : [])],
+            actions: [...(mine ? [{ id: "start" as const, label: `Continue on my ${short}`, primary: true, icon: "laptop" as const }] : []), ...(noCloud ? [] : [{ id: "cloud" as const, label: "Run it in the cloud", icon: "cloud" as const }]), ...(mine && !interrupted ? [{ id: "begin_again" as const, label: "Begin again" }] : [])],
             extras: [],
           },
           stages: [P(), C("wait", interrupted ? "Interrupted" : `Waits for ${mine ? "your" : `${who}'s`} choice`), R(), PR()],
@@ -1376,9 +1377,9 @@ function ifOffline(l: RunLocal, me: Pick<Me, "settings" | "team"> | null | undef
   return me.team.fallback_minutes == null ? "wait" : me.team.fallback_minutes === 0 ? "cloud_now" : "wait_then_cloud";
 }
 
-/** " The team's monthly limit ... is reached until ..., so the cloud waits until then.", while it does. */
+/** " The team's monthly limit ... is reached until ..., so the cloud can't take it before then.", while it does. */
 function limitLine(d: LocalRunDetail): string {
-  return d.cloud_from && d.stays_because ? ` ${cap(d.stays_because)} until ${dayAndTime(d.cloud_from)}, so the cloud waits until then.` : "";
+  return d.cloud_from && d.stays_because ? ` ${cap(d.stays_because)} until ${dayAndTime(d.cloud_from)}, so the cloud can't take it before then.` : "";
 }
 
 /** The person's choice for their machine when it's off, in words. */
@@ -1726,8 +1727,10 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   // it says nothing about a newer round that waits.
   const newer = !!pending && pending.round !== l.round;
   // The round on screen came back to be asked about; it isn't a new follow-up that waits for the machine.
+  // The kind of round that waits. The server names it with the follow-up; its list of rounds can be empty.
+  const waits = (!newer && pending?.kind) || round?.kind;
   const asksAgain = l.state === "awaiting_start" && !!pending && !newer;
-  if (pending?.asked_at && (pending.state === "waiting_for_machine" || pending.state === "queued_behind")) {
+  if (pending?.asked_at && !asksAgain && (pending.state === "waiting_for_machine" || pending.state === "queued_behind")) {
     events.push(pending.state === "waiting_for_machine"
       ? { at: pending.asked_at, where: null, text: `Offered to ${theirs}. It is asleep`, tone: "warn" }
       : { at: pending.asked_at, where: "local", text: `Queued behind ${pending.after_ticket || "the run before it"} on ${theirs}`, tone: "now" });
@@ -1829,7 +1832,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     work_sent: l.work_sent || undefined,
     stays_because: (!newer && l.stays_because) || undefined,
     cloud_from: !newer && l.stays_until && Date.parse(l.stays_until) > now ? l.stays_until : undefined,
-    fixes_pr: !!round && ["review_fix", "human_review", "ci_fix"].includes(round.kind),
+    fixes_pr: !!waits && ["review_fix", "human_review", "ci_fix"].includes(waits),
     waited_minutes: waited,
     offline_since: mine?.last_seen,
     wait_reason: waitReason(mine ?? undefined),

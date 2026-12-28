@@ -218,9 +218,8 @@ test("an interrupted run whose work was sent offers the cloud first, and says th
   assert.deepEqual(limit.actions.map((a) => a.id), ["cloud", "begin_again"]);
   // The team's token limit is reached: the machine comes first, and the cloud says from when.
   const used = seen({ work_sent: true, end_code: "R-SENT-CLASHES", stays_because: "the team's monthly limit for new tokens is reached", stays_until: new Date(NOW + 864e5).toISOString() });
-  assert.deepEqual(used.actions.map((a) => [a.id, !!a.primary]), [["begin_again", true], ["cloud", false]]);
-  assert.match(used.actions[1].label, /^Run it in the cloud from \w+ \d+, /);
-  assert.match(used.why, /limit for new tokens is reached until .+, so the cloud waits until then\./);
+  assert.deepEqual(used.actions.map((a) => [a.id, !!a.primary]), [["begin_again", true]]);
+  assert.match(used.why, /limit for new tokens is reached until .+, so the cloud can't take it before then\./);
   // A teammate reads whom it waits for.
   assert.equal(seen({ work_sent: true, can_choose_local: false }).who, "Waiting for Dana");
   // Nothing was sent: Start stays first.
