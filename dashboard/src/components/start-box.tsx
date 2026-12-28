@@ -105,7 +105,7 @@ export function StartBox() {
     <form
       aria-label="Start a task"
       data-testid="start-box"
-      className={open ? `${cardClass} mt-6 space-y-3` : "mt-6"}
+      className={open ? `${cardClass} mt-4 space-y-3` : "mt-4"}
       onSubmit={(e) => {
         e.preventDefault();
         void start();

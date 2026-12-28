@@ -39,7 +39,7 @@ export function RunTerminal({ detail: d, canAct }: { detail: LocalRunDetail; can
   const cmds = runTerminalCommands(d, canAct);
   if (!cmds.length) return null;
   return (
-    <details className="group mt-3 min-w-0" data-testid="run-terminal">
+    <details className="group mt-6 min-w-0" data-testid="run-terminal">
       <summary className={`inline-flex cursor-pointer list-none items-center gap-1 rounded text-xs text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
         <span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"><ChevronRightIcon /></span>
         From your terminal

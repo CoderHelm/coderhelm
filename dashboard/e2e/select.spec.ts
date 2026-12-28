@@ -61,7 +61,7 @@ test("by keyboard: arrows, Home, End, type-ahead, Enter, Space and Escape", asyn
   const filter = filterOf(page);
   await expect(filter).toHaveAttribute("aria-haspopup", "listbox");
   await expect(filter).toHaveAttribute("aria-expanded", "false");
-  await expect(filter).toHaveText("Started by anyone");
+  await expect(filter).toHaveText("By anyone");
 
   // ArrowDown opens on the current choice; the list has the focus.
   await filter.focus();
@@ -72,20 +72,20 @@ test("by keyboard: arrows, Home, End, type-ahead, Enter, Space and Escape", asyn
   await expect(filter).toHaveAttribute("aria-expanded", "true");
   await expect(filter).toHaveAttribute("aria-controls", (await list.getAttribute("id"))!);
   await expect(list.getByRole("option")).toHaveCount(8);
-  await expect(list.getByRole("option", { name: "Started by anyone" })).toHaveAttribute("aria-selected", "true");
-  expect(await activeLabel(list)).toBe("Started by anyone");
+  await expect(list.getByRole("option", { name: "By anyone" })).toHaveAttribute("aria-selected", "true");
+  expect(await activeLabel(list)).toBe("By anyone");
   // The source icons are in the list.
-  await expect(list.getByRole("option", { name: "Started by Jira" }).locator("svg").first()).toBeVisible();
+  await expect(list.getByRole("option", { name: "By Jira" }).locator("svg").first()).toBeVisible();
 
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
-  expect(await activeLabel(list)).toBe("Started by GitHub");
+  expect(await activeLabel(list)).toBe("By GitHub");
   await page.keyboard.press("End");
-  expect(await activeLabel(list)).toBe("Started by Chat");
+  expect(await activeLabel(list)).toBe("By Chat");
   await page.keyboard.press("ArrowDown"); // stays on the last
-  expect(await activeLabel(list)).toBe("Started by Chat");
+  expect(await activeLabel(list)).toBe("By Chat");
   await page.keyboard.press("Home");
-  expect(await activeLabel(list)).toBe("Started by anyone");
+  expect(await activeLabel(list)).toBe("By anyone");
 
   // Escape closes without changing the value; focus is back on the button.
   await page.keyboard.press("End");
@@ -95,28 +95,28 @@ test("by keyboard: arrows, Home, End, type-ahead, Enter, Space and Escape", asyn
   await expect(filter).toHaveAttribute("data-value", "");
   await expect(page).not.toHaveURL(/started_by/);
 
-  // Enter opens; type-ahead finds "Started by Plans" by its words; Enter picks.
+  // Enter opens; type-ahead finds "By Plans" by its words; Enter picks.
   await page.keyboard.press("Enter");
   await expect(list).toBeVisible();
-  await page.keyboard.type("Started by P", { delay: 20 });
-  expect(await activeLabel(list)).toBe("Started by Plans");
+  await page.keyboard.type("by p", { delay: 20 });
+  expect(await activeLabel(list)).toBe("By Plans");
   await page.keyboard.press("Enter");
   await expect(list).toBeHidden();
   await expect(filter).toBeFocused();
-  await expect(filter).toHaveText("Started by Plans");
+  await expect(filter).toHaveText("By Plans");
   await expect(page).toHaveURL(/[?&]started_by=plan/);
 
   // Space opens and picks too; ArrowUp moves up from the current choice.
   await page.keyboard.press(" ");
   await expect(list).toBeVisible();
-  expect(await activeLabel(list)).toBe("Started by Plans");
+  expect(await activeLabel(list)).toBe("By Plans");
   await page.keyboard.press("ArrowUp");
-  expect(await activeLabel(list)).toBe("Started by Alerts");
+  expect(await activeLabel(list)).toBe("By Alerts");
   await page.waitForTimeout(700); // let the type-ahead word end, so Space picks
   await page.keyboard.press(" ");
   await expect(list).toBeHidden();
   await expect(page).toHaveURL(/[?&]started_by=alert/);
-  await expect(filter).toHaveText("Started by Alerts");
+  await expect(filter).toHaveText("By Alerts");
 
   // Tab closes without picking.
   await page.keyboard.press("ArrowDown");
@@ -139,18 +139,18 @@ test("by pointer: click opens, hover highlights, click picks, outside click clos
   expect(box.y).toBeGreaterThanOrEqual(btn.y + btn.height);
   expect(box.x + box.width).toBeLessThanOrEqual(1280);
 
-  const github = list.getByRole("option", { name: "Started by GitHub" });
+  const github = list.getByRole("option", { name: "By GitHub" });
   await github.hover();
-  expect(await activeLabel(list)).toBe("Started by GitHub");
+  expect(await activeLabel(list)).toBe("By GitHub");
   await github.click();
   await expect(list).toBeHidden();
-  await expect(filter).toHaveText("Started by GitHub");
+  await expect(filter).toHaveText("By GitHub");
   await expect(page).toHaveURL(/[?&]started_by=github/);
   await expect.poll(() => calls.some((c) => c.startsWith("GET /api/runs?") && c.includes("started_by=github"))).toBe(true);
 
   // The chosen one is checked when it opens again; a click outside closes it unchanged.
   await filter.click();
-  await expect(list.getByRole("option", { name: "Started by GitHub" })).toHaveAttribute("aria-selected", "true");
+  await expect(list.getByRole("option", { name: "By GitHub" })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("heading", { name: "Runs" }).click();
   await expect(list).toBeHidden();
   await expect(filter).toHaveAttribute("data-value", "github");
@@ -176,9 +176,9 @@ test("on a phone it opens as a bottom sheet", async ({ page }) => {
   expect(Math.round(box.x)).toBe(0);
   expect(Math.round(box.width)).toBe(390);
   expect(Math.round(box.y + box.height)).toBe(844);
-  await sheet.getByRole("option", { name: "Started by Chat" }).click();
+  await sheet.getByRole("option", { name: "By Chat" }).click();
   await expect(sheet).toBeHidden();
-  await expect(filter).toHaveText("Started by Chat");
+  await expect(filter).toHaveText("By Chat");
   await expect(page).toHaveURL(/[?&]started_by=chat/);
   await expect(filter).toBeFocused();
 });

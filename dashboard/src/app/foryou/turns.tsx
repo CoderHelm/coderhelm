@@ -59,6 +59,8 @@ const TITLE = "relative min-w-0 flex-1 basis-full truncate text-sm font-medium t
 const META = "flex min-w-0 shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-fg-muted";
 /** The row's button and menu: at the right end, on the next line when the tag needs the room. */
 const ACTIONS = "ml-auto flex shrink-0 items-center gap-2";
+/** On a wide screen the rows' times and places line up, whatever the button says. */
+const COLUMN = "lg:min-w-68 lg:justify-end";
 
 /** One thing that is yours: its tag, its title, where it is, how long it has waited, its button and its menu. */
 export function YourLine({ row, focused, a }: { row: YourRow; focused: boolean; a: MoveActions }) {
@@ -120,8 +122,8 @@ export function YourLine({ row, focused, a }: { row: YourRow; focused: boolean; 
           )}
           {item.on_it && <span className="whitespace-nowrap" data-testid="fy-on-it">{item.on_it.who} is on it</span>}
         </div>
-        <div className={ACTIONS}>
-          <Wait since={item.since} />
+        <div className={`${ACTIONS} ${COLUMN}`}>
+          <Wait since={item.since} column />
           {main && <MainButton item={item} main={main} primary={false} a={a} />}
           {fix && <FixOn item={item} label={fix.label} a={a} primary={false} />}
           <MoreMenu compact buttonLabel={`More for ${item.where}`} items={menuOf(item, more.filter((m) => m !== fix), a, ask)} />
@@ -178,12 +180,12 @@ export function WaitLine({ w, onNudge, onUnnudge }: { w: WaitingItem; onNudge?: 
           </span>
         ))}
       </div>
-      <div className={ACTIONS}>
-        <Wait since={w.since} />
+      <div className={`${ACTIONS} ${COLUMN}`}>
+        <Wait since={w.since} column />
         {sent ? (
-          <span className="flex min-w-0 items-center gap-1 text-xs text-fg-muted" data-testid="fy-nudged" title="One nudge a day at most.">
+          <span className="flex min-w-0 items-center gap-1 text-xs text-fg-muted" data-testid="fy-nudged" title={`${sent.mine ? "You" : `@${sent.by}`} nudged @${sent.to}. One nudge a day at most.`}>
             <a href={sent.comment_url} target="_blank" rel="noreferrer" className="truncate underline underline-offset-4">
-              {sent.mine ? "You nudged" : `@${sent.by} nudged`} @{sent.to} {ago(new Date(sent.at * 1000).toISOString())}
+              {sent.mine ? "Nudged" : `@${sent.by} nudged`} <span className="sr-only">@{sent.to}</span> {ago(new Date(sent.at * 1000).toISOString())}
             </a>
             {sent.mine && onUnnudge && (
               <button type="button" onClick={() => onUnnudge(w)} className={buttonClass("ghost", "sm")} data-testid="fy-unnudge">
@@ -244,8 +246,8 @@ export function WorkLine({ at }: { at: AtWork }) {
           <span>{w.next.what || "CoderHelm has it"}</span>
           <span className="max-w-40 truncate">{w.where}</span>
         </div>
-        <div className={ACTIONS}>
-          <Wait since={w.since} />
+        <div className={`${ACTIONS} ${COLUMN}`}>
+          <Wait since={w.since} column />
         </div>
       </li>
     );

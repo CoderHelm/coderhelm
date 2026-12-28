@@ -348,10 +348,10 @@ export function MoveRow({ move, group, focused, a }: { move: Move; group: MoveGr
  */
 const SIDE_BY_SIDE = "md:max-lg:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_auto]";
 
-export function Wait({ since }: { since: string | null | undefined }) {
+export function Wait({ since, column = false }: { since: string | null | undefined; /** At the start of a column of its own on a wide screen. */ column?: boolean }) {
   const w = waited(since);
   return (
-    <span className="whitespace-nowrap text-xs text-fg-muted text-numeric mr-auto md:max-lg:mr-0 md:max-lg:min-w-16 md:max-lg:text-right xl:mr-0 xl:min-w-16 xl:text-right">
+    <span className={`whitespace-nowrap text-xs text-fg-muted text-numeric mr-auto ${column ? "" : "md:max-lg:mr-0 md:max-lg:min-w-16 md:max-lg:text-right xl:mr-0 xl:min-w-16 xl:text-right"}`}>
       {w && <span className="sr-only">Waiting </span>}
       {w}
     </span>

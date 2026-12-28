@@ -128,6 +128,26 @@ test("pages of 25 from the server; Load more adds the next and keeps the place",
   expect(asks.length).toBeGreaterThanOrEqual(3);
 });
 
+test("rows added with Load more are there on the way back from a voyage", async ({ page }) => {
+  const l = lists();
+  const db = await mockVoyages(page, { list: l.active, tabs: { planning: l.planning } });
+  await page.setViewportSize(DESKTOP);
+  await page.goto("/voyages?tab=planning");
+  const rows = page.getByTestId("voyage-row");
+  await expect(rows).toHaveCount(25);
+  await expect(page.getByRole("button", { name: /^Planning/ })).toContainText("54");
+  await page.getByRole("button", { name: "Load more" }).scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(rows).toHaveCount(50);
+  await rows.nth(30).getByRole("link").first().click();
+  await expect(page).not.toHaveURL(/tab=planning/);
+  await page.goBack();
+  await expect(rows).toHaveCount(50);
+  // The fresh look reads both pages again, and none of the rows leaves.
+  await expect.poll(() => db.calls.filter((c) => c.path === "/api/voyages" && c.method === "GET").length).toBeGreaterThanOrEqual(4);
+  expect(await rows.count()).toBe(50);
+});
+
 test("search asks the server and says when nothing matches", async ({ page }) => {
   const l = lists();
   const db = await mockVoyages(page, { list: l.active, tabs: { planning: l.planning } });
@@ -179,6 +199,31 @@ test("a reorder sends only the rows on screen, in their new order", async ({ pag
   await page.keyboard.press("ArrowDown");
   await expect.poll(() => sent(db, "/api/voyages/priority", "PUT").length).toBe(1);
   expect(sent(db, "/api/voyages/priority", "PUT")[0].body).toEqual({ order: ["v_search", "v_saved_run", "v_refund", "v_gift"] });
+});
+
+test("a reorder made while the list is read again stays", async ({ page }) => {
+  const db = await mockVoyages(page);
+  await page.goto("/voyages");
+  const rows = page.getByTestId("voyage-row");
+  await expect(rows).toHaveCount(4);
+  await page.getByRole("link", { name: "Runs", exact: true }).first().click();
+  await expect(page).not.toHaveURL(/voyages/);
+  // The server's answer from before the reorder arrives after it.
+  let late = false;
+  await page.route((u) => u.pathname === "/api/voyages", async (r) => {
+    const old = structuredClone(db.list);
+    await new Promise((x) => setTimeout(x, 1500));
+    await r.fulfill({ json: { ...old, capacity: undefined } });
+    late = true;
+  });
+  await page.goBack();
+  await expect(rows).toHaveCount(4);
+  await rows.nth(0).getByTestId("voyage-grip").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(0)).toHaveAttribute("data-id", "v_search");
+  await expect.poll(() => late).toBe(true);
+  await page.waitForTimeout(300);
+  await expect(rows.nth(0)).toHaveAttribute("data-id", "v_search");
 });
 
 test.describe("shots", () => {

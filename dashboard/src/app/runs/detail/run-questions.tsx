@@ -70,6 +70,7 @@ function OpenQuestions({
   canAnswer,
   limitTitle,
   retry,
+  told = false,
   onAnswered,
 }: {
   run: RunDetail;
@@ -77,6 +78,8 @@ function OpenQuestions({
   canAnswer: boolean;
   /** Why sending is off, when a monthly limit is reached. */
   limitTitle?: string;
+  /** What stands above already says that it stopped to ask. */
+  told?: boolean;
   /** The Retry button, for a ticket edited directly. */
   retry?: React.ReactNode;
   /** After sending, or when the run moved on: read the run again. */
@@ -132,7 +135,7 @@ function OpenQuestions({
   return (
     <form onSubmit={send} noValidate aria-label="CoderHelm's questions" className="space-y-3 pt-1" data-testid="run-questions">
       <p>
-        {many ? `It stopped to ask ${questions.length} questions.` : "It stopped to ask one question."}{" "}
+        {!told && (many ? `It stopped to ask ${questions.length} questions. ` : "It stopped to ask one question. ")}
         {canAnswer ? `Answer here and a new run starts with your ${many ? "answers" : "answer"}.` : `Ask someone with member access to answer here, or reply on the ${where}.`}
       </p>
       <ol className="space-y-3">
