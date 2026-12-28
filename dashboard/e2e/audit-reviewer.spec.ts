@@ -1004,7 +1004,7 @@ test("saving sends the same settings body as before, with every edit in it", asy
   await expect(nav.getByRole("link", { name: /^Tests/ }).getByLabel("unsaved")).toBeVisible();
   await nav.getByRole("link", { name: /^Reviews/ }).click();
   await expect(page.getByTestId("reviewer-summary")).toContainText(
-    "Merges its own pull requests (rebase) once the branch's rules are met; people's pull requests also wait for a person's approval.",
+    "Merges its own pull requests (rebase) once a person has approved them and the branch's rules are met. People's pull requests wait for a person's approval too.",
   );
   await shot(page, "audit-reviewer-config-editing");
 
@@ -1242,5 +1242,50 @@ test("releases use the shared toolbar: search, state toggles with counts, and ?w
   await expect(page.getByTestId("release-row")).toHaveCount(1);
   await page.goto("/releases?write=1");
   await expect(page.getByRole("dialog", { name: "Write notes for a tag" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("merging without a person's approval takes an extra yes, from either switch, and the save carries it", async ({ page }) => {
+  const errors = watchConsole(page);
+  const db = await mockApi(page);
+  const sent: Record<string, unknown>[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "PUT" && r.url().includes("/api/reviewer/config/")) sent.push(r.postDataJSON());
+  });
+  await page.goto("/reviewer/config?repo=your-team%2Fweb&section=merge");
+  const merge = page.getByRole("switch", { name: /Auto-merge on approve/ });
+  const person = page.getByRole("switch", { name: /Also require a person's approval/ });
+  await expect(person).toBeChecked();
+  // From a known start: auto-merge on.
+  if (!(await merge.isChecked())) await merge.click();
+  await expect(merge).toBeChecked();
+  const ask = page.getByTestId("confirm-dialog");
+  await expect(ask).toHaveCount(0);
+
+  // No: nothing changes.
+  await person.click();
+  await expect(ask).toContainText("Merge without a person's approval?");
+  await expect(ask).toContainText("even if no person has looked at them");
+  await shot(page, "audit-reviewer-merge-without-approval");
+  await ask.getByRole("button", { name: "Keep approval on" }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(person).toBeChecked();
+
+  // The other way round: the approval off first asks nothing, then auto-merge does.
+  await merge.click();
+  await person.click();
+  await expect(ask).toHaveCount(0);
+  await expect(person).not.toBeChecked();
+  await merge.click();
+  await ask.getByRole("button", { name: "Keep approval on" }).click();
+  await expect(merge).not.toBeChecked();
+  await merge.click();
+  await ask.getByRole("button", { name: "Merge without approval" }).click();
+  await expect(merge).toBeChecked();
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByText("Reviewer settings saved")).toBeVisible();
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ auto_merge: true, require_human_approval: false, confirm_merge_without_approval: true });
+  expect(db.calls.length).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
