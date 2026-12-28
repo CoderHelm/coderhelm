@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockForYou, type Sent } from "./foryou-data";
 import { skipLanding } from "./needs-data";
-import { LINUX, machine, me, mockLocal, openRunState } from "./local-runs-mock";
+import { LINUX, machine, me, mockLocal, openRunState, runDetail, runLocal } from "./local-runs-mock";
 import { pickOption } from "./select";
 
 // Local runs: Your machine (install, waiting to connected, the control
@@ -401,12 +401,94 @@ test("run page: ask before each start, then Start", async ({ page }) => {
 test("run page: an interrupted run whose work was sent goes on in the cloud first", async ({ page }) => {
   const db = await openRunState(page, "interrupted-work-sent");
   await expect(page.getByTestId("local-headline")).toHaveText("ACME-412 was interrupted on your Mac");
-  await expect(page.getByTestId("local-outcome")).toContainText("begins this round again, without it");
+  await expect(page.getByTestId("local-outcome")).toContainText("too old to go on from it");
+  await expect(page.getByTestId("local-outcome")).toContainText("coderhelm update");
   const buttons = page.getByTestId("local-actions").getByRole("button");
   await expect(buttons.nth(0)).toHaveText("Run it in the cloud");
   await expect(buttons.nth(1)).toHaveText("Begin again on my Mac");
   await buttons.nth(0).click();
   await expect.poll(() => db.calls.some((c) => c.method === "POST" && /^\/api\/runs\/run_412\/local\//.test(c.path))).toBe(true);
+});
+
+test("run page: a round whose sent work clashes begins again only after a yes", async ({ page }) => {
+  const db = await openRunState(page, "clashes-work-sent");
+  const outcome = page.getByTestId("local-outcome");
+  await expect(outcome).toContainText("The same lines were changed after this run sent its work.");
+  await expect(outcome).toContainText("goes on from that work and settles the clash later; it uses your team's tokens");
+  await expect(outcome).toContainText("On your Mac it begins again without that work. CoderHelm keeps that work until your Mac sends something newer.");
+  await expect(page.getByText("Waits for your choice").first()).toBeVisible();
+  await page.getByTestId("local-actions").getByRole("button", { name: "Begin again on my Mac" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("CoderHelm keeps that work until your Mac sends something newer");
+  const starts = () => db.calls.filter((c) => c.method === "POST" && c.path.startsWith("/api/runs/run_412/local/start"));
+  expect(starts()).toHaveLength(0);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Begin again" }).click();
+  await expect.poll(() => starts().length).toBe(1);
+});
+
+test("run page: a fix whose sent work clashes starts from the pull request in the cloud", async ({ page }) => {
+  await openRunState(page, "clashes-fix-round");
+  await expect(page.getByTestId("local-outcome")).toContainText("starts from the pull request and puts that work on a branch of its own");
+  await expect(page.getByTestId("local-outcome")).not.toContainText("goes on from that work");
+});
+
+test.describe("in New York", () => {
+  test.use({ timezoneId: "America/New_York" });
+  test("run page: a used up token limit says which one, and until when in the reader's time", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-27T15:00:00Z"));
+    const db = await openRunState(page, "clashes-token-limit", {}, { max_tokens: 1000, counted_tokens: 1000 });
+    await expect(page.getByTestId("local-outcome")).toContainText("The team's monthly limit for new tokens is reached until December 31, 7:00 PM, so the cloud can't take it before then.");
+    const buttons = page.getByTestId("local-actions").getByRole("button");
+    await expect(buttons).toHaveText(["Begin again on my Mac"]);
+    // The team raises its limit: the cloud is there at once, whatever the date says.
+    db.usage = { max_tokens: 5000, counted_tokens: 1000 };
+    await page.reload();
+    await expect(buttons).toHaveText(["Run it in the cloud", "Begin again on my Mac"]);
+    await expect(page.getByTestId("local-outcome")).not.toContainText("can't take it before then");
+    db.usage = { max_tokens: 1000, counted_tokens: 1000 };
+    await page.reload();
+    await expect(buttons).toHaveText(["Begin again on my Mac"]);
+    // Once the limit is over, the cloud comes first again.
+    await page.clock.setFixedTime(new Date("2027-01-01T15:00:00Z"));
+    await page.reload();
+    await expect(buttons).toHaveText(["Run it in the cloud", "Begin again on my Mac"]);
+  });
+});
+
+test("run page: what happens offline is the person's own choice for the machine, else the team's", async ({ page }) => {
+  const where = page.getByTestId("local-side-where");
+  const settings = me().settings;
+  for (const [own, said] of [["wait", "Wait for the machine"], ["cloud_now", "The cloud right away"], ["", "Wait 10 min, then the cloud"]]) {
+    await mockLocal(page, { local: runLocal(), run: runDetail(), me: me({ settings: { ...settings, machine_offline: own ? { dev_mac: own } : {} } }) });
+    await page.goto("/runs/detail?id=run_412");
+    await expect(where).toContainText(said);
+  }
+});
+
+test("run page: work the machine couldn't pick up is tried again, sent to the cloud or left", async ({ page }) => {
+  await openRunState(page, "work-not-fetched");
+  await expect(page.getByTestId("local-headline")).toHaveText("Your Mac couldn't pick up the earlier work of ACME-412");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Continue on my Mac", "Run it in the cloud", "Begin again"]);
+});
+
+test("run page: a new round that waits for a yes isn't called interrupted", async ({ page }) => {
+  await openRunState(page, "new-round-after-interrupted");
+  await expect(page.getByTestId("local-headline")).toHaveText("Start ACME-412 on your Mac?");
+  await expect(page.getByTestId("local-outcome")).toContainText("No answer by");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Start", "Run in cloud instead"]);
+});
+
+test("run page: a fix round an older CoderHelm can't go on from offers its choices", async ({ page }) => {
+  await openRunState(page, "fix-round-too-old");
+  await expect(page.getByTestId("local-outcome")).toContainText("too old to go on from it");
+  await expect(page.getByTestId("local-outcome")).toContainText("coderhelm update");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Run it in the cloud", "Begin again on my Mac"]);
+});
+
+test("run page: an interrupted run goes on where it is started", async ({ page }) => {
+  const db = await openRunState(page, "interrupted-goes-on");
+  await expect(page.getByTestId("local-outcome")).toContainText("goes on from any work it sent");
+  await page.getByTestId("local-actions").getByRole("button", { name: "Continue on my Mac" }).click();
+  await expect.poll(() => db.calls.some((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/start")).toBe(true);
 });
 
 test("run page: a finished run asks how it did, and sends the answer", async ({ page }) => {
@@ -448,7 +530,7 @@ test("admin: remove a machine after confirming", async ({ page }) => {
   const db = await mockLocal(page);
   await page.goto("/settings/local-runs");
   const row = page.getByTestId("local-machine-row").filter({ hasText: "jun-mbp" });
-  await expect(row).toContainText("Claude Code is older than your team needs.");
+  await expect(row).toContainText("Claude Code is too old for runs on this machine.");
   await row.getByRole("button", { name: "Remove machine" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Remove jun-mbp?");

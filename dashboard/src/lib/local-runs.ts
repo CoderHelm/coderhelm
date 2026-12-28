@@ -549,8 +549,12 @@ export interface RunLocal {
   epoch: number;
   lease_until?: string;
   fallback_at?: string;
-  /** It waits to be started again, and CoderHelm has the work its machine sent: only the cloud goes on from it. */
+  /** It waits to be started again, and its machine can't go on from the work it sent, which CoderHelm has. */
   work_sent?: boolean;
+  /** Why it waits for its person instead of moving to the cloud. */
+  stays_because?: string;
+  /** When the cloud can take it again, where a token limit is why. */
+  stays_until?: string;
   resets_at?: string;
   /** How the last round ended on the machine: the runner's code (`R-CLAUDE-SIGNED-OUT`...). */
   end_code?: string;
@@ -976,7 +980,8 @@ export const localApi = {
   followUp: (runId: string, action: FollowAction) =>
     request<RunLocal>(`/api/runs/${enc(runId)}/local/follow-up`, { method: "POST", body: JSON.stringify({ action }) }),
   /** "Ask before each start": the assignee's yes (409 unless the run waits for it). */
-  start: (runId: string) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start`, { method: "POST", body: "{}" }),
+  /** `beginAgain`: without the work it sent before, which CoderHelm keeps. */
+  start: (runId: string, beginAgain = false) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start${beginAgain ? "?begin_again=true" : ""}`, { method: "POST", body: "{}" }),
   /** Where this run's plan is written, before it starts or while it waits for the Mac. 409 says why not (and `offer`). */
   planOn: (runId: string, on: "mac" | "cloud") =>
     request<{ on: "mac" | "cloud"; state: string }>(`/api/runs/${enc(runId)}/local/plan-on`, { method: "POST", body: JSON.stringify({ on }) }),
@@ -1029,7 +1034,7 @@ export function readinessLine(code: Readiness | undefined, repo?: string, tool?:
     case "claude_missing": return "Claude Code isn't installed.";
     case "claude_signed_out": return "Claude is signed out for CoderHelm runs.";
     case "claude_plan_not_allowed": return "Your team doesn't allow CoderHelm runs on this kind of Claude account.";
-    case "claude_too_old": return "Claude Code is older than your team needs.";
+    case "claude_too_old": return "Claude Code is too old for runs on this machine.";
     case "claude_too_new": return "This Claude Code version has a known issue with CoderHelm runs.";
     case "sandbox_unavailable": return "The Claude sandbox can't start on this machine.";
     case "no_github_link": return "Link your GitHub account first.";

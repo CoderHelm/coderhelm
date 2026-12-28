@@ -205,17 +205,21 @@ test("an interrupted run whose work was sent offers the cloud first, and says th
   const kept = seen({ work_sent: true, end_code: "R-INTERRUPTED" });
   assert.equal(kept.headline, "ACME-412 was interrupted on your Mac");
   assert.doesNotMatch(kept.why, /No answer by/);
-  assert.deepEqual(kept.actions.map((a) => [a.id, !!a.primary]), [["cloud", true], ["start", false]]);
+  assert.deepEqual(kept.actions.map((a) => [a.id, !!a.primary]), [["cloud", true], ["begin_again", false]]);
   assert.match(kept.why, /goes on from that work/);
-  assert.match(kept.why, /begins this round again, without it/);
+  assert.match(kept.why, /begins again without that work\. CoderHelm keeps that work until your Mac sends something newer/);
   assert.match(kept.actions[1].label, /^Begin again on my /);
-  assert.deepEqual(kept.extras, []);
+  assert.equal(kept.extras[0].command, "coderhelm update");
   // It stopped at the plan's limit: nobody interrupted it, and the cloud has a time.
   const limit = seen({ work_sent: true, end_code: "R-PLAN-LIMIT", fallback_at: at("15:40") });
   assert.equal(limit.headline, "Start ACME-412 on your Mac?");
   assert.match(limit.why, /goes on from that work/);
   assert.match(limit.why, /No answer by 15:40/);
-  assert.deepEqual(limit.actions.map((a) => a.id), ["cloud", "start"]);
+  assert.deepEqual(limit.actions.map((a) => a.id), ["cloud", "begin_again"]);
+  // The team's token limit is reached: the machine comes first, and the cloud says from when.
+  const used = seen({ work_sent: true, end_code: "R-SENT-CLASHES", stays_because: "the team's monthly limit for new tokens is reached", stays_until: new Date(NOW + 864e5).toISOString() });
+  assert.deepEqual(used.actions.map((a) => [a.id, !!a.primary]), [["begin_again", true]]);
+  assert.match(used.why, /limit for new tokens is reached until .+, so the cloud can't take it before then\./);
   // A teammate reads whom it waits for.
   assert.equal(seen({ work_sent: true, can_choose_local: false }).who, "Waiting for Dana");
   // Nothing was sent: Start stays first.

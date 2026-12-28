@@ -457,6 +457,8 @@ A run saves its work to CoderHelm every 10 minutes, and again when the machine w
 - **Asleep or offline for a while.** Claude keeps working offline. Back within the wait, the run simply goes on. After it, the cloud has taken over and the machine deletes its copy.
 - **A restart or crash mid-run.** The restarted runner sends what the run had, then hands the round back.
 - **Done, but offline.** The work goes up when the network is back. A copy unsent for 7 days is deleted.
+- **Done and sent.** CoderHelm keeps the finished work until it is on its branch. When that last step stops halfway, CoderHelm picks it up again by itself. If the run ended first, **Retry** puts the work on its branch.
+- **Someone committed meanwhile.** The work goes on top of their commits. If the two clash, the branch stays as it is and the run says so.
 
 ### While you work on the same machine
 
@@ -839,8 +841,11 @@ It's on for each repo unless you or your admin turn it off. To change it:
 - a build, unless your team allows builds
 - a remote or outside `include` or `extends`
 - an image from a registry your team doesn't list
+- any setting CoderHelm doesn't know
 
 The refusal names the setting and the service. The round goes on without services.
+
+Volumes and networks are always the round's own, so a `name:` in the file is ignored. Your own volumes are never used.
 
 **How it runs.** Ports open on your machine only, on free ports. So your own Postgres on 5432 never clashes. Claude gets the ports and values like `DATABASE_URL`. Services stop after your team's limit, 30 minutes by default. Claude can read their logs without secrets, reset one and query the round's databases.
 
@@ -1041,7 +1046,7 @@ The team's audit log records machines connecting, runs moving, blocked actions a
 | Claude Code isn't installed. | `curl -fsSL https://claude.ai/install.sh \| bash` |
 | Claude is signed out for CoderHelm runs. | `coderhelm claude-login` |
 | Your team doesn't allow CoderHelm runs on this kind of Claude account. | Sign in with an account your team allows: `coderhelm claude-login` |
-| Claude Code is older than your team needs. | `claude update` |
+| Claude Code is too old for runs on this machine. | `claude update` |
 | This Claude Code version has a known issue with CoderHelm runs. | `claude update`, or install the version your team names |
 | The Claude sandbox can't start on this machine. | `coderhelm fix` |
 | Link your GitHub account first. | Link GitHub on Your machine, then allow the machine again |
@@ -1051,7 +1056,7 @@ The team's audit log records machines connecting, runs moving, blocked actions a
 | The disk filled up during the run. | Free some space. The run saved its work and goes on in the cloud. |
 | Your team requires disk encryption. | Turn on FileVault on macOS, or disk encryption on Linux |
 | The CoderHelm app on this machine keeps stopping. | `coderhelm diagnose` says why, and `coderhelm logs` shows its log. Then run `coderhelm update`. |
-| The CoderHelm app on this machine needs an update. | It updates itself between runs, or now with `coderhelm update` |
+| The CoderHelm app on this machine needs an update. | It updates itself when it starts and between runs, or now with `coderhelm update` |
 | Run CoderHelm as your own user, not root. | Run `coderhelm setup` as yourself, without `sudo` |
 | Your Claude plan hit its limit. | Wait for the reset, or choose **Run in cloud now** on the run |
 

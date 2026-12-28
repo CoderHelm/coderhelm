@@ -329,6 +329,15 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       } else if (a.id === "start") {
         await localApi.start(d.run_id);
         toast(`Starting ${d.ticket} on ${machineInText(d)}`, "success");
+      } else if (a.id === "begin_again") {
+        const yes = await confirm({
+          title: `Begin ${d.ticket} again?`,
+          message: `It starts on ${machineInText(d)} without the work it sent before. CoderHelm keeps that work until ${machineInText(d)} sends something newer.`,
+          confirmLabel: "Begin again",
+        });
+        if (yes !== "primary") return;
+        await localApi.start(d.run_id, true);
+        toast(`Beginning ${d.ticket} again on ${machineInText(d)}`, "success");
       } else if (a.id === "keep_all") {
         await localApi.held(d.run_id, heldPaths(d).filter((p) => !ctx.drop.includes(p)), ctx.drop);
         toast(!ctx.drop.length ? "Kept. CoderHelm checks the whole change now." : ctx.drop.length === heldPaths(d).length ? "Dropped. CoderHelm goes on with the rest of the change." : "Sent. CoderHelm goes on with what you kept.", "success");
@@ -830,7 +839,7 @@ function SideWhere({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
   if (!taken) rows.push([d.viewer_is_assignee ? "Your files" : `${d.assignee.first}'s files`, <span key="f" data-testid="local-your-files"><span className="inline-flex items-center gap-1.5"><Ico className="text-good"><CheckIcon /></Ico>{f.main}</span><span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">{d.viewer_is_assignee ? f.sub : f.sub.replace(/\byours\b/, "theirs").replace(/\byour\b/g, "their")}</span></span>]);
   const more = usedLines(proj);
   if (more.length) rows.push(["Set up", <ul key="s" className="space-y-0.5" data-testid="local-project-lines">{more.map((l) => <li key={l} className="[overflow-wrap:anywhere]">{l}</li>)}</ul>]);
-  if (!taken) rows.push(["If it goes offline", d.waits_for_machine || !d.fallback_minutes ? "Wait for the machine" : `Wait ${d.fallback_minutes} min, then the cloud`]);
+  if (!taken) rows.push(["If it goes offline", (d.if_offline ?? "wait_then_cloud") === "wait" ? "Wait for the machine" : d.if_offline === "cloud_now" ? "The cloud right away" : `Wait ${d.fallback_minutes || 10} min, then the cloud`]);
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="where-h" data-testid="local-side-where">
       <h2 id="where-h" className="text-sm font-semibold text-fg">Where it runs</h2>
