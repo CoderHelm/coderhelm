@@ -127,7 +127,7 @@ function Row({ r, elsewhere = false, onChanged }: { r: LocalForYouRun; elsewhere
       </Link>
       {r.awaiting_start && r.work_sent ? (
         <>
-          <span className="text-xs text-fg-muted">Your machine can't go on from the work it sent. Open the run to choose.</span>
+          <span className="text-xs text-fg-muted">Your machine can&apos;t go on from the work it sent. Open the run to choose.</span>
           <button type="button" className={buttonClass("primary", "sm")} data-testid="fy-local-cloud" aria-label={`Run it in the cloud: ${r.ticket_key}`} onClick={toCloud}>
             Run it in the cloud
           </button>
