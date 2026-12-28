@@ -462,9 +462,23 @@ test("run page: work the machine couldn't pick up is tried again, sent to the cl
   await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Continue on my Mac", "Run it in the cloud", "Begin again"]);
 });
 
+test("run page: a new round that waits for a yes isn't called interrupted", async ({ page }) => {
+  await openRunState(page, "new-round-after-interrupted");
+  await expect(page.getByTestId("local-headline")).toHaveText("Start ACME-412 on your Mac?");
+  await expect(page.getByTestId("local-outcome")).toContainText("No answer by");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Start", "Run in cloud instead"]);
+});
+
+test("run page: a fix round an older CoderHelm can't go on from offers its choices", async ({ page }) => {
+  await openRunState(page, "fix-round-too-old");
+  await expect(page.getByTestId("local-outcome")).toContainText("too old to go on from it");
+  await expect(page.getByTestId("local-outcome")).toContainText("coderhelm update");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Run it in the cloud", "Begin again on my Mac"]);
+});
+
 test("run page: an interrupted run goes on where it is started", async ({ page }) => {
   const db = await openRunState(page, "interrupted-goes-on");
-  await expect(page.getByTestId("local-outcome")).toContainText("goes on from what it sent");
+  await expect(page.getByTestId("local-outcome")).toContainText("goes on from any work it sent");
   await page.getByTestId("local-actions").getByRole("button", { name: "Continue on my Mac" }).click();
   await expect.poll(() => db.calls.some((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/start")).toBe(true);
 });

@@ -642,7 +642,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           here: local,
           outcome: {
             tone: "waiting", headline: interrupted ? `${d.ticket} was interrupted on ${mac}` : `${Mac} couldn't pick up the earlier work of ${d.ticket}`,
-            why: `Started again on ${mine ? `your ${short}` : `${their} ${short}`} or in the cloud, it goes on from what it sent before it stopped, if that still fits. The cloud uses your team's tokens.${limitLine(d)}`,
+            why: `${interrupted ? `Started again on ${mine ? `your ${short}` : `${their} ${short}`} or in the cloud, it goes on from any work it sent before it stopped, if that still fits.` : `Started again on ${mine ? `your ${short}` : `${their} ${short}`} or in the cloud, it goes on from what it sent before it stopped, if that still fits.`} The cloud uses your team's tokens.${limitLine(d)}`,
             who: `Waiting for ${mine ? "you" : who}`,
             actions: [...(mine ? [{ id: "start" as const, label: `Continue on my ${short}`, primary: true, icon: "laptop" as const }] : []), { id: "cloud", label: later || "Run it in the cloud", icon: "cloud" }, ...(mine && !interrupted ? [{ id: "begin_again" as const, label: "Begin again" }] : [])],
             extras: [],
@@ -1722,6 +1722,11 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     events.push({ at: r.started_at, where: r.executor, text: `Round ${r.round}: ${r.kind === "continue" ? "carried on " : "working on "}${what}, ${r.executor === "local" ? `on ${theirs}` : "in CoderHelm's cloud"}`, tone: r.state === "failed" ? "bad" : r.state === "working" ? "now" : "done" });
   }
   const pending = l.follow?.pending;
+  // Why a round ended stays on the record until a machine takes the next one:
+  // it says nothing about a newer round that waits.
+  const newer = !!pending && pending.round !== l.round;
+  // The round on screen came back to be asked about; it isn't a new follow-up that waits for the machine.
+  const asksAgain = l.state === "awaiting_start" && !!pending && !newer;
   if (pending?.asked_at && (pending.state === "waiting_for_machine" || pending.state === "queued_behind")) {
     events.push(pending.state === "waiting_for_machine"
       ? { at: pending.asked_at, where: null, text: `Offered to ${theirs}. It is asleep`, tone: "warn" }
@@ -1737,6 +1742,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   else if (removed && (st === "running" || st === "stopped_reporting" || st === "moved_to_cloud")) state = "device_removed";
   else if (l.differs && status !== "merged") state = "ci_differs";
   else if (fixing && round.kind === "ci_fix" && round.executor === "local" && l.repro) state = l.repro.reproducible === "no" ? "ci_from_log" : "ci_reproducing";
+  else if (asksAgain && !planRound) state = "awaiting_start";
   else if (pending?.state === "waiting_for_machine") state = "followup_asleep";
   else if (pending?.state === "queued_behind") state = "followup_busy";
   else if (fixing) state = round.kind === "ci_fix" ? "ci_fix" : "review_fixes";
@@ -1789,7 +1795,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     run_id: l.run_id,
     round: l.round,
     state,
-    end_code: l.end_code || undefined,
+    end_code: (!newer && l.end_code) || undefined,
     ticket: f.ticket,
     title: f.title,
     repo: f.repo,
@@ -1821,8 +1827,8 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     heard_at: heard,
     cloud_at: l.fallback_at || null,
     work_sent: l.work_sent || undefined,
-    stays_because: l.stays_because || undefined,
-    cloud_from: l.stays_until && Date.parse(l.stays_until) > now ? l.stays_until : undefined,
+    stays_because: (!newer && l.stays_because) || undefined,
+    cloud_from: !newer && l.stays_until && Date.parse(l.stays_until) > now ? l.stays_until : undefined,
     fixes_pr: !!round && ["review_fix", "human_review", "ci_fix"].includes(round.kind),
     waited_minutes: waited,
     offline_since: mine?.last_seen,
