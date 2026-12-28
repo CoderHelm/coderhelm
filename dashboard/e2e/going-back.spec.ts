@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { mockWideApi } from "./wide-data";
 
 // Going into a page and back out: the page before is there at once, at the
@@ -131,4 +131,75 @@ test("a row in For you opens inside the app", async ({ page }) => {
   await expect(page).toHaveURL(/\/foryou/);
   expect(await same(page)).toBe(true);
   await expect(row).toBeVisible({ timeout: SLOW_MS - 100 });
+});
+
+const json = (r: Route, body: unknown, status = 200) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+
+/** Runs in pages of 10, from a list the test can change; `down` makes the read fail. */
+async function pagedRuns(page: Page) {
+  const db = { down: false, ids: Array.from({ length: 25 }, (_, i) => `R${String(i + 1).padStart(2, "0")}`) };
+  const at = new Date().toISOString();
+  await page.route((u) => u.pathname === "/api/runs", async (r) => {
+    await new Promise((x) => setTimeout(x, SLOW_MS));
+    if (db.down) return json(r, { error: "down" }, 500);
+    const from = Number(new URL(r.request().url()).searchParams.get("cursor") ?? 0);
+    const next = from + 10 < db.ids.length ? String(from + 10) : null;
+    return json(r, {
+      runs: db.ids.slice(from, from + 10).map((id) => ({ run_id: id, status: "completed", title: `Task ${id}`, repo: "acme/web", ticket_id: id, created_at: at, updated_at: at })),
+      next,
+    });
+  });
+  return db;
+}
+
+test("after Load more, back shows every row, and one that is gone leaves", async ({ page }) => {
+  await start(page);
+  const db = await pagedRuns(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(page.getByText("Task R20")).toBeVisible();
+  await page.getByText("Task R15").click();
+  await expect(page).toHaveURL(/\/runs\/detail/);
+  db.ids = db.ids.filter((x) => x !== "R12");
+  await page.getByTestId("topbar-back-wide").click();
+  await expect(page.getByText("Task R20")).toBeVisible({ timeout: SLOW_MS - 100 });
+  // Read again, both pages: the row that left the list is gone, the rest stays.
+  await expect(page.getByText("Task R12")).toHaveCount(0);
+  await expect(page.getByText("Task R21")).toBeVisible();
+  await expect(page.getByText("Task R22")).toHaveCount(0);
+});
+
+test("a list that couldn't be read again says so, and Try again reads it", async ({ page }) => {
+  await start(page);
+  const db = await pagedRuns(page);
+  await page.goto("/");
+  await page.getByText("Task R03").click();
+  await expect(page).toHaveURL(/\/runs\/detail/);
+  db.down = true;
+  await page.getByTestId("topbar-back-wide").click();
+  await expect(page.getByTestId("list-stale")).toBeVisible();
+  await expect(page.getByText("Task R03")).toBeVisible();
+  db.down = false;
+  await page.getByTestId("list-stale").getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByTestId("list-stale")).toHaveCount(0);
+});
+
+test("a plan that was deleted doesn't come back", async ({ page }) => {
+  await start(page);
+  let deleted = false;
+  await page.route((u) => /^\/api\/plans\/[^/]+$/.test(u.pathname), async (r) => {
+    if (r.request().method() === "DELETE") {
+      deleted = true;
+      return json(r, {});
+    }
+    return deleted ? json(r, { error: "not found" }, 404) : r.fallback();
+  });
+  await page.goto("/plans");
+  await page.locator('main a[href*="/plans/detail"]').first().click();
+  await page.locator("main").getByRole("button", { name: /^More/ }).first().click();
+  await page.getByRole("menuitem", { name: "Delete plan" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page).toHaveURL(/\/plans\/?$/);
+  await page.goBack();
+  await expect(page.getByText("Plan not found")).toBeVisible();
 });

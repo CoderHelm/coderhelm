@@ -1,7 +1,6 @@
 "use client";
 
 import { useCan } from "@/hooks/use-can";
-import { useKept } from "@/lib/kept";
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { InlineMarkdown, Markdown } from "@/components/markdown";
 import {
@@ -111,7 +110,7 @@ function MemoryPage() {
   const [profilesError, setProfilesError] = useState("");
   const [openAgent, setOpenAgent] = useState<AgentProfile["id"] | null>(null);
 
-  const [memories, setMemories] = useKept<MemoryItem[] | null>("memory", null);
+  const [memories, setMemories] = useState<MemoryItem[] | null>(null);
   const [total, setTotal] = useState(0);
   const [listError, setListError] = useState("");
   const show: Show = (SHOWS as string[]).includes(params.show) ? (params.show as Show) : "all";

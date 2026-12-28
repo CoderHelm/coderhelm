@@ -36,6 +36,7 @@ import {
   LoadMore,
   timeAgo,
   useListParams,
+  ListStale,
   usePagedList,
   useTeamRepos,
   type Tone,
@@ -164,6 +165,7 @@ function ReleasesPage() {
     loading,
     loadingMore,
     error,
+    stale,
     moreFailed,
     loadMore,
     reload,
@@ -375,6 +377,7 @@ function ReleasesPage() {
         onClear={filtered ? clear : undefined}
       />
 
+      <ListStale show={stale} onRetry={reload} />
       {loading ? (
         <ListSkeleton rows={4} label="Loading releases" />
       ) : error ? (

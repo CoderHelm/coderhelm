@@ -26,6 +26,9 @@ export function readKept<T>(key: string, now = Date.now()): T | undefined {
 }
 
 export function writeKept(key: string, value: unknown, now = Date.now()): void {
+  // Shown again is not read again: the same value keeps its age.
+  const before = kept.get(key);
+  if (before && before.value === value) now = before.at;
   // The newest goes last, so the first one is the longest unused.
   kept.delete(key);
   kept.set(key, { value, at: now });
@@ -42,6 +45,8 @@ interface Held<T> {
   value: T;
   /** The value was read for this key (not the first value, and not carried over from another key). */
   own: boolean;
+  /** Another key's value, on screen until this key's own is read. */
+  carried?: boolean;
 }
 
 function first<T>(key: string, initial: T): Held<T> {
@@ -65,7 +70,7 @@ export function useKept<T>(key: string, initial: T, opts: { carry?: boolean } = 
   let now = held;
   if (held.key !== key) {
     const next = first(key, initial);
-    now = !next.own && opts.carry ? { key, value: held.value, own: false } : next;
+    now = !next.own && opts.carry ? { key, value: held.value, own: false, carried: true } : next;
     setHeld(now);
   }
   useEffect(() => {
@@ -81,6 +86,8 @@ export function useKept<T>(key: string, initial: T, opts: { carry?: boolean } = 
           if (typeof v !== "function") writeKept(key, value);
           return prev;
         }
+        // A change to a carried value is still the other key's data.
+        if (prev.carried && typeof v === "function") return { ...prev, value };
         return Object.is(value, prev.value) && prev.own ? prev : { key, value, own: true };
       }),
     [key],

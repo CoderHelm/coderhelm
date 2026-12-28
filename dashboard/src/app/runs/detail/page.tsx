@@ -368,6 +368,8 @@ function RunDetailInner({ runId }: { runId: string }) {
       })
       .catch((e: unknown) => {
         // A failed refresh keeps the run already on screen.
+        // Not this team's, or gone: not even its kept copy stays.
+        if (errorStatus(e) === 404) setRun(null);
         setLoadError(errorStatus(e) === 404 ? "missing" : "failed");
       })
       .finally(() => setLoading(false));

@@ -1,11 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useKept } from "@/lib/kept";
+import { forgetKept, useKept } from "@/lib/kept";
 import { secondaryButton } from "./ui";
 
 const NONE: unknown[] = [];
 let visits = 0;
+
+/** Coming back reads again as many pages as were shown, up to this many. */
+const PAGES_AGAIN = 10;
+
+interface Shown<T> {
+  items: T[];
+  next: string | null;
+  /** How many pages `items` was read from. */
+  pages: number;
+}
 
 /**
  * A list read page by page from a cursor-paginated endpoint. Changing `deps`
@@ -13,66 +23,95 @@ let visits = 0;
  * dropped.
  *
  * With `keep` (the list's name) the rows are remembered for each filter
- * (lib/kept.ts): coming back shows them at once and reads the first page again
- * behind them. `id` tells rows apart, so pages loaded with "Load more" stay
- * below the new first page.
+ * (lib/kept.ts): coming back shows them at once and reads the same pages again
+ * behind them. A read always replaces every row, so one that left the list is
+ * gone with it. `reload()` after an action reads the first page only.
+ *
+ * `stale`: the last read failed and the rows on screen are older; say so
+ * (ListStale).
  */
 export function usePagedList<T>(
   fetchPage: (cursor?: string) => Promise<{ items: T[]; next?: string | null }>,
   deps: unknown[],
-  { keep, id }: { keep?: string; id?: (item: T) => string } = {},
+  { keep }: { keep?: string } = {},
 ) {
   // A list without a name is its own on every visit: never another page's rows.
   const [own] = useState(() => `visit-${++visits}`);
-  const [shown, setShown] = useKept<{ items: T[]; next: string | null } | null>(`list:${keep ?? own}:${JSON.stringify(deps)}`, null);
+  useEffect(() => () => {
+    if (!keep) forgetKept(`list:${own}:`);
+  }, [keep, own]);
+  const [shown, setShown] = useKept<Shown<T> | null>(`list:${keep ?? own}:${JSON.stringify(deps)}`, null);
   const items = shown?.items ?? (NONE as T[]);
   const next = shown?.next ?? null;
   const [loading, setLoading] = useState(!shown);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(false);
+  const [stale, setStale] = useState(false);
   const [moreFailed, setMoreFailed] = useState(false);
   const generation = useRef(0);
+  const reading = useRef(false);
   const fetchRef = useRef(fetchPage);
   fetchRef.current = fetchPage;
   const shownRef = useRef(shown);
   shownRef.current = shown;
-  const idRef = useRef(id);
-  idRef.current = id;
 
-  const reload = useCallback(() => {
+  const read = useCallback((pages: number) => {
     const gen = ++generation.current;
+    const current = () => gen === generation.current;
+    const fetchOne = fetchRef.current;
+    reading.current = true;
     // Rows on screen stay there while they are read again.
     setLoading(!shownRef.current);
+    setLoadingMore(false);
     setError(false);
     setMoreFailed(false);
-    fetchRef
-      .current()
-      .then((p) => {
-        if (gen !== generation.current) return;
-        const before = shownRef.current;
-        const idOf = idRef.current;
-        if (before && idOf && p.next && before.items.length > p.items.length) {
-          const fresh = new Set(p.items.map(idOf));
-          setShown({ items: [...p.items, ...before.items.filter((i) => !fresh.has(idOf(i)))], next: before.next });
-        } else {
-          setShown({ items: p.items, next: p.next ?? null });
-        }
-      })
+    const all = async () => {
+      const got: T[] = [];
+      let cursor: string | undefined;
+      let n = 0;
+      do {
+        const p = await fetchOne(cursor);
+        if (!current()) return;
+        got.push(...p.items);
+        cursor = p.next ?? undefined;
+        n++;
+      } while (cursor && n < pages);
+      reading.current = false;
+      setShown({ items: got, next: cursor ?? null, pages: n });
+      setStale(false);
+    };
+    all()
       .catch(() => {
-        if (gen !== generation.current) return;
-        // A failed read keeps the rows already on screen.
-        if (!shownRef.current) setError(true);
+        if (!current()) return;
+        // A failed read keeps the rows already on screen, and says so.
+        if (shownRef.current) setStale(true);
+        else setError(true);
       })
       .finally(() => {
-        if (gen === generation.current) setLoading(false);
+        if (!current()) return;
+        reading.current = false;
+        setLoading(false);
+        setLoadingMore(false);
       });
   }, [setShown]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(reload, deps);
+  const reload = useCallback(() => read(1), [read]);
+
+  useEffect(() => {
+    setStale(false);
+    read(Math.min(shownRef.current?.pages ?? 1, PAGES_AGAIN));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
 
   const loadMore = useCallback(() => {
     if (!next || loadingMore) return;
+    if (reading.current) {
+      // The rows are being read again and the cursor is about to change: read
+      // one page further in the same go.
+      read((shownRef.current?.pages ?? 0) + 1);
+      setLoadingMore(true);
+      return;
+    }
     const gen = generation.current;
     setLoadingMore(true);
     setMoreFailed(false);
@@ -80,17 +119,30 @@ export function usePagedList<T>(
       .current(next)
       .then((p) => {
         if (gen !== generation.current) return;
-        setShown((prev) => ({ items: [...(prev?.items ?? []), ...p.items], next: p.next ?? null }));
+        setShown((prev) => ({ items: [...(prev?.items ?? []), ...p.items], next: p.next ?? null, pages: (prev?.pages ?? 0) + 1 }));
       })
       .catch(() => {
         // Keep `next` so the button can try the same page again.
         if (gen === generation.current) setMoreFailed(true);
       })
-      .finally(() => setLoadingMore(false));
-  }, [next, loadingMore, setShown]);
+      .finally(() => {
+        if (gen === generation.current) setLoadingMore(false);
+      });
+  }, [next, loadingMore, read, setShown]);
 
   // A new filter with nothing kept is loading from its first frame, not empty.
-  return { items, next, loading: loading || (!shown && !error), loadingMore, error, moreFailed, loadMore, reload };
+  return { items, next, loading: loading || (!shown && !error), loadingMore, error, stale, moreFailed, loadMore, reload };
+}
+
+/** One line over a list whose last read failed: its rows may be older. */
+export function ListStale({ show, onRetry, className = "mb-3" }: { show: boolean; onRetry: () => void; className?: string }) {
+  if (!show) return null;
+  return (
+    <p role="status" data-testid="list-stale" className={`${className} text-sm text-warn`}>
+      Couldn&rsquo;t refresh this. What you see may be out of date.{" "}
+      <button type="button" onClick={onRetry} className="underline underline-offset-2 hover:text-fg">Try again</button>
+    </p>
+  );
 }
 
 export function LoadMoreButton({

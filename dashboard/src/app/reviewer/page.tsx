@@ -28,6 +28,7 @@ import {
   LoadMore,
   StatusText,
   Time,
+  ListStale,
   usePagedList,
   useListParams,
   useTeamRepos,
@@ -100,6 +101,7 @@ function ReviewerPage() {
     loading,
     loadingMore,
     error,
+    stale,
     moreFailed,
     loadMore,
     reload,
@@ -264,6 +266,7 @@ function ReviewerPage() {
       />
       {liveOk && syncedAt !== undefined && <SyncedNote at={syncedAt} />}
 
+      <ListStale show={stale} onRetry={reload} />
       {loading ? (
         <ListSkeleton label="Loading reviews" />
       ) : error ? (

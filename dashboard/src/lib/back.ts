@@ -50,6 +50,13 @@ export function knowsHistory(): boolean {
   return api() !== null;
 }
 
+/** Calls `fn` whenever the tab moves in its history. Returns the way to stop. */
+export function onMove(fn: () => void): () => void {
+  const n = api() as unknown as EventTarget | null;
+  n?.addEventListener("currententrychange", fn);
+  return () => n?.removeEventListener("currententrychange", fn);
+}
+
 /** The address of the page before (path and query), or null. */
 export function pageBefore(): string | null {
   const n = api();

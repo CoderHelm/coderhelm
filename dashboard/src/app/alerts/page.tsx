@@ -17,6 +17,7 @@ import {
   LoadMore,
   StatusText,
   useListParams,
+  ListStale,
   usePagedList,
   useTeamRepos,
 } from "@/components/list";
@@ -50,7 +51,7 @@ function AlertsHistory() {
   const group = OUTCOME_GROUPS.some((g) => g.value === params.outcome) ? params.outcome : "all";
   const teamRepos = useTeamRepos();
 
-  const { items: alerts, next, loading, loadingMore, error, moreFailed, loadMore, reload } = usePagedList<AlertEvent>(
+  const { items: alerts, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload } = usePagedList<AlertEvent>(
     (after) => api.listAlerts(after).then((r) => ({ items: r.alerts, next: r.next })),
     [],
     { keep: "alerts" },
@@ -98,6 +99,7 @@ function AlertsHistory() {
       )}
 
       <div className={alerts.length > 0 && !loading && !error ? "" : "mt-6"}>
+        <ListStale show={stale} onRetry={reload} />
         {loading ? (
           <ListSkeleton label="Loading alerts" />
         ) : error ? (

@@ -177,10 +177,12 @@ function CoursePage() {
   const [linkCode, setLinkCode] = useState<{ code: string; expires_at?: string; atlassian?: boolean } | null>(null);
   const seq = useRef(0);
   const haveData = useRef(!!data);
+  // Whether an answer came on this visit: what was kept from an earlier one is not one.
+  const answeredHere = useRef(false);
   const firstRead = useRef(true);
   const viewAnswered = useRef(false);
   // The view the data on screen was read for, so a switch that fails goes back.
-  const shownView = useRef<Who>(who);
+  const shownView = useRef<Who>(data?.view === "everyone" || data?.view === "mine" ? data.view : who);
   // The next read asks Jira again (after linking an account).
   const askFresh = useRef(false);
   const timers = useRef(new Map<string, number>());
@@ -231,6 +233,7 @@ function CoursePage() {
           setWho("everyone");
         }
         haveData.current = true;
+        answeredHere.current = true;
         shownView.current = d.view === "everyone" ? "everyone" : d.view === "mine" ? "mine" : who;
         setData(d);
         setStatus("ok");
@@ -239,14 +242,16 @@ function CoursePage() {
         setSwitching(false);
         if (mine !== seq.current) return;
         // A read in the background that fails leaves what is on screen.
-        if (quiet && haveData.current) {
+        // Jira itself said no: that is this page's state, whatever was kept.
+        const refused = e instanceof ApiError && ["jira_not_connected", "jira_app_old", "jira_failed"].includes(e.code ?? "");
+        if (quiet && haveData.current && (answeredHere.current || !refused)) {
           // A failed switch puts the toggle back on the view the screen shows.
           if (who !== shownView.current) {
             // What they picked stays remembered: the next visit opens on it.
             setWho(shownView.current);
             if (refresh) toast("Couldn't read Jira again. Showing the last read.", "error");
             else toast("Couldn't switch the view. Showing the one you had.");
-          } else if (refresh) {
+          } else if (refresh || !answeredHere.current) {
             toast("Couldn't read Jira again. Showing the last read.", "error");
           }
           return;
@@ -311,6 +316,8 @@ function CoursePage() {
       // This board's last read, when there is one, stays up while it is read again.
       haveData.current = !!data;
       if (data) setStatus("ok");
+      // Kept from the other view: dimmed until this one's answer lands.
+      if (data && shownView.current !== who) setSwitching(true);
       void load(!!data);
     } else if (firstRead.current) {
       void load(true);

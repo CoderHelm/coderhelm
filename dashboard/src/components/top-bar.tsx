@@ -20,7 +20,7 @@ import { focusRing } from "./ui";
 import { normalizePath, parentHref, routeFor, tabTitle, trailFor, type Crumb } from "@/lib/routes";
 import { inSettings, settingsTrail } from "./settings-items";
 import { useSettingsReturn } from "./settings-nav";
-import { goToPageBefore, knowsHistory, pageBefore } from "@/lib/back";
+import { goToPageBefore, knowsHistory, onMove, pageBefore } from "@/lib/back";
 
 // The one bar at the top of every page. Left: where you are, as a trail of
 // links ending on the current page. Right: search and the notifications
@@ -122,6 +122,12 @@ function useInAppHistory(): { canGoBack: boolean; previous: string | null } {
     setCanGoBack(before !== null);
     setPrevious(before?.split("?")[0] ?? null);
   }, [url]);
+  // From one run to another the path stays the same and the page before is another.
+  useEffect(() => onMove(() => {
+    const before = pageBefore();
+    setCanGoBack(before !== null);
+    setPrevious(before?.split("?")[0] ?? null);
+  }), []);
   return { canGoBack, previous };
 }
 
@@ -237,11 +243,12 @@ function TopBarFrame({ teamName, canGoBack, previous }: { teamName?: string; can
         <button
           type="button"
           onClick={goBack}
-          disabled={!beforeLabel}
+          // Not `disabled`: that would drop the focus when the first page is reached.
+          aria-disabled={!beforeLabel}
           aria-label={beforeLabel ? `Back to ${beforeLabel}` : "Back"}
           title={beforeLabel ? `Back to ${beforeLabel}` : undefined}
           data-testid="topbar-back-wide"
-          className={`-ml-2 hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-secondary hover:bg-control hover:text-fg disabled:pointer-events-none disabled:text-fg-subtle disabled:opacity-40 md:inline-flex ${focusRing}`}
+          className={`-ml-2 hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-secondary hover:bg-control hover:text-fg aria-disabled:pointer-events-none aria-disabled:text-fg-subtle aria-disabled:opacity-40 md:inline-flex ${focusRing}`}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 18l-6-6 6-6" />

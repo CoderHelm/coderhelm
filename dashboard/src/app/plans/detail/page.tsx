@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState, useCallback, type ReactNode } from "react";
-import { useKept } from "@/lib/kept";
+import { forgetKept, useKept } from "@/lib/kept";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { WorkUsedLine } from "@/components/work-used";
@@ -118,10 +118,13 @@ function PlanDetail() {
         setLoadError(null);
       })
       .catch((e: unknown) => {
-        setLoadError(errorStatus(e) === 400 || errorStatus(e) === 404 ? "missing" : "failed");
+        const missing = errorStatus(e) === 400 || errorStatus(e) === 404;
+        // Deleted, or never this team's: not even its kept copy stays.
+        if (missing) setPlan(null);
+        setLoadError(missing ? "missing" : "failed");
       })
       .finally(() => setLoading(false));
-  }, [planId]);
+  }, [planId, setPlan]);
 
   useEffect(() => {
     refresh();
@@ -264,6 +267,7 @@ function PlanDetail() {
     if (!(await confirm({ title: "Delete plan", message: "Delete this plan and all its tasks? This cannot be undone.", confirmLabel: "Delete", destructive: true }))) return;
     try {
       await api.deletePlan(planId);
+      forgetKept("list:plans:");
       toast("Plan deleted");
       router.push("/plans");
     } catch (e) {

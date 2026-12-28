@@ -12,6 +12,7 @@
 
 import type { RunOnPick } from "@/components/local/run-on";
 import { useKept } from "@/lib/kept";
+import { ListStale } from "@/components/list";
 import { go } from "@/lib/go";
 import { ForYouBilling } from "@/components/billing/foryou-billing";
 import { RuleProposals } from "@/components/team-rules";
@@ -113,6 +114,8 @@ function ForYouPageBody() {
   const baseRef = useRef<ForYou | null>(base);
   const asking = useRef({ fresh: false, stuckFresh: false, stuck: false, decisions: false, pending: false });
   const [error, setError] = useState<string | null>(null);
+  // The read on opening failed and what is shown is from an earlier visit.
+  const [stale, setStale] = useState(false);
   const [loading, setLoading] = useState(!base);
   const [layout, setLayout] = useState<Layout>(base?.prefs.layout ?? DEFAULT_LAYOUT);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -208,12 +211,14 @@ function ForYouPageBody() {
         // answers "unchanged" with no body, and the page keeps what it has.
         const r = await loadForYouMain(false, quiet ? baseRef.current?.version : undefined);
         if (!r) {
+          setStale(false);
           // A part that couldn't be read is looked at again soon, not less often.
           setPollMs((ms) => (baseRef.current?.sources.some((x) => x.read === "failed") ? POLL_MS : Math.min(ms * 2, POLL_MAX_MS)));
           setLoading(false);
           lookAgainWhileSignalsCome(baseRef.current);
           return;
         }
+        setStale(false);
         setPollMs((ms) => (sameRead(baseRef.current, r) && !r.sources.some((x) => x.read === "failed") ? Math.min(ms * 2, POLL_MAX_MS) : POLL_MS));
         baseRef.current = r;
         setBase(r);
@@ -244,6 +249,7 @@ function ForYouPageBody() {
         }
       } catch (e) {
         if (!quiet && !baseRef.current) setError(e instanceof ApiError ? e.message : String(e));
+        else if (!quiet) setStale(true);
         else if (loud) toast("Couldn't read your page again. Reload to see the change.", "error");
       } finally {
         setLoading(false);
@@ -828,6 +834,7 @@ function ForYouPageBody() {
             {error} Nothing was changed. It usually works on the next try.
           </Problem>
         )}
+        {data && <ListStale show={stale} onRetry={() => void load()} className="mb-4" />}
         {data && moves && turns && (
           <div className="flex flex-col gap-8">
             {(data.fallback || failed.length > 0 || linkNote) && (
