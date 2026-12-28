@@ -1,6 +1,7 @@
 "use client";
 
 import { ResetAllData } from "@/components/reset-data";
+import { useKept } from "@/lib/kept";
 
 import { isSelfHosted } from "@/lib/runtime-config";
 
@@ -73,9 +74,9 @@ export default function TeamPageWithParams() {
 function TeamPage() {
   const { toast } = useToast();
   const { confirm } = useConfirm();
-  const [members, setMembers] = useState<Member[] | null>(null);
-  const [perms, setPerms] = useState<Permissions | null>(null);
-  const [rolesInfo, setRolesInfo] = useState<RolesInfo | null>(null);
+  const [members, setMembers] = useKept<Member[] | null>("team-members", null);
+  const [perms, setPerms] = useKept<Permissions | null>("team-perms", null);
+  const [rolesInfo, setRolesInfo] = useKept<RolesInfo | null>("team-roles", null);
   const [rolesError, setRolesError] = useState("");
   const [teamName, setTeamName] = useState("");
   const [error, setError] = useState("");

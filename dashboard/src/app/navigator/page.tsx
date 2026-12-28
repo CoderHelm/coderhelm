@@ -15,6 +15,7 @@
 // it is sent when they pass, and when the page is left.
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
@@ -153,8 +154,8 @@ function CoursePage() {
   const picked = useRef(params.view === "everyone" || params.view === "mine" || keptView() !== null);
   const [switching, setSwitching] = useState(false);
 
-  const [data, setData] = useState<CourseData | null>(null);
-  const [status, setStatus] = useState<Status>("loading");
+  const [data, setData] = useKept<CourseData | null>(`navigator:${board}|${sprint}`, null);
+  const [status, setStatus] = useState<Status>(data ? "ok" : "loading");
   const [problem, setProblem] = useState("");
   const [boards, setBoards] = useState<BoardChoice[] | null>(null);
   const [local, setLocal] = useState<Record<string, Local>>({});
@@ -175,10 +176,14 @@ function CoursePage() {
   const [changeOpen, setChangeOpen] = useState(false);
   const [linkCode, setLinkCode] = useState<{ code: string; expires_at?: string; atlassian?: boolean } | null>(null);
   const seq = useRef(0);
-  const haveData = useRef(false);
+  const haveData = useRef(!!data);
+  // Whether an answer came on this visit: what was kept from an earlier one is not one.
+  const answeredHere = useRef(false);
+  const toldOld = useRef(false);
+  const firstRead = useRef(true);
   const viewAnswered = useRef(false);
   // The view the data on screen was read for, so a switch that fails goes back.
-  const shownView = useRef<Who>(who);
+  const shownView = useRef<Who>(data?.view === "everyone" || data?.view === "mine" ? data.view : who);
   // The next read asks Jira again (after linking an account).
   const askFresh = useRef(false);
   const timers = useRef(new Map<string, number>());
@@ -229,6 +234,7 @@ function CoursePage() {
           setWho("everyone");
         }
         haveData.current = true;
+        answeredHere.current = true;
         shownView.current = d.view === "everyone" ? "everyone" : d.view === "mine" ? "mine" : who;
         setData(d);
         setStatus("ok");
@@ -237,14 +243,18 @@ function CoursePage() {
         setSwitching(false);
         if (mine !== seq.current) return;
         // A read in the background that fails leaves what is on screen.
-        if (quiet && haveData.current) {
+        // Jira itself said no: that is this page's state, whatever was kept.
+        const refused = e instanceof ApiError && ["jira_not_connected", "jira_app_old", "jira_failed"].includes(e.code ?? "");
+        if (quiet && haveData.current && (answeredHere.current || !refused)) {
           // A failed switch puts the toggle back on the view the screen shows.
           if (who !== shownView.current) {
             // What they picked stays remembered: the next visit opens on it.
             setWho(shownView.current);
             if (refresh) toast("Couldn't read Jira again. Showing the last read.", "error");
             else toast("Couldn't switch the view. Showing the one you had.");
-          } else if (refresh) {
+          } else if (refresh || (!answeredHere.current && !toldOld.current)) {
+            // Once: the looks that follow by themselves don't repeat it.
+            toldOld.current = true;
             toast("Couldn't read Jira again. Showing the last read.", "error");
           }
           return;
@@ -264,7 +274,7 @@ function CoursePage() {
         }
       }
     },
-    [board, sprint, who, toast],
+    [board, sprint, who, toast, setData],
   );
 
   // The sprint's queue: read with the page, again every 30 seconds while it
@@ -306,14 +316,28 @@ function CoursePage() {
     }
     if (lastWhere.current !== here || !haveData.current) {
       lastWhere.current = here;
-      haveData.current = false;
-      setData(null);
-      void load();
+      // This board's last read, when there is one, stays up while it is read again.
+      haveData.current = !!data;
+      answeredHere.current = false;
+      toldOld.current = false;
+      if (data) {
+        setStatus("ok");
+        shownView.current = data.view === "everyone" || data.view === "mine" ? data.view : who;
+        // Kept from the other view: dimmed until this one's answer lands.
+        if (shownView.current !== who) setSwitching(true);
+      }
+      void load(!!data);
+    } else if (firstRead.current) {
+      if (shownView.current !== who) setSwitching(true);
+      void load(true);
     } else {
       setSwitching(true);
       void load(true, askFresh.current);
       askFresh.current = false;
     }
+    firstRead.current = false;
+    // `data` is this board's, as it stands when the board changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, board, sprint]);
 
   useEffect(() => {

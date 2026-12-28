@@ -9,6 +9,7 @@
 // (`common::pr_overview`); this page only lays them out.
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type PrsOverview } from "@/lib/api";
 import { RoleGuard } from "@/components/role-guard";
@@ -47,8 +48,8 @@ function Overview() {
   // `window`, `stage` and `past` come from links made before; they are read
   // and dropped.
   const [params, setParams] = useListParams({ org: "", repo: "" });
-  const [data, setData] = useState<PrsOverview | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useKept<PrsOverview | null>(`prs-overview:${params.org}:${params.repo}`, null, { carry: true });
+  const [loading, setLoading] = useState(!data);
   const [error, setError] = useState<string | null>(null);
   const [notServed, setNotServed] = useState(false);
   const gen = useRef(0);

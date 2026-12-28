@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, type Analytics, type DeliveryAnalytics, type Stats, type AnalyticsCiOutcomes, type AnalyticsComparison, type AnalyticsCounts, type AnalyticsPeriod } from "@/lib/api";
@@ -160,9 +161,9 @@ function AnalyticsPage() {
   const tab: Tab = (TABS.find((t) => t.value === asked)?.value ?? "overview") as Tab;
   const [period, setPeriod] = useState<AnalyticsPeriod>(30);
   const [repo, setRepo] = useState("");
-  const [data, setData] = useState<Analytics | null>(null);
+  const [data, setData] = useKept<Analytics | null>(`analytics:${period}:${repo}`, null, { carry: true });
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!data);
   const [repoNames, setRepoNames] = useState<string[]>([]);
   // This month's counters, only for the note on estimated and late calls; the page works without them.
   const [stats, setStats] = useState<Stats | null>(null);

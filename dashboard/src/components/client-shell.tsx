@@ -1,6 +1,7 @@
 "use client";
 
 import { can } from "@/lib/capabilities";
+import { setGo } from "@/lib/go";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -304,6 +305,33 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  // A plain link to a page of the app opens it inside the app. Without this
+  // the browser loads the whole app again: every page starts empty and Back
+  // rebuilds the one before. On the window, so it runs after React's own
+  // handlers: a <Link> or a button that already dealt with the click is left alone.
+  // Only for somebody signed in: the sign-in page reads its address as it loads.
+  const signedIn = !!user;
+  useEffect(() => {
+    if (!signedIn) return;
+    const open = (href: string) => router.push(href);
+    setGo(open);
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a");
+      if (!a || a.hasAttribute("download") || (a.target && a.target !== "_self")) return;
+      const href = a.getAttribute("href") ?? "";
+      if (!href.startsWith("/") || href.startsWith("//")) return;
+      const path = href.split(/[?#]/)[0];
+      if (!routeFor(path)) return;
+      e.preventDefault();
+      open(href);
+    };
+    window.addEventListener("click", onClick);
+    return () => {
+      setGo(null);
+      window.removeEventListener("click", onClick);
+    };
+  }, [router, signedIn]);
   // The browser's Back closes the sheet, as on any phone screen: opening it
   // adds a history entry at the same address (the app router keeps its own
   // state in it), and Back takes it off again. Every other way of closing

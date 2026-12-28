@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, type PrBackfill, type PrRow, type PrsPage, type PrsQuery, type PrStage, type PrTurn } from "@/lib/api";
 import { RoleGuard } from "@/components/role-guard";
@@ -42,6 +43,8 @@ import {
   TURNS,
   VIEWS,
 } from "./model";
+
+const NO_ROWS: PrRow[] = [];
 
 export default function PrsPageGuarded() {
   return (
@@ -93,10 +96,6 @@ function PrsPage() {
   const [params, setParams] = useListParams({ org: "", repo: "", turn: "", state: "", person: "", q: "", view: "", status: "", stage: "", past: "", open_on: "", pr: "" });
   const phone = usePhone();
   const split = useSplit();
-  const [page, setPage] = useState<PrsPage | null>(null);
-  const [more, setMore] = useState<PrRow[]>([]);
-  const [next, setNext] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // An older backend: the page explains instead of failing.
@@ -126,6 +125,13 @@ function PrsPage() {
     [params.org, params.repo, params.turn, params.state, params.person, params.q, params.view, params.status, params.stage, params.past],
   );
 
+  // Remembered per filter, with the rows "Load more" added.
+  const [held, setHeld] = useKept<{ page: PrsPage; more: PrRow[]; next: string | null } | null>(`prs:${JSON.stringify(query)}`, null, { carry: true });
+  const page = held?.page ?? null;
+  const more = held?.more ?? NO_ROWS;
+  const next = held?.next ?? null;
+  const [loading, setLoading] = useState(!page);
+
   const gen = useRef(0);
   const load = useCallback(
     (quiet = false) => {
@@ -147,9 +153,7 @@ function PrsPage() {
             }
           }
           lastStates.current = states;
-          setPage(d);
-          setMore([]);
-          setNext(d.next ?? null);
+          setHeld({ page: d, more: [], next: d.next ?? null });
           setError(null);
           setNotServed(false);
         })
@@ -164,7 +168,7 @@ function PrsPage() {
     },
     // `page` is read only to keep a good list on a passing error.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [query],
+    [query, setHeld],
   );
 
   useEffect(() => {
@@ -193,8 +197,7 @@ function PrsPage() {
     api
       .listPrs({ ...query, cursor: next })
       .then((d) => {
-        setMore((m) => [...m, ...d.prs]);
-        setNext(d.next ?? null);
+        setHeld((h) => h && { ...h, more: [...h.more, ...d.prs], next: d.next ?? null });
       })
       .catch(() => {})
       .finally(() => setLoadingMore(false));

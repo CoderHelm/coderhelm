@@ -1,6 +1,7 @@
 "use client";
 
 import { can } from "@/lib/capabilities";
+import { useKept } from "@/lib/kept";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -35,8 +36,8 @@ function TicketPage() {
   const id = params.get("id") || "";
   const justOpened = params.get("new") === "1";
   const { toast } = useToast();
-  const [detail, setDetail] = useState<SupportDetail | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "missing" | "error">("loading");
+  const [detail, setDetail] = useKept<SupportDetail | null>(`support:${id}`, null);
+  const [state, setState] = useState<"loading" | "ready" | "missing" | "error">(detail ? "ready" : "loading");
   const [error, setError] = useState("");
   const [me, setMe] = useState<Me | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);

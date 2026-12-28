@@ -12,6 +12,7 @@
 // on the trigger and a heading over its repos.
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, type PrBackfill } from "@/lib/api";
 import { Combobox, comboTriggerClass, type ComboGroup, type ComboOption } from "@/components/combobox";
@@ -30,7 +31,7 @@ const OWNER = "owner:";
  * stand in, so the picker is never empty for a reason of its own.
  */
 export function useInstalledRepos(known: string[]): { repos: string[]; loading: boolean } {
-  const [installed, setInstalled] = useState<string[] | null>(null);
+  const [installed, setInstalled] = useKept<string[] | null>("installed-repos", null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;

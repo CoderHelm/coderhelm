@@ -10,6 +10,7 @@
  */
 
 import Link from "next/link";
+import { forgetKept } from "@/lib/kept";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError, api } from "@/lib/api";
@@ -122,6 +123,7 @@ export function LinkInstall({ token, me }: { token: string; me: Me }) {
         // The session moves to the chosen team, then the same request again.
         try {
           await api.switchTeam(typeof body.team_id === "string" ? body.team_id : chosen.id);
+          forgetKept();
           setBusy(false);
           return submit(true);
         } catch {

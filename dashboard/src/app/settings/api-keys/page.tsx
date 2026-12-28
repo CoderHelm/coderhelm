@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
+import { useKept } from "@/lib/kept";
 import { RoleGuard } from "@/components/role-guard";
 import { Page, PageHeader, SectionHeading, cardClass } from "@/components/page";
 import { Callout } from "@/components/callout";
@@ -61,7 +62,7 @@ function ApiKeysPage() {
   const { can } = useCan();
   const { toast } = useToast();
   const { confirm } = useConfirm();
-  const [data, setData] = useState<ApiKeyList | null>(null);
+  const [data, setData] = useKept<ApiKeyList | null>("api-keys", null);
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const [made, setMade] = useState<{ key: ApiKey; token: string } | null>(null);

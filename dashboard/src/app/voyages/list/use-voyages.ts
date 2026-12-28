@@ -7,6 +7,7 @@
 // An answer for a tab or search the person has already left is dropped.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { forgetKept, readKept, writeKept } from "@/lib/kept";
 import { voyagesApi, type VoyageList, type VoyageSummary } from "@/lib/voyages";
 
 export interface Loaded {
@@ -17,13 +18,17 @@ export interface Loaded {
 }
 
 export const PAGE = 25;
+const KEPT = "voyages:";
 
-const keyOf = (tab: string, q: string) => `${tab}\u0000${q}`;
+const keyOf = (tab: string, q: string) => `${KEPT}${tab}\u0000${q}`;
 
 export function useVoyages(tab: string, q: string) {
-  const cache = useRef(new Map<string, Loaded>());
-  const [shown, setShown] = useState<{ key: string; data: Loaded } | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Kept for the tab (lib/kept.ts), so coming back from a voyage shows the list as it was.
+  const [shown, setShown] = useState<{ key: string; data: Loaded } | null>(() => {
+    const data = readKept<Loaded>(keyOf(tab, q));
+    return data ? { key: keyOf(tab, q), data } : null;
+  });
+  const [loading, setLoading] = useState(!shown);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState<"idle" | "loading" | "failed">("idle");
   const want = useRef(keyOf(tab, q));
@@ -40,7 +45,7 @@ export function useVoyages(tab: string, q: string) {
         .listVoyages({ tab, q: q || undefined, limit: String(PAGE) })
         .then((list) => {
           const data = { list, next: list.next_cursor };
-          cache.current.set(key, data);
+          writeKept(key, data);
           if (want.current === key) {
             setShown({ key, data });
             setError(null);
@@ -58,7 +63,7 @@ export function useVoyages(tab: string, q: string) {
 
   useEffect(() => {
     const key = keyOf(tab, q);
-    const kept = cache.current.get(key);
+    const kept = readKept<Loaded>(key);
     setMore("idle");
     if (kept) {
       // Shown at once from what this tab loaded before; fresh in a moment.
@@ -79,13 +84,13 @@ export function useVoyages(tab: string, q: string) {
     voyagesApi
       .listVoyages({ tab, q: q || undefined, limit: String(PAGE), cursor: cur.data.next })
       .then((page) => {
-        const prev = cache.current.get(key) ?? cur.data;
+        const prev = readKept<Loaded>(key) ?? cur.data;
         const seen = new Set(prev.list.voyages.map((v) => v.id));
         const data: Loaded = {
           list: { ...prev.list, counts: page.counts, voyages: [...prev.list.voyages, ...page.voyages.filter((v) => !seen.has(v.id))] },
           next: page.next_cursor,
         };
-        cache.current.set(key, data);
+        writeKept(key, data);
         if (want.current === key) setShown({ key, data });
         setMore("idle");
       })
@@ -97,14 +102,14 @@ export function useVoyages(tab: string, q: string) {
     setShown((cur) => {
       if (!cur) return cur;
       const data = { ...cur.data, list: { ...cur.data.list, voyages } };
-      cache.current.set(cur.key, data);
+      writeKept(cur.key, data);
       return { ...cur, data };
     });
   }, []);
 
   /** Forget every tab (after a change that moves voyages between them). */
   const reload = useCallback(() => {
-    cache.current.clear();
+    forgetKept(KEPT);
     void fetchFirst(false);
   }, [fetchFirst]);
 

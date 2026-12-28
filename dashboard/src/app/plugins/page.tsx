@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { useCallback, useEffect, useState } from "react";
 import {
   pluginHref,
@@ -22,6 +23,8 @@ import { Segmented } from "@/components/segmented";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useToast } from "@/components/toast";
 import { inputClass, linkButton, monoInputClass, primaryButton, secondaryButton } from "@/components/ui";
+
+const NO_PLUGINS: CatalogPlugin[] = [];
 
 // Plugins: what the team installed, what its sources offer, and where the
 // plugins come from. A plugin is text plus approved tools: nothing a plugin
@@ -52,10 +55,10 @@ function PluginsPage() {
   const isAdmin = can("plugins.install");
   const { toast } = useToast();
   const { confirm } = useConfirm();
-  const [installed, setInstalled] = useState<InstalledPlugin[] | null>(null);
-  const [catalog, setCatalog] = useState<CatalogPlugin[]>([]);
+  const [installed, setInstalled] = useKept<InstalledPlugin[] | null>("plugins", null);
+  const [catalog, setCatalog] = useKept<CatalogPlugin[]>("plugins-catalog", NO_PLUGINS);
   const [sources, setSources] = useState<PluginSource[]>([]);
-  const [settings, setSettings] = useState<TeamPluginSettings | null>(null);
+  const [settings, setSettings] = useKept<TeamPluginSettings | null>("plugins-settings", null);
   const [error, setError] = useState("");
   const [refusal, setRefusal] = useState<{ code: string; message: string } | null>(null);
   const [busy, setBusy] = useState("");
