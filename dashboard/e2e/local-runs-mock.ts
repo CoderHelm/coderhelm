@@ -154,15 +154,19 @@ const withDana = (over: Record<string, unknown>) => ({
   run: { status: "needs_input" },
 });
 
+/** Dana's runs wait for her Mac, whatever the team chose. */
+const STAYS = { settings: { ...me().settings, machine_offline: { dev_mac: "wait" } } };
+
 /** Every state the specs and the shots open, keyed by the mockup's name. */
 export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: Record<string, unknown>; me?: Record<string, unknown> }> = {
   "r05-running": { local: runLocal() },
   "awaiting-start": { local: runLocal({ state: "awaiting_start", progress: [], fallback_at: iso(-2) }) },
   "interrupted-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-INTERRUPTED", progress: [], fallback_at: undefined }) },
-  "clashes-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-SENT-CLASHES", stays_because: "its runs stay on the machine", progress: [], fallback_at: undefined }) },
+  "clashes-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-SENT-CLASHES", stays_because: "its runs stay on the machine", progress: [], fallback_at: undefined }), me: STAYS },
+  "clashes-fix-round": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-SENT-CLASHES", stays_because: "its runs stay on the machine", progress: [], fallback_at: undefined, rounds: [{ round: 1, kind: "ci_fix", executor: "local", route_reason: "assignee_runner", state: "failed", started_at: iso(9) }], round: 1 }), me: STAYS },
+  "clashes-token-limit": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-SENT-CLASHES", stays_because: "the team's monthly limit for new tokens is reached until January 1, 00:00 UTC", progress: [], fallback_at: undefined }) },
   "interrupted-goes-on": { local: runLocal({ state: "awaiting_start", end_code: "R-INTERRUPTED", progress: [], fallback_at: undefined }) },
-  "work-not-fetched": { local: runLocal({ state: "awaiting_start", end_code: "R-SENT-NOT-GOT", stays_because: "its runs stay on the machine", progress: [], fallback_at: undefined }) },
-  "kept-changes-clash": { local: runLocal({ state: "awaiting_start", end_code: "R-KEPT-CLASHES", progress: [], fallback_at: undefined }) },
+  "work-not-fetched": { local: runLocal({ state: "awaiting_start", end_code: "R-SENT-NOT-GOT", stays_because: "its runs stay on the machine", progress: [], fallback_at: undefined }), me: STAYS },
   "plan-limit-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-PLAN-LIMIT", progress: [], fallback_at: iso(-20) }) },
   "r04-queued": { local: runLocal({ state: "queued", progress: [] }) },
   "r03-offline-at-assign": { local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-8) }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },

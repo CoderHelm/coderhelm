@@ -549,7 +549,7 @@ export interface RunLocal {
   epoch: number;
   lease_until?: string;
   fallback_at?: string;
-  /** It waits to be started again, and CoderHelm has the work its machine sent: only the cloud goes on from it. */
+  /** It waits to be started again, and its machine can't go on from the work it sent, which CoderHelm has. */
   work_sent?: boolean;
   /** Why it waits for its person instead of moving to the cloud. */
   stays_because?: string;

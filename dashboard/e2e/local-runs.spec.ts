@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockForYou, type Sent } from "./foryou-data";
 import { skipLanding } from "./needs-data";
-import { LINUX, machine, me, mockLocal, openRunState } from "./local-runs-mock";
+import { LINUX, machine, me, mockLocal, openRunState, runDetail, runLocal } from "./local-runs-mock";
 import { pickOption } from "./select";
 
 // Local runs: Your machine (install, waiting to connected, the control
@@ -412,8 +412,11 @@ test("run page: an interrupted run whose work was sent goes on in the cloud firs
 
 test("run page: a round whose sent work clashes begins again only after a yes", async ({ page }) => {
   const db = await openRunState(page, "clashes-work-sent");
-  await expect(page.getByTestId("local-outcome")).toContainText("Newer commits change the same lines");
-  await expect(page.getByTestId("local-outcome")).toContainText("because its runs stay on the machine");
+  const outcome = page.getByTestId("local-outcome");
+  await expect(outcome).toContainText("The same lines were changed after this run sent its work.");
+  await expect(outcome).toContainText("goes on from that work and settles the clash later; it uses your team's tokens");
+  await expect(outcome).toContainText("On your Mac it begins again without that work. CoderHelm keeps it.");
+  await expect(page.getByText("Waits for your choice").first()).toBeVisible();
   await page.getByTestId("local-actions").getByRole("button", { name: "Begin again on my Mac" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("CoderHelm keeps that work");
   const starts = () => db.calls.filter((c) => c.method === "POST" && c.path.startsWith("/api/runs/run_412/local/start"));
@@ -422,16 +425,31 @@ test("run page: a round whose sent work clashes begins again only after a yes", 
   await expect.poll(() => starts().length).toBe(1);
 });
 
-test("run page: work that couldn't be fetched is tried again, sent to the cloud or left", async ({ page }) => {
-  await openRunState(page, "work-not-fetched");
-  await expect(page.getByTestId("local-headline")).toHaveText("Your Mac couldn't fetch the earlier work of ACME-412");
-  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Continue on my Mac", "Run it in the cloud", "Begin again"]);
+test("run page: a fix whose sent work clashes starts from the pull request in the cloud", async ({ page }) => {
+  await openRunState(page, "clashes-fix-round");
+  await expect(page.getByTestId("local-outcome")).toContainText("starts from the pull request and puts that work on a branch of its own");
+  await expect(page.getByTestId("local-outcome")).not.toContainText("goes on from that work");
 });
 
-test("run page: kept changes that don't fit any more are picked again on the machine", async ({ page }) => {
-  await openRunState(page, "kept-changes-clash");
-  await expect(page.getByTestId("local-outcome")).toContainText("Run coderhelm start ACME-412 there to pick again");
-  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Run it in the cloud"]);
+test("run page: a used up token limit says which one and until when", async ({ page }) => {
+  await openRunState(page, "clashes-token-limit");
+  await expect(page.getByTestId("local-outcome")).toContainText("The team's monthly limit for new tokens is reached until January 1, 00:00 UTC, so the cloud waits until then.");
+});
+
+test("run page: what happens offline is the person's own choice for the machine, else the team's", async ({ page }) => {
+  const where = page.getByTestId("local-side-where");
+  const settings = me().settings;
+  for (const [own, said] of [["wait", "Wait for the machine"], ["cloud_now", "The cloud right away"], ["", "Wait 10 min, then the cloud"]]) {
+    await mockLocal(page, { local: runLocal(), run: runDetail(), me: me({ settings: { ...settings, machine_offline: own ? { dev_mac: own } : {} } }) });
+    await page.goto("/runs/detail?id=run_412");
+    await expect(where).toContainText(said);
+  }
+});
+
+test("run page: work the machine couldn't pick up is tried again, sent to the cloud or left", async ({ page }) => {
+  await openRunState(page, "work-not-fetched");
+  await expect(page.getByTestId("local-headline")).toHaveText("Your Mac couldn't pick up the earlier work of ACME-412");
+  await expect(page.getByTestId("local-actions").getByRole("button")).toHaveText(["Continue on my Mac", "Run it in the cloud", "Begin again"]);
 });
 
 test("run page: an interrupted run goes on where it is started", async ({ page }) => {
