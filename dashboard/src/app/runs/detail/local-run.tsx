@@ -204,7 +204,9 @@ export function LocalOutcome({ detail: d, me, onChanged, onFailed, onAnswered: t
   // Nothing for a person to do: the strip is the run's one status, right under the title.
   if (quietOutcome(v, d)) {
     const under = v.outcome.extras.filter((x) => x.kind === "note" && x.under);
-    const above = v.outcome.extras.filter((x) => !under.includes(x));
+    // One plain sentence about the buttons stands beside them.
+    const beside = v.outcome.actions.length > 0 && v.outcome.extras.length - under.length === 1 ? v.outcome.extras.find((x) => x.kind === "note" && !x.under) : undefined;
+    const above = v.outcome.extras.filter((x) => !under.includes(x) && x !== beside);
     return (
       <div className="min-w-0 space-y-3" data-testid="local-outcome" data-state={d.state} data-quiet="true">
         <Stages strip={stripOf(v, d)} acts={acts(v)} headline />
@@ -220,6 +222,7 @@ export function LocalOutcome({ detail: d, me, onChanged, onFailed, onAnswered: t
             {v.outcome.actions.map((a) => (
               <ActionButton key={a.id} a={a} ctx={ctx} />
             ))}
+            {beside && <div className="min-w-0 max-w-prose sm:ml-1 xl:flex-1"><Extra x={beside} ctx={ctx} /></div>}
           </div>
         )}
         {under.map((x, i) => (
@@ -425,7 +428,7 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
     }
     case "question":
       return ctx.question ? (
-        <div className="mt-3 max-w-2xl text-sm text-fg-secondary sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:p-4" data-testid="local-question">
+        <div className="mt-3 max-w-2xl text-sm text-fg-secondary" data-testid="local-question">
           {ctx.question}
           <p className="mt-2 text-xs text-fg-muted">{newRunHas(machineInText(d), !!ctx.hasPr)}</p>
         </div>

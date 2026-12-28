@@ -1651,10 +1651,9 @@ function RunDetailInner({ runId }: { runId: string }) {
             }}
             onClose={() => setCloseOpen(true)}
             hasPr={runPrs.length > 0 || !!run.pr_number}
-            question={run.status === "needs_input" && !!run.questions?.length ? <RunQuestions run={run} canAnswer={canAct} limitTitle={limitTitle} onAnswered={() => { void fetchRun(); void reloadLocal(); }} /> : undefined}
+            question={run.status === "needs_input" && !!run.questions?.length ? <RunQuestions told run={run} canAnswer={canAct} limitTitle={limitTitle} onAnswered={() => { void fetchRun(); void reloadLocal(); }} /> : undefined}
           />
         ) : outcome}
-        {localDetail && <RunTerminal detail={localDetail} canAct={canAct} />}
       </div>
 
       <Tabs
@@ -1683,6 +1682,7 @@ function RunDetailInner({ runId }: { runId: string }) {
           files={(filesModified.length > 0 || hasPr) ? <FilesChanged files={filesModified} live={live} hasPr={hasPr} prNumber={prNumber} diffUrl={prLinks.length === 1 && run.pr_url ? `${run.pr_url.replace(/\/$/, "")}/files` : undefined} /> : undefined}
         />
       )}
+      {tab === "overview" && localDetail && <RunTerminal detail={localDetail} canAct={canAct} />}
 
       {tab === "overview" && !localDetail && (
         <div className="mt-6 space-y-6" data-testid="run-tab-overview">

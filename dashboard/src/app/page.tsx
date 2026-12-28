@@ -78,7 +78,7 @@ function groupRunsByTicket(runs: RunListItem[]): RunGroup[] {
 
 export default function RunsPageWithParams() {
   return (
-    <Suspense fallback={<Page><PageHeader title="Runs" lead="Everything CoderHelm is working on or has finished, across your projects." /><div className="mt-6"><ListSkeleton /></div></Page>}>
+    <Suspense fallback={<Page><PageHeader title="Runs" /><div className="mt-6"><ListSkeleton /></div></Page>}>
       <RunsPage />
     </Suspense>
   );
@@ -189,15 +189,15 @@ function RunsPage() {
     <Page>
       <PageHeader
         title="Runs"
-        lead="Everything CoderHelm is working on or has finished, across your projects."
+       
       />
       {can("start_runs") && <StartBox />}
       <ListToolbar
-        className="mt-6 mb-4"
+        className="mt-4 mb-4"
         search={{
           value: q,
           onChange: (v) => setParams({ q: v }, { replace: true }),
-          placeholder: "Search by ticket, title, repo or PR number",
+          placeholder: "Search runs",
           label: "Search runs",
         }}
         status={{

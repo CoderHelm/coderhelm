@@ -41,10 +41,23 @@ export function useVoyages(tab: string, q: string) {
         setLoading(true);
         setError(null);
       }
-      return voyagesApi
-        .listVoyages({ tab, q: q || undefined, limit: String(PAGE) })
-        .then((list) => {
-          const data = { list, next: list.next_cursor };
+      // As many pages as are shown, so "Load more" rows stay on the way back.
+      const pages = Math.min(Math.max(1, Math.ceil((readKept<Loaded>(key)?.list.voyages.length ?? 0) / PAGE)), 10);
+      const read = async (): Promise<Loaded> => {
+        const ask = (cursor?: string) => voyagesApi.listVoyages({ tab, q: q || undefined, limit: String(PAGE), cursor });
+        const list = await ask();
+        const voyages = [...list.voyages];
+        let next = list.next_cursor;
+        for (let n = 1; n < pages && next && want.current === key; n++) {
+          const page = await ask(next);
+          const seen = new Set(voyages.map((v) => v.id));
+          voyages.push(...page.voyages.filter((v) => !seen.has(v.id)));
+          next = page.next_cursor;
+        }
+        return { list: { ...list, voyages }, next };
+      };
+      return read()
+        .then((data) => {
           writeKept(key, data);
           if (want.current === key) {
             setShown({ key, data });

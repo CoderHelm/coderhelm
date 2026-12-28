@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useKept } from "@/lib/kept";
+import { readKept, useKept } from "@/lib/kept";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, type PrBackfill, type PrRow, type PrsPage, type PrsQuery, type PrStage, type PrTurn } from "@/lib/api";
 import { RoleGuard } from "@/components/role-guard";
@@ -67,6 +67,13 @@ export default function PrsPageGuarded() {
 
 /** How often the list is read again while the tab is visible. */
 const POLL_MS = 30_000;
+interface Held {
+  page: PrsPage;
+  /** The rows "Load more" added. */
+  more: PrRow[];
+  next: string | null;
+}
+const prsKey = (q: PrsQuery) => `prs:${JSON.stringify(q)}`;
 /** Rows a page asks for. */
 const PAGE_SIZE = 100;
 /** The split pane needs this much room; narrower, the pull request opens over the list. */
@@ -126,20 +133,36 @@ function PrsPage() {
   );
 
   // Remembered per filter, with the rows "Load more" added.
-  const [held, setHeld] = useKept<{ page: PrsPage; more: PrRow[]; next: string | null } | null>(`prs:${JSON.stringify(query)}`, null, { carry: true });
+  const [held, setHeld] = useKept<Held | null>(prsKey(query), null, { carry: true });
   const page = held?.page ?? null;
   const more = held?.more ?? NO_ROWS;
   const next = held?.next ?? null;
   const [loading, setLoading] = useState(!page);
 
   const gen = useRef(0);
+  const addingMore = useRef(false);
   const load = useCallback(
     (quiet = false) => {
+      // The person asked for more rows: the next look comes soon enough.
+      if (quiet && addingMore.current) return Promise.resolve();
       const g = ++gen.current;
       if (!quiet) setLoading(true);
-      return api
-        .listPrs(query)
-        .then((d) => {
+      // As many pages as are shown: rows loaded with "Load more" stay through a
+      // refresh and on the way back.
+      const pages = Math.min(1 + Math.ceil((readKept<Held>(prsKey(query))?.more.length ?? 0) / PAGE_SIZE), 10);
+      const read = async () => {
+        const d = await api.listPrs(query);
+        const rest: PrRow[] = [];
+        let after = d.next ?? null;
+        for (let n = 1; n < pages && after && g === gen.current; n++) {
+          const p = await api.listPrs({ ...query, cursor: after });
+          rest.push(...p.prs);
+          after = p.next ?? null;
+        }
+        return { d, rest, after };
+      };
+      return read()
+        .then(({ d, rest, after }) => {
           if (g !== gen.current) return;
           // Say what changed since the last read, once, never row by row.
           const states = new Map(d.prs.map((r) => [r.key, `${r.state}|${r.turn}`]));
@@ -153,7 +176,7 @@ function PrsPage() {
             }
           }
           lastStates.current = states;
-          setHeld({ page: d, more: [], next: d.next ?? null });
+          setHeld({ page: d, more: rest, next: after });
           setError(null);
           setNotServed(false);
         })
@@ -193,14 +216,22 @@ function PrsPage() {
 
   const loadMore = () => {
     if (!next) return;
+    // A refresh under way was started for fewer rows: this takes its place.
+    const g = ++gen.current;
+    setLoading(false);
+    addingMore.current = true;
     setLoadingMore(true);
     api
       .listPrs({ ...query, cursor: next })
       .then((d) => {
+        if (g !== gen.current) return;
         setHeld((h) => h && { ...h, more: [...h.more, ...d.prs], next: d.next ?? null });
       })
       .catch(() => {})
-      .finally(() => setLoadingMore(false));
+      .finally(() => {
+        addingMore.current = false;
+        setLoadingMore(false);
+      });
   };
 
   // The overview's filters. A backend that doesn't filter by stage yet still

@@ -34,6 +34,7 @@ function VoicePage() {
   const { toast } = useToast();
   const { confirm } = useConfirm();
   const text = useScopedText({
+    keep: "voice",
     loadGlobal: () => api.getGlobalVoice().then((d) => d.content),
     loadRepo: (repo) => api.getRepoVoice(repo).then((d) => d.content),
   });
@@ -55,7 +56,7 @@ function VoicePage() {
     try {
       if (isRepo) await api.updateRepoVoice(repo, content);
       else await api.updateGlobalVoice(content);
-      form.reset({ content });
+      text.saved(content);
       toast(isRepo ? "Voice saved" : "Team voice saved");
     } catch {
       setProblem("The voice wasn't saved. Check your connection and try again.");
@@ -132,16 +133,18 @@ function VoicePage() {
               help={`Used for ${where} when CoderHelm writes pull request descriptions, commit messages and code comments. You can use headings and bullet lists.`}
             >
               {(ids) => (
-                <MarkdownEditor
-                  {...ids}
-                  variant="instructions"
-                  value={form.values.content}
-                  onChange={(v) => form.set("content", v)}
-                  minRows={14}
-                  maxHeight="85vh"
-                  previewNote="CoderHelm reads this as written. This is how its headings and lists read."
-                  placeholder={PLACEHOLDER}
-                />
+                <div inert={text.checking}>
+                  <MarkdownEditor
+                    {...ids}
+                    variant="instructions"
+                    value={form.values.content}
+                    onChange={(v) => form.set("content", v)}
+                    minRows={14}
+                    maxHeight="85vh"
+                    previewNote="CoderHelm reads this as written. This is how its headings and lists read."
+                    placeholder={PLACEHOLDER}
+                  />
+                </div>
               )}
             </Field>
             {isRepo && (
