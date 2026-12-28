@@ -309,7 +309,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   // the browser loads the whole app again: every page starts empty and Back
   // rebuilds the one before. On the window, so it runs after React's own
   // handlers: a <Link> or a button that already dealt with the click is left alone.
-  // Only for somebody signed in: the sign-in page reads its address as it loads.
+  // Only for somebody signed in: the sign-in page reads its address (`/?okta=1`)
+  // once, as it loads, so a link there has to load it again.
   const signedIn = !!user;
   useEffect(() => {
     if (!signedIn) return;
@@ -323,6 +324,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
       if (!href.startsWith("/") || href.startsWith("//")) return;
       const path = href.split(/[?#]/)[0];
       if (!routeFor(path)) return;
+      // Another place on this same page: pages listen for the browser's own hashchange.
+      if (href.includes("#") && href.split("#")[0] === window.location.pathname + window.location.search) return;
       e.preventDefault();
       open(href);
     };

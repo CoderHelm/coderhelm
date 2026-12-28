@@ -128,6 +128,26 @@ test("pages of 25 from the server; Load more adds the next and keeps the place",
   expect(asks.length).toBeGreaterThanOrEqual(3);
 });
 
+test("rows added with Load more are there on the way back from a voyage", async ({ page }) => {
+  const l = lists();
+  const db = await mockVoyages(page, { list: l.active, tabs: { planning: l.planning } });
+  await page.setViewportSize(DESKTOP);
+  await page.goto("/voyages?tab=planning");
+  const rows = page.getByTestId("voyage-row");
+  await expect(rows).toHaveCount(25);
+  await expect(page.getByRole("button", { name: /^Planning/ })).toContainText("54");
+  await page.getByRole("button", { name: "Load more" }).scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(rows).toHaveCount(50);
+  await rows.nth(30).getByRole("link").first().click();
+  await expect(page).not.toHaveURL(/tab=planning/);
+  await page.goBack();
+  await expect(rows).toHaveCount(50);
+  // The fresh look reads both pages again, and none of the rows leaves.
+  await expect.poll(() => db.calls.filter((c) => c.path === "/api/voyages" && c.method === "GET").length).toBeGreaterThanOrEqual(4);
+  expect(await rows.count()).toBe(50);
+});
+
 test("search asks the server and says when nothing matches", async ({ page }) => {
   const l = lists();
   const db = await mockVoyages(page, { list: l.active, tabs: { planning: l.planning } });
