@@ -415,10 +415,10 @@ test("run page: a round whose sent work clashes begins again only after a yes", 
   const outcome = page.getByTestId("local-outcome");
   await expect(outcome).toContainText("The same lines were changed after this run sent its work.");
   await expect(outcome).toContainText("goes on from that work and settles the clash later; it uses your team's tokens");
-  await expect(outcome).toContainText("On your Mac it begins again without that work. CoderHelm keeps it.");
+  await expect(outcome).toContainText("On your Mac it begins again without that work. CoderHelm keeps that work until your Mac sends something newer.");
   await expect(page.getByText("Waits for your choice").first()).toBeVisible();
   await page.getByTestId("local-actions").getByRole("button", { name: "Begin again on my Mac" }).click();
-  await expect(page.getByRole("alertdialog")).toContainText("CoderHelm keeps that work");
+  await expect(page.getByRole("alertdialog")).toContainText("CoderHelm keeps that work until your Mac sends something newer");
   const starts = () => db.calls.filter((c) => c.method === "POST" && c.path.startsWith("/api/runs/run_412/local/start"));
   expect(starts()).toHaveLength(0);
   await page.getByRole("alertdialog").getByRole("button", { name: "Begin again" }).click();
@@ -431,9 +431,19 @@ test("run page: a fix whose sent work clashes starts from the pull request in th
   await expect(page.getByTestId("local-outcome")).not.toContainText("goes on from that work");
 });
 
-test("run page: a used up token limit says which one and until when", async ({ page }) => {
-  await openRunState(page, "clashes-token-limit");
-  await expect(page.getByTestId("local-outcome")).toContainText("The team's monthly limit for new tokens is reached until January 1, 00:00 UTC, so the cloud waits until then.");
+test.describe("in New York", () => {
+  test.use({ timezoneId: "America/New_York" });
+  test("run page: a used up token limit says which one, and until when in the reader's time", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-27T15:00:00Z"));
+    await openRunState(page, "clashes-token-limit");
+    await expect(page.getByTestId("local-outcome")).toContainText("The team's monthly limit for new tokens is reached until December 31, 7:00 PM, so the cloud waits until then.");
+    const buttons = page.getByTestId("local-actions").getByRole("button");
+    await expect(buttons).toHaveText(["Begin again on my Mac", "Run it in the cloud from December 31, 7:00 PM"]);
+    // Once the limit is over, the cloud comes first again.
+    await page.clock.setFixedTime(new Date("2027-01-01T15:00:00Z"));
+    await page.reload();
+    await expect(buttons).toHaveText(["Run it in the cloud", "Begin again on my Mac"]);
+  });
 });
 
 test("run page: what happens offline is the person's own choice for the machine, else the team's", async ({ page }) => {

@@ -332,7 +332,7 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       } else if (a.id === "begin_again") {
         const yes = await confirm({
           title: `Begin ${d.ticket} again?`,
-          message: `It starts on ${machineInText(d)} without the work it sent before. CoderHelm keeps that work, but this run no longer goes on from it.`,
+          message: `It starts on ${machineInText(d)} without the work it sent before. CoderHelm keeps that work until ${machineInText(d)} sends something newer.`,
           confirmLabel: "Begin again",
         });
         if (yes !== "primary") return;

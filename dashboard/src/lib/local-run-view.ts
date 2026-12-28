@@ -131,6 +131,8 @@ export interface LocalRunDetail {
   work_sent?: boolean;
   /** Why it didn't move to the cloud by itself. */
   stays_because?: string;
+  /** The team's token limit is reached: when the cloud can take it again (RFC 3339). */
+  cloud_from?: string;
   /** The round fixes a pull request: where the sent work clashes, the cloud starts from the pull request. */
   fixes_pr?: boolean;
   /** Minutes waited so far, against fallback_minutes. */
@@ -399,6 +401,12 @@ const defaultClock: Clock = (iso) => {
   return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 };
 
+/** "December 31, 7:00 PM": a time days ahead, in the reader's own zone. */
+function dayAndTime(iso: string): string {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString("en-US", { month: "long", day: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+}
+
 /** Whose Claude plan, as the viewer reads it: "your Claude plan", "Dana's Claude plan". */
 export function planOf(d: Pick<LocalRunDetail, "viewer_is_assignee" | "assignee">): string {
   return d.viewer_is_assignee ? "your Claude plan" : `${d.assignee.first}'s Claude plan`;
@@ -601,7 +609,9 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
     : [{ id: "fix_cloud", label: "Fix in the cloud", primary: true, icon: "cloud" }];
 
   switch (d.state) {
-    case "awaiting_start":
+    case "awaiting_start": {
+      // The cloud can't start now: its button says from when it does.
+      const later = d.cloud_from ? `Run it in the cloud from ${dayAndTime(d.cloud_from)}` : "";
       if (d.work_sent) {
         // The machine can't go on from the sent work: its CoderHelm is too old
         // for that, or newer commits change the same lines.
@@ -615,9 +625,9 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
           here: local,
           outcome: {
             tone: "waiting", headline: clashes ? `${d.ticket} can't go on from its earlier work on ${mac}` : interrupted ? `${d.ticket} was interrupted on ${mac}` : mine ? `Start ${d.ticket} on ${mac}?` : `Waiting for ${who} to start it on ${their} ${short}`,
-            why: `${clashes ? "The same lines were changed after this run sent its work." : `CoderHelm has the work this run sent, and the CoderHelm on ${on} is too old to go on from it.`} In the cloud, the run ${cloudWay}; it uses your team's tokens.${limitLine(d)}${mine ? ` On your ${short} it begins again without that work. CoderHelm keeps it.` : " CoderHelm keeps that work."}${cloudAt ? ` No answer by ${cloudAt}, and it goes where ${mine ? "your" : `${who}'s`} offline choice says.` : ""}`,
+            why: `${clashes ? "The same lines were changed after this run sent its work." : `CoderHelm has the work this run sent, and the CoderHelm on ${on} is too old to go on from it.`} In the cloud, the run ${cloudWay}; it uses your team's tokens.${limitLine(d)}${mine ? ` On your ${short} it begins again without that work. CoderHelm keeps that work until your ${short} sends something newer.` : " CoderHelm keeps that work."}${cloudAt ? ` No answer by ${cloudAt}, and it goes where ${mine ? "your" : `${who}'s`} offline choice says.` : ""}`,
             who: `Waiting for ${mine ? "you" : who}`,
-            actions: [{ id: "cloud", label: "Run it in the cloud", primary: true, icon: "cloud" }, ...(mine ? [{ id: "begin_again" as const, label: `Begin again on my ${short}`, icon: "laptop" as const }] : [])],
+            actions: later && mine ? [{ id: "begin_again", label: `Begin again on my ${short}`, primary: true, icon: "laptop" }, { id: "cloud", label: later, icon: "cloud" }] : [{ id: "cloud", label: later || "Run it in the cloud", primary: !later, icon: "cloud" }, ...(mine ? [{ id: "begin_again" as const, label: `Begin again on my ${short}`, icon: "laptop" as const }] : [])],
             extras: clashes || !mine ? [] : [{ kind: "fix_line", label: `To go on from it on ${on}, update CoderHelm there`, command: "coderhelm update" }],
           },
           stages: [P(), C("wait", interrupted ? "Interrupted" : `Waits for ${mine ? "your" : `${who}'s`} choice`), R(), PR()],
@@ -626,7 +636,6 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
       }
       if (d.end_code === "R-INTERRUPTED" || d.end_code === "R-SENT-NOT-GOT") {
         const interrupted = d.end_code === "R-INTERRUPTED";
-        // They picked the changes kept on the machine, and those don't fit.
         return {
           ...base,
           pill: { label: "Needs you", tone: "waiting" },
@@ -635,7 +644,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
             tone: "waiting", headline: interrupted ? `${d.ticket} was interrupted on ${mac}` : `${Mac} couldn't pick up the earlier work of ${d.ticket}`,
             why: `Started again on ${mine ? `your ${short}` : `${their} ${short}`} or in the cloud, it goes on from what it sent before it stopped, if that still fits. The cloud uses your team's tokens.${limitLine(d)}`,
             who: `Waiting for ${mine ? "you" : who}`,
-            actions: [...(mine ? [{ id: "start" as const, label: `Continue on my ${short}`, primary: true, icon: "laptop" as const }] : []), { id: "cloud", label: "Run it in the cloud", icon: "cloud" }, ...(mine && !interrupted ? [{ id: "begin_again" as const, label: "Begin again" }] : [])],
+            actions: [...(mine ? [{ id: "start" as const, label: `Continue on my ${short}`, primary: true, icon: "laptop" as const }] : []), { id: "cloud", label: later || "Run it in the cloud", icon: "cloud" }, ...(mine && !interrupted ? [{ id: "begin_again" as const, label: "Begin again" }] : [])],
             extras: [],
           },
           stages: [P(), C("wait", interrupted ? "Interrupted" : `Waits for ${mine ? "your" : `${who}'s`} choice`), R(), PR()],
@@ -656,6 +665,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         whyHere: `Assigned to ${to}, and ${their} ${short} is online.`,
         progress: null,
       };
+    }
     case "planning":
       return {
         ...base,
@@ -1358,7 +1368,7 @@ function followWhat(kind: string): string {
 
 /** The person's own choice for the machine (the server's words for somebody else's), else the team's. */
 function ifOffline(l: RunLocal, me: Pick<Me, "settings" | "team"> | null | undefined, machine?: string): Fallback | undefined {
-  const own = l.can_choose_local && machine ? me?.settings.machine_offline?.[machine] : undefined;
+  const own = l.can_choose_local && machine ? me?.settings?.machine_offline?.[machine] : undefined;
   if (own) return own;
   if (l.stays_because?.endsWith("stay on the machine")) return "wait";
   if (l.follow) return l.follow.if_off;
@@ -1366,10 +1376,9 @@ function ifOffline(l: RunLocal, me: Pick<Me, "settings" | "team"> | null | undef
   return me.team.fallback_minutes == null ? "wait" : me.team.fallback_minutes === 0 ? "cloud_now" : "wait_then_cloud";
 }
 
-/** " The team's monthly limit ... is reached until ..., so the cloud waits until then.", when that is why the run stayed. */
+/** " The team's monthly limit ... is reached until ..., so the cloud waits until then.", while it does. */
 function limitLine(d: LocalRunDetail): string {
-  const why = d.stays_because ?? "";
-  return / is reached\b/.test(why) ? ` ${cap(why)}, so the cloud waits ${/ until /.test(why) ? "until then" : "for room"}.` : "";
+  return d.cloud_from && d.stays_because ? ` ${cap(d.stays_because)} until ${dayAndTime(d.cloud_from)}, so the cloud waits until then.` : "";
 }
 
 /** The person's choice for their machine when it's off, in words. */
@@ -1813,6 +1822,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     cloud_at: l.fallback_at || null,
     work_sent: l.work_sent || undefined,
     stays_because: l.stays_because || undefined,
+    cloud_from: l.stays_until && Date.parse(l.stays_until) > now ? l.stays_until : undefined,
     fixes_pr: !!round && ["review_fix", "human_review", "ci_fix"].includes(round.kind),
     waited_minutes: waited,
     offline_since: mine?.last_seen,

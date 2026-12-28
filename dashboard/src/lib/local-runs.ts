@@ -553,6 +553,8 @@ export interface RunLocal {
   work_sent?: boolean;
   /** Why it waits for its person instead of moving to the cloud. */
   stays_because?: string;
+  /** When the cloud can take it again, where a token limit is why. */
+  stays_until?: string;
   resets_at?: string;
   /** How the last round ended on the machine: the runner's code (`R-CLAUDE-SIGNED-OUT`...). */
   end_code?: string;
