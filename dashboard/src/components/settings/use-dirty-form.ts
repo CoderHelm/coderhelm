@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * Asks before the tab closes or reloads while `when` is true. (Links inside
@@ -78,7 +78,14 @@ export function useDirtyForm<T extends object>(initial: T, options: DirtyFormOpt
     setValues(next);
     setSaved(next);
   }, []);
-  const markSaved = useCallback((next: T) => setSaved(next), []);
+  const last = useRef({ values, saved, same });
+  last.current = { values, saved, same };
+  const markSaved = useCallback((next: T) => {
+    const { values: v, saved: s, same: eq } = last.current;
+    // Nothing typed on top of what was read: what was saved is what shows.
+    if ((Object.keys({ ...s, ...v }) as (keyof T)[]).every((k) => eq(v[k], s[k], k))) setValues(next);
+    setSaved(next);
+  }, []);
   const discard = useCallback(() => setValues(saved), [saved]);
 
   const dirtyKeys = useMemo(() => {

@@ -113,6 +113,9 @@ export function useVoyages(tab: string, q: string) {
     voyagesApi
       .listVoyages({ tab, q: q || undefined, limit: String(PAGE), cursor: cur.data.next })
       .then((page) => {
+        // A look that began meanwhile was for fewer rows.
+        const rerun = again || reading.current;
+        changes.current++;
         const prev = readKept<Loaded>(key) ?? cur.data;
         const seen = new Set(prev.list.voyages.map((v) => v.id));
         const data: Loaded = {
@@ -122,16 +125,28 @@ export function useVoyages(tab: string, q: string) {
         writeKept(key, data);
         if (want.current === key) setShown({ key, data });
         setMore("idle");
-        if (again && want.current === key) void fetchFirst(true);
+        if (rerun && want.current === key) void fetchFirst(true);
       })
-      .catch(() => setMore("failed"));
+      .catch(() => {
+        setMore("failed");
+        if (again && want.current === key) void fetchFirst(true);
+      });
   }, [shown, more, loading, tab, q, fetchFirst]);
 
-  /** Replaces the rows in place (a reorder), keeping the rest. */
-  const replace = useCallback((voyages: VoyageSummary[]) => {
+  /**
+   * Replaces the rows of one list in place (a reorder), keeping the rest. The
+   * save can answer when another tab is open: then only what is kept for `at`
+   * changes, and the open tab's own read goes on.
+   */
+  const replace = useCallback((voyages: VoyageSummary[], at: string) => {
+    if (at !== want.current) {
+      const was = readKept<Loaded>(at);
+      if (was) writeKept(at, { ...was, list: { ...was.list, voyages } });
+      return;
+    }
     changes.current++;
     setShown((cur) => {
-      if (!cur) return cur;
+      if (!cur || cur.key !== at) return cur;
       const data = { ...cur.data, list: { ...cur.data.list, voyages } };
       writeKept(cur.key, data);
       return { ...cur, data };
@@ -143,6 +158,8 @@ export function useVoyages(tab: string, q: string) {
     forgetKept(KEPT);
     void fetchFirst(false);
   }, [fetchFirst]);
+
+  const look = useCallback(() => (reading.current ? Promise.resolve() : fetchFirst(true)), [fetchFirst]);
 
   const current = shown?.key === keyOf(tab, q);
   return {
@@ -156,5 +173,9 @@ export function useVoyages(tab: string, q: string) {
     replace,
     reload,
     refresh: () => fetchFirst(true),
+    /** The look every few seconds: not while one is still running, or neither would land. */
+    look,
+    /** Which list is open, for `replace`. */
+    at: keyOf(tab, q),
   };
 }
