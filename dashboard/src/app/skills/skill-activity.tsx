@@ -156,7 +156,7 @@ export function SkillActivity({
 }) {
   const scope = item ? { repo: item.repo, path: item.path } : splitItem(filters.item);
   const key = JSON.stringify([scope, filters.by, filters.action, filters.outcome, filters.range, filters.q]);
-  const { items: events, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload } = usePagedList<SkillAccessEvent>(
+  const { items: events, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload, again } = usePagedList<SkillAccessEvent>(
     async (cursor) => {
       const r = await activityApi.skills(
         { ...scope, by: filters.by, action: filters.action, outcome: filters.outcome, q: filters.q, since: rangeSince(filters.range) },
@@ -172,11 +172,12 @@ export function SkillActivity({
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || !next || typeof IntersectionObserver === "undefined") return;
+    // After a page that failed, the button asks again; not the scroll.
+    if (!el || !next || moreFailed || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver((entries) => entries.some((x) => x.isIntersecting) && loadMore(), { rootMargin: "400px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [next, loadMore]);
+  }, [next, loadMore, moreFailed]);
 
   const days = useMemo(() => {
     const out: { label: string; list: SkillAccessEvent[] }[] = [];
@@ -267,7 +268,7 @@ export function SkillActivity({
       </>
       )}
 
-      <ListStale show={stale} onRetry={reload} />
+      <ListStale show={stale} onRetry={again} />
       {error ? (
         <ListError title="We couldn't load the activity" onRetry={reload}>
           Your skills are not affected.

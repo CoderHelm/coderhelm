@@ -70,21 +70,19 @@ const TOP_WAIT_MS = 700;
 /** The shape of a run's page: title, where it is, its steps, the tabs, the first card. */
 function RunSkeleton() {
   return (
-    <Page>
-      <div aria-busy="true" data-testid="run-skeleton">
-        <p role="status" className="sr-only">Loading the run…</p>
-        <div aria-hidden="true">
-          <Skeleton className="h-8 w-2/3" />
-          <Skeleton className="mt-3 h-5 w-24" />
-          <Skeleton className="mt-2 h-4 w-80 max-w-full" />
-          <Skeleton className="mt-8 h-40 w-full rounded-lg" />
-          <div className="mt-6 flex gap-6 border-b border-line pb-3">
-            {[16, 10, 16, 14, 18].map((w, i) => <Skeleton key={i} className="h-4" style={{ width: `${w * 4}px` }} />)}
-          </div>
-          <Skeleton className="mt-6 h-32 w-full rounded-lg" />
+    <div aria-busy="true" data-testid="run-skeleton">
+      <p role="status" className="sr-only">Loading the run…</p>
+      <div aria-hidden="true">
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="mt-3 h-5 w-24" />
+        <Skeleton className="mt-2 h-4 w-80 max-w-full" />
+        <Skeleton className="mt-8 h-40 w-full rounded-lg" />
+        <div className="mt-6 flex gap-6 border-b border-line pb-3">
+          {[16, 10, 16, 14, 18].map((w, i) => <Skeleton key={i} className="h-4" style={{ width: `${w * 4}px` }} />)}
         </div>
+        <Skeleton className="mt-6 h-32 w-full rounded-lg" />
       </div>
-    </Page>
+    </div>
   );
 }
 
@@ -310,21 +308,23 @@ function RunDetailInner({ runId }: { runId: string }) {
   // A ticket from a Jira site whose CoderHelm app is older than the latest
   // release: one quiet line saying the run may have missed comments, and why.
   const fromJira = run?.ticket_source === "jira" || run?.trigger?.kind === "jira";
-  // The same answer for every run: asked beside the run's read, so the line is
-  // there when the page is drawn instead of pushing it down later.
-  const [jiraApp, setJiraApp] = useKept<JiraAppUpdate | null>("jira-app", null);
-  const [jiraAnswered, setJiraAnswered] = useState(false);
+  // Asked for a Jira ticket's run only. The answer is the same for all of them,
+  // so the next one has the line there when it is drawn.
+  const [jira, setJira] = useKept<{ behind: JiraAppUpdate | null } | null>("jira-app", null);
+  const jiraApp = jira?.behind ?? null;
+  const [jiraAnswered, setJiraAnswered] = useState(!!jira);
   useEffect(() => {
+    if (!fromJira) return;
     let live = true;
     api
       .getJiraAppStatus()
-      .then((r) => live && setJiraApp(r.behind ?? null))
+      .then((r) => live && setJira({ behind: r.behind ?? null }))
       .catch(() => {})
       .finally(() => live && setJiraAnswered(true));
     return () => {
       live = false;
     };
-  }, [setJiraApp]);
+  }, [fromJira, setJira]);
   // Any one monthly limit reached stops new work.
   const limitHit = usage ? reachedLimit(usage) : undefined;
   const tokensExceeded = limitHit !== undefined;
@@ -525,7 +525,14 @@ function RunDetailInner({ runId }: { runId: string }) {
     );
   }
 
-  if ((loading && !run) || (run && !topReady)) return <RunSkeleton />;
+  if ((loading && !run) || (run && !topReady)) {
+    // The same <Page> as the loaded states, so the column is not remounted.
+    return (
+      <Page>
+        <RunSkeleton />
+      </Page>
+    );
+  }
 
   if (!run) {
     return (

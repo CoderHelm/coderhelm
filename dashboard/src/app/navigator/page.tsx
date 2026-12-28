@@ -179,6 +179,7 @@ function CoursePage() {
   const haveData = useRef(!!data);
   // Whether an answer came on this visit: what was kept from an earlier one is not one.
   const answeredHere = useRef(false);
+  const toldOld = useRef(false);
   const firstRead = useRef(true);
   const viewAnswered = useRef(false);
   // The view the data on screen was read for, so a switch that fails goes back.
@@ -251,7 +252,9 @@ function CoursePage() {
             setWho(shownView.current);
             if (refresh) toast("Couldn't read Jira again. Showing the last read.", "error");
             else toast("Couldn't switch the view. Showing the one you had.");
-          } else if (refresh || !answeredHere.current) {
+          } else if (refresh || (!answeredHere.current && !toldOld.current)) {
+            // Once: the looks that follow by themselves don't repeat it.
+            toldOld.current = true;
             toast("Couldn't read Jira again. Showing the last read.", "error");
           }
           return;
@@ -315,11 +318,17 @@ function CoursePage() {
       lastWhere.current = here;
       // This board's last read, when there is one, stays up while it is read again.
       haveData.current = !!data;
-      if (data) setStatus("ok");
-      // Kept from the other view: dimmed until this one's answer lands.
-      if (data && shownView.current !== who) setSwitching(true);
+      answeredHere.current = false;
+      toldOld.current = false;
+      if (data) {
+        setStatus("ok");
+        shownView.current = data.view === "everyone" || data.view === "mine" ? data.view : who;
+        // Kept from the other view: dimmed until this one's answer lands.
+        if (shownView.current !== who) setSwitching(true);
+      }
       void load(!!data);
     } else if (firstRead.current) {
+      if (shownView.current !== who) setSwitching(true);
       void load(true);
     } else {
       setSwitching(true);

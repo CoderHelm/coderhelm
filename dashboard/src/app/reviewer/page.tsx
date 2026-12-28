@@ -105,6 +105,7 @@ function ReviewerPage() {
     moreFailed,
     loadMore,
     reload,
+    again,
   } = usePagedList<Review>(
     (cursor) => api.listReviews(repoFilter || undefined, cursor).then((d) => ({ items: d.reviews, next: d.next })),
     [repoFilter],
@@ -266,7 +267,7 @@ function ReviewerPage() {
       />
       {liveOk && syncedAt !== undefined && <SyncedNote at={syncedAt} />}
 
-      <ListStale show={stale} onRetry={reload} />
+      <ListStale show={stale} onRetry={again} />
       {loading ? (
         <ListSkeleton label="Loading reviews" />
       ) : error ? (

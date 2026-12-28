@@ -169,6 +169,7 @@ function ReleasesPage() {
     moreFailed,
     loadMore,
     reload,
+    again,
   } = usePagedList<Release>(
     (cursor) => api.listReleases(repoFilter || undefined, cursor).then((d) => ({ items: d.releases, next: d.next })),
     [repoFilter],
@@ -377,7 +378,7 @@ function ReleasesPage() {
         onClear={filtered ? clear : undefined}
       />
 
-      <ListStale show={stale} onRetry={reload} />
+      <ListStale show={stale} onRetry={again} />
       {loading ? (
         <ListSkeleton rows={4} label="Loading releases" />
       ) : error ? (

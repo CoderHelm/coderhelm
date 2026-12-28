@@ -96,6 +96,12 @@ export function usePagedList<T>(
   }, [setShown]);
 
   const reload = useCallback(() => read(1), [read]);
+  /** Try again after a failed read: as many pages as are shown. */
+  const again = useCallback(() => read(Math.min(shownRef.current?.pages ?? 1, PAGES_AGAIN)), [read]);
+  // Leaving the page ends a read of several pages.
+  useEffect(() => () => {
+    generation.current++;
+  }, []);
 
   useEffect(() => {
     setStale(false);
@@ -131,7 +137,7 @@ export function usePagedList<T>(
   }, [next, loadingMore, read, setShown]);
 
   // A new filter with nothing kept is loading from its first frame, not empty.
-  return { items, next, loading: loading || (!shown && !error), loadingMore, error, stale, moreFailed, loadMore, reload };
+  return { items, next, loading: loading || (!shown && !error), loadingMore, error, stale, moreFailed, loadMore, reload, again };
 }
 
 /** One line over a list whose last read failed: its rows may be older. */

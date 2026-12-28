@@ -53,8 +53,10 @@ export function knowsHistory(): boolean {
 /** Calls `fn` whenever the tab moves in its history. Returns the way to stop. */
 export function onMove(fn: () => void): () => void {
   const n = api() as unknown as EventTarget | null;
-  n?.addEventListener("currententrychange", fn);
-  return () => n?.removeEventListener("currententrychange", fn);
+  // It fires in the middle of the router's own step: answer after it.
+  const later = () => queueMicrotask(fn);
+  n?.addEventListener("currententrychange", later);
+  return () => n?.removeEventListener("currententrychange", later);
 }
 
 /** The address of the page before (path and query), or null. */

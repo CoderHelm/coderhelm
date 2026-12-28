@@ -124,7 +124,7 @@ export function RunsView({ repo }: { repo: string }) {
   // ?branch= keeps the filter in the address.
   const [params, setParams] = useListParams({ branch: "" });
   const branch = params.branch.trim();
-  const { items: runs, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload } = usePagedList<TestRun>(
+  const { items: runs, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload, again } = usePagedList<TestRun>(
     (cursor) =>
       api
         .listTestRuns({ repo: repo || undefined, branch: branch || undefined, before: cursor, limit: 30 })
@@ -140,7 +140,7 @@ export function RunsView({ repo }: { repo: string }) {
         search={{ value: params.branch, onChange: (v) => setParams({ branch: v }, { replace: true }), placeholder: "Filter by branch", label: "Branch" }}
         onClear={branch ? () => setParams({ branch: "" }) : undefined}
       />
-      <ListStale show={stale} onRetry={reload} />
+      <ListStale show={stale} onRetry={again} />
       {error ? (
         <LoadError what="runs" message="The request failed." onRetry={reload} />
       ) : loading ? (

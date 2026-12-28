@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { openCourse } from "./navigator-data";
 import { mockWideApi } from "./wide-data";
 
 // Going into a page and back out: the page before is there at once, at the
@@ -202,4 +203,21 @@ test("a plan that was deleted doesn't come back", async ({ page }) => {
   await expect(page).toHaveURL(/\/plans\/?$/);
   await page.goBack();
   await expect(page.getByText("Plan not found")).toBeVisible();
+});
+
+test("Navigator says when Jira refuses, whatever it showed before", async ({ page }) => {
+  await openCourse(page);
+  const refused = page.getByTestId("navigator-not-connected");
+  const go = (href: string) => page.evaluate((h) => (window as unknown as { next: { router: { push(x: string): void } } }).next.router.push(h), href);
+  await expect(refused).toHaveCount(0);
+  let refuse = false;
+  await page.route((u) => u.pathname === "/api/navigator", (r) => (refuse ? json(r, { error: "Jira isn't connected.", code: "jira_not_connected" }, 409) : r.fallback()));
+  // To another board and back to the first, which is kept, on the same visit.
+  const other = page.waitForResponse((r) => /\/api\/navigator\?.*board=b2/.test(r.url()));
+  await go("/navigator?board=b2");
+  await other;
+  await page.waitForTimeout(300);
+  refuse = true;
+  await go("/navigator");
+  await expect(refused).toBeVisible();
 });

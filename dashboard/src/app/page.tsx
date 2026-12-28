@@ -99,7 +99,7 @@ function RunsPage() {
 
   // What runs now, by place: the server counts it with the first page.
   const [running, setRunning] = useState<RunningNow | null>(null);
-  const { items: runs, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload } = usePagedList<RunListItem>(
+  const { items: runs, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload, again } = usePagedList<RunListItem>(
     (cursor) => api.listRuns(cursor, { q, status, repo, started_by: startedBy || undefined, where: where || undefined }).then((d) => {
         if (!cursor) setRunning(d.running ?? null);
         return { items: d.runs, next: d.next };
@@ -253,7 +253,7 @@ function RunsPage() {
           )
         }
       />
-      <ListStale show={stale} onRetry={reload} />
+      <ListStale show={stale} onRetry={again} />
       {loading ? (
         <ListSkeleton label="Loading runs" />
       ) : error ? (

@@ -63,7 +63,7 @@ function PlansPage() {
   const tab = TABS.find((t) => t.value === params.status) ?? TABS[0];
   const repo = params.repo;
   const teamRepos = useTeamRepos();
-  const { items: plans, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload } = usePagedList<Plan>(
+  const { items: plans, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload, again } = usePagedList<Plan>(
     (cursor) => api.listPlans(cursor).then((d) => ({ items: d.plans, next: d.next_cursor })),
     [],
     { keep: "plans" },
@@ -117,7 +117,7 @@ function PlansPage() {
       )}
 
       <div className={plans.length > 0 && !loading && !error ? "" : "mt-6"}>
-        <ListStale show={stale} onRetry={reload} />
+        <ListStale show={stale} onRetry={again} />
         {loading ? (
           <ListSkeleton rows={4} label="Loading plans" />
         ) : error ? (
