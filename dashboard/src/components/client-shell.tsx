@@ -309,7 +309,10 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   // the browser loads the whole app again: every page starts empty and Back
   // rebuilds the one before. On the window, so it runs after React's own
   // handlers: a <Link> or a button that already dealt with the click is left alone.
+  // Only for somebody signed in: the sign-in page reads its address as it loads.
+  const signedIn = !!user;
   useEffect(() => {
+    if (!signedIn) return;
     const open = (href: string) => router.push(href);
     setGo(open);
     const onClick = (e: MouseEvent) => {
@@ -328,7 +331,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
       setGo(null);
       window.removeEventListener("click", onClick);
     };
-  }, [router]);
+  }, [router, signedIn]);
   // The browser's Back closes the sheet, as on any phone screen: opening it
   // adds a history entry at the same address (the app router keeps its own
   // state in it), and Back takes it off again. Every other way of closing
