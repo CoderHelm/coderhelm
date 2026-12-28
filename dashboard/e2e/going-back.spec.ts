@@ -268,3 +268,30 @@ test("a settings text is there at once on the way back, and nobody types into th
   await expect(page.locator("main").getByText("Second text").first()).toBeVisible();
   await expect(page.locator("main [inert]")).toHaveCount(0);
 });
+
+test("Load more waits for a new filter's own rows", async ({ page }) => {
+  await start(page);
+  const asked: string[] = [];
+  await page.route((u) => u.pathname === "/api/prs", async (r) => {
+    const s = new URL(r.request().url()).searchParams;
+    const q = s.get("q") ?? "";
+    const from = Number(s.get("cursor") ?? 0);
+    if (from) asked.push(`${q}:${from}`);
+    if (q) await new Promise((x) => setTimeout(x, SLOW_MS));
+    const at = "2026-01-05T10:00:00Z";
+    const prs = Array.from({ length: 100 }, (_, i) => ({
+      key: `acme/${q || "web"}#${from + i + 1}`, repo: `acme/${q || "web"}`, number: from + i + 1, title: `${q || "Any"} change ${from + i + 1}`, url: "https://github.com/acme/web/pull/1",
+      author: "dana", state: "open", draft: false, turn: "you", reason: "", since: at, updated_at: at, created_at: at, labels: [], reviewers: [],
+    }));
+    return json(r, { prs, next: from < 200 ? String(from + 100) : null, viewer: "dana", counts: { you: 300 } });
+  });
+  await page.goto("/prs");
+  const more = page.getByRole("button", { name: "Load more" });
+  await expect(more).toBeEnabled();
+  await page.getByRole("searchbox", { name: "Search pull requests" }).fill("api");
+  await expect(more).toBeDisabled();
+  await expect(more).toBeEnabled();
+  await expect(page.getByText("api change 1", { exact: true }).first()).toBeVisible();
+  await more.click();
+  await expect.poll(() => asked).toEqual(["api:100"]);
+});

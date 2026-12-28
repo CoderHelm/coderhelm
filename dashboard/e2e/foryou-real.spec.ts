@@ -76,7 +76,7 @@ test("Nudge reminds the one person on GitHub, says it was sent, and can be undon
   await row.getByTestId("fy-nudge").click();
   await expect(page.getByText("Reminded @mara on GitHub. Undo takes the comment back.")).toBeVisible();
   expect(sent.filter((s) => s.path === "/api/foryou/nudge" && s.method === "POST").map((s) => JSON.parse(s.body))).toEqual([{ repo: "acme/api", number: 477 }]);
-  await expect(row.getByTestId("fy-nudged")).toContainText("Nudged just now");
+  await expect(row.getByTestId("fy-nudged")).toContainText("Nudged @mara just now");
   await row.getByTestId("fy-unnudge").click();
   await expect(page.getByText("The reminder is taken back.")).toBeVisible();
   expect(sent.filter((s) => s.path === "/api/foryou/nudge" && s.method === "DELETE").map((s) => JSON.parse(s.body))).toEqual([{ repo: "acme/api", number: 477 }]);
@@ -86,7 +86,7 @@ test("Nudge reminds the one person on GitHub, says it was sent, and can be undon
 test("a nudge sent today shows instead of the button, at most one a day", async ({ page }) => {
   await openForYou(page);
   const row = page.getByTestId("fy-waiting").filter({ hasText: "Show proration when a plan changes" });
-  await expect(row.getByTestId("fy-nudged")).toContainText(/Nudged \d+ min ago/);
+  await expect(row.getByTestId("fy-nudged")).toContainText(/Nudged @theo \d+ min ago/);
   await expect(row.getByTestId("fy-nudged")).toHaveAttribute("title", "You nudged @theo. One nudge a day at most.");
   await expect(row.getByTestId("fy-nudge")).toHaveCount(0);
   await axe(page, "nudged row");

@@ -133,7 +133,7 @@ function VoicePage() {
               help={`Used for ${where} when CoderHelm writes pull request descriptions, commit messages and code comments. You can use headings and bullet lists.`}
             >
               {(ids) => (
-                <div inert={text.checking}>
+                <div inert={text.checking} aria-busy={text.checking || undefined}>
                   <MarkdownEditor
                     {...ids}
                     variant="instructions"

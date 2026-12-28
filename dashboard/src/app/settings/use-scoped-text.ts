@@ -33,8 +33,14 @@ export function useScopedText({
   const [checking, setChecking] = useState(false);
   const [failed, setFailed] = useState(false);
   const form = useDirtyForm({ content: "" }, { disabled: loading || checking || failed });
-  const { reset } = form;
+  const { reset, markSaved } = form;
+  // The text on screen: every repository's, or one repository's.
+  const target = scope === "global" ? "" : repo;
+  const key = `${keep}-text:${scope}:${target}`;
+  const open = useRef(key);
+  open.current = key;
   const turn = useRef(0);
+  const reading = useRef(false);
 
   useEffect(() => {
     api.listRepos().then((data) => {
@@ -45,12 +51,14 @@ export function useScopedText({
   }, [setRepos, setRepoRaw]);
 
   const load = useCallback(async () => {
-    if (scope === "repo" && !repo) {
+    // Asked for a while ago, and the person has moved on to another text.
+    if (key !== open.current) return;
+    if (scope === "repo" && !target) {
       reset({ content: "" });
       setLoading(false);
       return;
     }
-    const key = `${keep}-text:${scope === "global" ? "" : repo}`;
+    reading.current = true;
     const mine = ++turn.current;
     const kept = readKept<string>(key);
     if (kept !== undefined) reset({ content: kept });
@@ -58,7 +66,7 @@ export function useScopedText({
     setChecking(kept !== undefined);
     setFailed(false);
     try {
-      const content = scope === "global" ? await loadGlobal() : await loadRepo(repo);
+      const content = scope === "global" ? await loadGlobal() : await loadRepo(target);
       if (mine !== turn.current) return;
       writeKept(key, content);
       reset({ content });
@@ -68,13 +76,14 @@ export function useScopedText({
       reset({ content: "" });
     } finally {
       if (mine === turn.current) {
+        reading.current = false;
         setLoading(false);
         setChecking(false);
       }
     }
     // The loaders are plain functions from the page; the scope and repo pick what to load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scope, repo, reset, keep]);
+  }, [scope, target, key, reset]);
 
   useEffect(() => {
     load();
@@ -82,8 +91,16 @@ export function useScopedText({
 
   /** The text was saved: it is what the page shows next time, too. */
   const saved = (content: string) => {
-    writeKept(`${keep}-text:${scope === "global" ? "" : repo}`, content);
+    writeKept(key, content);
+    // Another repository was picked while this was being saved.
+    if (key !== open.current) return;
+    if (!reading.current) return markSaved({ content });
+    // A read from before the save would show the old text.
+    turn.current++;
+    reading.current = false;
     reset({ content });
+    setLoading(false);
+    setChecking(false);
   };
 
   /** Asks before throwing away unsaved text. */

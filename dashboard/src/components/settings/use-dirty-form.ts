@@ -42,6 +42,8 @@ export interface DirtyForm<T> {
   update: (patch: Partial<T> | ((prev: T) => T)) => void;
   /** Loaded or saved from the server: both the edited and the saved values become `next`. */
   reset: (next: T) => void;
+  /** This was saved; what was typed since stays, as unsaved. */
+  markSaved: (next: T) => void;
   /** Throw the edits away. */
   discard: () => void;
   /** The fields that differ from what is saved. */
@@ -76,6 +78,7 @@ export function useDirtyForm<T extends object>(initial: T, options: DirtyFormOpt
     setValues(next);
     setSaved(next);
   }, []);
+  const markSaved = useCallback((next: T) => setSaved(next), []);
   const discard = useCallback(() => setValues(saved), [saved]);
 
   const dirtyKeys = useMemo(() => {
@@ -92,5 +95,5 @@ export function useDirtyForm<T extends object>(initial: T, options: DirtyFormOpt
     [dirtyKeys],
   );
 
-  return { values, saved, set, update, reset, discard, dirtyKeys, isDirty, count: dirtyKeys.length, dirty };
+  return { values, saved, set, update, reset, markSaved, discard, dirtyKeys, isDirty, count: dirtyKeys.length, dirty };
 }

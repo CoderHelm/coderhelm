@@ -33,10 +33,19 @@ export function useVoyages(tab: string, q: string) {
   const [more, setMore] = useState<"idle" | "loading" | "failed">("idle");
   const want = useRef(keyOf(tab, q));
   want.current = keyOf(tab, q);
+  // The newest read, and the changes made to the rows meanwhile: an answer from
+  // before a reorder or a "Load more" would undo it, so it is dropped.
+  const reads = useRef(0);
+  const changes = useRef(0);
+  const reading = useRef(false);
 
   const fetchFirst = useCallback(
     (quiet: boolean) => {
       const key = keyOf(tab, q);
+      const mine = ++reads.current;
+      const since = changes.current;
+      reading.current = true;
+      const current = () => mine === reads.current && since === changes.current;
       if (!quiet) {
         setLoading(true);
         setError(null);
@@ -48,7 +57,7 @@ export function useVoyages(tab: string, q: string) {
         const list = await ask();
         const voyages = [...list.voyages];
         let next = list.next_cursor;
-        for (let n = 1; n < pages && next && want.current === key; n++) {
+        for (let n = 1; n < pages && next && current(); n++) {
           const page = await ask(next);
           const seen = new Set(voyages.map((v) => v.id));
           voyages.push(...page.voyages.filter((v) => !seen.has(v.id)));
@@ -58,6 +67,7 @@ export function useVoyages(tab: string, q: string) {
       };
       return read()
         .then((data) => {
+          if (!current()) return;
           writeKept(key, data);
           if (want.current === key) {
             setShown({ key, data });
@@ -65,10 +75,11 @@ export function useVoyages(tab: string, q: string) {
           }
         })
         .catch((e: unknown) => {
-          if (want.current === key && !quiet) setError(e instanceof Error ? e.message : "The voyages didn't load.");
+          if (want.current === key && current() && !quiet) setError(e instanceof Error ? e.message : "The voyages didn't load.");
         })
         .finally(() => {
-          if (want.current === key) setLoading(false);
+          if (mine === reads.current) reading.current = false;
+          if (want.current === key && mine === reads.current) setLoading(false);
         });
     },
     [tab, q],
@@ -93,6 +104,11 @@ export function useVoyages(tab: string, q: string) {
     const cur = shown;
     if (!cur?.data.next || more === "loading") return;
     const key = cur.key;
+    // Another tab's rows, or a first read under way: its answer comes first.
+    if (key !== want.current || loading) return;
+    // The read this one replaces is made again after it.
+    const again = reading.current;
+    changes.current++;
     setMore("loading");
     voyagesApi
       .listVoyages({ tab, q: q || undefined, limit: String(PAGE), cursor: cur.data.next })
@@ -106,12 +122,14 @@ export function useVoyages(tab: string, q: string) {
         writeKept(key, data);
         if (want.current === key) setShown({ key, data });
         setMore("idle");
+        if (again && want.current === key) void fetchFirst(true);
       })
       .catch(() => setMore("failed"));
-  }, [shown, more, tab, q]);
+  }, [shown, more, loading, tab, q, fetchFirst]);
 
   /** Replaces the rows in place (a reorder), keeping the rest. */
   const replace = useCallback((voyages: VoyageSummary[]) => {
+    changes.current++;
     setShown((cur) => {
       if (!cur) return cur;
       const data = { ...cur.data, list: { ...cur.data.list, voyages } };

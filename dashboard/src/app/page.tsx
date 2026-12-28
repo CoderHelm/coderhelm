@@ -189,7 +189,6 @@ function RunsPage() {
     <Page>
       <PageHeader
         title="Runs"
-       
       />
       {can("start_runs") && <StartBox />}
       <ListToolbar
@@ -197,7 +196,7 @@ function RunsPage() {
         search={{
           value: q,
           onChange: (v) => setParams({ q: v }, { replace: true }),
-          placeholder: "Search runs",
+          placeholder: "Ticket, title or PR",
           label: "Search runs",
         }}
         status={{

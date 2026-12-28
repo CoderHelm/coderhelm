@@ -69,10 +69,16 @@ export default function PrsPageGuarded() {
 const POLL_MS = 30_000;
 interface Held {
   page: PrsPage;
-  /** The rows "Load more" added. */
+  /** The rows "Load more" added, and how many pages they are. */
   more: PrRow[];
+  pages: number;
   next: string | null;
 }
+/** The rows not in the list yet: one can move to another page between two reads. */
+const notIn = (have: PrRow[], rows: PrRow[]) => {
+  const keys = new Set(have.map((r) => r.key));
+  return rows.filter((r) => !keys.has(r.key));
+};
 const prsKey = (q: PrsQuery) => `prs:${JSON.stringify(q)}`;
 /** Rows a page asks for. */
 const PAGE_SIZE = 100;
@@ -149,20 +155,29 @@ function PrsPage() {
       if (!quiet) setLoading(true);
       // As many pages as are shown: rows loaded with "Load more" stay through a
       // refresh and on the way back.
-      const pages = Math.min(1 + Math.ceil((readKept<Held>(prsKey(query))?.more.length ?? 0) / PAGE_SIZE), 10);
+      const was = readKept<Held>(prsKey(query));
+      const pages = Math.min(1 + (was?.pages ?? 0), 10);
       const read = async () => {
         const d = await api.listPrs(query);
-        const rest: PrRow[] = [];
+        let rest: PrRow[] = [];
         let after = d.next ?? null;
-        for (let n = 1; n < pages && after && g === gen.current; n++) {
-          const p = await api.listPrs({ ...query, cursor: after });
-          rest.push(...p.prs);
-          after = p.next ?? null;
+        let read = 0;
+        try {
+          for (; read < pages - 1 && after && g === gen.current; read++) {
+            const p = await api.listPrs({ ...query, cursor: after });
+            rest = notIn(d.prs, [...rest, ...notIn(rest, p.prs)]);
+            after = p.next ?? null;
+          }
+        } catch {
+          // The first page is news all the same; the rows below it stay as they were.
+          rest = notIn(d.prs, was?.more ?? []);
+          after = was?.next ?? null;
+          read = was?.pages ?? 0;
         }
-        return { d, rest, after };
+        return { d, rest, after, read };
       };
       return read()
-        .then(({ d, rest, after }) => {
+        .then(({ d, rest, after, read }) => {
           if (g !== gen.current) return;
           // Say what changed since the last read, once, never row by row.
           const states = new Map(d.prs.map((r) => [r.key, `${r.state}|${r.turn}`]));
@@ -176,7 +191,7 @@ function PrsPage() {
             }
           }
           lastStates.current = states;
-          setHeld({ page: d, more: rest, next: after });
+          setHeld({ page: d, more: rest, pages: read, next: after });
           setError(null);
           setNotServed(false);
         })
@@ -215,17 +230,17 @@ function PrsPage() {
   }, [load, notServed]);
 
   const loadMore = () => {
-    if (!next) return;
-    // A refresh under way was started for fewer rows: this takes its place.
+    // While this filter's own first read runs, the rows may be another filter's.
+    if (!next || loading) return;
+    // A quiet refresh under way was started for fewer rows: this takes its place.
     const g = ++gen.current;
-    setLoading(false);
     addingMore.current = true;
     setLoadingMore(true);
     api
       .listPrs({ ...query, cursor: next })
       .then((d) => {
         if (g !== gen.current) return;
-        setHeld((h) => h && { ...h, more: [...h.more, ...d.prs], next: d.next ?? null });
+        setHeld((h) => h && { ...h, more: [...h.more, ...notIn([...h.page.prs, ...h.more], d.prs)], pages: h.pages + 1, next: d.next ?? null });
       })
       .catch(() => {})
       .finally(() => {
@@ -464,7 +479,7 @@ function PrsPage() {
               ))}
               {next && (
                 <div className="flex justify-center">
-                  <button type="button" onClick={loadMore} disabled={loadingMore} className={`${secondaryButton} min-h-11 sm:min-h-9`}>
+                  <button type="button" onClick={loadMore} disabled={loadingMore || loading} className={`${secondaryButton} min-h-11 sm:min-h-9`}>
                     {loadingMore ? "Loading…" : "Load more"}
                   </button>
                 </div>

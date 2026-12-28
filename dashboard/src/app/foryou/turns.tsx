@@ -185,7 +185,7 @@ export function WaitLine({ w, onNudge, onUnnudge }: { w: WaitingItem; onNudge?: 
         {sent ? (
           <span className="flex min-w-0 items-center gap-1 text-xs text-fg-muted" data-testid="fy-nudged" title={`${sent.mine ? "You" : `@${sent.by}`} nudged @${sent.to}. One nudge a day at most.`}>
             <a href={sent.comment_url} target="_blank" rel="noreferrer" className="truncate underline underline-offset-4">
-              {sent.mine ? "Nudged" : `@${sent.by} nudged`} {ago(new Date(sent.at * 1000).toISOString())}
+              {sent.mine ? "Nudged" : `@${sent.by} nudged`} <span className="sr-only">@{sent.to}</span> {ago(new Date(sent.at * 1000).toISOString())}
             </a>
             {sent.mine && onUnnudge && (
               <button type="button" onClick={() => onUnnudge(w)} className={buttonClass("ghost", "sm")} data-testid="fy-unnudge">
