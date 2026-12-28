@@ -1727,9 +1727,9 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   // it says nothing about a newer round that waits.
   const newer = !!pending && pending.round !== l.round;
   // The round on screen came back to be asked about; it isn't a new follow-up that waits for the machine.
+  const asksAgain = l.state === "awaiting_start" && !!pending && !newer;
   // The kind of round that waits. The server names it with the follow-up; its list of rounds can be empty.
   const waits = (!newer && pending?.kind) || round?.kind;
-  const asksAgain = l.state === "awaiting_start" && !!pending && !newer;
   if (pending?.asked_at && !asksAgain && (pending.state === "waiting_for_machine" || pending.state === "queued_behind")) {
     events.push(pending.state === "waiting_for_machine"
       ? { at: pending.asked_at, where: null, text: `Offered to ${theirs}. It is asleep`, tone: "warn" }

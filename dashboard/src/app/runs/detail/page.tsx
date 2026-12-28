@@ -493,10 +493,14 @@ function RunDetailInner({ runId }: { runId: string }) {
     const t = setTimeout(() => setTopReady(true), TOP_WAIT_MS);
     return () => clearTimeout(t);
   }, [topReady, hasRun, topAnswered]);
+  // The date the cloud can start again was written when the round ended. The
+  // team may have raised its limit since: then the cloud is there now.
+  const roomNow = !!usage && !limitHit;
+  const localNow = useMemo(() => (localRun?.cloud_from && roomNow ? { ...localRun, cloud_from: undefined } : localRun), [localRun, roomNow]);
   // A run that ended is told by how it ended, whatever its machine last reported.
   // Closed without a pull request, the run's own words fit; the machine side's speak of one.
-  const localDetail = localRun && run && (endedPastMachine(run.status, localRun.state) || (localRun.state === "closed_unmerged" && !localRun.pr)) ? null
-    : localRun?.state === "held_files" && filesAnswered === (localRun.round ?? 0) ? { ...localRun, files_answered: true } : localRun;
+  const localDetail = localNow && run && (endedPastMachine(run.status, localNow.state) || (localNow.state === "closed_unmerged" && !localNow.pr)) ? null
+    : localNow?.state === "held_files" && filesAnswered === (localNow.round ?? 0) ? { ...localNow, files_answered: true } : localNow;
   const localView = useMemo(() => (localDetail ? localRunView(localDetail) : null), [localDetail]);
   // Given back since, by its machine or in a terminal: what was refused then
   // may be over, and the run itself goes on.

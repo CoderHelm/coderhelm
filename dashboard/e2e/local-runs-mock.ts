@@ -280,6 +280,8 @@ export interface LocalDb {
   role: string;
   /** The install can send Web Push (the Phone channel). */
   push?: boolean;
+  /** The team's usage this month, in place of none and no limit. */
+  usage?: Record<string, unknown>;
   /** The saved time zone ("" before the first visit). */
   timeZone?: string;
   /** Each channel's last delivery, in place of the default answer. */
@@ -338,7 +340,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     try { body = req.postDataJSON(); } catch { body = null; }
     db.calls.push({ method, path: p, body });
     if (p === "/api/me") return json(route, { user_id: "u_dana", team_id: "t_acme", github_login: "dana-ortiz", name: "Dana Ortiz", email: "dana@acme.dev", avatar_url: "", role: db.role });
-    if (p === "/api/usage") return json(route, { month: "2026-12", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
+    if (p === "/api/usage") return json(route, { month: "2026-12", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0, ...db.usage });
     if (p === "/api/banners") return json(route, { banners: [] });
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
     if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true });
@@ -541,9 +543,9 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
 }
 
 /** Opens a run state by its mockup name. */
-export async function openRunState(page: Page, name: string, run: Parameters<typeof runDetail>[0] = {}): Promise<LocalDb> {
+export async function openRunState(page: Page, name: string, run: Parameters<typeof runDetail>[0] = {}, usage?: LocalDb["usage"]): Promise<LocalDb> {
   const s = RUN_STATES[name];
-  const db = await mockLocal(page, { local: s.local, run: runDetail({ ...s.run, ...run }), me: me(s.me ?? {}) });
+  const db = await mockLocal(page, { local: s.local, run: runDetail({ ...s.run, ...run }), me: me(s.me ?? {}), usage });
   await page.goto("/runs/detail?id=run_412");
   return db;
 }
