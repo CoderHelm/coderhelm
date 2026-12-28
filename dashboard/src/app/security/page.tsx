@@ -7,6 +7,7 @@
 // limits) is at /security/policy.
 
 import { Suspense, useEffect, useState } from "react";
+import { useKept } from "@/lib/kept";
 import Link from "next/link";
 import { useCan } from "@/hooks/use-can";
 import { useToast } from "@/components/toast";
@@ -45,7 +46,7 @@ function SecurityOverviewPage() {
   const { toast } = useToast();
   const { ready, can } = useCan();
   const admin = ready && can(SECURITY_ADMIN);
-  const [overview, setOverview] = useState<SecurityOverview | null>(null);
+  const [overview, setOverview] = useKept<SecurityOverview | null>("security", null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [scanning, setScanning] = useState(false);

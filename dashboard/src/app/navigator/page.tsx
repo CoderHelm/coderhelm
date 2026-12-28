@@ -15,6 +15,7 @@
 // it is sent when they pass, and when the page is left.
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
@@ -153,8 +154,8 @@ function CoursePage() {
   const picked = useRef(params.view === "everyone" || params.view === "mine" || keptView() !== null);
   const [switching, setSwitching] = useState(false);
 
-  const [data, setData] = useState<CourseData | null>(null);
-  const [status, setStatus] = useState<Status>("loading");
+  const [data, setData] = useKept<CourseData | null>(`navigator:${board}|${sprint}`, null);
+  const [status, setStatus] = useState<Status>(data ? "ok" : "loading");
   const [problem, setProblem] = useState("");
   const [boards, setBoards] = useState<BoardChoice[] | null>(null);
   const [local, setLocal] = useState<Record<string, Local>>({});
@@ -175,7 +176,8 @@ function CoursePage() {
   const [changeOpen, setChangeOpen] = useState(false);
   const [linkCode, setLinkCode] = useState<{ code: string; expires_at?: string; atlassian?: boolean } | null>(null);
   const seq = useRef(0);
-  const haveData = useRef(false);
+  const haveData = useRef(!!data);
+  const firstRead = useRef(true);
   const viewAnswered = useRef(false);
   // The view the data on screen was read for, so a switch that fails goes back.
   const shownView = useRef<Who>(who);
@@ -264,7 +266,7 @@ function CoursePage() {
         }
       }
     },
-    [board, sprint, who, toast],
+    [board, sprint, who, toast, setData],
   );
 
   // The sprint's queue: read with the page, again every 30 seconds while it
@@ -306,14 +308,20 @@ function CoursePage() {
     }
     if (lastWhere.current !== here || !haveData.current) {
       lastWhere.current = here;
-      haveData.current = false;
-      setData(null);
-      void load();
+      // This board's last read, when there is one, stays up while it is read again.
+      haveData.current = !!data;
+      if (data) setStatus("ok");
+      void load(!!data);
+    } else if (firstRead.current) {
+      void load(true);
     } else {
       setSwitching(true);
       void load(true, askFresh.current);
       askFresh.current = false;
     }
+    firstRead.current = false;
+    // `data` is this board's, as it stands when the board changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, board, sprint]);
 
   useEffect(() => {

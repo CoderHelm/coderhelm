@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useKept } from "@/lib/kept";
 import { rememberRepo } from "@/lib/recent-repos";
 import { Combobox } from "../combobox";
 import { repoOptions, splitRepo, useRecentRepos } from "../repo-combobox";
@@ -9,6 +10,8 @@ import { SlidersIcon } from "../icons";
 import { focusRing, linkButton } from "../ui";
 import { StatusDot, type Tone } from "./status";
 import { Select } from "../select";
+
+const NO_REPOS: string[] = [];
 
 // The one toolbar above every list: search (press / to focus), status
 // toggles with counts, a repo filter once the team has more than one repo,
@@ -362,7 +365,7 @@ export function SortSelect({
 /** The team's repo names, read once per page load and shared by every list. */
 let reposOnce: Promise<string[]> | null = null;
 export function useTeamRepos(): string[] {
-  const [repos, setRepos] = useState<string[]>([]);
+  const [repos, setRepos] = useKept<string[]>("team-repos", NO_REPOS);
   useEffect(() => {
     reposOnce ??= api
       .listRepos()
@@ -376,6 +379,6 @@ export function useTeamRepos(): string[] {
     return () => {
       live = false;
     };
-  }, []);
+  }, [setRepos]);
   return repos;
 }

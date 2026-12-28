@@ -8,6 +8,7 @@
 // every pull request.
 
 import { runHref } from "@/lib/links";
+import { useKept } from "@/lib/kept";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Callout } from "@/components/callout";
@@ -98,7 +99,7 @@ function LocalRunsSettings() {
   const { can, ready: canReady } = useCan();
   const edit = canReady && can("agent_settings");
   const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
-  const [machines, setMachines] = useState<Machine[] | null>(null);
+  const [machines, setMachines] = useKept<Machine[] | null>("settings-machines", null);
   const [paused, setPaused] = useState<{ by?: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<ReactNode>(null);

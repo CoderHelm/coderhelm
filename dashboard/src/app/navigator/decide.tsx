@@ -5,6 +5,7 @@
 // why, and has one button that does the next step; the rest is in its ⋯ menu.
 
 import Link from "next/link";
+import { go } from "@/lib/go";
 import { useState, type ReactNode } from "react";
 import { MoreMenu } from "@/components/list/list";
 import { InlineCode } from "@/components/inline-code";
@@ -133,7 +134,7 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
     }
     menu.push(openTicket(st.key, "Open the ticket"));
     if (pr) menu.push({ label: pr.label, onSelect: () => window.open(pr.href, "_blank", "noopener") });
-    if (run) menu.push({ label: "Open the run", onSelect: () => window.location.assign(run) });
+    if (run) menu.push({ label: "Open the run", onSelect: () => go(run) });
   } else if (r.type === "give_all") {
     title = `Give ${r.count} recommended ${r.count === 1 ? "ticket" : "tickets"} to CoderHelm`;
     badge = { label: "CoderHelm can do it", tone: plain };

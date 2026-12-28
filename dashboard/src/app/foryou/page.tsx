@@ -11,6 +11,8 @@
 // the keys.
 
 import type { RunOnPick } from "@/components/local/run-on";
+import { useKept } from "@/lib/kept";
+import { go } from "@/lib/go";
 import { ForYouBilling } from "@/components/billing/foryou-billing";
 import { RuleProposals } from "@/components/team-rules";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -98,9 +100,9 @@ export default function ForYouPage() {
 function ForYouPageBody() {
   // The page paints from its own read; what takes longer (plans and
   // findings, Navigator's stuck work) arrives after it, each on its own.
-  const [base, setBase] = useState<ForYou | null>(null);
-  const [decisions, setDecisions] = useState<Awaited<ReturnType<typeof loadDecisions>> | null>(null);
-  const [stuck, setStuck] = useState<StuckSlice | "failed" | null>(null);
+  const [base, setBase] = useKept<ForYou | null>("foryou", null);
+  const [decisions, setDecisions] = useKept<Awaited<ReturnType<typeof loadDecisions>> | null>("foryou-decisions", null);
+  const [stuck, setStuck] = useKept<StuckSlice | "failed" | null>("foryou-stuck", null);
   const [pollMs, setPollMs] = useState(POLL_MS);
   const data = useMemo(() => {
     if (!base) return null;
@@ -108,11 +110,11 @@ function ForYouPageBody() {
     if (stuck === "failed") out.sources = [...out.sources, { name: "Navigator", read: "failed", detail: "it couldn't be read" }];
     return out;
   }, [base, decisions, stuck]);
-  const baseRef = useRef<ForYou | null>(null);
+  const baseRef = useRef<ForYou | null>(base);
   const asking = useRef({ fresh: false, stuckFresh: false, stuck: false, decisions: false, pending: false });
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
+  const [loading, setLoading] = useState(!base);
+  const [layout, setLayout] = useState<Layout>(base?.prefs.layout ?? DEFAULT_LAYOUT);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [local, setLocal] = useState<Record<string, Local>>({});
   const [give, setGive] = useState<GiveTarget | null>(null);
@@ -200,7 +202,7 @@ function ForYouPageBody() {
   }, []);
   const load = useCallback(
     async (quiet = false, extras = true, loud = false) => {
-      if (!quiet) setLoading(true);
+      if (!quiet && !baseRef.current) setLoading(true);
       try {
         // A poll says which version it shows: when nothing moved the server
         // answers "unchanged" with no body, and the page keeps what it has.
@@ -241,7 +243,7 @@ function ForYouPageBody() {
           }
         }
       } catch (e) {
-        if (!quiet) setError(e instanceof ApiError ? e.message : String(e));
+        if (!quiet && !baseRef.current) setError(e instanceof ApiError ? e.message : String(e));
         else if (loud) toast("Couldn't read your page again. Reload to see the change.", "error");
       } finally {
         setLoading(false);
@@ -628,7 +630,7 @@ function ForYouPageBody() {
       const mine = (v.items ?? []).filter((i) => i.assignee_id && i.assignee_id === v.viewer && answerOf(i) === "pending");
       setAnswering({ v, items: mine.length ? mine : (v.items ?? []).filter((i) => i.id === itemId) });
     } catch {
-      window.location.assign(`/voyages/detail?id=${encodeURIComponent(voyageId)}&item=${encodeURIComponent(itemId ?? "")}`);
+      go(`/voyages/detail?id=${encodeURIComponent(voyageId)}&item=${encodeURIComponent(itemId ?? "")}`);
     }
   };
   const rowActions: MoveActions = {

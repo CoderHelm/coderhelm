@@ -53,6 +53,7 @@ function AlertsHistory() {
   const { items: alerts, next, loading, loadingMore, error, moreFailed, loadMore, reload } = usePagedList<AlertEvent>(
     (after) => api.listAlerts(after).then((r) => ({ items: r.alerts, next: r.next })),
     [],
+    { keep: "alerts" },
   );
 
   // Search and repo first, so each toggle's count says what it would show.

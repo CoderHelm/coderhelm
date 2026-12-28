@@ -1,6 +1,7 @@
 "use client";
 
 import { useCan } from "@/hooks/use-can";
+import { useKept } from "@/lib/kept";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -149,7 +150,7 @@ function anchorOf(item: Integration, firstAws: boolean): string {
 }
 
 function IntegrationsPage() {
-  const [items, setItems] = useState<Integration[] | null>(null);
+  const [items, setItems] = useKept<Integration[] | null>("integrations", null);
   // Whether you may connect or change integrations: your role, not the
   // answer's `can_edit` (which a custom role's request reads as its floor).
   const { can } = useCan();

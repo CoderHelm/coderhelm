@@ -1,6 +1,7 @@
 "use client";
 
 import { runHref, isGithubUrl, issueUrl, prUrl, ticketUrl } from "@/lib/links";
+import { useKept } from "@/lib/kept";
 import { useCan } from "@/hooks/use-can";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -61,6 +62,31 @@ import { changesNamed, changeWords, failedEnding, firstSentence, mendText, noCha
 import { VerdictPill } from "@/app/reviewer/labels";
 import { reviewHref } from "@/app/reviewer/session/session";
 import { planCheckResult, taskPath } from "@/lib/plan-check";
+
+const NO_TRACES: PassTrace[] = [];
+/** How long a run's page waits for what stands above its tabs. */
+const TOP_WAIT_MS = 700;
+
+/** The shape of a run's page: title, where it is, its steps, the tabs, the first card. */
+function RunSkeleton() {
+  return (
+    <Page>
+      <div aria-busy="true" data-testid="run-skeleton">
+        <p role="status" className="sr-only">Loading the run…</p>
+        <div aria-hidden="true">
+          <Skeleton className="h-8 w-2/3" />
+          <Skeleton className="mt-3 h-5 w-24" />
+          <Skeleton className="mt-2 h-4 w-80 max-w-full" />
+          <Skeleton className="mt-8 h-40 w-full rounded-lg" />
+          <div className="mt-6 flex gap-6 border-b border-line pb-3">
+            {[16, 10, 16, 14, 18].map((w, i) => <Skeleton key={i} className="h-4" style={{ width: `${w * 4}px` }} />)}
+          </div>
+          <Skeleton className="mt-6 h-32 w-full rounded-lg" />
+        </div>
+      </div>
+    </Page>
+  );
+}
 
 /** Words people read for each step name the worker records. */
 const PASS_LABEL: Record<string, string> = {
@@ -233,10 +259,10 @@ function RunDetailInner({ runId }: { runId: string }) {
     return () => now.abort();
   }, []);
   const left = () => !!visit.current?.signal.aborted;
-  const [run, setRun] = useState<RunDetail | null>(null);
-  const [openspec, setOpenspec] = useState<Openspec | null>(null);
+  const [run, setRun] = useKept<RunDetail | null>(`run:${runId}`, null);
+  const [openspec, setOpenspec] = useKept<Openspec | null>(`run-plan:${runId}`, null);
   const openspecLoaded = useRef(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!run);
   // "missing" when the gateway says there is no such run, "failed" for anything else.
   const [loadError, setLoadError] = useState<"missing" | "failed" | null>(null);
   const [busy, setBusy] = useState<"retry" | "review" | "reset" | "cancel" | "close" | "reopen" | "close-superseded" | null>(null);
@@ -265,14 +291,14 @@ function RunDetailInner({ runId }: { runId: string }) {
   // How reading the plan's documents went. Only "none" (the run has no plan)
   // sends a `?tab=plan` link to the Overview: a read that failed keeps the tab
   // and says so.
-  const [planRead, setPlanRead] = useState<"waiting" | "read" | "none" | "failed">("waiting");
+  const [planRead, setPlanRead] = useState<"waiting" | "read" | "none" | "failed">(openspec ? "read" : "waiting");
   const [usage, setUsage] = useState<UsageInfo | null>(null);
   const { can } = useCan();
   const [catalog, setCatalog] = useState<PluginDef[]>([]);
-  const [traces, setTraces] = useState<PassTrace[]>([]);
+  const [traces, setTraces] = useKept<PassTrace[]>(`run-traces:${runId}`, NO_TRACES);
   const tracesLoaded = useRef(false);
   const [pipelineOpen, setPipelineOpen] = useState(false);
-  const [agentLog, setAgentLog] = useState<AgentLog | null>(null);
+  const [agentLog, setAgentLog] = useKept<AgentLog | null>(`run-log:${runId}`, null);
   const [agentLogFailed, setAgentLogFailed] = useState(false);
   const agentLogLoaded = useRef(false);
   const { toast } = useToast();
@@ -284,18 +310,21 @@ function RunDetailInner({ runId }: { runId: string }) {
   // A ticket from a Jira site whose CoderHelm app is older than the latest
   // release: one quiet line saying the run may have missed comments, and why.
   const fromJira = run?.ticket_source === "jira" || run?.trigger?.kind === "jira";
-  const [jiraApp, setJiraApp] = useState<JiraAppUpdate | null>(null);
+  // The same answer for every run: asked beside the run's read, so the line is
+  // there when the page is drawn instead of pushing it down later.
+  const [jiraApp, setJiraApp] = useKept<JiraAppUpdate | null>("jira-app", null);
+  const [jiraAnswered, setJiraAnswered] = useState(false);
   useEffect(() => {
-    if (!fromJira) return;
     let live = true;
     api
       .getJiraAppStatus()
       .then((r) => live && setJiraApp(r.behind ?? null))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => live && setJiraAnswered(true));
     return () => {
       live = false;
     };
-  }, [fromJira]);
+  }, [setJiraApp]);
   // Any one monthly limit reached stops new work.
   const limitHit = usage ? reachedLimit(usage) : undefined;
   const tokensExceeded = limitHit !== undefined;
@@ -446,7 +475,22 @@ function RunDetailInner({ runId }: { runId: string }) {
         : null,
     [run, taskItems],
   );
-  const { detail: localRun, placement, me: localMe, reload: reloadLocal, team: teamWork } = useLocalRun(runId, localFacts, !!run && (isActive(run.status) || run.status === "needs_input"));
+  const { detail: localRun, placement, me: localMe, reload: reloadLocal, team: teamWork, answered: localAnswered } = useLocalRun(runId, localFacts, !!run && (isActive(run.status) || run.status === "needs_input"));
+  // What stands above the tabs comes from three reads. They go out together and
+  // the page is drawn once they are back, so the tabs don't move under a
+  // click; a slow one is waited for only shortly. A run seen before is drawn at once.
+  const [topReady, setTopReady] = useState(!!run);
+  const hasRun = !!run;
+  const topAnswered = hasRun && localAnswered && (!fromJira || jiraAnswered);
+  useEffect(() => {
+    if (topReady || !hasRun) return;
+    if (topAnswered) {
+      setTopReady(true);
+      return;
+    }
+    const t = setTimeout(() => setTopReady(true), TOP_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [topReady, hasRun, topAnswered]);
   // A run that ended is told by how it ended, whatever its machine last reported.
   // Closed without a pull request, the run's own words fit; the machine side's speak of one.
   const localDetail = localRun && run && (endedPastMachine(run.status, localRun.state) || (localRun.state === "closed_unmerged" && !localRun.pr)) ? null
@@ -479,20 +523,7 @@ function RunDetailInner({ runId }: { runId: string }) {
     );
   }
 
-  if (loading) {
-    return (
-      <Page>
-        <div aria-busy="true">
-        <Skeleton className="h-4 w-16 mb-4" />
-        <Skeleton className="h-6 w-64 max-w-full mb-2" />
-        <Skeleton className="h-4 w-96 max-w-full mb-6" />
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-20 rounded-lg" />)}
-        </div>
-        </div>
-      </Page>
-    );
-  }
+  if ((loading && !run) || (run && !topReady)) return <RunSkeleton />;
 
   if (!run) {
     return (

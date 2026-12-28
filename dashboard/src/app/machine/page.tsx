@@ -11,6 +11,7 @@
 // the computer.
 
 import { Choice, RunChoices } from "@/components/local/run-choices";
+import { useKept } from "@/lib/kept";
 import { runHref } from "@/lib/links";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -47,7 +48,7 @@ export default function MachinePage() {
   const phone = usePhone();
   const { toast } = useToast();
   const { confirm } = useConfirm();
-  const [me, setMe] = useState<Me | null>(null);
+  const [me, setMe] = useKept<Me | null>("machine", null);
   const [failed, setFailed] = useState(false);
   const [admin, setAdmin] = useState(false);
   const [name, setName] = useState("");

@@ -40,6 +40,9 @@ import { Disclosure } from "@/components/disclosure";
 import { Markdown } from "@/components/markdown";
 import { staleState, summaryLine as staleLine } from "@/lib/stale";
 import { prUrlOrRepo } from "@/lib/links";
+import { useKept } from "@/lib/kept";
+
+const NO_LIVE: LivePr[] = [];
 
 export default function ReviewerPageGuarded() {
   return (
@@ -84,7 +87,7 @@ function ReviewerPage() {
   const teamRepos = useTeamRepos();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const reviewButton = useRef<HTMLButtonElement>(null);
-  const [live, setLive] = useState<LivePr[]>([]);
+  const [live, setLive] = useKept<LivePr[]>(`reviews-live:${repoFilter}`, NO_LIVE);
   // False when the backend has no live status (older deploy): the page is then
   // the plain list of reviews and never polls.
   const [liveOk, setLiveOk] = useState(true);
@@ -103,6 +106,7 @@ function ReviewerPage() {
   } = usePagedList<Review>(
     (cursor) => api.listReviews(repoFilter || undefined, cursor).then((d) => ({ items: d.reviews, next: d.next })),
     [repoFilter],
+    { keep: "reviews" },
   );
 
   const liveGen = useRef(0);
@@ -127,7 +131,6 @@ function ReviewerPage() {
   }, [repoFilter]);
 
   useEffect(() => {
-    setLive([]);
     loadLive();
   }, [loadLive]);
 
@@ -717,7 +720,7 @@ function PrItem({
 
 /** One line about stale pull requests ("3 pull requests marked stale, 1 closing tomorrow"), linking to Stale PRs. Nothing while it is off or quiet. */
 function StaleSummary() {
-  const [line, setLine] = useState<string | null>(null);
+  const [line, setLine] = useKept<string | null>("stale-line", null);
   useEffect(() => {
     let live = true;
     Promise.all([api.getStaleConfig(), api.getStaleActivity()])

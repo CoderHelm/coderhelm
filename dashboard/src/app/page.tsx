@@ -104,6 +104,7 @@ function RunsPage() {
         return { items: d.runs, next: d.next };
       }),
     [q, status, repo, startedBy, where],
+    { keep: "runs", id: (r) => r.run_id },
   );
 
   const runningNow = runningParts(running);

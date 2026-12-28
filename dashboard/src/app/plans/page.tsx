@@ -65,6 +65,7 @@ function PlansPage() {
   const { items: plans, next, loading, loadingMore, error, moreFailed, loadMore, reload } = usePagedList<Plan>(
     (cursor) => api.listPlans(cursor).then((d) => ({ items: d.plans, next: d.next_cursor })),
     [],
+    { keep: "plans", id: (p) => p.plan_id },
   );
 
   // Search and repo first, so the toggle counts say what each would show.

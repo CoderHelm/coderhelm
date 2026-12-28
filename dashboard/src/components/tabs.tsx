@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { ScrollFade } from "./scroll-fade";
 import { Select } from "./select";
@@ -17,6 +17,8 @@ export interface TabItem {
   /** Plain text of the count, for the phone select, e.g. "3 new". */
   countText?: string;
 }
+
+const plainPath = (p: string) => p.replace(/\/+$/, "") || "/";
 
 /**
  * The views of one page, as underlined tabs. On a phone, more than
@@ -40,6 +42,9 @@ export function Tabs({
   className?: string;
 }) {
   const router = useRouter();
+  // Another view of the same page opens where the person is; another page starts at its top.
+  const here = plainPath(usePathname() ?? "/");
+  const keepsPlace = (href: string) => href.startsWith("?") || plainPath(href.split(/[?#]/)[0]) === here;
   const asSelect = items.length > selectAbove;
   const current = items.find((t) => t.value === value);
 
@@ -55,6 +60,7 @@ export function Tabs({
           <li key={t.value} className="flex shrink-0">
             <Link
               href={t.href}
+              scroll={!keepsPlace(t.href)}
               aria-current={on ? "page" : undefined}
               className={`-mb-px inline-flex min-h-10 max-md:min-h-11 items-center gap-2 whitespace-nowrap rounded-t border-b-2 px-3 text-sm ${
                 on ? "border-fg font-medium text-fg" : "border-transparent text-fg-muted hover:text-fg"
@@ -78,7 +84,7 @@ export function Tabs({
             value={current?.value ?? ""}
             onChange={(v) => {
               const next = items.find((t) => t.value === v);
-              if (next) router.push(next.href);
+              if (next) router.push(next.href, { scroll: !keepsPlace(next.href) });
             }}
             className="w-full"
             options={items.map((t) => ({ value: t.value, label: t.countText ? `${t.label} (${t.countText})` : t.label }))}

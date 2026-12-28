@@ -9,6 +9,7 @@
 // (components/local/evidence.tsx).
 
 import { usedLines, worksIn, yourFiles } from "@/lib/projects";
+import { useKept } from "@/lib/kept";
 import { runHref } from "@/lib/links";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -36,22 +37,38 @@ const POLL_MS = 5000;
  * codes (null on a server that doesn't say). One request answers both.
  */
 export function useLocalRun(runId: string, facts: RunFacts | null, active: boolean) {
-  const [detail, setDetail] = useState<LocalRunDetail | null>(null);
-  const [team, setTeam] = useState<{ line: string; why: string | null } | null>(null);
-  const [placement, setPlacement] = useState<Placement | null>(null);
+  const [detail, setDetail] = useKept<LocalRunDetail | null>(`run-local:${runId}`, null);
+  const [team, setTeam] = useKept<{ line: string; why: string | null } | null>(`run-team:${runId}`, null);
+  const [placement, setPlacement] = useKept<Placement | null>(`run-place:${runId}`, null);
   const [me, setMe] = useState<Me | null>(null);
+  // Whether the first look came back, whatever it said: the page waits for it
+  // (shortly) so its top is drawn once.
+  const [answered, setAnswered] = useState(false);
+  // The first look goes out beside the run's own read, not after it.
+  const early = useRef<{ id: string; answer: ReturnType<typeof localApi.answer>; me: Promise<Me | null> } | null>(null);
+  useEffect(() => {
+    if (!runId) return;
+    const answer = localApi.answer(runId);
+    // Read below; a failure there keeps what is on screen.
+    answer.catch(() => {});
+    early.current = { id: runId, answer, me: localApi.me().catch(() => null) };
+  }, [runId]);
   const key = facts ? `${facts.status}|${facts.tasks.length}|${facts.pr?.number ?? ""}|${facts.current_pass ?? ""}|${facts.plan_where?.on ?? ""}|${facts.plan_where?.state ?? ""}` : "";
 
   const load = useCallback(async () => {
     if (!facts || !runId) return;
+    const first = early.current?.id === runId ? early.current : null;
+    early.current = null;
     try {
-      const [a, m] = await Promise.all([localApi.answer(runId), me ? Promise.resolve(me) : localApi.me().catch(() => null)]);
+      const [a, m] = await Promise.all([first?.answer ?? localApi.answer(runId), me ? Promise.resolve(me) : (first?.me ?? localApi.me().catch(() => null))]);
       if (m && !me) setMe(m);
       setDetail(a?.local ? detailFrom(a.local, facts, m) : null);
       setPlacement(a?.placement ?? null);
       setTeam(a?.local ? teamLineOf(a.local) : null);
     } catch {
       // Keep what is on screen; the next look may work.
+    } finally {
+      setAnswered(true);
     }
     // `facts` is read through `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -68,7 +85,7 @@ export function useLocalRun(runId: string, facts: RunFacts | null, active: boole
     return () => clearInterval(t);
   }, [detail, placement?.stage, active, load]);
 
-  return { detail, placement, me, reload: load, team };
+  return { detail, placement, me, reload: load, team, answered };
 }
 
 /** "Team work: Security fix for ..., routed by Alex Kim", and why it runs in the cloud when it does. */

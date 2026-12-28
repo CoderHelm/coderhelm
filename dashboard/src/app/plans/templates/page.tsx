@@ -49,6 +49,7 @@ function TemplatesPage() {
   const { items: templates, next, loading, loadingMore, error, moreFailed, loadMore, reload } = usePagedList<Template>(
     (cursor) => api.listTemplates({ limit: 50, cursor }).then((d) => ({ items: d.templates, next: d.next_cursor })),
     [],
+    { keep: "plan-templates", id: (t) => t.template_id },
   );
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const kept = templates.filter((t) => !removed.has(t.template_id));

@@ -5,6 +5,7 @@
 // else it can do is behind its menu, and its reason is one click away.
 
 import Link from "next/link";
+import { go } from "@/lib/go";
 import { useState, type ReactNode } from "react";
 import { MoreMenu } from "@/components/list/list";
 import type { MenuAction } from "@/components/menu";
@@ -293,7 +294,7 @@ function HeldMenu({ ticket }: { ticket: string }) {
   };
   const items: MenuAction[] = [
     { label: "Start now", onSelect: () => void act(() => changeStart(ticket, { kind: "now" })) },
-    { label: "Change what it waits for", onSelect: () => window.location.assign(courseHref({ item: ticket })) },
+    { label: "Change what it waits for", onSelect: () => go(courseHref({ item: ticket })) },
     {
       label: "Cancel",
       onSelect: () =>

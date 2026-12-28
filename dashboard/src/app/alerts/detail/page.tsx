@@ -1,6 +1,7 @@
 "use client";
 
 import { CodeBlock, jsonOrText } from "@/components/code-block";
+import { useKept } from "@/lib/kept";
 import { Fragment, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -34,13 +35,12 @@ export default function AlertDetailGuarded() {
 function AlertDetail() {
   const id = useSearchParams().get("id") ?? "";
   const { toast } = useToast();
-  const [data, setData] = useState<AlertEventDetail | null>(null);
+  const [data, setData] = useKept<AlertEventDetail | null>(`alert:${id}`, null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    setData(null);
     setMissing(false);
     setError("");
     if (!id) return;

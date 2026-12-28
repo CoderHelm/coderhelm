@@ -5,6 +5,7 @@
 // its ⋯ menu.
 
 import Link from "next/link";
+import { go } from "@/lib/go";
 import { useState, type ReactNode } from "react";
 import { CheckIcon, ChevronRightIcon } from "@/components/icons";
 import { MoreMenu } from "@/components/list/list";
@@ -46,7 +47,7 @@ export function choicesOf(item: NeedItem, canAct: boolean): { main: Choice | nul
   return { main, more };
 }
 
-const open = (href: string) => (isExternal(href) ? window.open(href, "_blank", "noopener") : window.location.assign(href));
+const open = (href: string) => (isExternal(href) ? window.open(href, "_blank", "noopener") : go(href));
 
 export function menuOf(item: NeedItem, more: Choice[], a: MoveActions, ask: (op: ActOp) => void): MenuAction[] {
   const items: MenuAction[] = more.map((m) => ({

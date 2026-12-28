@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState, useCallback, type ReactNode } from "react";
+import { useKept } from "@/lib/kept";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { WorkUsedLine } from "@/components/work-used";
@@ -81,8 +82,8 @@ function PlanDetail() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const planId = searchParams.get("id") ?? "";
-  const [plan, setPlan] = useState<FullPlan | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [plan, setPlan] = useKept<FullPlan | null>(`plan:${planId}`, null);
+  const [loading, setLoading] = useState(!plan);
   // "missing" = the API answered 404; "failed" = anything else (offline, 500).
   const [loadError, setLoadError] = useState<"missing" | "failed" | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -91,7 +92,7 @@ function PlanDetail() {
   const [jiraReady, setJiraReady] = useState(false);
   const [updatingDest, setUpdatingDest] = useState(false);
   // undefined = not asked yet; null = none written.
-  const [openspec, setOpenspec] = useState<Openspec | null | undefined>(undefined);
+  const [openspec, setOpenspec] = useKept<Openspec | null | undefined>(`plan-spec:${planId}`, undefined);
   const [writingSpec, setWritingSpec] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);

@@ -20,6 +20,7 @@ import { focusRing } from "./ui";
 import { normalizePath, parentHref, routeFor, tabTitle, trailFor, type Crumb } from "@/lib/routes";
 import { inSettings, settingsTrail } from "./settings-items";
 import { useSettingsReturn } from "./settings-nav";
+import { goToPageBefore, knowsHistory, pageBefore } from "@/lib/back";
 
 // The one bar at the top of every page. Left: where you are, as a trail of
 // links ending on the current page. Right: search and the notifications
@@ -115,8 +116,11 @@ function useInAppHistory(): { canGoBack: boolean; previous: string | null } {
       stack.push(url);
     }
     writeStack(stack);
-    setCanGoBack(stack.length > 1);
-    setPrevious(stack.length > 1 ? stack[stack.length - 2] : null);
+    // The browser's own list, where it has one: the trail can't see a jump of
+    // several steps. Else the trail.
+    const before = knowsHistory() ? pageBefore() : stack.length > 1 ? stack[stack.length - 2] : null;
+    setCanGoBack(before !== null);
+    setPrevious(before?.split("?")[0] ?? null);
   }, [url]);
   return { canGoBack, previous };
 }
@@ -167,9 +171,13 @@ function TopBarFrame({ teamName, canGoBack, previous }: { teamName?: string; can
   const tab = tabTitle(pathname, crumb) || (trail.length === 0 ? current.label : "");
 
   const goBack = () => {
-    if (canGoBack) router.back();
+    if (goToPageBefore()) return;
+    if (canGoBack && !knowsHistory()) router.back();
     else if (up) router.push(up);
   };
+  // From md up: the page before by name, else one level up. The button keeps
+  // its place when there is neither, so the bar never moves.
+  const beforeLabel = canGoBack && previous ? routeFor(previous)?.info.label ?? "the previous page" : up ? upLabel ?? "the previous page" : null;
   // On a phone, Settings' button always says where it goes: back to the page
   // you just came from outside Settings (‹ Reviewer), else up by name
   // (‹ Settings, ‹ Instructions), and from the Settings list back to the
@@ -226,6 +234,20 @@ function TopBarFrame({ teamName, canGoBack, previous }: { teamName?: string; can
           )}
         </div>
 
+        <button
+          type="button"
+          onClick={goBack}
+          disabled={!beforeLabel}
+          aria-label={beforeLabel ? `Back to ${beforeLabel}` : "Back"}
+          title={beforeLabel ? `Back to ${beforeLabel}` : undefined}
+          data-testid="topbar-back-wide"
+          className={`-ml-2 hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-secondary hover:bg-control hover:text-fg disabled:pointer-events-none disabled:text-fg-subtle disabled:opacity-40 md:inline-flex ${focusRing}`}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+
         <nav aria-label="Breadcrumb" className="min-w-0 flex-1" data-testid="breadcrumb">
           <ol className="flex min-w-0 items-center gap-1 text-sm">
             {teamName && (
@@ -245,7 +267,15 @@ function TopBarFrame({ teamName, canGoBack, previous }: { teamName?: string; can
             )}
             {ancestors.map((c) => (
               <li key={c.href ?? c.label} className="hidden min-w-0 shrink-0 items-center gap-1 md:flex">
-                <Link href={c.href ?? "/"} title={c.label} className={`block max-w-48 truncate rounded px-1 py-0.5 text-fg-muted hover:text-fg ${focusRing}`}>
+                <Link
+                  href={c.href ?? "/"}
+                  onClick={(e) => {
+                    // The list you came from: back to it as you left it, filters and place kept.
+                    const plain = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+                    const before = plain && c.href ? pageBefore() : null;
+                    if (before && normalizePath(before.split("?")[0]) === normalizePath(c.href!) && goToPageBefore()) e.preventDefault();
+                  }}
+                  title={c.label} className={`block max-w-48 truncate rounded px-1 py-0.5 text-fg-muted hover:text-fg ${focusRing}`}>
                   {c.label}
                 </Link>
                 <Separator />

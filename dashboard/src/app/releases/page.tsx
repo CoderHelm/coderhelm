@@ -170,6 +170,7 @@ function ReleasesPage() {
   } = usePagedList<Release>(
     (cursor) => api.listReleases(repoFilter || undefined, cursor).then((d) => ({ items: d.releases, next: d.next })),
     [repoFilter],
+    { keep: "releases" },
   );
 
   // Each listed repo's release-notes settings, so a step it never set up reads

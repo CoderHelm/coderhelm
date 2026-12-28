@@ -13,6 +13,7 @@
 // there.
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Callout } from "@/components/callout";
@@ -84,7 +85,7 @@ function CapacitySkeleton() {
 
 /** Who has room this week: read on its own, so the list never waits on it. */
 function Capacity() {
-  const [tiles, setTiles] = useState<CapacityTile[] | null>(null);
+  const [tiles, setTiles] = useKept<CapacityTile[] | null>("voyages-capacity", null);
   useEffect(() => {
     voyagesApi
       .voyageCapacity()

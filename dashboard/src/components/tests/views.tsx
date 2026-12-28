@@ -129,6 +129,7 @@ export function RunsView({ repo }: { repo: string }) {
         .listTestRuns({ repo: repo || undefined, branch: branch || undefined, before: cursor, limit: 30 })
         .then((r) => ({ items: r.runs, next: r.next })),
     [repo, branch],
+    { keep: "test-runs" },
   );
 
   return (
