@@ -18,6 +18,8 @@ export interface Loaded {
 }
 
 export const PAGE = 25;
+/** A read with no answer after this long no longer holds up the next look. */
+const STUCK_MS = 15_000;
 const KEPT = "voyages:";
 
 const keyOf = (tab: string, q: string) => `${KEPT}${tab}\u0000${q}`;
@@ -36,16 +38,19 @@ export function useVoyages(tab: string, q: string) {
   // The newest read, and the changes made to the rows meanwhile: an answer from
   // before a reorder or a "Load more" would undo it, so it is dropped.
   const reads = useRef(0);
-  const changes = useRef(0);
-  const reading = useRef(false);
+  // Counted per list: what happens to one never drops another one's read.
+  const changes = useRef(new Map<string, number>());
+  const changed = useCallback((key: string) => void changes.current.set(key, (changes.current.get(key) ?? 0) + 1), []);
+  // When the newest read began; 0 once it has ended.
+  const reading = useRef(0);
 
   const fetchFirst = useCallback(
     (quiet: boolean) => {
       const key = keyOf(tab, q);
       const mine = ++reads.current;
-      const since = changes.current;
-      reading.current = true;
-      const current = () => mine === reads.current && since === changes.current;
+      const since = changes.current.get(key);
+      reading.current = Date.now();
+      const current = () => mine === reads.current && since === changes.current.get(key);
       if (!quiet) {
         setLoading(true);
         setError(null);
@@ -78,7 +83,7 @@ export function useVoyages(tab: string, q: string) {
           if (want.current === key && current() && !quiet) setError(e instanceof Error ? e.message : "The voyages didn't load.");
         })
         .finally(() => {
-          if (mine === reads.current) reading.current = false;
+          if (mine === reads.current) reading.current = 0;
           if (want.current === key && mine === reads.current) setLoading(false);
         });
     },
@@ -107,15 +112,15 @@ export function useVoyages(tab: string, q: string) {
     // Another tab's rows, or a first read under way: its answer comes first.
     if (key !== want.current || loading) return;
     // The read this one replaces is made again after it.
-    const again = reading.current;
-    changes.current++;
+    const again = !!reading.current;
+    changed(key);
     setMore("loading");
     voyagesApi
       .listVoyages({ tab, q: q || undefined, limit: String(PAGE), cursor: cur.data.next })
       .then((page) => {
         // A look that began meanwhile was for fewer rows.
-        const rerun = again || reading.current;
-        changes.current++;
+        const rerun = again || !!reading.current;
+        changed(key);
         const prev = readKept<Loaded>(key) ?? cur.data;
         const seen = new Set(prev.list.voyages.map((v) => v.id));
         const data: Loaded = {
@@ -131,7 +136,7 @@ export function useVoyages(tab: string, q: string) {
         setMore("failed");
         if (again && want.current === key) void fetchFirst(true);
       });
-  }, [shown, more, loading, tab, q, fetchFirst]);
+  }, [shown, more, loading, tab, q, fetchFirst, changed]);
 
   /**
    * Replaces the rows of one list in place (a reorder), keeping the rest. The
@@ -144,14 +149,14 @@ export function useVoyages(tab: string, q: string) {
       if (was) writeKept(at, { ...was, list: { ...was.list, voyages } });
       return;
     }
-    changes.current++;
+    changed(at);
     setShown((cur) => {
       if (!cur || cur.key !== at) return cur;
       const data = { ...cur.data, list: { ...cur.data.list, voyages } };
       writeKept(cur.key, data);
       return { ...cur, data };
     });
-  }, []);
+  }, [changed]);
 
   /** Forget every tab (after a change that moves voyages between them). */
   const reload = useCallback(() => {
@@ -159,7 +164,7 @@ export function useVoyages(tab: string, q: string) {
     void fetchFirst(false);
   }, [fetchFirst]);
 
-  const look = useCallback(() => (reading.current ? Promise.resolve() : fetchFirst(true)), [fetchFirst]);
+  const look = useCallback(() => (Date.now() - reading.current < STUCK_MS ? Promise.resolve() : fetchFirst(true)), [fetchFirst]);
 
   const current = shown?.key === keyOf(tab, q);
   return {
