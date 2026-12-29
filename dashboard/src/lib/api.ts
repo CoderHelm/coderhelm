@@ -1571,7 +1571,8 @@ export const api = {
   updateAppMapSettings: (body: { quiet_minutes: number; every_hours: number }) => request<AppMapSettings>(`/api/app-map/settings`, { method: "PUT", body: JSON.stringify(body) }),
   getReviewerConfig: (repo: string) =>
     request<ReviewerConfig>(`/api/reviewer/config/${repo}`),
-  updateReviewerConfig: (repo: string, config: ReviewerConfig & ChannelsInput) =>
+  /** `confirm_merge_without_approval`: the extra yes auto-merge without a person's approval needs. */
+  updateReviewerConfig: (repo: string, config: ReviewerConfig & ChannelsInput & { confirm_merge_without_approval?: true }) =>
     request<void>(`/api/reviewer/config/${repo}`, {
       method: "PUT",
       body: JSON.stringify(config),

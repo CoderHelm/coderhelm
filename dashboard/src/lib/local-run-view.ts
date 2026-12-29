@@ -1782,7 +1782,8 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
         : l.can_choose_local && mine?.state === "ready" && tasksDone === 0 ? "cloud_to_local"
         : "moved_to_cloud";
       break;
-    case "pushed": state = "finished"; break;
+    // Its work is with CoderHelm, which still checks it and opens the pull request.
+    case "pushed": state = !prOpen && ["running", "queued", "pending"].includes(status) ? "checking" : "finished"; break;
     case "taken_over": state = "taken_over"; break;
     case "interrupted": state = "interrupted"; break;
     default:

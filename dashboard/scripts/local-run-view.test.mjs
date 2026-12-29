@@ -169,6 +169,13 @@ const FACTS = { title: "Let shoppers save a cart for later", ticket: "ACME-412",
 const ME = { team: { policy_on: true, paused: false, fallback_minutes: 10 }, machines: [{ device_id: "d1", machine_name: "Dana's MacBook", state: "ready", readiness: [], repos: [], runner_version: "0.4.2", claude_version: "2.4.0", last_seen: at("15:30") }] };
 const local = (o) => ({ run_id: "run-1", executor: "local", route_reason: "assignee_runner", person_name: "Dana Ortiz", machine_name: "Dana's MacBook", round: 0, epoch: 1, progress: [], gate: [], rounds: [], can_choose_local: true, ...o });
 
+test("work that was handed over is finished once its pull request is there", () => {
+  const state = (over) => detailFrom(local({ state: "pushed" }), { ...FACTS, ...over }, ME, NOW).state;
+  assert.equal(state({ status: "running" }), "checking");
+  assert.equal(state({ status: "running", pr: { number: 1287, url: "u" } }), "finished");
+  assert.equal(state({ status: "awaiting_ci", pr: { number: 1287, url: "u" } }), "finished");
+});
+
 test("a running round counts the tasks and the tokens from its summaries", () => {
   const d = detailFrom(local({ state: "running", progress: [
     { seq: 1, at: at("15:15"), kind: "started", claude_version: "2.4.0", model: "m", only_coderhelm_mcp: true },
@@ -192,7 +199,7 @@ test("contract states map to the page's states", () => {
   const map = {
     awaiting_start: "awaiting_start", queued: "queued", offered: "offered", waiting_for_machine: "waiting_machine", uploading: "uploading", checking: "checking",
     check_failed: "recheck_failed", needs_answer: "needs_answer", limit: "plan_limit", stopped_reporting: "stalled",
-    held_files: "held_files", refused: "refused", moved_to_cloud: "moved_to_cloud", pushed: "finished",
+    held_files: "held_files", refused: "refused", moved_to_cloud: "moved_to_cloud", pushed: "checking",
   };
   for (const [from, to] of Object.entries(map)) {
     const d = detailFrom(local({ state: from, executor: from === "moved_to_cloud" ? "cloud" : "local", progress: [{ seq: 1, at: at("15:20"), kind: "plan_task", task_id: "1", status: "done" }] }), FACTS, ME, NOW);
