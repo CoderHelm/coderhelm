@@ -873,17 +873,26 @@ Watch, steer and take over runs from a terminal on a machine with CoderHelm inst
 
 Type `coderhelm` on its own. It opens one screen with every run of yours, live: the ones on this machine, the ones in CoderHelm's cloud and the ones on your other machines, each with its place.
 
-![coderhelm in a terminal: a run that needs an answer first with its keys, two runs working, one here and one in CoderHelm's cloud, and how the last runs ended](/images/local-runs/watch.png)
+![coderhelm in a terminal: on the left a run that needs an answer, the runs that work and how the last ones ended; on the right the picked run with its question, the keys that answer it and its latest steps](/images/local-runs/watch.png)
 
 What needs you comes first, then what works now, then how your last runs ended: the pull request, no change needed, cancelled, or why one failed. Each ticket has one row with its newest run; when it had more, the row says how many and `e` opens the earlier ones under it. The picked row says why a run failed or needed no change.
+
+On a terminal at least 117 columns wide, the picked run stands on the right: how it goes, its plan and its latest steps. On a narrower one it shows as much of that under its row as there is room for, and Enter shows the rest.
+
+**Is it stuck?** Each run says in one sentence where it stands:
+
+- **Coding for 12m**, with a turning mark: it works. Under it stands what it does right now.
+- **quiet for 6m**, with a mark that stands still: it should work, but nothing came from it for that long. A long test run can be quiet too.
+- **Waits**, with what for and since when: room on this machine, the checks of its pull request, or your Claude plan's limit. When this machine has no room, the right side shows the runs that have it and how far they are. It also shows its place in line, when CoderHelm says it.
+- **Needs you**: it goes on after your answer.
 
 With nothing running, the top of the screen says whether this machine is ready, what waits for you (questions, queued tickets, pull requests to review) and that `+` starts a ticket.
 
 Pick a run with the arrow keys and press Enter to look inside:
 
-![A run open in the terminal: its plan with three of seven tasks done, and Claude's own words, edits and commands as they happen](/images/local-runs/watch-run.png)
+![A run open in the terminal: how far its plan is, and Claude's own words, edits and commands as they happen, in plain words](/images/local-runs/watch-run.png)
 
-A run that works on this machine shows what Claude does as it happens: its own words, each file it reads or edits with the lines that changed, each command with its last lines, and what goes on right now with its time. While a run starts, it says each step: getting the code, making the copy, your setup command, starting Claude. A run that ended here shows the same way.
+A run that works on this machine shows what Claude does as it happens: its own words, each file it reads or edits with the lines that changed, each command in plain words with its last lines, and what goes on right now with its time. Press Enter on a step for the exact command. While a run starts, it says each step: getting the code, making the copy, your setup command, starting Claude. A run that ended here shows the same way.
 
 Tokens are the new ones the run used. What Claude read again from its cache stands beside them inside the run, because it is often the larger number and uses little of your plan.
 
@@ -893,11 +902,12 @@ Tokens are the new ones the run used. What Claude read again from its cache stan
 | Enter, Esc | Looks inside a run, and goes back. On a step, Enter opens it: all of the change, or more of what the command said. `e` opens every step. |
 | `e` | On the list, opens the earlier runs of the picked ticket, and closes them. |
 | `g`, `G` | Goes to the start, or to the end, where it follows along again. Page Up, Page Down, space and the wheel scroll. |
-| `y`, `w`, `n` | Answers what Claude asks: allow once, always in this repo, or deny. `y` also starts a ticket that waits for your yes. |
+| `y`, `w`, `n` | Answers what Claude asks: allow once, always in this repo, or deny. `w` asks first. `y` also starts a ticket that waits for your yes. |
 | `s` | Writes to the run. It reads your words at its next step, and the log shows when it did. What you wrote and didn't send comes back with the next `s`. |
 | `Ctrl-S` | While you write: the run reads it now, not after its step. A command that runs goes on in the background. |
 | `i`, `c` | Interrupts the run, and lets it go on. |
 | `d` | Shows what the run changed so far. |
+| `v` | Shows the run's plan, task by task. Enter opens a task's whole text. |
 | `t` | Takes the run over: its copy opens here and Claude goes on in it with you. |
 | `m` | Moves the run before its coding starts. |
 | `r` | Tries a run again that failed or was cancelled. |
@@ -906,6 +916,18 @@ Tokens are the new ones the run used. What Claude read again from its cache stan
 | `o`, `p`, `L` | Opens the run's page, opens its pull request, copies the link to its page. |
 | `l` | Opens the whole log on the same screen. `/` finds a word and `n` the next one. Esc, `q` and left go back. |
 | `?`, `q` | Shows every key, and leaves. |
+
+**While you write**, these keys work wherever the terminal asks you for a text:
+
+| Key | What it does |
+| --- | --- |
+| Left, right | Moves by one character. |
+| Alt or Ctrl with left or right | Moves by one word. |
+| Home or `Ctrl-A`, End or `Ctrl-E` | Goes to the start or the end. |
+| `Ctrl-W`, `Ctrl-U`, `Ctrl-K` | Deletes the word before the cursor, all before it, or all after it. |
+| Up, down | In a message to a run: brings back what you sent before to runs of the same repository, and goes forward again. |
+
+A line break in a pasted text becomes a space: it never sends the message. The last 100 messages you sent are kept on this machine, in a file only you can read. Answers to a run's questions are never kept. For a moment after you send or leave a text, letters do nothing, so the end of a paste can't work as keys.
 
 The last line names only the keys that work on the picked run. Leaving never stops a run. The screen follows the size of your terminal, uses its own colours, and has none with `NO_COLOR` set. When the output isn't a terminal, you get plain text.
 
