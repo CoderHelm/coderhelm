@@ -18,6 +18,18 @@ Where the message goes depends on where the run is:
 | **Finished, with its pull request open** | A round starts on that pull request and branch with your message, the same round a comment on the pull request starts. |
 | **Ended with nothing to work on** (failed, no change, cancelled, closed, merged) | The ticket starts again with your message, taking up the run's plan and branch the way **Retry** does. The new run is linked from the conversation. |
 
+When the ticket starts again and the plan is already finished, your message still counts:
+
+- **The plan waits for a yes.** CoderHelm plans again with your message and asks about the new plan.
+- **You approved the plan.** If your message only says how to build it, the coder gets it beside the plan. If it changes what gets built, or that isn't clear, CoderHelm makes a new plan on top of the code there is, says why, and waits for your yes.
+- **Nobody has to approve the plan.** The coder gets your message beside the plan and follows it where the two differ.
+
+The message stays until a pull request has it, also through another **Retry** and while the run waits for the token limit. The pull request says what differs from the plan, and the run page shows what became of your message.
+
+Later rounds on the pull request read everything that was asked for after the plan, from the oldest to the newest. When you change your mind, the later message counts.
+
+Commits, reviews and the pull request's description describe the change in CoderHelm's own words.
+
 A run another run already continued sends your message on to that run.
 
 ## A message is direction, not permission
