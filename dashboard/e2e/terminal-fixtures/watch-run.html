@@ -1,28 +1,33 @@
- <span class="b u">FERN-128</span>  Let shoppers save a cart for later                                               13m 37s
- <span class="f6"><i>⠦</i></span> <span class="f6">Coding</span><span class="d"> <i>·</i> fernway/shop <i>·</i> 416k tokens on your Claude plan</span>
-<span class="d"><i class="line" style="width:99ch"></i></span>
-<span class="b"> Plan</span><span class="d">  3 of 7 done</span>
- <span class="f2"><i>✓</i> </span><span class="d">Add a saved list to the cart store</span>
- <span class="f2"><i>✓</i> </span><span class="d">Keep saved items after sign in</span>
- <span class="f2"><i>✓</i> </span><span class="d">Add the save and move back buttons</span>
- <span class="f6"><i>●</i> </span><span class="b">Show saved items under the cart</span>
- <span class="d"><i>○</i> </span>Say when a saved item is sold out
- <span class="d"><i>○</i> </span>Cover the list with tests
-<span class="d"><i class="line" style="width:99ch"></i></span>
-   <span class="f2"><i>✓</i> </span><span class="d">Buttons on each cart line</span>
-   <span class="f6"><i>●</i> </span><span class="b">Saved items under the cart</span>
-   <span class="d"><i>○</i> </span>Tests for the list
- <span class="f2"><i>✓</i></span> Task 3 done: Save and move back buttons on each line
- <span class="d"><i>·</i></span> Task 4 started: Show saved items under the cart
-
- <i>●</i> Now the list itself, under the cart. It takes the same row as a cart line.
-
- <span class="f6"><i>●</i></span> <span class="b">Edit</span> src/cart/SavedItems.tsx  <span class="d">+3 -1</span>
-   <span class="f1">-   return null;</span>
-   <span class="f2">+   const saved = useSaved();</span>
-   <span class="f2">+   if (!saved.length) return null;</span>
-   <span class="f2">+   return &lt;SavedList lines={saved} />;</span>
-
- <span class="f6"><i>⠦</i></span> <span class="f6">Editing src/cart/SavedItems.tsx</span><span class="d">  1m 09s</span>
-<span class="d"><i class="line" style="width:99ch"></i></span>
- <span class="b">up down</span><span class="d"> pick</span>   <span class="b">enter</span><span class="d"> open</span>   <span class="b">e</span><span class="d"> open all</span>   <span class="b">s</span><span class="d"> say</span>   <span class="b">i</span><span class="d"> interrupt</span>   <span class="b">t</span><span class="d"> take over</span>   <span class="b">esc</span><span class="d"> back</span>   <span class="b">?</span><span class="d"> help</span>
+ <span class="b u">FERN-128</span>  Let shoppers save a cart for later
+ <span class="f6"><i>⠸</i> Coding for 12m 43s </span><span class="d"><i>·</i> fernway/shop <i>·</i> 416k tokens on your Claude plan</span>
+<span class="d"><i class="line" style="width:115ch"></i></span>
+   <span class="f2">+ import { Button } from './Button';                            </span><span class="d"><i class="bar"></i> </span><span class="b">Plan  </span><span class="f2"><i>■</i><i>■</i><i>■</i><i>■</i><i>■</i></span><span class="f6"><i>▣</i></span><span class="d"><i>□</i><i>□</i><i>□</i><i>□</i><i>□</i><i>□</i>  </span>5 of 12 <span class="d">tasks</span>
+   <span class="f2">+                                                               </span><span class="d"><i class="bar"></i> </span><span class="f2"><i>✓</i> </span><span class="d">Keep a saved list beside the cart's lines</span>
+   <span class="d"><i>…</i> 3 more lines                                                  <i class="bar"></i> </span><span class="f2"><i>✓</i> </span><span class="d">Add saveLine and moveBack  saved.ts</span>
+ <span class="f2"><i>✓</i> </span><span class="b">To do list  </span><span class="d">1 of 3 done                                         <i class="bar"></i> </span><span class="f2"><i>✓</i> </span><span class="d">Keep saved lines after sign in  session.ts</span>
+   <span class="f2"><i>✓</i> </span><span class="d">Buttons on each cart line                                     <i class="bar"></i> </span><span class="f2"><i>✓</i> </span><span class="d">A quiet button for a line of a list, the</span>
+   <span class="f6"><i>▸</i> </span><span class="b">Saved items under the cart                                    </span><span class="d"><i class="bar"></i>   one the wish list draws by hand today</span>
+   <span class="d"><i>○</i> </span>Tests for the list                                            <span class="d"><i class="bar"></i> </span><span class="f2"><i>✓</i> </span><span class="d">Save and move back buttons on each line</span>
+ <span class="f2"><i>✓</i> </span>Task 5 done: Save and move back buttons on each line            <span class="d"><i class="bar"></i> </span><span class="f6"><i>▸</i> </span><span class="b">Show saved items under the cart</span>
+ <span class="d"><i>·</i> </span>Task 6 started: Show saved items under the cart                 <span class="d"><i class="bar"></i> <i>○</i> </span>Put the saved items under the lines, also
+ <span class="f2"><i>✓</i> </span><span class="b">Read src/cart/CartLine.tsx, lines 40 to 120  </span><span class="d">81 lines           <i class="bar"></i>   </span>when the cart is empty  <span class="d">Cart.tsx</span>
+ <span class="f2"><i>✓</i> </span><span class="b">Search SavedItems or ListButton in src and e2e  </span><span class="d">2 lines         <i class="bar"></i> <i>○</i> </span>Say when a saved item is sold out, and
+ <span class="f2"><i>✓</i> </span><span class="b">Look at the git history of src/cart  </span><span class="d">5 lines                    <i class="bar"></i>   </span>when its price changed since it was saved
+ <span class="f2"><i>✓</i> </span><span class="b">Ask CoderHelm: </span>Does the saved list keep the amount of each<i>…</i>     <span class="d"><i class="bar"></i> <i>○</i> </span>Cover saving, moving back, signing in with
+ <span class="f1"><i>✗</i> </span><span class="b">Run the tests in saved.test.ts  </span><span class="f1">2 failed, 41 passed             </span><span class="d"><i class="bar"></i>   </span>two carts and a sold out item
+   <span class="d">RUN  cart                                                       <i class="bar"></i> <i>○</i> </span>Cover an empty list, one item and many
+    <span class="d">Tests  2 failed | 41 passed (43)                               <i class="bar"></i> <i>○</i> </span>Save an item, reload, move it back
+ <span class="f2"><i>✓</i> </span><span class="b">Run </span>node tools/prices.js --check > /tmp/prices.txt<i>…</i>  <span class="d">1 line     <i class="bar"></i> <i>○</i> </span>Describe the saved list  <span class="d">cart.md</span>
+                                                                   <span class="d"><i class="bar"></i></span>
+ <i>●</i> Both failures come from a cart without a saved list. I'll give  <span class="d"><i class="bar"></i></span>
+   it an empty one where the cart is read.                         <span class="d"><i class="bar"></i></span>
+                                                                   <span class="d"><i class="bar"></i></span>
+ <span class="f2"><i>✓</i> </span><span class="b">Edit </span>src/cart/SavedItems.tsx  <span class="d">+3 -1                             <i class="bar"></i></span>
+   <span class="f1">-   return null;                                                </span><span class="d"><i class="bar"></i></span>
+   <span class="f2">+   const saved = useSaved();                                   </span><span class="d"><i class="bar"></i></span>
+   <span class="f2">+   if (!saved.length) return null;                             </span><span class="d"><i class="bar"></i></span>
+   <span class="f2">+   return &lt;SavedList lines={saved} />;                         </span><span class="d"><i class="bar"></i></span>
+                                                                   <span class="d"><i class="bar"></i></span>
+ <span class="f6"><i>⠸</i> Running the tests  </span><span class="d">15s                                          <i class="bar"></i></span>
+<span class="d"><i class="line" style="width:115ch"></i></span>
+ <span class="b">up down </span><span class="d">pick   </span><span class="b">enter </span><span class="d">open   </span><span class="b">e </span><span class="d">open all   </span><span class="b">s </span><span class="d">say   </span><span class="b">i </span><span class="d">interrupt   </span><span class="b">t </span><span class="d">take over   </span><span class="b">esc </span><span class="d">back   </span><span class="b">? </span><span class="d">all keys</span>
