@@ -133,6 +133,7 @@ test("connecting GitHub says why when it didn't work", async ({ page }) => {
     ["not_admin", /only a team owner or admin can connect/],
     ["owned_elsewhere", /already belongs to another CoderHelm team/],
     ["other_account", /already works with another GitHub account/],
+    ["not_yours", /aren.t an admin of every repository/],
     ["none_visible", /shows no CoderHelm app/],
     ["expired", /Press Connect again/],
     ["server", /nothing changed/],

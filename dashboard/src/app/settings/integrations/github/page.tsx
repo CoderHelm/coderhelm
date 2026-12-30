@@ -35,6 +35,7 @@ function safeHttpUrl(url: string | undefined): string | null {
 const NOT_LINKED: Record<string, string> = {
   not_admin: "GitHub is connected to your account, but only a team owner or admin can connect the app. Ask one of them to open this page and press Connect.",
   owned_elsewhere: "That GitHub account already belongs to another CoderHelm team. Remove it from that team first, or ask its admin to invite you.",
+  not_yours: "GitHub says you aren't an admin of every repository the CoderHelm app can use there. Ask an owner of that GitHub organization to connect it.",
   other_account: "This team already works with another GitHub account. To switch, turn that account's repositories off in Repositories, then change which repositories the CoderHelm app can use on the other account.",
   none_visible: "GitHub shows no CoderHelm app on your account or organizations. Install it, or ask an owner of the GitHub organization to.",
   signin: "Your session had ended. Press Connect again.",
