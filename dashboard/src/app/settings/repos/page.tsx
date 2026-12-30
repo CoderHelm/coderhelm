@@ -6,8 +6,8 @@ import { Callout } from "@/components/callout";
 import { useCan } from "@/hooks/use-can";
 import { ANY_CHANGE } from "@/lib/capabilities";
 import { Suspense, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { api, type CodegenVar, type PreviewAccess, type Repo, type StagingCms } from "@/lib/api";
-import { githubAppUrl } from "@/lib/runtime-config";
+import { api, ApiError, type CodegenVar, type PreviewAccess, type Repo, type StagingCms } from "@/lib/api";
+import { githubAppUrl, githubConnectUrl } from "@/lib/runtime-config";
 import { RoleGuard } from "@/components/role-guard";
 import { StagingCmsForm, stagingSummary } from "@/components/staging-cms-dialog";
 import { PreviewAccessForm, previewSummary } from "@/components/preview-access-dialog";
@@ -167,7 +167,15 @@ function ReposPage() {
       await api.syncRepos();
       const data = await api.listRepos();
       setRepos(data.repos);
-    } catch { /* ignore */ }
+      if (data.repos.length === 0) toast("GitHub lists no repositories for CoderHelm. Choose some in the app's settings on GitHub.", "error");
+    } catch (e) {
+      // No installation on this team yet: connect it, which brings them in.
+      if (e instanceof ApiError && e.status === 404) {
+        window.location.assign(githubConnectUrl());
+        return;
+      }
+      toast("Couldn't read your repositories from GitHub. Try again.", "error");
+    }
     setSyncing(false);
   };
 
@@ -247,7 +255,9 @@ function ReposPage() {
                 )}
               </>
             }
-          />
+          >
+            Install the app and choose its repositories. Already installed it? Refresh brings them in.
+          </ListEmpty>
         ) : filtered.length === 0 ? (
           <ListEmpty title="No repos match" onClear={clear} />
         ) : (

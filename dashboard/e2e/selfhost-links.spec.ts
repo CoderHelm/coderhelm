@@ -107,7 +107,7 @@ test("Repositories: Install the GitHub App opens the install's own app", async (
   expect(outside.filter(toCoderHelm)).toEqual([]);
 });
 
-test("GitHub settings: Install goes through the install, with its state", async ({ page, baseURL }) => {
+test("GitHub settings: Install goes through the install", async ({ page, baseURL }) => {
   await selfHosted(page);
   let opened = "";
   await page.route((url) => url.pathname === "/auth/github/app", (route) => {
@@ -115,11 +115,11 @@ test("GitHub settings: Install goes through the install, with its state", async 
     return route.fulfill({ status: 200, contentType: "text/html", body: "<p>GitHub</p>" });
   });
   await page.goto("/settings/integrations/github");
-  const button = page.getByRole("button", { name: /^Install/ }).first();
+  const button = page.getByRole("link", { name: /^Install/ }).first();
   await expect(button).toBeVisible();
   expect(await hostedLinks(page)).toEqual([]);
   await button.click();
-  await expect.poll(() => opened).toContain(`${new URL(baseURL!).origin}/auth/github/app?state=`);
+  await expect.poll(() => opened).toBe(`${new URL(baseURL!).origin}/auth/github/app`);
 });
 
 test("Jira: without hybrid, the webhook comes first and the app means the install's own copy", async ({ page }) => {

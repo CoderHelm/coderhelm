@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useCan } from "@/hooks/use-can";
 import { api, type Integration, type Repo } from "@/lib/api";
-import { githubAppUrl } from "@/lib/runtime-config";
+import { githubAppUrl, githubConnectUrl } from "@/lib/runtime-config";
 import { findCard, INTEGRATION_STATUS } from "@/lib/integration-status";
 import { Skeleton } from "@/components/skeleton";
 import { RoleGuard } from "@/components/role-guard";
@@ -20,8 +20,6 @@ import { HybridAppChoice } from "@/components/hybrid-app-choice";
 import { ExternalLinkIcon, GitHubIcon } from "@/components/icons";
 import { buttonClass, linkButton } from "@/components/ui";
 
-const STATE_STORAGE_KEY = "gh_install_state";
-
 /** `url` when it is an http(s) address, else null. */
 function safeHttpUrl(url: string | undefined): string | null {
   if (!url) return null;
@@ -33,13 +31,27 @@ function safeHttpUrl(url: string | undefined): string | null {
   }
 }
 
-/** What "Connect GitHub to link" did (?github_link=), as the API reports it. */
-const LINK_OUTCOMES: Record<string, { ok: boolean; text: string }> = {
-  linked: { ok: true, text: "GitHub is connected and the installation is linked to this team." },
-  not_admin: { ok: false, text: "GitHub is connected to your account, but only a team owner or admin can link the app's installation. Ask one of them to press Connect GitHub to link." },
-  owned_elsewhere: { ok: false, text: "That GitHub installation already belongs to another CoderHelm team, so it wasn't linked here. Remove it from that team first." },
-  none_visible: { ok: false, text: "GitHub showed your account no installation of the CoderHelm app. Press Install first, or ask an owner of the GitHub organization to install it." },
+/** Why connecting GitHub didn't finish (?github_link=), as the API reports it. */
+const NOT_LINKED: Record<string, string> = {
+  not_admin: "GitHub is connected to your account, but only a team owner or admin can connect the app. Ask one of them to open this page and press Connect.",
+  owned_elsewhere: "That GitHub account already belongs to another CoderHelm team. Remove it from that team first, or ask its admin to invite you.",
+  not_yours: "GitHub says you aren't an admin of every repository the CoderHelm app can use there. Ask an owner of that GitHub organization to connect it.",
+  other_account: "This team already works with another GitHub account. To switch, turn that account's repositories off in Repositories, then change which repositories the CoderHelm app can use on the other account.",
+  none_visible: "GitHub shows no CoderHelm app on your account or organizations. Install it, or ask an owner of the GitHub organization to.",
+  signin: "Your session had ended. Press Connect again.",
+  expired: "It took too long, or your session ended on the way. Press Connect again.",
+  cancelled: "You left GitHub before it finished. Press Connect again.",
+  provider: "GitHub didn't answer as expected. Press Connect again.",
+  server: "Something failed on our side and nothing changed. Press Connect again.",
+  not_set_up: "This CoderHelm can't sign people in with GitHub yet. An admin needs to finish setting up its GitHub App.",
 };
+
+/** What the page says once GitHub is connected, by how many repositories are listed. */
+function connectedText(org: string | null | undefined, count: number): string {
+  const to = `Connected to ${org || "GitHub"}.`;
+  if (count === 0) return `${to} GitHub lists no repositories for CoderHelm yet: pick some with Choose repositories on GitHub.`;
+  return `${to} ${count} ${count === 1 ? "repository" : "repositories"} found. Turn on the ones CoderHelm should work in.`;
+}
 
 export default function GitHubSettingsPageGuarded() {
   return (
@@ -83,7 +95,8 @@ function GitHubSettingsPage() {
   const [error, setError] = useState<{ title: string; body: string; details?: string } | null>(null);
   const [linkResult, setLinkResult] = useState<string | null>(null);
 
-  const loadStatus = useCallback(async () => {
+  // Answers the team's installation, so a return from GitHub knows it.
+  const loadStatus = useCallback(async (): Promise<number | null> => {
     setLoadFailed(null);
     try {
       const [me, repoData, installStatus, integrations] = await Promise.all([
@@ -105,123 +118,113 @@ function GitHubSettingsPage() {
       } else {
         setStatus("not_connected");
       }
+      return installStatus?.status === "connected" ? installStatus.installation_id ?? null : null;
     } catch (e) {
       setLoadFailed(e instanceof Error ? e.message : "");
+      return null;
     } finally {
       setLoading(false);
     }
   }, []);
 
-  // On mount: load the status, then finish an install GitHub sent us back from.
-  // GitHub's return is handled once: the stored state is used up the first
-  // time, so a second run (React runs effects twice in development) would
-  // otherwise report a mismatch over a link that worked.
+  // Connected: say how many repositories came with it. When none are listed
+  // yet, they are read from GitHub first.
+  const sayConnected = async (org: string | null | undefined) => {
+    setError(null);
+    setLinkResult(`Connected to ${org || "GitHub"}. Reading its repositories…`);
+    try {
+      let { repos: listed } = await api.listRepos();
+      if (listed.length === 0) {
+        await api.syncRepos();
+        listed = (await api.listRepos()).repos;
+      }
+      setRepos(listed);
+      setLinkResult(connectedText(org, listed.length));
+    } catch (e) {
+      setLinkResult(null);
+      setError({
+        title: "Connected, but the repositories couldn't be read",
+        body: "Open Repositories and press Refresh from GitHub.",
+        details: e instanceof Error ? e.message : undefined,
+      });
+    }
+  };
+
+  // On mount: load the status, then finish whatever GitHub sent us back from.
+  // Once: React runs effects twice in development.
   const handled = useRef(false);
   useEffect(() => {
     if (handled.current) return;
     handled.current = true;
-    loadStatus().then(() => {
+    loadStatus().then(async (current) => {
       const installationParam = searchParams.get("installation_id");
       const setupAction = searchParams.get("setup_action");
-      const returnedState = searchParams.get("state");
-      // Back from "Connect GitHub to link": the API says what linking did.
       const linkOutcome = searchParams.get("github_link");
-      if (linkOutcome) {
-        window.history.replaceState({}, "", "/settings/integrations/github/");
-        const said = LINK_OUTCOMES[linkOutcome];
-        if (said?.ok) {
-          setError(null);
-          setLinkResult(said.text);
-        } else if (said) {
-          setError({ title: "The GitHub installation wasn't linked", body: said.text });
-        }
-        return;
-      }
       // A self-hosted install's GitHub link: the shell passes it on to the
       // install (lib/hybrid.ts). It is never linked to this team.
-      if (returnedState?.startsWith("hyb_")) return;
+      if (!linkOutcome && searchParams.get("state")?.startsWith("hyb_")) return;
+      if (!linkOutcome && !installationParam && setupAction !== "request") return;
+      window.history.replaceState({}, "", "/settings/integrations/github/");
 
-      // Asked an organization owner to approve the app: GitHub comes back
-      // without an installation id, and nothing is linked yet.
-      if (setupAction === "request") {
-        sessionStorage.removeItem(STATE_STORAGE_KEY);
-        window.history.replaceState({}, "", "/settings/integrations/github/");
-        setError(null);
-        setLinkResult("Request sent. Someone with admin rights on your GitHub organization needs to approve the CoderHelm app; it connects by itself once they do.");
+      // Back from Connect: the API says what it did.
+      if (linkOutcome) {
+        if (linkOutcome === "linked" || linkOutcome === "linked_empty") {
+          const now = await api.getInstallationStatus().catch(() => undefined);
+          return sayConnected(now?.github_org);
+        }
+        const why = NOT_LINKED[linkOutcome];
+        if (why) setError({ title: "GitHub wasn't connected", body: why });
         return;
       }
-      if (!installationParam) return;
 
-      // Changed which repositories the app can use, on GitHub ("Choose
-      // repositories on GitHub"): GitHub sends no state for that, and nothing
-      // needs linking, so this only reloads what changed.
-      if (setupAction === "update") {
-        window.history.replaceState({}, "", "/settings/integrations/github/");
-        setError(null);
+      // Asked an organization owner to approve the app: GitHub comes back
+      // without an installation, and nothing is connected yet.
+      if (setupAction === "request") {
+        setLinkResult("Request sent. An owner of your GitHub organization needs to approve the CoderHelm app. Once they have, come back here and press Connect.");
+        return;
+      }
+
+      const id = Number(installationParam);
+      // Changed which repositories the connected app can use.
+      if (setupAction === "update" && id === current) {
         setLinkResult("Repository access updated on GitHub.");
         api.listRepos().then((r) => setRepos(r.repos)).catch(() => {});
         return;
       }
 
-      // The state we stored before sending the person to GitHub must come back unchanged.
-      const savedState = sessionStorage.getItem(STATE_STORAGE_KEY);
-      sessionStorage.removeItem(STATE_STORAGE_KEY);
-      window.history.replaceState({}, "", "/settings/integrations/github/");
-
-      if (!savedState || savedState !== returnedState) {
-        setError({ title: "The GitHub connection didn't finish", body: "Start again with Install. If it keeps happening, open the install from this page rather than from GitHub." });
+      // Installed, from whichever button or page. The id in the address
+      // proves nothing, and nothing is linked on its word: a new one is
+      // connected only once GitHub confirms, with the person's own sign-in,
+      // that they can reach it.
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        setError({ title: "GitHub wasn't connected", body: "Press Connect to finish." });
         return;
       }
-
-      const id = parseInt(installationParam, 10);
-      if (isNaN(id)) {
-        setError({ title: "The GitHub connection didn't finish", body: "Start again with Install." });
-        return;
-      }
-
       setStatus("linking");
-      setError(null);
-      api
-        .linkGithubInstallation(id)
-        .then((result) => {
-          // A new installation is linked only after GitHub confirms, with the
-          // person's own sign-in, that they can access it.
-          const signIn = result.code === "github_auth_required" ? safeHttpUrl(result.auth_url) : null;
-          if (signIn) {
-            setLinkResult(`One more step: confirm with GitHub that you can access ${result.github_org ?? "this installation"}. Taking you to GitHub now.`);
-            window.location.assign(signIn);
-            return;
-          }
-          if (result.error) {
-            setError({ title: "Couldn't connect to GitHub", body: "Start again with Install. If it keeps failing, contact support.", details: result.error });
-            setStatus("not_connected");
-          } else {
-            setStatus("connected");
-            setGithubOrg(result.github_org ?? null);
-            // The link answer has no repository count: count what the list says.
-            setLinkResult(`Connected to ${result.github_org ?? "GitHub"}.`);
-            api
-              .listRepos()
-              .then((r) => {
-                setRepos(r.repos);
-                setLinkResult(`Connected to ${result.github_org ?? "GitHub"}. ${r.repos.length} ${r.repos.length === 1 ? "repository" : "repositories"} found.`);
-              })
-              .catch(() => {});
-          }
-        })
-        .catch((e) => {
-          setError({ title: "Couldn't connect to GitHub", body: "Start again with Install. If it keeps failing, contact support.", details: e instanceof Error ? e.message : undefined });
-          setStatus("not_connected");
-        });
+      try {
+        const result = await api.linkGithubInstallation(id);
+        const signIn = result.code === "github_auth_required" ? safeHttpUrl(result.auth_url) : null;
+        if (signIn) {
+          setLinkResult(`One more step: GitHub confirms that you can access ${result.github_org ?? "this installation"}. Taking you there now.`);
+          window.location.assign(signIn);
+          return;
+        }
+        if (result.error) {
+          setError({ title: "GitHub wasn't connected", body: result.error });
+          setStatus(current ? "connected" : "not_connected");
+          return;
+        }
+        setStatus("connected");
+        setGithubOrg(result.github_org ?? null);
+        setInstallationId(id);
+        await sayConnected(result.github_org);
+      } catch (e) {
+        setError({ title: "GitHub wasn't connected", body: "Press Connect to try again.", details: e instanceof Error ? e.message : undefined });
+        setStatus(current ? "connected" : "not_connected");
+      }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const handleInstallClick = () => {
-    const state = crypto.randomUUID();
-    sessionStorage.setItem(STATE_STORAGE_KEY, state);
-    window.location.href = githubAppUrl({ state });
-  };
 
   const header = (
     <PageHeader title="GitHub" lead="CoderHelm reads your code, opens pull requests and follows CI through the CoderHelm GitHub App." />
@@ -281,7 +284,7 @@ function GitHubSettingsPage() {
                 GitHub App
               </h2>
               <p className="mt-0.5 text-base font-semibold text-fg [overflow-wrap:anywhere]">
-                {status === "connected" ? githubOrg ?? login ?? "Installed" : status === "linking" ? "Connecting to GitHub…" : "Not installed"}
+                {status === "connected" ? githubOrg ?? login ?? "Installed" : status === "linking" ? "Connecting to GitHub…" : "Not connected"}
               </p>
               {status === "connected" && login && githubOrg && login !== githubOrg && (
                 <p className="mt-0.5 text-sm text-fg-muted">
@@ -290,7 +293,7 @@ function GitHubSettingsPage() {
               )}
               {status === "not_connected" && (
                 <p className="mt-0.5 text-sm text-fg-muted">
-                  {canConnect ? "Install the app to give CoderHelm access to the repositories you choose." : "Ask an admin on your team to install the app."}
+                  {canConnect ? "Install the app and choose its repositories. Already installed it? Press Connect." : "Ask an admin on your team to install the app."}
                 </p>
               )}
             </div>
@@ -314,10 +317,15 @@ function GitHubSettingsPage() {
               ) : status === "linking" ? (
                 <StatusPill>Connecting…</StatusPill>
               ) : canConnect ? (
-                <button type="button" onClick={handleInstallClick} className={`${buttonClass("primary")} gap-1.5`}>
-                  Install on GitHub
-                  <ExternalLinkIcon />
-                </button>
+                <>
+                  <a href={githubConnectUrl()} className={buttonClass("secondary")}>
+                    Connect
+                  </a>
+                  <a href={githubAppUrl()} className={`${buttonClass("primary")} gap-1.5`}>
+                    Install on GitHub
+                    <ExternalLinkIcon />
+                  </a>
+                </>
               ) : (
                 <StatusPill>Not installed</StatusPill>
               )}
