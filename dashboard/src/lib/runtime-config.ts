@@ -79,6 +79,15 @@ export function githubAppUrl(opts: { state?: string; installationId?: number | s
   return `${apiOrigin()}/auth/github/app${qs ? `?${qs}` : ""}`;
 }
 
+/**
+ * Connects the team's GitHub: GitHub confirms which installations of the app
+ * the person can reach, and theirs is connected to the team. It works however
+ * the app was installed, and comes back to the GitHub settings page.
+ */
+export function githubConnectUrl(): string {
+  return `${apiOrigin()}/auth/github?purpose=team_link`;
+}
+
 export function isSelfHosted(): boolean {
   return runtimeConfig().selfHosted === true;
 }
