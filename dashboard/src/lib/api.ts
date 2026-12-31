@@ -1,3 +1,4 @@
+import { sayTeamChanged } from "./team-changed";
 import type { RunPlace, RunningNow } from "./run-place";
 import { apiBase } from "@/lib/runtime-config";
 import type {
@@ -579,11 +580,14 @@ export const api = {
   // Account
   resetAccount: () => request<void>("/api/account/reset", { method: "POST" }),
   listTeams: () => request<{ teams: TeamInfo[] }>("/api/teams"),
-  switchTeam: (teamId: string) =>
-    request<{ team_id: string }>("/api/teams/switch", {
+  switchTeam: async (teamId: string) => {
+    const team = await request<{ team_id: string }>("/api/teams/switch", {
       method: "POST",
       body: JSON.stringify({ team_id: teamId }),
-    }),
+    });
+    sayTeamChanged(team.team_id);
+    return team;
+  },
   renameTeam: (name: string) =>
     request<{ status: string; name: string }>("/api/teams/rename", {
       method: "PUT",
@@ -829,6 +833,10 @@ export const api = {
     request<{ status: string; github_org?: string; installation_id?: number }>(
       "/api/github/installation-status",
     ),
+  /** What GitHub just sent back for an account this team doesn't use. */
+  githubTeamChoice: () => request<GithubTeamChoice>("/api/github/team-choice"),
+  /** Makes the team the choice is for, with this person alone in it, and connects its account. Once. */
+  createGithubTeam: () => request<{ team_id: string; org: string }>("/api/github/team-choice", { method: "POST" }),
   linkGithubInstallation: (installation_id: number) =>
     request<{
       status?: string;
@@ -4615,6 +4623,11 @@ export interface MoveRequest {
   window?: string;
   notes?: string;
 }
+
+/** Where a GitHub account goes that this team doesn't use: a new team, or one the person is in. */
+export type GithubTeamChoice =
+  | { kind: "new_team"; account: string; account_type: "User" | "Organization"; repositories: number | null; current_team: string }
+  | { kind: "yours"; account: string; team: { team_id: string; org: string } };
 
 export interface TeamInfo {
   team_id: string;

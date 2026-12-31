@@ -69,8 +69,6 @@ test("Jira: a problem the overview found shows on the Jira page too", async ({ p
 
 test("GitHub: a new installation is linked through GitHub sign-in, not from the address bar", async ({ page }) => {
   await mockApi(page, { cards: [{ id: "github", status: "not_connected" }, { id: "jira", status: "connected" }], install: "not_connected" });
-  const linked = page.waitForRequest((req) => new URL(req.url()).pathname === "/api/github/link-installation");
   await page.goto("/settings/integrations/github/?installation_id=42&setup_action=install&state=s-1");
-  expect((await linked).postDataJSON()).toEqual({ installation_id: 42 });
-  await page.waitForURL(/\/auth\/github$/);
+  await page.waitForURL(/\/auth\/github\?purpose=team_link&installation_id=42$/);
 });

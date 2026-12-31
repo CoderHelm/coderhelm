@@ -11,13 +11,27 @@ CoderHelm works through a GitHub App. The app reads code, opens branches and pul
 2. Pick your account or an organization, then **All repositories** or **Only select repositories**.
 3. Confirm. Back in the dashboard you see "Connected to *your-org*. *N* repositories found."
 
-Installed the app another way, such as from its page on GitHub, or don't see your repositories? Click **Connect** on the same page. GitHub confirms which account is yours, and CoderHelm connects it. A team owner or admin does this. For an organization, it takes someone who is an admin of every repository the app can use there, such as an owner of the organization.
+Installed the app another way, such as from its page on GitHub, or don't see your repositories? Click **Connect** on the same page. GitHub confirms which account is yours, and CoderHelm connects it. A team owner or admin does this. For an organization, it takes a member who is an admin of every repository the app can use there, such as an owner. An outside collaborator can't connect it.
 
 If you are not an owner of the organization, GitHub sends an installation request to the owners instead. Once one approves, ask them to click **Connect** if you aren't an admin of those repositories yourself.
 
-A team works with one GitHub account or organization. Until you turn a repository on, installing the app on another one moves the team to it. After that the team keeps the one it has: to switch, turn its repositories off, then change which repositories the app can use on the other account.
+A team works with one GitHub account or organization, and keeps it. For another one, see [Another GitHub account](#another-github-account).
 
 To add or remove repositories later, change the app's repository access in GitHub (in **Settings**, open **GitHub Apps**, then **CoderHelm**, then **Configure**). CoderHelm picks up the change automatically.
+
+## Another GitHub account
+
+On app.coderhelm.com, a second GitHub account or organization gets a team of its own. Your personal repositories stay apart from your company's, and nobody from one team sees the other.
+
+1. Open the team menu at the top left and click **New team**, or click **Connect another account** on the GitHub page.
+2. GitHub confirms the account is yours. If the CoderHelm app isn't on it yet, GitHub asks you to install it.
+3. Back in CoderHelm, click **Create team**.
+
+You are the only person in the new team until you invite someone. Its repositories are off until you turn them on, it has its own plan and starts on Free, and no setting, key or integration comes from the team you were in. Move between your teams from the team menu. If you remove the app from an account and install it again later, the account goes back to the team it had.
+
+You can only do this for an account you run: your own, or an organization you are a member of and where you are an admin of every repository the app can use. If you are already in that account's team, CoderHelm offers to switch to it. If the account belongs to a team you aren't in, ask an admin of that GitHub account for an invite.
+
+A self-hosted CoderHelm is one organization and has one team.
 
 ## What the app can do
 

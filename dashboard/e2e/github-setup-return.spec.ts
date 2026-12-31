@@ -85,14 +85,14 @@ for (const action of ["install", "update"]) {
     const seen = await mockApi(page, { connected: false, listed: [], linkAnswer: "sign_in" });
     await page.goto(`/settings/integrations/github/?installation_id=7&setup_action=${action}`);
     await expect.poll(() => seen.signIns).toEqual(["?purpose=team_link&installation_id=7"]);
-    expect(seen.links).toEqual([7]);
+    expect(seen.links).toEqual([]);
   });
 }
 
 test("a return for another account asks for that one, not the one the team has", async ({ page }) => {
   const seen = await mockApi(page, { linkAnswer: "sign_in" });
   await page.goto("/settings/integrations/github/?installation_id=9&setup_action=update");
-  await expect.poll(() => seen.links).toEqual([9]);
+  await expect.poll(() => seen.signIns).toEqual(["?purpose=team_link&installation_id=9"]);
 });
 
 test("connecting GitHub lists its repositories, reading them when none are there yet", async ({ page }) => {
@@ -133,7 +133,8 @@ test("connecting GitHub says why when it didn't work", async ({ page }) => {
     ["not_admin", /only a team owner or admin can connect/],
     ["owned_elsewhere", /already belongs to another CoderHelm team/],
     ["other_account", /already works with another GitHub account/],
-    ["not_yours", /aren.t an admin of every repository/],
+    ["own_sign_in", /has its own sign-in or its own CoderHelm/],
+    ["not_yours", /takes a member who is an admin of every repository/],
     ["none_visible", /shows no CoderHelm app/],
     ["expired", /Press Connect again/],
     ["server", /nothing changed/],

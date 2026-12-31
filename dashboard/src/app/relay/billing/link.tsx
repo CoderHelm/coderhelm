@@ -17,6 +17,7 @@ import { ApiError, api } from "@/lib/api";
 import { billingDate } from "@/lib/billing";
 import { API_ERRORS } from "@/lib/billing-copy";
 import { rememberLinked, relayApi, type RelayLinkView, type RelayTeamChoice } from "@/lib/relay-billing";
+import { stayOn } from "@/lib/team-changed";
 import type { Me } from "@/hooks/use-can";
 import { SmallSpinner } from "@/components/billing/order-summary";
 import { SuccessCheck } from "@/components/billing/success-check";
@@ -122,7 +123,9 @@ export function LinkInstall({ token, me }: { token: string; me: Me }) {
       if (err?.code === "switch_team" && !retried) {
         // The session moves to the chosen team, then the same request again.
         try {
-          await api.switchTeam(typeof body.team_id === "string" ? body.team_id : chosen.id);
+          const to = typeof body.team_id === "string" ? body.team_id : chosen.id;
+          await api.switchTeam(to);
+          stayOn(me.user_id, to);
           forgetKept();
           setBusy(false);
           return submit(true);

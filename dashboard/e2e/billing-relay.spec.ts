@@ -61,6 +61,15 @@ test("PW-62: a Free team switches the session, links, and pays $19 with a card",
   ]);
 
   await expect(page.getByRole("heading", { name: "Pay for the relay", level: 1 })).toBeVisible();
+  // Another tab comes over to the same team: the checkout stays where it is.
+  await page.evaluate(async (team) => {
+    const other = new BroadcastChannel("coderhelm-team");
+    other.postMessage({ team_id: team });
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    await new Promise((r) => setTimeout(r, 300));
+    other.close();
+  }, GLOBEX);
+  await expect(page.getByTestId("opening-team")).toHaveCount(0);
   await expect(page.getByTestId("relay-summary")).toContainText("acme-prod.coderhelm.com, monthly");
   await expect(page.getByTestId("card-field")).toHaveAttribute("data-ready", "true");
   await fillAddress(page);
@@ -198,7 +207,9 @@ test("while billing isn't live, the relay pages are for platform admins only", a
   await expect(page.getByText("Page not found")).toBeVisible();
   expect(await stripeCalls(page)).toEqual([]);
 
+  // Someone else in the same browser: its tabs share one session, so the first is closed.
   const p2 = await page.context().newPage();
+  await page.close();
   await mock4c(p2, { enforced: false });
   await p2.goto(LINK);
   await expect(p2.getByTestId("relay-install")).toBeVisible();
