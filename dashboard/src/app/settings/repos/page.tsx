@@ -72,6 +72,24 @@ const ROLE_NAMES: Record<string, string> = {
   data: "Data",
 };
 
+/** Said once, on the first page of a team just made for another GitHub account. */
+function NewTeamNotice() {
+  const [org, setOrg] = useState<string | null>(null);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("new_team") !== "1") return;
+    window.history.replaceState({}, "", "/settings/repos/");
+    api.listTeams().then((r) => setOrg(r.teams.find((t) => t.current)?.org ?? null)).catch(() => {});
+  }, []);
+  if (!org) return null;
+  return (
+    <div className="mt-6">
+    <Callout variant="success" title={`You're in ${org} now`}>
+      Turn on the repositories CoderHelm should work in. Switch back any time with the team menu.
+    </Callout>
+    </div>
+  );
+}
+
 function ReposPage() {
   const [repos, setRepos] = useState<Repo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -195,6 +213,7 @@ function ReposPage() {
         title="Repositories"
         lead="Turn on the code projects CoderHelm should work in. Give each one a type (website, server, mobile app…) so new tickets go to the right place; with no type, CoderHelm picks."
       />
+      <NewTeamNotice />
       {ready && !canManage && (
         <div className="mt-6" data-testid="repos-read-only">
           <Callout live={false}>

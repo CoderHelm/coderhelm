@@ -88,6 +88,19 @@ export function githubConnectUrl(): string {
   return `${apiOrigin()}/auth/github?purpose=team_link`;
 }
 
+/**
+ * Another GitHub account of the person's, for a team of its own. GitHub finds
+ * one the app is already on, or takes them to install it (hosted only).
+ */
+export function githubAnotherUrl(): string {
+  return `${githubConnectUrl()}&another=1`;
+}
+
+/** Back from installing the app: GitHub confirms the installation is theirs, and the server says what comes of it. */
+export function githubInstalledUrl(installationId: number, another: boolean): string {
+  return `${another ? githubAnotherUrl() : githubConnectUrl()}&installation_id=${installationId}`;
+}
+
 export function isSelfHosted(): boolean {
   return runtimeConfig().selfHosted === true;
 }

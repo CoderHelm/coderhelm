@@ -212,7 +212,9 @@ test("For you with no suggestion: search, pick, linked", async ({ page }) => {
 test("Navigator and For you use the same card", async ({ page }) => {
   await open(page, { unlinked: true, suggestion: { account_id: "acct-dana", name: "Dana Ortiz" } });
   const nav = await page.getByTestId("jira-link-card").evaluate((e) => [...e.querySelectorAll("button")].map((b) => b.getAttribute("data-testid")));
+  // The two pages' stand-ins are two sign-ins, and a browser has one: the first is closed.
   const fy = await page.context().newPage();
+  await page.close();
   await openForYou(fy, "partial", DESKTOP);
   const same = await fy.getByTestId("jira-link-card").evaluate((e) => [...e.querySelectorAll("button")].map((b) => b.getAttribute("data-testid")));
   expect(same).toEqual(nav);
