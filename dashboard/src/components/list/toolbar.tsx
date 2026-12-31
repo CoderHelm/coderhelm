@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useKept } from "@/lib/kept";
 import { rememberRepo } from "@/lib/recent-repos";
 import { Combobox } from "../combobox";
 import { repoOptions, splitRepo, useRecentRepos } from "../repo-combobox";
@@ -9,6 +10,8 @@ import { SlidersIcon } from "../icons";
 import { focusRing, linkButton } from "../ui";
 import { StatusDot, type Tone } from "./status";
 import { Select } from "../select";
+
+const NO_REPOS: string[] = [];
 
 // The one toolbar above every list: search (press / to focus), status
 // toggles with counts, a repo filter once the team has more than one repo,
@@ -72,7 +75,8 @@ export function ListToolbar({ search, status, repo, sort, filters, phoneFilters,
   const [unfolded, setUnfolded] = useState(false);
   return (
     <div className={`min-w-0 ${className}`} data-testid="list-toolbar">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      {/* Every control on a line is as tall as the tallest. */}
+      <div className="flex min-w-0 flex-wrap items-stretch gap-2">
         {search && <SearchField {...search} />}
         {folds && (
           <button
@@ -90,7 +94,7 @@ export function ListToolbar({ search, status, repo, sort, filters, phoneFilters,
         {status && <StatusToggles {...status} oneLine={folds} />}
         {/* Together, so one of them never wraps to a line of its own. */}
         {(filters || showRepo || sort) && (
-          <div className={`flex min-w-0 flex-wrap items-center gap-2 ${folds ? (unfolded ? "max-sm:w-full" : "max-sm:hidden") : ""}`} data-testid="list-filters">
+          <div className={`flex min-w-0 flex-wrap items-stretch gap-2 ${folds ? (unfolded ? "max-sm:w-full" : "max-sm:hidden") : ""}`} data-testid="list-filters">
             {filters}
             {showRepo && <RepoFilter {...repo} />}
             {sort && <SortSelect {...sort} />}
@@ -204,7 +208,7 @@ export function SearchField({
         }}
         autoComplete="off"
         spellCheck={false}
-        className={`w-full ${controlBox} bg-canvas py-2 pl-8 pr-8 placeholder-fg-subtle focus:border-line-emphasis focus:outline-none ${focusRing} [&::-webkit-search-cancel-button]:hidden`}
+        className={`h-full w-full ${controlBox} bg-canvas py-2 pl-8 pr-8 text-ellipsis placeholder-fg-subtle focus:border-line-emphasis focus:outline-none ${focusRing} [&::-webkit-search-cancel-button]:hidden`}
       />
       {text ? (
         <button
@@ -340,7 +344,7 @@ export function RepoFilter({ value, onChange, repos }: { value: string; onChange
           <path d="M6 8.5v7M18 10.5c0 4-6 3-10.5 6" />
         </svg>
       }
-      triggerClassName={`inline-flex max-w-full items-center gap-2 px-3 text-left ${controlBox} ${value ? "border-line-emphasis" : ""}`}
+      triggerClassName={`inline-flex h-full max-w-full items-center gap-2 px-3 text-left ${controlBox} ${value ? "border-line-emphasis" : ""}`}
     />
   );
 }
@@ -362,7 +366,7 @@ export function SortSelect({
 /** The team's repo names, read once per page load and shared by every list. */
 let reposOnce: Promise<string[]> | null = null;
 export function useTeamRepos(): string[] {
-  const [repos, setRepos] = useState<string[]>([]);
+  const [repos, setRepos] = useKept<string[]>("team-repos", NO_REPOS);
   useEffect(() => {
     reposOnce ??= api
       .listRepos()
@@ -376,6 +380,6 @@ export function useTeamRepos(): string[] {
     return () => {
       live = false;
     };
-  }, []);
+  }, [setRepos]);
   return repos;
 }

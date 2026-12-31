@@ -5,6 +5,7 @@
 // its ⋯ menu.
 
 import Link from "next/link";
+import { go } from "@/lib/go";
 import { useState, type ReactNode } from "react";
 import { CheckIcon, ChevronRightIcon } from "@/components/icons";
 import { MoreMenu } from "@/components/list/list";
@@ -46,7 +47,7 @@ export function choicesOf(item: NeedItem, canAct: boolean): { main: Choice | nul
   return { main, more };
 }
 
-const open = (href: string) => (isExternal(href) ? window.open(href, "_blank", "noopener") : window.location.assign(href));
+const open = (href: string) => (isExternal(href) ? window.open(href, "_blank", "noopener") : go(href));
 
 export function menuOf(item: NeedItem, more: Choice[], a: MoveActions, ask: (op: ActOp) => void): MenuAction[] {
   const items: MenuAction[] = more.map((m) => ({
@@ -347,10 +348,10 @@ export function MoveRow({ move, group, focused, a }: { move: Move; group: MoveGr
  */
 const SIDE_BY_SIDE = "md:max-lg:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_auto]";
 
-export function Wait({ since }: { since: string | null | undefined }) {
+export function Wait({ since, column = false }: { since: string | null | undefined; /** At the start of a column of its own on a wide screen. */ column?: boolean }) {
   const w = waited(since);
   return (
-    <span className="whitespace-nowrap text-xs text-fg-muted text-numeric mr-auto md:max-lg:mr-0 md:max-lg:min-w-16 md:max-lg:text-right xl:mr-0 xl:min-w-16 xl:text-right">
+    <span className={`whitespace-nowrap text-xs text-fg-muted text-numeric mr-auto ${column ? "" : "md:max-lg:mr-0 md:max-lg:min-w-16 md:max-lg:text-right xl:mr-0 xl:min-w-16 xl:text-right"}`}>
       {w && <span className="sr-only">Waiting </span>}
       {w}
     </span>

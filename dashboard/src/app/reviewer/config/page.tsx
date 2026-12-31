@@ -191,6 +191,7 @@ function saveError(e: unknown): string {
   if (/\b403\b/.test(msg)) return "Only admins can change reviewer settings.";
   if (/\b400\b/.test(msg)) return "A value was not accepted. Check the webhook URLs and the Confluence page id.";
   if (/\b413\b/.test(msg)) return "The text is too long to save.";
+  if (/\b409\b/.test(msg)) return "Someone changed the merge settings since you opened this page. Reload it and make your change again.";
   return msg && !/^API \d+/.test(msg) ? msg : "Could not save. Try again.";
 }
 
@@ -216,7 +217,7 @@ function summaryLines(cfg: ReviewerConfig): string[] {
   if (cfg.auto_merge) {
     const method = MERGE_METHODS.find((m) => m.value === cfg.merge_method)?.label.toLowerCase() ?? cfg.merge_method;
     lines.push(
-      `Merges its own pull requests (${method}) once the branch's rules are met${cfg.require_human_approval ? "; people's pull requests also wait for a person's approval" : ""}.`,
+      `Merges its own pull requests (${method}) once a person has approved them and the branch's rules are met${cfg.require_human_approval ? ". People's pull requests wait for a person's approval too" : ""}.`,
     );
   } else {
     lines.push("Leaves merging to people.");
@@ -241,6 +242,9 @@ function summaryLines(cfg: ReviewerConfig): string[] {
   }
   return lines;
 }
+
+/** Auto-merge on with a person's approval off: people's pull requests merge unseen. */
+const mergesUnreviewed = (c: Pick<ReviewerConfig, "auto_merge" | "require_human_approval">) => c.auto_merge && !c.require_human_approval;
 
 // ── Building blocks ─────────────────────────────────────────────────
 
@@ -367,6 +371,22 @@ function ReviewerConfigPage() {
 
   const set = form.set;
 
+  // Auto-merge without a person's approval takes an extra yes, from whichever
+  // of the two switches it is reached. The server refuses it without one.
+  const setMerging = async (key: "auto_merge" | "require_human_approval", v: boolean) => {
+    if (mergesUnreviewed({ ...cfg, [key]: v }) && !mergesUnreviewed(cfg)) {
+      const ok = await confirm({
+        title: "Merge without a person's approval?",
+        message: `People's pull requests in ${repo} will merge once CoderHelm approves and the checks pass, even if no person has looked at them. CoderHelm's own pull requests still wait for a person.`,
+        confirmLabel: "Merge without approval",
+        cancelLabel: "Keep approval on",
+        destructive: true,
+      });
+      if (ok !== "primary") return;
+    }
+    set(key, v);
+  };
+
   const unsavedKeys = form.dirtyKeys;
   const dirty = form.dirty;
   const orgDirty = orgState === "ready" && orgInstructions !== orgSaved;
@@ -431,7 +451,9 @@ function ReviewerConfigPage() {
     setSaving(true);
     try {
       const { channels, webhooks, ...rest } = cfg;
-      await api.updateReviewerConfig(repo, { ...rest, ...channelsPayload(channels, webhooks) });
+      // Only the question above leads here with both switches changed so.
+      const said = mergesUnreviewed(cfg) && form.isDirty("auto_merge", "require_human_approval");
+      await api.updateReviewerConfig(repo, { ...rest, ...channelsPayload(channels, webhooks), ...(said ? { confirm_merge_without_approval: true } : {}) });
       toast("Reviewer settings saved");
       // Re-read so a new webhook secret shows as saved and the form matches
       // what the backend kept (it trims and caps some values).
@@ -758,13 +780,13 @@ function ReviewerConfigPage() {
               )}
 
               {view === "merge" && (
-              <SettingsSection id="merge" title="Auto-merge" description="On by default. CoderHelm merges its own pull request once the repo's own rules are met: the approvals the branch requires and every check green. It never bypasses branch protection or required reviews; when the repo needs a person's approval, it waits for it. It only merges the exact commit it reviewed; a later push blocks the merge.">
+              <SettingsSection id="merge" title="Auto-merge" description="On by default. CoderHelm merges its own pull request only after a person has approved it, every check is green and the branch's own rules are met. No setting turns that approval off. It never bypasses branch protection or required reviews. It only merges the exact commit it reviewed; a later push blocks the merge.">
                 <SettingsRow
                   label="Auto-merge on approve"
-                  help="Merges once the review approves, the branch's required approvals are in and every check has passed."
+                  help="Merges once CoderHelm's review approves, a person has approved and every check has passed."
                   {...marks("auto_merge")}
                   layout="toggle"
-                  control={({ labelId, helpId, inputId }) => <Switch id={inputId} checked={cfg.auto_merge} onChange={(v) => set("auto_merge", v)} labelledBy={labelId} describedBy={helpId} />}
+                  control={({ labelId, helpId, inputId }) => <Switch id={inputId} checked={cfg.auto_merge} onChange={(v) => void setMerging("auto_merge", v)} labelledBy={labelId} describedBy={helpId} />}
                 >
                   {reveal(cfg.auto_merge) && (
                     <>
@@ -791,12 +813,12 @@ function ReviewerConfigPage() {
                 </SettingsRow>
                 <SettingsRow
                   label="Also require a person's approval on people's pull requests"
-                  help="A person's pull request also waits for an approval from a person. CoderHelm's own pull requests follow the branch's rules: they wait for a person exactly when the branch requires a review."
+                  help="A person's pull request also waits for an approval from a person. CoderHelm's own pull requests always do, whatever is set here."
                   recommended
                   {...marks("require_human_approval")}
                   layout="toggle"
                   control={({ labelId, helpId, inputId }) => (
-                    <Switch id={inputId} checked={cfg.require_human_approval} onChange={(v) => set("require_human_approval", v)} labelledBy={labelId} describedBy={helpId} />
+                    <Switch id={inputId} checked={cfg.require_human_approval} onChange={(v) => void setMerging("require_human_approval", v)} labelledBy={labelId} describedBy={helpId} />
                   )}
                 />
                 {/* A row's padding, so the field sits inside the box like the rows above it. */}

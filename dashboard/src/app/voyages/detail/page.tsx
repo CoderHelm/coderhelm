@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Page, PageHeader } from "@/components/page";
@@ -72,7 +73,7 @@ function VoyageDetail() {
   const itemId = params.get("item");
   const { toast } = useToast();
   const { confirm } = useConfirm();
-  const [v, setV] = useState<Voyage | null>(null);
+  const [v, setV] = useKept<Voyage | null>(`voyage:${id}`, null);
   const [error, setError] = useState<{ status?: number; message: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [undone, setUndone] = useState<string[] | null>(null);

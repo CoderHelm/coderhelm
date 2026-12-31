@@ -19,8 +19,10 @@ import {
   ListToolbar,
   LoadMore,
   useListParams,
+  ListStale,
   usePagedList,
 } from "@/components/list";
+import { forgetKept } from "@/lib/kept";
 
 function templateMatches(t: Template, q: string): boolean {
   if (!q) return true;
@@ -46,9 +48,10 @@ function TemplatesPage() {
   const { confirm } = useConfirm();
   const [params, setParams] = useListParams({ q: "" });
   const q = params.q.trim();
-  const { items: templates, next, loading, loadingMore, error, moreFailed, loadMore, reload } = usePagedList<Template>(
+  const { items: templates, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload, again } = usePagedList<Template>(
     (cursor) => api.listTemplates({ limit: 50, cursor }).then((d) => ({ items: d.templates, next: d.next_cursor })),
     [],
+    { keep: "plan-templates" },
   );
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const kept = templates.filter((t) => !removed.has(t.template_id));
@@ -77,6 +80,7 @@ function TemplatesPage() {
     if (!(await confirm({ title: "Delete template", message: `Delete "${t.title}"? Plans already made from it stay.`, confirmLabel: "Delete", destructive: true }))) return;
     try {
       await api.deleteTemplate(t.template_id);
+      forgetKept("list:plan-templates:");
       setRemoved((prev) => new Set(prev).add(t.template_id));
       toast("Template deleted");
     } catch {
@@ -105,6 +109,7 @@ function TemplatesPage() {
       )}
 
       <div className={kept.length > 0 && !loading && !error ? "" : "mt-6"}>
+        <ListStale show={stale} onRetry={again} />
         {loading ? (
           <ListSkeleton rows={3} label="Loading templates" />
         ) : error ? (

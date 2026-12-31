@@ -1,6 +1,7 @@
 "use client";
 
 import { RunOnButton, type RunOnPick } from "@/components/local/run-on";
+import { useKept } from "@/lib/kept";
 import { useCan } from "@/hooks/use-can";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -225,7 +226,7 @@ function LogsPage() {
   const severity = params.severity in SEVERITY_LOOK ? (params.severity as LogSeverity) : "";
   const { toast } = useToast();
 
-  const [data, setData] = useState<LogFindingsList | null>(null);
+  const [data, setData] = useKept<LogFindingsList | null>("logs", null);
   const [error, setError] = useState(false);
   const { can } = useCan();
   const [repos, setRepos] = useState<Repo[]>([]);

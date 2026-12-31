@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -95,7 +96,7 @@ function SupportPage() {
 // ── The team's tickets ──────────────────────────────────────────────────
 
 function Tickets() {
-  const [tickets, setTickets] = useState<SupportTicket[] | null>(null);
+  const [tickets, setTickets] = useKept<SupportTicket[] | null>("support", null);
   const [error, setError] = useState("");
   const [params, setParams] = useListParams({ q: "", status: "all" });
 

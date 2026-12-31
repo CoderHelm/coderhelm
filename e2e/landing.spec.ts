@@ -123,7 +123,6 @@ test("the sections each link to their page or docs", async ({ page }) => {
   await expect(page.locator("#review").getByRole("link", { name: "How code review works" })).toHaveAttribute("href", "/reviewer/");
   await expect(page.locator("#rule").getByRole("link", { name: "How team rules work" })).toHaveAttribute("href", "https://docs.coderhelm.com/concepts/agents/");
   await expect(page.locator("#start").getByRole("link", { name: "Get started" })).toHaveAttribute("href", /app\.coderhelm\.com/);
-  await expect(page.locator("#start").getByRole("link", { name: "See pricing" })).toHaveAttribute("href", "/pricing/");
 });
 
 test("the Product menu fits a small laptop: five groups named by what a team gets, no group name repeated in its items", async ({ page }) => {
@@ -149,12 +148,12 @@ test("the Product menu fits a small laptop: five groups named by what a team get
   expect(box.y + box.height).toBeLessThanOrEqual(768);
 });
 
-test("the desktop nav is Product, Docs and Pricing with one gap, then Sign in and one Get started; the changelog is in the footer", async ({ page }) => {
+test("the desktop nav is Product and Docs with one gap, then Sign in and one Get started; the changelog is in the footer", async ({ page }) => {
   for (const width of [1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const items = page.locator("header nav > ul > li");
-    await expect(page.locator("header nav > ul > li > details > summary, header nav > ul > li > a")).toHaveText(["Product", "Docs", "Pricing"]);
+    await expect(page.locator("header nav > ul > li > details > summary, header nav > ul > li > a")).toHaveText(["Product", "Docs"]);
     await expect(page.locator("header").getByRole("link", { name: "Changelog" })).toHaveCount(0);
     await expect(page.locator("footer").getByRole("link", { name: "Changelog" })).toHaveAttribute("href", "https://docs.coderhelm.com/changelog/");
     const rects = await items.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));

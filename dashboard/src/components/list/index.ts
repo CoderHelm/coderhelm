@@ -7,4 +7,4 @@ export * from "./params";
 export * from "./toolbar";
 export * from "./list";
 export * from "./windowed";
-export { usePagedList, LoadMoreButton as LoadMore } from "../load-more";
+export { usePagedList, ListStale, LoadMoreButton as LoadMore } from "../load-more";

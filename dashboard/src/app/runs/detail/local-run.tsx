@@ -9,6 +9,7 @@
 // (components/local/evidence.tsx).
 
 import { usedLines, worksIn, yourFiles } from "@/lib/projects";
+import { useKept } from "@/lib/kept";
 import { runHref } from "@/lib/links";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -24,51 +25,84 @@ import { CannotPanel, DiffersTable, EvidencePanels, ReproProgress } from "@/comp
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
 import { buttonClass, focusRing } from "@/components/ui";
-import { localApi, type FollowAction, type FollowView, type Me, type Placement, type Where } from "@/lib/local-runs";
+import { localApi, type FollowAction, type FollowView, type Me, type Placement, type RunLocal, type Where } from "@/lib/local-runs";
 import { detailFrom, machineInText, machineLabel, teamLineOf, localRunView, offWords, setPronouns, quietOutcome, stripOf, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage, type Strip } from "@/lib/local-run-view";
 import { SideDeviations } from "@/components/local/deviations";
 import { RunAsks } from "@/components/local/run-asks";
 
 const POLL_MS = 5000;
+/** Links to the pull request, not buttons. */
+const NEEDS_PR = new Set<Action["id"]>(["open_pr", "see_review", "read_revert", "see_commit"]);
 
 /**
  * The local side of a run (null when local runs don't touch it) and where it
  * codes (null on a server that doesn't say). One request answers both.
  */
 export function useLocalRun(runId: string, facts: RunFacts | null, active: boolean) {
-  const [detail, setDetail] = useState<LocalRunDetail | null>(null);
-  const [team, setTeam] = useState<{ line: string; why: string | null } | null>(null);
-  const [placement, setPlacement] = useState<Placement | null>(null);
-  const [me, setMe] = useState<Me | null>(null);
-  const key = facts ? `${facts.status}|${facts.tasks.length}|${facts.pr?.number ?? ""}` : "";
+  const [local, setLocal] = useKept<RunLocal | null>(`run-local-answer:${runId}`, null);
+  const [team, setTeam] = useKept<{ line: string; why: string | null } | null>(`run-team:${runId}`, null);
+  const [placement, setPlacement] = useKept<Placement | null>(`run-place:${runId}`, null);
+  // Kept beside the answer: without the machine's own state, the page would open on another one for a moment.
+  const [me, setMe] = useKept<Me | null>(`run-local-me:${runId}`, null);
+  const meRead = useRef("");
+  // Whether the first look came back, whatever it said: the page waits for it
+  // (shortly) so its top is drawn once.
+  const [answered, setAnswered] = useState(false);
+  // The first look goes out beside the run's own read, not after it.
+  const early = useRef<{ id: string; answer: ReturnType<typeof localApi.answer>; me: Promise<Me | null> } | null>(null);
+  useEffect(() => {
+    if (!runId) return;
+    const answer = localApi.answer(runId);
+    // Read below; a failure there keeps what is on screen.
+    answer.catch(() => {});
+    early.current = { id: runId, answer, me: localApi.me().catch(() => null) };
+  }, [runId]);
+  const key = facts ? `${facts.status}|${facts.tasks.length}|${facts.pr?.number ?? ""}|${facts.current_pass ?? ""}|${facts.plan_where?.on ?? ""}|${facts.plan_where?.state ?? ""}` : "";
 
+  // Two looks can cross: one that went out earlier never replaces a later one.
+  const looks = useRef({ sent: 0, shown: 0 });
   const load = useCallback(async () => {
     if (!facts || !runId) return;
+    const look = ++looks.current.sent;
+    const first = early.current?.id === runId ? early.current : null;
+    early.current = null;
     try {
-      const [a, m] = await Promise.all([localApi.answer(runId), me ? Promise.resolve(me) : localApi.me().catch(() => null)]);
-      if (m && !me) setMe(m);
-      setDetail(a?.local ? detailFrom(a.local, facts, m) : null);
+      const [a, m] = await Promise.all([first?.answer ?? localApi.answer(runId), meRead.current === runId ? null : (first?.me ?? localApi.me().catch(() => null))]);
+      if (m) {
+        meRead.current = runId;
+        setMe(m);
+      }
+      if (look < looks.current.shown) return;
+      looks.current.shown = look;
+      setLocal(a?.local ?? null);
       setPlacement(a?.placement ?? null);
       setTeam(a?.local ? teamLineOf(a.local) : null);
     } catch {
       // Keep what is on screen; the next look may work.
+    } finally {
+      setAnswered(true);
     }
     // `facts` is read through `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runId, key, me]);
+  }, [runId, key]);
+
+  // Always with the run as last read: its pull request can arrive after this answer.
+  const detail = useMemo(() => (local && facts ? detailFrom(local, facts, me) : null), [local, facts, me]);
 
   useEffect(() => {
     void load();
   }, [load]);
+  // Not on `detail` itself: it is new with every read of the run, and would start the wait over each time.
+  const follows = !!detail;
   useEffect(() => {
     // A run still planning is read again too: where it codes can change
     // before the hand-off (a machine wakes, a repo is picked).
-    if ((!detail && placement?.stage !== "after_plan" && placement?.stage !== "reading") || !active) return;
+    if ((!follows && placement?.stage !== "after_plan" && placement?.stage !== "reading") || !active) return;
     const t = setInterval(() => void load(), POLL_MS);
     return () => clearInterval(t);
-  }, [detail, placement?.stage, active, load]);
+  }, [follows, placement?.stage, active, load]);
 
-  return { detail, placement, me, reload: load, team };
+  return { detail, placement, me, reload: load, team, answered };
 }
 
 /** "Team work: Security fix for ..., routed by Alex Kim", and why it runs in the cloud when it does. */
@@ -187,7 +221,9 @@ export function LocalOutcome({ detail: d, me, onChanged, onFailed, onAnswered: t
   // Nothing for a person to do: the strip is the run's one status, right under the title.
   if (quietOutcome(v, d)) {
     const under = v.outcome.extras.filter((x) => x.kind === "note" && x.under);
-    const above = v.outcome.extras.filter((x) => !under.includes(x));
+    // One plain sentence about the buttons stands beside them.
+    const beside = v.outcome.actions.length > 0 && v.outcome.extras.length - under.length === 1 ? v.outcome.extras.find((x) => x.kind === "note" && !x.under) : undefined;
+    const above = v.outcome.extras.filter((x) => !under.includes(x) && x !== beside);
     return (
       <div className="min-w-0 space-y-3" data-testid="local-outcome" data-state={d.state} data-quiet="true">
         <Stages strip={stripOf(v, d)} acts={acts(v)} headline />
@@ -203,6 +239,7 @@ export function LocalOutcome({ detail: d, me, onChanged, onFailed, onAnswered: t
             {v.outcome.actions.map((a) => (
               <ActionButton key={a.id} a={a} ctx={ctx} />
             ))}
+            {beside && <div className="min-w-0 max-w-prose sm:ml-1 xl:flex-1"><Extra x={beside} ctx={ctx} /></div>}
           </div>
         )}
         {under.map((x, i) => (
@@ -254,6 +291,15 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
   const { confirm } = useConfirm();
   const [busy, setBusy] = useState(false);
   const { d } = ctx;
+  // Asked while the run is planning. The question closes when that is over, or this button is gone.
+  const asksFirst = a.id === "open_claude" && d.state !== "taken_over" && !!d.claude_here?.planning;
+  const planning = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!asksFirst) return;
+    const over = new AbortController();
+    planning.current = over;
+    return () => over.abort();
+  }, [asksFirst]);
   const cls = `${buttonClass(a.primary ? "primary" : "secondary", "md")} gap-2`;
   const icon = a.icon === "pause" ? <PauseIcon /> : a.icon === "cloud" ? <CloudIcon /> : a.icon === "laptop" ? <LaptopIcon /> : null;
   const inner = (
@@ -282,6 +328,8 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       <Link href={href} className={cls} data-action={a.id}>{inner}</Link>
     );
   }
+  // It would do nothing: its address comes with the run's next read.
+  if (NEEDS_PR.has(a.id)) return null;
   const follow: FollowAction | null = a.id === "follow_cloud" ? "cloud_now" : a.id === "follow_wait" || a.id === "follow_after" ? "wait_for_machine" : null;
   const where: Where | null = a.id === "cloud" || a.id === "fix_cloud" ? "cloud" : a.id === "local" || a.id === "fix_local" ? "local" : a.id === "wait" ? "wait_for_machine" : null;
   const onClick = async () => {
@@ -300,6 +348,15 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       } else if (a.id === "start") {
         await localApi.start(d.run_id);
         toast(`Starting ${d.ticket} on ${machineInText(d)}`, "success");
+      } else if (a.id === "begin_again") {
+        const yes = await confirm({
+          title: `Begin ${d.ticket} again?`,
+          message: `It starts on ${machineInText(d)} without the work it sent before. CoderHelm keeps that work until ${machineInText(d)} sends something newer.`,
+          confirmLabel: "Begin again",
+        });
+        if (yes !== "primary") return;
+        await localApi.start(d.run_id, true);
+        toast(`Beginning ${d.ticket} again on ${machineInText(d)}`, "success");
       } else if (a.id === "keep_all") {
         await localApi.held(d.run_id, heldPaths(d).filter((p) => !ctx.drop.includes(p)), ctx.drop);
         toast(!ctx.drop.length ? "Kept. CoderHelm checks the whole change now." : ctx.drop.length === heldPaths(d).length ? "Dropped. CoderHelm goes on with the rest of the change." : "Sent. CoderHelm goes on with what you kept.", "success");
@@ -308,8 +365,8 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
         ctx.onClose();
       } else if (a.id === "open_claude") {
         // Asked before anything is taken over: the plan comes after their work.
-        if (d.state !== "taken_over" && d.claude_here?.planning) {
-          const cant = d.claude_here.no_push?.message;
+        if (asksFirst) {
+          const cant = d.claude_here?.no_push?.message;
           const yes = await confirm({
             title: `Take ${d.ticket} over while it's still planning?`,
             message: cant
@@ -317,6 +374,7 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
               : "CoderHelm hasn't finished the plan. You can start on it with Claude. When you give it back, CoderHelm plans what is left on top of your work. If you change nothing, the planning goes on.",
             confirmLabel: "Take it over",
             cancelLabel: "Leave it planning",
+            until: planning.current?.signal,
           });
           if (yes !== "primary") return;
         }
@@ -398,7 +456,7 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
     }
     case "question":
       return ctx.question ? (
-        <div className="mt-3 max-w-2xl text-sm text-fg-secondary sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:p-4" data-testid="local-question">
+        <div className="mt-3 max-w-2xl text-sm text-fg-secondary" data-testid="local-question">
           {ctx.question}
           <p className="mt-2 text-xs text-fg-muted">{newRunHas(machineInText(d), !!ctx.hasPr)}</p>
         </div>
@@ -800,7 +858,7 @@ function SideWhere({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
   if (!taken) rows.push([d.viewer_is_assignee ? "Your files" : `${d.assignee.first}'s files`, <span key="f" data-testid="local-your-files"><span className="inline-flex items-center gap-1.5"><Ico className="text-good"><CheckIcon /></Ico>{f.main}</span><span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">{d.viewer_is_assignee ? f.sub : f.sub.replace(/\byours\b/, "theirs").replace(/\byour\b/g, "their")}</span></span>]);
   const more = usedLines(proj);
   if (more.length) rows.push(["Set up", <ul key="s" className="space-y-0.5" data-testid="local-project-lines">{more.map((l) => <li key={l} className="[overflow-wrap:anywhere]">{l}</li>)}</ul>]);
-  if (!taken) rows.push(["If it goes offline", d.waits_for_machine || !d.fallback_minutes ? "Wait for the machine" : `Wait ${d.fallback_minutes} min, then the cloud`]);
+  if (!taken) rows.push(["If it goes offline", (d.if_offline ?? "wait_then_cloud") === "wait" ? "Wait for the machine" : d.if_offline === "cloud_now" ? "The cloud right away" : `Wait ${d.fallback_minutes || 10} min, then the cloud`]);
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="where-h" data-testid="local-side-where">
       <h2 id="where-h" className="text-sm font-semibold text-fg">Where it runs</h2>

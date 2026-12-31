@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Page, PageHeader } from "@/components/page";
@@ -35,7 +36,7 @@ function Knowledge() {
   const params = useSearchParams();
   const { can } = useCan();
   const canManage = can("knowledge_manage");
-  const [bases, setBases] = useState<Base[] | null>(null);
+  const [bases, setBases] = useKept<Base[] | null>("knowledge", null);
   const [limits, setLimits] = useState<KnowledgeLimits | null>(null);
   const [appMap, setAppMap] = useState<AppMapSource | null>(null);
   const [error, setError] = useState<string | null>(null);

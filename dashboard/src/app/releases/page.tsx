@@ -36,6 +36,7 @@ import {
   LoadMore,
   timeAgo,
   useListParams,
+  ListStale,
   usePagedList,
   useTeamRepos,
   type Tone,
@@ -164,12 +165,15 @@ function ReleasesPage() {
     loading,
     loadingMore,
     error,
+    stale,
     moreFailed,
     loadMore,
     reload,
+    again,
   } = usePagedList<Release>(
     (cursor) => api.listReleases(repoFilter || undefined, cursor).then((d) => ({ items: d.releases, next: d.next })),
     [repoFilter],
+    { keep: "releases" },
   );
 
   // Each listed repo's release-notes settings, so a step it never set up reads
@@ -374,6 +378,7 @@ function ReleasesPage() {
         onClear={filtered ? clear : undefined}
       />
 
+      <ListStale show={stale} onRetry={again} />
       {loading ? (
         <ListSkeleton rows={4} label="Loading releases" />
       ) : error ? (

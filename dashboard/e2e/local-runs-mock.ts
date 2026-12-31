@@ -154,11 +154,21 @@ const withDana = (over: Record<string, unknown>) => ({
   run: { status: "needs_input" },
 });
 
+/** Dana's runs wait for her Mac, whatever the team chose. */
+const STAYS = { settings: { ...me().settings, machine_offline: { dev_mac: "wait" } } };
+
 /** Every state the specs and the shots open, keyed by the mockup's name. */
 export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: Record<string, unknown>; me?: Record<string, unknown> }> = {
   "r05-running": { local: runLocal() },
   "awaiting-start": { local: runLocal({ state: "awaiting_start", progress: [], fallback_at: iso(-2) }) },
   "interrupted-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-INTERRUPTED", progress: [], fallback_at: undefined }) },
+  "clashes-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-SENT-CLASHES", stays_because: "its runs stay on the machine", progress: [], fallback_at: undefined }), me: STAYS },
+  "clashes-fix-round": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-SENT-CLASHES", stays_because: "its runs stay on the machine", progress: [], fallback_at: undefined, rounds: [], round: 1, follow: follow({ pending: { round: 1, kind: "ci_fix", state: "waiting_for_machine", what: "CI fix", asked_at: iso(3) } }) }), me: STAYS },
+  "clashes-token-limit": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-SENT-CLASHES", stays_because: "the team's monthly limit for new tokens is reached", stays_until: "2027-01-01T00:00:00Z", progress: [], fallback_at: undefined }) },
+  "new-round-after-interrupted": { local: runLocal({ state: "awaiting_start", end_code: "R-INTERRUPTED", progress: [], fallback_at: iso(-20), round: 1, rounds: [], follow: follow({ pending: { round: 2, kind: "review_fix", state: "offered", what: "2 review findings", asked_at: iso(3), cloud_at: iso(-20) } }) }) },
+  "fix-round-too-old": { local: runLocal({ state: "awaiting_start", work_sent: true, progress: [], fallback_at: undefined, round: 1, rounds: [], follow: follow({ pending: { round: 1, kind: "ci_fix", state: "waiting_for_machine", what: "CI fix", asked_at: iso(3) } }) }) },
+  "interrupted-goes-on": { local: runLocal({ state: "awaiting_start", end_code: "R-INTERRUPTED", progress: [], fallback_at: undefined }) },
+  "work-not-fetched": { local: runLocal({ state: "awaiting_start", end_code: "R-SENT-NOT-GOT", stays_because: "its runs stay on the machine", progress: [], fallback_at: undefined }), me: STAYS },
   "plan-limit-work-sent": { local: runLocal({ state: "awaiting_start", work_sent: true, end_code: "R-PLAN-LIMIT", progress: [], fallback_at: iso(-20) }) },
   "r04-queued": { local: runLocal({ state: "queued", progress: [] }) },
   "r03-offline-at-assign": { local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-8) }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
@@ -270,6 +280,8 @@ export interface LocalDb {
   role: string;
   /** The install can send Web Push (the Phone channel). */
   push?: boolean;
+  /** The team's usage this month, in place of none and no limit. */
+  usage?: Record<string, unknown>;
   /** The saved time zone ("" before the first visit). */
   timeZone?: string;
   /** Each channel's last delivery, in place of the default answer. */
@@ -282,6 +294,8 @@ export interface LocalDb {
   planOn?: { status: number; body: Record<string, unknown> };
   /** Why Claude can't open on the machine now, in the server's words. */
   openRefused?: string;
+  /** The run as the page reads it after that refusal. */
+  afterRefusal?: Record<string, unknown>;
   /** "Open settings on my Mac": its answer, each status read in turn (the last repeats), and the health rows once it opened. */
   openSettings?: { answer?: Record<string, unknown>; statuses?: Record<string, unknown>[]; healthAfter?: Record<string, unknown>[] };
   /** The bell's lines and whether local runs are on; unset: the server has no inbox. */
@@ -326,7 +340,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     try { body = req.postDataJSON(); } catch { body = null; }
     db.calls.push({ method, path: p, body });
     if (p === "/api/me") return json(route, { user_id: "u_dana", team_id: "t_acme", github_login: "dana-ortiz", name: "Dana Ortiz", email: "dana@acme.dev", avatar_url: "", role: db.role });
-    if (p === "/api/usage") return json(route, { month: "2026-12", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
+    if (p === "/api/usage") return json(route, { month: "2026-12", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0, ...db.usage });
     if (p === "/api/banners") return json(route, { banners: [] });
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
     if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true });
@@ -496,7 +510,10 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       return json(route, { message: "Dana Ortiz took over.", copy_on: "Dana's MacBook", branch: "coderhelm/ACME-412-save-cart", was_writing: true });
     }
     if (/^\/api\/runs\/[^/]+\/local\/open$/.test(p) && method === "POST") {
-      if (db.openRefused) return json(route, { code: "invalid", message: db.openRefused }, 409);
+      if (db.openRefused) {
+        if (db.afterRefusal) db.local = db.afterRefusal;
+        return json(route, { code: "invalid", message: db.openRefused }, 409);
+      }
       db.local = { ...(db.local as object), state: "taken_over", claude: claudeHere({ step: "opening" }) };
       return json(route, { run_id: "run_412", machine: "Dana's MacBook" });
     }
@@ -526,9 +543,9 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
 }
 
 /** Opens a run state by its mockup name. */
-export async function openRunState(page: Page, name: string, run: Parameters<typeof runDetail>[0] = {}): Promise<LocalDb> {
+export async function openRunState(page: Page, name: string, run: Parameters<typeof runDetail>[0] = {}, usage?: LocalDb["usage"]): Promise<LocalDb> {
   const s = RUN_STATES[name];
-  const db = await mockLocal(page, { local: s.local, run: runDetail({ ...s.run, ...run }), me: me(s.me ?? {}) });
+  const db = await mockLocal(page, { local: s.local, run: runDetail({ ...s.run, ...run }), me: me(s.me ?? {}), usage });
   await page.goto("/runs/detail?id=run_412");
   return db;
 }

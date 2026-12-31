@@ -13,6 +13,7 @@
 // there.
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Callout } from "@/components/callout";
@@ -84,7 +85,7 @@ function CapacitySkeleton() {
 
 /** Who has room this week: read on its own, so the list never waits on it. */
 function Capacity() {
-  const [tiles, setTiles] = useState<CapacityTile[] | null>(null);
+  const [tiles, setTiles] = useKept<CapacityTile[] | null>("voyages-capacity", null);
   useEffect(() => {
     voyagesApi
       .voyageCapacity()
@@ -106,7 +107,7 @@ function Voyages() {
   const named = TABS.find((t) => t.value === params.get("tab"))?.value;
   const tab = (named ?? "active") as Tab;
   const q = (params.get("q") ?? "").trim();
-  const { data, stale, loading, error, more, loadMore, replace, reload, refresh } = useVoyages(tab, q);
+  const { data, stale, loading, error, more, loadMore, replace, reload, refresh, look, at } = useVoyages(tab, q);
   const list = data?.list ?? null;
   const [templates, setTemplates] = useState<TemplateList["templates"]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
@@ -133,9 +134,9 @@ function Voyages() {
   const looking = keepLooking(list?.jira_epics);
   useEffect(() => {
     if (!looking) return;
-    const t = setInterval(() => void refresh(), 4000);
+    const t = setInterval(() => void look(), 4000);
     return () => clearInterval(t);
-  }, [looking, refresh]);
+  }, [looking, look]);
   // No tab in the address, nothing active and voyages waiting in Planning
   // (the epics brought in from Jira): open on Planning.
   const toPlanning = !named && !q && !stale && !!list && tab === "active" && firstTab(list.counts) === "planning";
@@ -150,17 +151,17 @@ function Voyages() {
     if (!list) return;
     const before = list.voyages;
     const byId = new Map(list.voyages.map((x) => [x.id, x]));
-    replace(order.map((id, k) => ({ ...byId.get(id)!, priority: k + 1 })));
+    replace(order.map((id, k) => ({ ...byId.get(id)!, priority: k + 1 })), at);
     setSay(`${v.title} is now ${to + 1} of ${order.length}.`);
     voyagesApi
       .setVoyagePriority({ order })
       .then((next) => {
         // The server answers its first page; keep the rows loaded past it.
         const fresh = new Map(next.voyages.map((x) => [x.id, x]));
-        replace(order.map((id) => fresh.get(id) ?? byId.get(id)!));
+        replace(order.map((id) => fresh.get(id) ?? byId.get(id)!), at);
       })
       .catch(() => {
-        replace(before);
+        replace(before, at);
         toast("The new order wasn't saved. Try again.", "error");
       });
   };

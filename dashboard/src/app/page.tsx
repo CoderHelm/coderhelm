@@ -33,6 +33,7 @@ import {
   Time,
   formatDuration,
   useListParams,
+  ListStale,
   usePagedList,
   useTeamRepos,
 } from "@/components/list";
@@ -77,7 +78,7 @@ function groupRunsByTicket(runs: RunListItem[]): RunGroup[] {
 
 export default function RunsPageWithParams() {
   return (
-    <Suspense fallback={<Page><PageHeader title="Runs" lead="Everything CoderHelm is working on or has finished, across your projects." /><div className="mt-6"><ListSkeleton /></div></Page>}>
+    <Suspense fallback={<Page><PageHeader title="Runs" /><div className="mt-6"><ListSkeleton /></div></Page>}>
       <RunsPage />
     </Suspense>
   );
@@ -98,12 +99,13 @@ function RunsPage() {
 
   // What runs now, by place: the server counts it with the first page.
   const [running, setRunning] = useState<RunningNow | null>(null);
-  const { items: runs, next, loading, loadingMore, error, moreFailed, loadMore, reload } = usePagedList<RunListItem>(
+  const { items: runs, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload, again } = usePagedList<RunListItem>(
     (cursor) => api.listRuns(cursor, { q, status, repo, started_by: startedBy || undefined, where: where || undefined }).then((d) => {
         if (!cursor) setRunning(d.running ?? null);
         return { items: d.runs, next: d.next };
       }),
     [q, status, repo, startedBy, where],
+    { keep: "runs" },
   );
 
   const runningNow = runningParts(running);
@@ -187,15 +189,14 @@ function RunsPage() {
     <Page>
       <PageHeader
         title="Runs"
-        lead="Everything CoderHelm is working on or has finished, across your projects."
       />
       {can("start_runs") && <StartBox />}
       <ListToolbar
-        className="mt-6 mb-4"
+        className="mt-4 mb-4"
         search={{
           value: q,
           onChange: (v) => setParams({ q: v }, { replace: true }),
-          placeholder: "Search by ticket, title, repo or PR number",
+          placeholder: "Ticket, title or PR",
           label: "Search runs",
         }}
         status={{
@@ -251,6 +252,7 @@ function RunsPage() {
           )
         }
       />
+      <ListStale show={stale} onRetry={again} />
       {loading ? (
         <ListSkeleton label="Loading runs" />
       ) : error ? (

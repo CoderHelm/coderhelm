@@ -17,6 +17,7 @@ import {
   LoadMore,
   StatusText,
   useListParams,
+  ListStale,
   usePagedList,
   useTeamRepos,
 } from "@/components/list";
@@ -50,9 +51,10 @@ function AlertsHistory() {
   const group = OUTCOME_GROUPS.some((g) => g.value === params.outcome) ? params.outcome : "all";
   const teamRepos = useTeamRepos();
 
-  const { items: alerts, next, loading, loadingMore, error, moreFailed, loadMore, reload } = usePagedList<AlertEvent>(
+  const { items: alerts, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload, again } = usePagedList<AlertEvent>(
     (after) => api.listAlerts(after).then((r) => ({ items: r.alerts, next: r.next })),
     [],
+    { keep: "alerts" },
   );
 
   // Search and repo first, so each toggle's count says what it would show.
@@ -97,6 +99,7 @@ function AlertsHistory() {
       )}
 
       <div className={alerts.length > 0 && !loading && !error ? "" : "mt-6"}>
+        <ListStale show={stale} onRetry={again} />
         {loading ? (
           <ListSkeleton label="Loading alerts" />
         ) : error ? (

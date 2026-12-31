@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Block, Section } from "@/content/types";
 import { SITE, pageBySlug } from "@/content/site";
+import { PRICING_LIVE } from "@/content/flags";
 import { pageMetadata } from "@/lib/seo";
 import { Shell } from "@/components/PageView";
 import { Inline } from "@/components/Md";
@@ -112,6 +113,7 @@ function Hero() {
                 Read the docs
               </a>
             </div>
+            {!PRICING_LIVE && <p className="mt-5 text-[15px] text-text-muted">Free for now</p>}
           </div>
           <HeroTicket />
         </div>

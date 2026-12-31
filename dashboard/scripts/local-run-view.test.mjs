@@ -169,6 +169,13 @@ const FACTS = { title: "Let shoppers save a cart for later", ticket: "ACME-412",
 const ME = { team: { policy_on: true, paused: false, fallback_minutes: 10 }, machines: [{ device_id: "d1", machine_name: "Dana's MacBook", state: "ready", readiness: [], repos: [], runner_version: "0.4.2", claude_version: "2.4.0", last_seen: at("15:30") }] };
 const local = (o) => ({ run_id: "run-1", executor: "local", route_reason: "assignee_runner", person_name: "Dana Ortiz", machine_name: "Dana's MacBook", round: 0, epoch: 1, progress: [], gate: [], rounds: [], can_choose_local: true, ...o });
 
+test("work that was handed over is finished once its pull request is there", () => {
+  const state = (over) => detailFrom(local({ state: "pushed" }), { ...FACTS, ...over }, ME, NOW).state;
+  assert.equal(state({ status: "running" }), "checking");
+  assert.equal(state({ status: "running", pr: { number: 1287, url: "u" } }), "finished");
+  assert.equal(state({ status: "awaiting_ci", pr: { number: 1287, url: "u" } }), "finished");
+});
+
 test("a running round counts the tasks and the tokens from its summaries", () => {
   const d = detailFrom(local({ state: "running", progress: [
     { seq: 1, at: at("15:15"), kind: "started", claude_version: "2.4.0", model: "m", only_coderhelm_mcp: true },
@@ -192,7 +199,7 @@ test("contract states map to the page's states", () => {
   const map = {
     awaiting_start: "awaiting_start", queued: "queued", offered: "offered", waiting_for_machine: "waiting_machine", uploading: "uploading", checking: "checking",
     check_failed: "recheck_failed", needs_answer: "needs_answer", limit: "plan_limit", stopped_reporting: "stalled",
-    held_files: "held_files", refused: "refused", moved_to_cloud: "moved_to_cloud", pushed: "finished",
+    held_files: "held_files", refused: "refused", moved_to_cloud: "moved_to_cloud", pushed: "checking",
   };
   for (const [from, to] of Object.entries(map)) {
     const d = detailFrom(local({ state: from, executor: from === "moved_to_cloud" ? "cloud" : "local", progress: [{ seq: 1, at: at("15:20"), kind: "plan_task", task_id: "1", status: "done" }] }), FACTS, ME, NOW);
@@ -205,17 +212,21 @@ test("an interrupted run whose work was sent offers the cloud first, and says th
   const kept = seen({ work_sent: true, end_code: "R-INTERRUPTED" });
   assert.equal(kept.headline, "ACME-412 was interrupted on your Mac");
   assert.doesNotMatch(kept.why, /No answer by/);
-  assert.deepEqual(kept.actions.map((a) => [a.id, !!a.primary]), [["cloud", true], ["start", false]]);
+  assert.deepEqual(kept.actions.map((a) => [a.id, !!a.primary]), [["cloud", true], ["begin_again", false]]);
   assert.match(kept.why, /goes on from that work/);
-  assert.match(kept.why, /begins this round again, without it/);
+  assert.match(kept.why, /begins again without that work\. CoderHelm keeps that work until your Mac sends something newer/);
   assert.match(kept.actions[1].label, /^Begin again on my /);
-  assert.deepEqual(kept.extras, []);
+  assert.equal(kept.extras[0].command, "coderhelm update");
   // It stopped at the plan's limit: nobody interrupted it, and the cloud has a time.
   const limit = seen({ work_sent: true, end_code: "R-PLAN-LIMIT", fallback_at: at("15:40") });
   assert.equal(limit.headline, "Start ACME-412 on your Mac?");
   assert.match(limit.why, /goes on from that work/);
   assert.match(limit.why, /No answer by 15:40/);
-  assert.deepEqual(limit.actions.map((a) => a.id), ["cloud", "start"]);
+  assert.deepEqual(limit.actions.map((a) => a.id), ["cloud", "begin_again"]);
+  // The team's token limit is reached: the machine comes first, and the cloud says from when.
+  const used = seen({ work_sent: true, end_code: "R-SENT-CLASHES", stays_because: "the team's monthly limit for new tokens is reached", stays_until: new Date(NOW + 864e5).toISOString() });
+  assert.deepEqual(used.actions.map((a) => [a.id, !!a.primary]), [["begin_again", true]]);
+  assert.match(used.why, /limit for new tokens is reached until .+, so the cloud can't take it before then\./);
   // A teammate reads whom it waits for.
   assert.equal(seen({ work_sent: true, can_choose_local: false }).who, "Waiting for Dana");
   // Nothing was sent: Start stays first.
