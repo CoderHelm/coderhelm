@@ -278,7 +278,8 @@ test("a tab that slept through the switch leaves when it is looked at", async ({
   w.team = "t_2";
   await page.evaluate(() => {
     localStorage.setItem("coderhelm.storage-of", "u_1|t_2");
-    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    // The page leaves at once: this call has answered by then.
+    setTimeout(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })), 50);
   });
   await expect(page).toHaveURL(/localhost:\d+\/$/);
   await expect(page.getByRole("button", { name: /Switch team/ })).toContainText("dana-reyes");
@@ -301,7 +302,8 @@ for (const on of ["the next team", "the last team again"]) {
     w.team = again;
     await page.evaluate((team) => {
       localStorage.setItem("coderhelm.storage-of", `u_1|${team}`);
-      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      // The page leaves at once: this call has answered by then.
+      setTimeout(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })), 50);
     }, again);
     await expect(page).toHaveURL(/localhost:\d+\/$/);
     await expect(page.getByRole("button", { name: /Switch team/ })).toContainText(again === "t_2" ? "dana-reyes" : "Northwind");

@@ -213,6 +213,18 @@ Auto-merge is on by default. CoderHelm merges its own pull request only after a 
 
 CoderHelm merges only the exact commit it reviewed and approved. It merges only after CI passes. A new push means a new review. If anyone stops auto-merge, it stays stopped until a person turns it back on. Turning auto-merge off for a repository is kept as that person's choice, with who and when.
 
+### Work from somebody's machine
+
+Code that CoderHelm wrote on a person's machine counts as that person's work. The pull request waits for an approval from somebody else who can write to the repository, for the change as it is now. The run keeps the names of everybody whose machine wrote part of it, and they go along when the work moves to a retry or to another pull request.
+
+- When an approval doesn't count, the pull request says whose it is and why.
+- An approval stays when only the base branch came in since.
+- A pull request in GitHub's merge queue that has to wait for a person leaves the queue. It goes back in once nothing is open.
+
+### Large pull requests
+
+A person merges a pull request with 250 commits or more, or with work from more than 30 pull requests in it, such as a release branch. What is in the base branch already doesn't count.
+
 The **Waiting** list on the **Reviewer** page shows the pull requests auto-merge is waiting on. Each one shows what it needs next. A pull request leaves the list once it is merged or closed, by anyone or a merge queue. Done shows who merged it.
 
 Every few minutes, CoderHelm also checks the waiting pull requests against GitHub. A merge or close it never heard about still clears the list. A check that passed since shows as passing. The page says when it last checked.
