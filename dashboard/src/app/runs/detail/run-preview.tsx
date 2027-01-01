@@ -29,6 +29,9 @@ const OUTCOME_TONE: Record<string, string> = {
 /** Only an https address is followed or shown. */
 const safe = (u: string) => (u.startsWith("https://") ? u : "");
 
+/** The server's reason as a sentence of its own. */
+const sentence = (s: string) => `${s.trim().charAt(0).toUpperCase()}${s.trim().slice(1).replace(/\.$/, "")}.`;
+
 export function RunPreviewPanel({ preview }: { preview: RunPreview | null | undefined }) {
   if (!preview || preview.stage === "not_needed") return null;
   const url = safe(preview.url ?? "");
@@ -38,8 +41,8 @@ export function RunPreviewPanel({ preview }: { preview: RunPreview | null | unde
     <section aria-labelledby="preview-heading" className="space-y-3" data-testid="run-preview" data-stage={preview.stage}>
       <SectionHeading id="preview-heading">Preview</SectionHeading>
       <p className="text-sm text-fg" data-testid="run-preview-stage">
-        {previewWords(preview.stage)}.
-        {preview.why ? <span className="text-fg-muted"> {preview.why.trim().replace(/\.$/, "")}.</span> : null}
+        {previewWords(preview.stage, shots.length > 0)}.
+        {preview.why ? <span className="text-fg-muted"> {sentence(preview.why)}</span> : null}
       </p>
       {(url || preview.labels_added?.length > 0) && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
