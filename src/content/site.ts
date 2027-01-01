@@ -59,7 +59,7 @@ export const SITE = {
           "Pricing (https://coderhelm.com/pricing/): CoderHelm charges one price per team, not per person. Free: every feature, 2 repositories, 25 runs and 100 pull request reviews a month. Team: $99 a month, or $948 a year ($79 a month), plus tax where it applies: unlimited repositories, runs and reviews, and priority support. You bring your own model key on every plan (an Anthropic API key, or Amazon Bedrock when self-hosted), so your model usage is billed by your provider, not marked up by us. Self-hosted is free: no limits and no license key; an install that uses CoderHelm's hosted address, GitHub App, Jira app or email (the relay) pays $19 a month per install, with the first month free and included for teams on Team.",
         ]
       : [
-          "Pricing (https://coderhelm.com/pricing/): paid plans are coming soon; everything is free while we finish them. The planned prices: CoderHelm charges one price per team, not per person. Free: every feature, 2 repositories, 25 runs and 100 pull request reviews a month. Team: $99 a month, or $948 a year ($79 a month), plus tax where it applies: unlimited repositories, runs and reviews, and priority support. You bring your own model key on every plan (an Anthropic API key, or Amazon Bedrock when self-hosted), so your model usage is billed by your provider, not marked up by us. Self-hosted is always free: no limits and no license key.",
+          "Price: CoderHelm is free for now, every feature, hosted or self-hosted. You bring your own model key (an Anthropic API key, or Amazon Bedrock when self-hosted), so your provider bills you for model usage.",
         ]),
   ],
   featureList: [
@@ -107,8 +107,8 @@ export const SITE = {
   ],
   sameAs: ["https://github.com/CoderHelm"],
   ctaNote: "CoderHelm is in open beta. Sign up and bring your own Anthropic API key.",
-  updated: "2026-12-18",
-  updatedLabel: "December 18, 2026",
+  updated: "2026-12-27",
+  updatedLabel: "December 27, 2026",
   year: 2026,
 } as const;
 
@@ -218,8 +218,16 @@ const home: Page = {
       id: "start",
       heading: "Try it on your next ticket",
       blocks: [
-        { type: "p", text: "Made for engineering teams on GitHub and Jira. Your engineers choose the work and decide what merges." },
-        { type: "actions", items: [{ label: "Get started", href: SITE.appUrl }, { label: "See pricing", href: "/pricing/" }] },
+        {
+          type: "p",
+          text: PRICING_LIVE
+            ? "Made for engineering teams on GitHub and Jira. Your engineers choose the work and decide what merges."
+            : "Made for engineering teams on GitHub and Jira. CoderHelm is free for now.",
+        },
+        {
+          type: "actions",
+          items: [{ label: "Get started", href: SITE.appUrl }, ...(PRICING_LIVE ? [{ label: "See pricing", href: "/pricing/" }] : [])],
+        },
       ],
     },
   ],
@@ -2018,22 +2026,21 @@ const tokenLimits: Page = {
   related: ["rewards", "reviewer", "pull-requests"],
 };
 
-// Pricing. Public now as "coming soon"; at billing's go-live (./flags.ts) the
-// coming-soon words go and the page says what you can buy. The prices are the
-// planned ones, before tax.
+// Pricing. Until billing's go-live (./flags.ts) CoderHelm is free, so the site
+// names no price: nothing links to /pricing/, and its address, which people may
+// have saved, says so in one line. The plans below show once PRICING_LIVE is on.
 
-/** The coming-soon note, shown until paid plans start. */
-export const PRICING_SOON_NOTE = "Paid plans are coming soon. Everything is free while we finish them.";
+const freeForNow: Page = {
+  slug: "pricing",
+  path: "/pricing/",
+  navLabel: "Free for now",
+  title: "Free for now",
+  description: "CoderHelm is free for now: every feature, for everyone on your team. You bring your own model key.",
+  h1: "Free for now",
+  lede: "Every feature, for everyone on your team. You bring your own model key.",
+  sections: [],
+};
 
-/** An answer that holds once paid plans start, said so until then. */
-function whenPaid(answer: string): string {
-  return `When paid plans start: ${answer.charAt(0).toLowerCase()}${answer.slice(1)}`;
-}
-
-/** `now` once paid plans have started, `soon` until then. */
-function priced(now: string, soon: string): string {
-  return PRICING_LIVE ? now : soon;
-}
 export type Plan = {
   id: "free" | "team" | "self-hosted";
   name: string;
@@ -2045,8 +2052,6 @@ export type Plan = {
   annualPrice?: string;
   annualNote?: string;
   tagline: string;
-  // A small label beside the name ("Coming soon").
-  badge?: string;
   features: string[];
   cta: { label: string; href: string };
   highlight?: boolean;
@@ -2076,14 +2081,13 @@ export const PLANS: Plan[] = [
     annualPrice: "$79",
     annualNote: "Billed $948 yearly, plus tax where it applies",
     tagline: "For teams that use it every day",
-    badge: PRICING_LIVE ? undefined : "Coming soon",
     features: [
       "Unlimited repositories, runs and reviews",
       "Any number of people, one price",
       "Priority support",
       "The relay included for your self-hosted installs",
     ],
-    cta: { label: priced("Start free, upgrade any time", "Start free"), href: SITE.appUrl },
+    cta: { label: "Start free, upgrade any time", href: SITE.appUrl },
     highlight: true,
   },
   {
@@ -2102,33 +2106,23 @@ export const PLANS: Plan[] = [
   },
 ];
 
-export const PRICING_SUMMARY = priced(
-  "",
-  "Paid plans are coming soon; everything is free while we finish them. The planned prices: ",
-) +
+export const PRICING_SUMMARY =
   "CoderHelm charges one price per team, not per person. Free: every feature, 2 repositories, 25 runs and 100 pull request reviews a month. Team: $99 a month, or $948 a year ($79 a month), plus tax where it applies: unlimited repositories, runs and reviews, and priority support. You bring your own model key on every plan (an Anthropic API key, or Amazon Bedrock when self-hosted), so your model usage is billed by your provider, not marked up by us.";
 
-export const RELAY_SUMMARY = priced(
-  "",
-  "The relay's price is coming soon with the paid plans; until then it's free. ",
-) +
+export const RELAY_SUMMARY =
   "Self-hosted is free. Run CoderHelm in your own AWS account with no limits and no license key. If your install uses CoderHelm's hosted address, GitHub App, Jira app or email (the relay), that's $19 a month per install, with the first month free and included for teams on Team. If the relay isn't paid, only the relay stops; your install keeps working, and each part can be switched to your own.";
 
 export const WHY_ONE_PRICE =
   "CoderHelm is shared by the whole team: its memories, rules, tickets, pull requests and alerts belong to the team, not a seat. A flat price means nobody hesitates to invite a teammate.";
 
-const pricing: Page = {
+const plansPage: Page = {
   slug: "pricing",
   path: "/pricing/",
   navLabel: "Pricing",
   title: "Pricing: one price per team",
-  description: priced(
-    "CoderHelm is free to start: every feature, 2 repositories, 25 runs and 100 reviews a month. Team is $99 a month per team, plus tax where it applies. Self-hosted is free. You bring your own model key.",
-    "CoderHelm's paid plans are coming soon: one price per team, $99 a month for Team. Everything is free while we finish them, and self-hosted is always free. You bring your own model key.",
-  ),
+  description: "CoderHelm is free to start: every feature, 2 repositories, 25 runs and 100 reviews a month. Team is $99 a month per team, plus tax where it applies. Self-hosted is free. You bring your own model key.",
   h1: "One price per team",
   lede: "Bring your own model key. Pay for CoderHelm, not for seats.",
-  heroNote: PRICING_LIVE ? undefined : PRICING_SOON_NOTE,
   sections: [
     {
       id: "plans",
@@ -2138,7 +2132,7 @@ const pricing: Page = {
           type: "table",
           head: ["", "Free", "Team", "Self-hosted"],
           rows: [
-            ["Price", "$0", priced("$99 a month, or $948 a year ($79 a month), plus tax where it applies", "Coming soon: $99 a month, or $948 a year ($79 a month), plus tax where it applies"), "Free"],
+            ["Price", "$0", "$99 a month, or $948 a year ($79 a month), plus tax where it applies", "Free"],
             ["People", "Unlimited", "Unlimited", "Unlimited"],
             ["Active repositories", "2", "Unlimited", "Unlimited"],
             ["Runs a month", "25", "Unlimited", "Unlimited"],
@@ -2164,45 +2158,25 @@ const pricing: Page = {
           type: "faq",
           items: [
             { q: "Why one price per team?", a: WHY_ONE_PRICE },
-            ...(PRICING_LIVE
-              ? []
-              : [
-                  {
-                    q: "Is it free now?",
-                    a: "Yes. Paid plans are coming soon; until they start, every team on CoderHelm's cloud uses every feature for free, with its own model key. Self-hosted stays free after that too.",
-                  },
-                ]),
             {
               q: "Do you charge for model usage?",
               a: "No. You connect your own Anthropic API key, or Bedrock when self-hosted, and your provider bills you directly. A ticket coded on someone's own machine uses their own Claude plan's tokens for the coding.",
             },
             {
               q: "What happens when we hit the Free limits?",
-              a: priced(
-                "New runs wait until the month turns (the 1st, UTC), and pull requests past the review limit get a neutral \"Review skipped\" check that never blocks a merge. Work already running finishes and nothing is deleted. Upgrade to Team and everything waiting starts.",
-                whenPaid("New runs wait until the month turns (the 1st, UTC), and pull requests past the review limit get a neutral \"Review skipped\" check that never blocks a merge. Work already running finishes and nothing is deleted. Upgrade to Team and everything waiting starts."),
-              ),
+              a: "New runs wait until the month turns (the 1st, UTC), and pull requests past the review limit get a neutral \"Review skipped\" check that never blocks a merge. Work already running finishes and nothing is deleted. Upgrade to Team and everything waiting starts.",
             },
             {
               q: "What counts as a run? A review?",
-              a: priced(
-                "A run is one piece of work CoderHelm starts: a ticket, a plan, an alert or security fix, a flaky test fix. Its review rounds, CI fixes and answers to comments are part of the same run. A review is one pull request reviewed in a month, however many times it is reviewed again after new pushes; it counts when it starts.",
-                whenPaid("A run is one piece of work CoderHelm starts: a ticket, a plan, an alert or security fix, a flaky test fix. Its review rounds, CI fixes and answers to comments are part of the same run. A review is one pull request reviewed in a month, however many times it is reviewed again after new pushes; it counts when it starts."),
-              ),
+              a: "A run is one piece of work CoderHelm starts: a ticket, a plan, an alert or security fix, a flaky test fix. Its review rounds, CI fixes and answers to comments are part of the same run. A review is one pull request reviewed in a month, however many times it is reviewed again after new pushes; it counts when it starts.",
             },
             {
               q: "Can we cancel any time?",
-              a: priced(
-                "Yes, from Billing in the dashboard. Team keeps running until the end of the period you paid for, then the team moves to Free, and you can undo it any time before then. Nothing is deleted.",
-                whenPaid("Yes, from Billing in the dashboard. Team keeps running until the end of the period you paid for, then the team moves to Free, and you can undo it any time before then. Nothing is deleted."),
-              ),
+              a: "Yes, from Billing in the dashboard. Team keeps running until the end of the period you paid for, then the team moves to Free, and you can undo it any time before then. Nothing is deleted.",
             },
             {
               q: "Refunds?",
-              a: priced(
-                "Monthly charges aren't refunded for unused time. An annual charge, first or renewal, is refunded in full if you ask within 14 days of it. If we charged you by mistake, we always refund it in full. Ask through support.",
-                whenPaid("Monthly charges aren't refunded for unused time. An annual charge, first or renewal, is refunded in full if you ask within 14 days of it. If we charged you by mistake, we always refund it in full. Ask through support."),
-              ),
+              a: "Monthly charges aren't refunded for unused time. An annual charge, first or renewal, is refunded in full if you ask within 14 days of it. If we charged you by mistake, we always refund it in full. Ask through support.",
             },
             {
               q: "Is self-hosted really free?",
@@ -2210,12 +2184,9 @@ const pricing: Page = {
             },
             {
               q: "Do you add tax?",
-              a: priced(
-                "Prices are before tax. Where tax applies, checkout shows it before you pay and invoices list it on its own line. Businesses in the EU and UK need a valid VAT number.",
-                whenPaid("Prices are before tax. Where tax applies, checkout shows it before you pay and invoices list it on its own line. Businesses in the EU and UK need a valid VAT number."),
-              ),
+              a: "Prices are before tax. Where tax applies, checkout shows it before you pay and invoices list it on its own line. Businesses in the EU and UK need a valid VAT number.",
             },
-            { q: "Which payment methods?", a: priced("Cards. Prices in US dollars.", whenPaid("Cards. Prices in US dollars.")) },
+            { q: "Which payment methods?", a: "Cards. Prices in US dollars." },
           ],
         },
       ],
@@ -2223,6 +2194,8 @@ const pricing: Page = {
   ],
   related: ["self-host", "token-limits", "security"],
 };
+
+const pricing: Page = PRICING_LIVE ? plansPage : freeForNow;
 
 // Local runs, a main feature: its own page, first in the Product menu with its
 // own line, in the footer, and the first section of the home page. Model use is said in
@@ -2435,7 +2408,7 @@ export function mdPath(page: Page): string {
   return page.slug === "" ? "/index.md" : `/${page.slug}.md`;
 }
 
-// The header: a Product menu, Docs and Pricing. The menu lists every product
+// The header: a Product menu and Docs, and Pricing once paid plans start. The menu lists every product
 // page by its plain name, grouped by what a team gets. A group's name never
 // repeats a word of its items, so each label adds something.
 export const featureGroups: { title: string; slugs: string[] }[] = [

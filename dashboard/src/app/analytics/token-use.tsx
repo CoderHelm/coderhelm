@@ -20,7 +20,7 @@ export function tokens(v: number) {
   return String(Math.round(v));
 }
 const count = (v: number) => v.toLocaleString();
-const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
+export const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
 const share = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "—");
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 const KIND: Record<TokenWorkKind, string> = {
@@ -32,7 +32,7 @@ const KIND: Record<TokenWorkKind, string> = {
   logs: "Logs and alerts",
   other: "Other",
 };
-const kindLabel = (k: string) => KIND[k as TokenWorkKind] ?? k.replace(/_/g, " ");
+export const kindLabel = (k: string) => (k === "voyages" ? "Voyages" : KIND[k as TokenWorkKind]) ?? k.replace(/_/g, " ");
 
 /** What the usage meter calls each thing it counts, in plain words. */
 const FEATURE: Record<string, string> = {
@@ -154,7 +154,7 @@ function SplitBars({ rows, label }: { rows: Row[]; label: string }) {
   );
 }
 
-function RunLink({ id, title, sub }: { id: string; title: string; sub: ReactNode }) {
+export function RunLink({ id, title, sub }: { id: string; title: string; sub: ReactNode }) {
   return (
     <span className="block min-w-0">
       <Link href={runHref(id)} className="text-fg underline-offset-2 hover:underline">{title || `Run ${id}`}</Link>
@@ -163,7 +163,7 @@ function RunLink({ id, title, sub }: { id: string; title: string; sub: ReactNode
   );
 }
 
-function PrLink({ url, number }: { url: string; number: number }) {
+export function PrLink({ url, number }: { url: string; number: number }) {
   if (!number) return null;
   return url ? (
     <>
@@ -304,7 +304,7 @@ export function TokenUseSection({ tu, span, vs }: { tu: AnalyticsTokenUse | unde
           <Section
             title="What a merged pull request took"
             id="per-merged-pr"
-            description={`Runs started in ${span} whose pull request has merged, with the fixes made on it afterwards. Failed runs, runs whose pull request is still open or was closed, and reviews of other people's pull requests are not in this number.`}
+            description={`Runs started in ${span} whose pull request has merged, with the fixes made on it afterwards. Failed runs, runs whose pull request is still open or was closed, and reviews of other people's pull requests are not in this number: Per merged PR counts the failed and closed ones in.`}
           >
             <Table
               label="Tokens per merged PR by kind of run"

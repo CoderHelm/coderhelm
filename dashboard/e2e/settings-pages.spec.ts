@@ -152,6 +152,49 @@ test("voice: a labelled editor, one save bar, and the same request for every rep
   expect(put.map((c) => [c.path, c.body])).toEqual([[`/api/voice/repo/${WEB}`, { content: "Explain UI changes with screenshots." }]]);
 });
 
+test("voice: a save that ends after another text was opened leaves that text alone", async ({ page }) => {
+  await mockApi(page);
+  let saved = false;
+  await page.route((u) => u.pathname === "/api/voice/global", async (r) => {
+    if (r.request().method() !== "PUT") return r.fallback();
+    await new Promise((x) => setTimeout(x, 1500));
+    await r.fallback();
+    saved = true;
+  });
+  await page.goto("/settings/voice/");
+  const editor = page.getByLabel("Voice", { exact: true });
+  await expect(editor).toHaveValue("Short sentences. No emoji.");
+  await editor.fill("For every repository.");
+  await saveChanges(page).click();
+  await page.getByRole("button", { name: "One repository" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click();
+  await expect(editor).toHaveValue("Explain UI changes with before and after.");
+  await expect.poll(() => saved).toBe(true);
+  await page.waitForTimeout(300);
+  await expect(editor).toHaveValue("Explain UI changes with before and after.");
+  await expect(saveBar(page)).toHaveCount(0);
+  // And it is what the first text shows on the way back.
+  await page.getByRole("button", { name: "Every repository" }).click();
+  await expect(editor).toHaveValue("For every repository.");
+});
+
+test("voice: written again for one repository, another one's text stays its own", async ({ page }) => {
+  await mockApi(page);
+  await page.route((u) => u.pathname === "/api/voice/global", async (r) => (r.request().method() === "GET" ? r.fulfill({ json: { content: "The voice for all." } }) : r.fallback()));
+  await page.clock.install();
+  await page.goto("/settings/voice/");
+  const editor = page.getByLabel("Voice", { exact: true });
+  await page.getByRole("button", { name: "One repository" }).click();
+  await expect(editor).toHaveValue("Explain UI changes with before and after.");
+  await page.getByRole("button", { name: "Write it again from the repository" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Write it again" }).click();
+  await expect(page.getByText("Started. This takes about a minute.")).toBeVisible();
+  await page.getByRole("button", { name: "Every repository" }).click();
+  await expect(editor).toHaveValue("The voice for all.");
+  await page.clock.runFor(16_000);
+  await expect(editor).toHaveValue("The voice for all.");
+});
+
 test("instructions: a labelled editor, what CoderHelm learned folded away, one save bar", async ({ page }) => {
   const db = await mockApi(page);
   await page.goto("/settings/instructions/");

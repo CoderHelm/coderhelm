@@ -6,8 +6,8 @@ import { Callout } from "@/components/callout";
 import { useCan } from "@/hooks/use-can";
 import { ANY_CHANGE } from "@/lib/capabilities";
 import { Suspense, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { api, type CodegenVar, type PreviewAccess, type Repo, type StagingCms } from "@/lib/api";
-import { githubAppUrl } from "@/lib/runtime-config";
+import { api, ApiError, type CodegenVar, type PreviewAccess, type Repo, type StagingCms } from "@/lib/api";
+import { githubAppUrl, githubConnectUrl } from "@/lib/runtime-config";
 import { RoleGuard } from "@/components/role-guard";
 import { StagingCmsForm, stagingSummary } from "@/components/staging-cms-dialog";
 import { PreviewAccessForm, previewSummary } from "@/components/preview-access-dialog";
@@ -71,6 +71,24 @@ const ROLE_NAMES: Record<string, string> = {
   infra: "Infrastructure",
   data: "Data",
 };
+
+/** Said once, on the first page of a team just made for another GitHub account. */
+function NewTeamNotice() {
+  const [org, setOrg] = useState<string | null>(null);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("new_team") !== "1") return;
+    window.history.replaceState({}, "", "/settings/repos/");
+    api.listTeams().then((r) => setOrg(r.teams.find((t) => t.current)?.org ?? null)).catch(() => {});
+  }, []);
+  if (!org) return null;
+  return (
+    <div className="mt-6">
+    <Callout variant="success" title={`You're in ${org} now`}>
+      Turn on the repositories CoderHelm should work in. Switch back any time with the team menu.
+    </Callout>
+    </div>
+  );
+}
 
 function ReposPage() {
   const [repos, setRepos] = useState<Repo[]>([]);
@@ -167,7 +185,15 @@ function ReposPage() {
       await api.syncRepos();
       const data = await api.listRepos();
       setRepos(data.repos);
-    } catch { /* ignore */ }
+      if (data.repos.length === 0) toast("GitHub lists no repositories for CoderHelm. Choose some in the app's settings on GitHub.", "error");
+    } catch (e) {
+      // No installation on this team yet: connect it, which brings them in.
+      if (e instanceof ApiError && e.status === 404) {
+        window.location.assign(githubConnectUrl());
+        return;
+      }
+      toast("Couldn't read your repositories from GitHub. Try again.", "error");
+    }
     setSyncing(false);
   };
 
@@ -187,6 +213,7 @@ function ReposPage() {
         title="Repositories"
         lead="Turn on the code projects CoderHelm should work in. Give each one a type (website, server, mobile app…) so new tickets go to the right place; with no type, CoderHelm picks."
       />
+      <NewTeamNotice />
       {ready && !canManage && (
         <div className="mt-6" data-testid="repos-read-only">
           <Callout live={false}>
@@ -247,7 +274,9 @@ function ReposPage() {
                 )}
               </>
             }
-          />
+          >
+            Install the app and choose its repositories. Already installed it? Refresh brings them in.
+          </ListEmpty>
         ) : filtered.length === 0 ? (
           <ListEmpty title="No repos match" onClear={clear} />
         ) : (

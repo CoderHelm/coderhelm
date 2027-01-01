@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { RoleGuard } from "@/components/role-guard";
@@ -113,7 +114,7 @@ function health(e: WebhookEndpoint, disableAfter: number): { tone: Tone; label: 
 
 function EndpointsPage() {
   const { can } = useCan();
-  const [data, setData] = useState<WebhookEndpointList | null>(null);
+  const [data, setData] = useKept<WebhookEndpointList | null>("webhooks", null);
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const [made, setMade] = useState<{ endpoint: WebhookEndpoint; secret: string } | null>(null);

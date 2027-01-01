@@ -1,15 +1,20 @@
 "use client";
 
 import { can } from "@/lib/capabilities";
+import { setGo } from "@/lib/go";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, ApiError, TEAM_MOVED, TWO_FACTOR_REQUIRED, movedUrl, type SignInSenders, type UsageInfo, type Banner, type TeamInfo } from "@/lib/api";
 import { DAILY_LIMITS_CHANGED } from "@/components/daily-limits";
 import { formatTokens, formatWhenLocal, limitPct, reachedLimit, USAGE_CHANGED, usageBreakdown, usageLimits, warnBannerId, warnedLimit } from "@/lib/usage";
 import { TokenMeters } from "@/components/token-meters";
 import { usePluginsFlag } from "@/hooks/use-plugins-flag";
-import { ToastProvider } from "./toast";
+import { ToastProvider, useToast } from "./toast";
+import { onTeamChanged, openTeam, sayTeamChanged } from "@/lib/team-changed";
+import { openTeamStorage } from "@/lib/team-storage";
+import { OpeningTeam } from "./second-team";
 import { SupportViewBanner } from "./support-access";
 import { ScrollFade } from "./scroll-fade";
 import { ConfirmProvider } from "./confirm-dialog";
@@ -41,7 +46,7 @@ import { buttonClass } from "./ui";
 import { LogFindingsIcon, WarningIcon, XIcon } from "./icons";
 import { NoticeStack, TermHint, type Notice } from "./notice-stack";
 import { LIMIT_TERM_HINTS, LIMIT_TERMS, limitNextStep } from "@/lib/notice-words";
-import { apiBase, githubAppUrl, siteUrl } from "@/lib/runtime-config";
+import { apiBase, githubAnotherUrl, githubAppUrl, siteUrl } from "@/lib/runtime-config";
 import { SetupBanner } from "@/components/setup-banner";
 import { UpdateReady } from "@/components/update-ready";
 import { CopyButton } from "./copy-button";
@@ -154,7 +159,29 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   // ⌘J opens Chat from anywhere.
   useChatShortcut();
   const pathname = usePathname();
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
+  // Before the first page is drawn, what the browser keeps is this team's. A
+  // way back from GitHub can bring the browser to another team than its
+  // other tabs are on: they are told, as after a switch.
+  const setUser = (u: User) => {
+    if (openTeamStorage(u)) sayTeamChanged(u.team_id, u.user_id);
+    setUserState(u);
+  };
+  // The session went to another team, here or in another tab: this page goes
+  // with it, whatever screen it is on, and shows nothing of the last team
+  // meanwhile. It leaves once the page is gone, so an unsaved form there
+  // can't hold it back: saving it would change the other team.
+  const [left, setLeft] = useState<{ to: string } | null>(null);
+  useEffect(() => (user ? onTeamChanged(user, (to) => setLeft({ to })) : undefined), [user]);
+  useEffect(() => {
+    // The first page, not this one: this page may be about something only the last team has.
+    if (!left) return;
+    const go = () => window.location.assign("/");
+    go();
+    // Back brings this page out of the browser's memory as it was left.
+    window.addEventListener("pageshow", go);
+    return () => window.removeEventListener("pageshow", go);
+  }, [left]);
   const pluginsOn = usePluginsFlag() === "on";
   const [usage, setUsage] = useState<UsageInfo | null>(null);
   const [banners, setBanners] = useState<Banner[]>([]);
@@ -304,6 +331,36 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  // A plain link to a page of the app opens it inside the app. Without this
+  // the browser loads the whole app again: every page starts empty and Back
+  // rebuilds the one before. On the window, so it runs after React's own
+  // handlers: a <Link> or a button that already dealt with the click is left alone.
+  // Only for somebody signed in: the sign-in page reads its address (`/?okta=1`)
+  // once, as it loads, so a link there has to load it again.
+  const signedIn = !!user;
+  useEffect(() => {
+    if (!signedIn) return;
+    const open = (href: string) => router.push(href);
+    setGo(open);
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a");
+      if (!a || a.hasAttribute("download") || (a.target && a.target !== "_self")) return;
+      const href = a.getAttribute("href") ?? "";
+      if (!href.startsWith("/") || href.startsWith("//")) return;
+      const path = href.split(/[?#]/)[0];
+      if (!routeFor(path)) return;
+      // Another place on this same page: pages listen for the browser's own hashchange.
+      if (href.includes("#") && href.split("#")[0] === window.location.pathname + window.location.search) return;
+      e.preventDefault();
+      open(href);
+    };
+    window.addEventListener("click", onClick);
+    return () => {
+      setGo(null);
+      window.removeEventListener("click", onClick);
+    };
+  }, [router, signedIn]);
   // The browser's Back closes the sheet, as on any phone screen: opening it
   // adds a history entry at the same address (the app router keeps its own
   // state in it), and Back takes it off again. Every other way of closing
@@ -480,6 +537,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const tabName = routeTabTitle(pathname);
   const tabTitle = <title>{tabName ? `${tabName} · CoderHelm` : "CoderHelm"}</title>;
 
+  if (left) return <>{tabTitle}<OpeningTeam name={left.to} /></>;
+
   if (handoff) {
     return (
       <div className="ch-boot" role="status" data-testid="hybrid-handoff" data-kind={handoff}>
@@ -582,24 +641,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
           </div>
           {teams.filter((t) => t.status !== "deactivated").length > 0 && (
             <div className="mt-2">
-              <p className="text-sm text-fg-muted mb-2">Or switch to an active organization:</p>
-              {teams.filter((t) => t.status !== "deactivated" && !t.current).map((t) => (
-                <button
-                  key={t.team_id}
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await api.switchTeam(t.team_id);
-                      window.location.reload();
-                    } catch (e) {
-                      window.alert(e instanceof ApiError && e.code === "sso_required" ? e.message : `Could not switch to ${t.org}. Try again.`);
-                    }
-                  }}
-                  className={`block mx-auto mt-1 text-sm text-fg-secondary hover:text-fg-strong underline rounded ${focusRing}`}
-                >
-                  Switch to {t.org}
-                </button>
-              ))}
+              <p className="mb-2 text-sm text-fg-muted">Or switch to an active organization:</p>
+              <SwitchTeams teams={teams.filter((x) => x.status !== "deactivated" && !x.current)} className="mx-auto" />
             </div>
           )}
         </div>
@@ -767,17 +810,22 @@ function TeamSwitcher({
   teams,
   currentTeam,
   switching,
+  mayAdd,
   onSwitch,
 }: {
   teams: TeamInfo[];
   currentTeam: TeamInfo | null;
   switching: boolean;
-  onSwitch: (teamId: string) => void;
+  /** They can open the page a new team is made on. */
+  mayAdd: boolean;
+  onSwitch: (team: TeamInfo) => void;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const activeTeams = teams.filter((t) => t.status !== "deactivated");
-  const canSwitch = activeTeams.length > 1;
+  // Hosted: another GitHub account gets a team of its own from here.
+  const canAdd = !isSelfHosted() && mayAdd;
+  const canSwitch = activeTeams.length > 1 || canAdd;
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -833,7 +881,7 @@ function TeamSwitcher({
               type="button"
               key={t.team_id}
               aria-current={t.team_id === currentTeam.team_id ? "true" : undefined}
-              onClick={() => { onSwitch(t.team_id); setOpen(false); }}
+              onClick={() => { setOpen(false); if (t.team_id !== currentTeam.team_id) onSwitch(t); }}
               className={`w-full flex items-center gap-2.5 px-3 py-2 max-md:min-h-12 max-md:text-base text-left text-sm transition-colors ${focusRing} ${
                 t.team_id === currentTeam.team_id
                   ? "text-fg bg-control"
@@ -851,6 +899,14 @@ function TeamSwitcher({
               )}
             </button>
           ))}
+          {canAdd && (
+            <a href={githubAnotherUrl()} className={`mt-1 flex w-full items-center gap-2.5 border-t border-line px-3 pt-3 pb-2 max-md:min-h-12 max-md:text-base text-sm text-fg-secondary transition-colors hover:text-fg ${focusRing}`}>
+              <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-control text-fg-muted">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+              </span>
+              New team
+            </a>
+          )}
         </div>
       )}
     </div>
@@ -1040,15 +1096,18 @@ function Sidebar({
     else if (i.top < top) area.scrollTop -= top - i.top + 8;
   }, [pathname, user]);
 
-  const handleSwitch = async (teamId: string) => {
+  const { toast } = useToast();
+  const [opening, setOpening] = useState<string | null>(null);
+  const handleSwitch = async (team: TeamInfo) => {
     setSwitching(true);
+    setOpening(team.org);
     try {
-      await api.switchTeam(teamId);
-      window.location.reload();
+      await api.switchTeam(team.team_id);
+      openTeam(team.org);
     } catch (e) {
       setSwitching(false);
-      // That team takes only its own identity provider: say so instead of doing nothing.
-      if (e instanceof ApiError && e.code === "sso_required") window.alert(e.message);
+      setOpening(null);
+      toast(e instanceof ApiError && e.code === "sso_required" ? e.message : `Couldn't switch to ${team.org}. You're still in ${currentTeam?.org ?? "your team"}.`, "error");
     }
   };
 
@@ -1073,7 +1132,8 @@ function Sidebar({
         <span className="text-sm font-semibold text-fg">CoderHelm</span>
       </Link>
 
-      <TeamSwitcher teams={teams} currentTeam={currentTeam ?? null} switching={switching} onSwitch={handleSwitch} />
+      <TeamSwitcher teams={teams} currentTeam={currentTeam ?? null} switching={switching} mayAdd={can(user, "view_integrations")} onSwitch={handleSwitch} />
+      {opening && createPortal(<OpeningTeam name={opening} />, document.body)}
       </div>
 
       {/* Settings' own menu has its own search ("Find a setting"): one search field at a time. */}
@@ -1361,6 +1421,37 @@ function SignInProblemNotice({ problem }: { problem: SignInProblem }) {
   );
 }
 
+/** The person's other teams, where the page has no menu to switch from. */
+function SwitchTeams({ teams, className = "" }: { teams: TeamInfo[]; className?: string }) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const go = async (team: TeamInfo) => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await api.switchTeam(team.team_id);
+      window.location.assign("/");
+    } catch (e) {
+      setBusy(false);
+      setProblem(e instanceof ApiError && e.code === "sso_required" ? e.message : `Couldn't switch to ${team.org}. Try again.`);
+    }
+  };
+  return (
+    <>
+      {teams.map((team) => (
+        <button key={team.team_id} type="button" disabled={busy} onClick={() => void go(team)} className={`mt-1 block min-h-6 rounded text-sm text-fg-secondary underline hover:text-fg-strong ${focusRing} ${className}`}>
+          <span className="[overflow-wrap:anywhere]">Switch to {team.org}</span>
+        </button>
+      ))}
+      {problem && (
+        <p role="alert" className="mt-2 text-sm text-danger">
+          {problem}
+        </p>
+      )}
+    </>
+  );
+}
+
 /**
  * The organization (hosted: the team this session acts in) requires
  * two-factor sign-in and this session has none: set it up (or, when it is
@@ -1391,23 +1482,7 @@ function TeamMovedNotice({ url, teams }: { url: string | null; teams: TeamInfo[]
         {others.length > 0 && (
           <div className="space-y-1">
             <p className="text-sm text-fg-muted">Or switch to another team:</p>
-            {others.map((t) => (
-              <button
-                key={t.team_id}
-                type="button"
-                onClick={async () => {
-                  try {
-                    await api.switchTeam(t.team_id);
-                    window.location.reload();
-                  } catch (e) {
-                    window.alert(e instanceof ApiError && e.code === "sso_required" ? e.message : `Could not switch to ${t.org}. Try again.`);
-                  }
-                }}
-                className={`block text-sm text-fg-secondary hover:text-fg-strong underline rounded ${focusRing}`}
-              >
-                Switch to {t.org}
-              </button>
-            ))}
+            <SwitchTeams teams={others} />
           </div>
         )}
         <button

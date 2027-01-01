@@ -1,12 +1,13 @@
 "use client";
 
 import { runHref, isGithubUrl, issueUrl, prUrl, ticketUrl } from "@/lib/links";
+import { useKept } from "@/lib/kept";
 import { useCan } from "@/hooks/use-can";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { isHere } from "@/lib/presence";
-import { api, type JiraAppUpdate, type RunDetail, type RunMergeStanding, type Openspec, type UsageInfo, type PluginDef, type PassTrace, type AgentLog, errorStatus, planFieldsOf } from "@/lib/api";
+import { api, ApiError, type JiraAppUpdate, type RunDetail, type RunMergeStanding, type Openspec, type UsageInfo, type PluginDef, type PassTrace, type AgentLog, errorStatus, planFieldsOf } from "@/lib/api";
 import { Skeleton } from "@/components/skeleton";
 import { limitName, pauseLabel, pauseLine, reachedLimit } from "@/lib/usage";
 import { useToast } from "@/components/toast";
@@ -35,7 +36,7 @@ import { WorkUsedLine } from "@/components/work-used";
 import { useJiraSite } from "@/lib/use-jira-site";
 import { HelpLink } from "@/components/support";
 import { Tabs } from "@/components/tabs";
-import { localRunView, machineInText, type LocalRunState, type RunFacts } from "@/lib/local-run-view";
+import { localRunView, machineInText, writesPlan, type LocalRunState, type RunFacts } from "@/lib/local-run-view";
 import { RunTerminal } from "@/components/local/run-terminal";
 import { LocalOutcome, LocalOverview, LocalStatus, LocalTimeline, TeamWorkLine, useLocalRun } from "./local-run";
 import { RunPlanLine } from "./run-plan";
@@ -61,6 +62,29 @@ import { changesNamed, changeWords, failedEnding, firstSentence, mendText, noCha
 import { VerdictPill } from "@/app/reviewer/labels";
 import { reviewHref } from "@/app/reviewer/session/session";
 import { planCheckResult, taskPath } from "@/lib/plan-check";
+
+const NO_TRACES: PassTrace[] = [];
+/** How long a run's page waits for what stands above its tabs. */
+const TOP_WAIT_MS = 700;
+
+/** The shape of a run's page: title, where it is, its steps, the tabs, the first card. */
+function RunSkeleton() {
+  return (
+    <div aria-busy="true" data-testid="run-skeleton">
+      <p role="status" className="sr-only">Loading the run…</p>
+      <div aria-hidden="true">
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="mt-3 h-5 w-24" />
+        <Skeleton className="mt-2 h-4 w-80 max-w-full" />
+        <Skeleton className="mt-8 h-40 w-full rounded-lg" />
+        <div className="mt-6 flex gap-6 border-b border-line pb-3">
+          {[16, 10, 16, 14, 18].map((w, i) => <Skeleton key={i} className="h-4" style={{ width: `${w * 4}px` }} />)}
+        </div>
+        <Skeleton className="mt-6 h-32 w-full rounded-lg" />
+      </div>
+    </div>
+  );
+}
 
 /** Words people read for each step name the worker records. */
 const PASS_LABEL: Record<string, string> = {
@@ -99,12 +123,31 @@ function outsideHeading(status: string, fixLocation?: string | null): string {
 const isActive = (status: string) => runIsLive(status) || status === "queued";
 
 
-/** Plain words for a failed run action. The gateway answers with a bare status code. */
+/** What the server says about a refused run action, and the run to go to instead. */
+interface Refused {
+  title: string;
+  why: string;
+  runId?: string;
+  /** The run moved on before the press: what the press was for. */
+  about?: "files" | "open";
+}
+
+/** The server's own reason for a refused action; null when it gave none. */
+function refusal(e: unknown, title: string): Refused | null {
+  if (!(e instanceof ApiError)) return null;
+  // What a machine is asked for answers with `message`.
+  const why = e.body?.error ?? ([403, 409, 429].includes(e.status) ? e.body?.message : undefined);
+  if (typeof why !== "string" || !why) return null;
+  const runId = e.body?.run_id;
+  return { title, why, runId: typeof runId === "string" && runId ? runId : undefined };
+}
+
+/** Plain words for a failed run action the server gave no reason for. */
 function actionError(e: unknown, what: string): string {
   const msg = e instanceof Error ? e.message : "";
   if (msg.includes("403")) return `Only members can ${what}. Ask an admin for member access.`;
   if (msg.includes("429")) return "The monthly token limit is reached, so no new work can start.";
-  if (msg.includes("409")) return "The pull request is already merged.";
+  if (msg.includes("409")) return "This run changed meanwhile. Refresh the page to see where it is now.";
   if (msg.includes("400")) return `This run can't ${what} in its current state. Refresh the page to see where it is now.`;
   return `Couldn't ${what}. Try again in a moment.`;
 }
@@ -133,9 +176,22 @@ function formatDuration(seconds?: number): string {
 export default function RunDetailPage() {
   return (
     <Suspense fallback={<Page><Skeleton className="h-6 w-64 mb-2" /><Skeleton className="h-4 w-96 mb-6" /></Page>}>
-      <RunDetailInner />
+      <RunDetailOf />
     </Suspense>
   );
+}
+
+/** Each run gets a page of its own: an answer about one that comes late never
+ *  shows on the next, and nothing one page holds carries over. */
+function RunDetailOf() {
+  const runId = useSearchParams().get("id") ?? "";
+  return <RunDetailInner key={runId} runId={runId} />;
+}
+
+/** Whether somebody is typing in a field of the page. */
+function typing(): boolean {
+  const el = document.activeElement as HTMLElement | null;
+  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 }
 
 interface TaskItem {
@@ -190,29 +246,57 @@ function useNow(on: boolean): number {
   return now;
 }
 
-function RunDetailInner() {
+function RunDetailInner({ runId }: { runId: string }) {
   const jiraSite = useJiraSite();  const searchParams = useSearchParams();
   const router = useRouter();
-  const runId = searchParams.get("id") ?? "";
-  const [run, setRun] = useState<RunDetail | null>(null);
-  const [openspec, setOpenspec] = useState<Openspec | null>(null);
+  // Aborted once the person went to another run or page.
+  const visit = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const now = new AbortController();
+    visit.current = now;
+    return () => now.abort();
+  }, []);
+  const left = () => !!visit.current?.signal.aborted;
+  const [run, setRun] = useKept<RunDetail | null>(`run:${runId}`, null);
+  const [openspec, setOpenspec] = useKept<Openspec | null>(`run-plan:${runId}`, null);
   const openspecLoaded = useRef(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!run);
   // "missing" when the gateway says there is no such run, "failed" for anything else.
   const [loadError, setLoadError] = useState<"missing" | "failed" | null>(null);
   const [busy, setBusy] = useState<"retry" | "review" | "reset" | "cancel" | "close" | "reopen" | "close-superseded" | null>(null);
   const [closeOpen, setCloseOpen] = useState(false);
+  // Why the last Retry or Start over was refused: it stays until the next try.
+  const [refused, setRefused] = useState<Refused | null>(null);
+  // The round whose files were answered for already, though the run may still list them.
+  const [filesAnswered, setFilesAnswered] = useState<number | null>(null);
+  // Not for good: files that still wait after a while are asked about again.
+  useEffect(() => {
+    if (filesAnswered === null) return;
+    const t = setTimeout(() => setFilesAnswered(null), 30_000);
+    return () => clearTimeout(t);
+  }, [filesAnswered]);
+  const refusedRef = useRef<HTMLDivElement>(null);
+  // Whether a look since that refusal said that the run is with a person.
+  const seenTaken = useRef(false);
+  useEffect(() => {
+    seenTaken.current = false;
+    if (!refused) return;
+    // Focused once for each refusal: a screen reader may not say a box that
+    // comes with its text. Never taken from somebody who types.
+    if (!typing()) refusedRef.current?.focus({ preventScroll: true });
+    refusedRef.current?.scrollIntoView({ block: "nearest" });
+  }, [refused]);
   // How reading the plan's documents went. Only "none" (the run has no plan)
   // sends a `?tab=plan` link to the Overview: a read that failed keeps the tab
   // and says so.
-  const [planRead, setPlanRead] = useState<"waiting" | "read" | "none" | "failed">("waiting");
+  const [planRead, setPlanRead] = useState<"waiting" | "read" | "none" | "failed">(openspec ? "read" : "waiting");
   const [usage, setUsage] = useState<UsageInfo | null>(null);
   const { can } = useCan();
   const [catalog, setCatalog] = useState<PluginDef[]>([]);
-  const [traces, setTraces] = useState<PassTrace[]>([]);
+  const [traces, setTraces] = useKept<PassTrace[]>(`run-traces:${runId}`, NO_TRACES);
   const tracesLoaded = useRef(false);
   const [pipelineOpen, setPipelineOpen] = useState(false);
-  const [agentLog, setAgentLog] = useState<AgentLog | null>(null);
+  const [agentLog, setAgentLog] = useKept<AgentLog | null>(`run-log:${runId}`, null);
   const [agentLogFailed, setAgentLogFailed] = useState(false);
   const agentLogLoaded = useRef(false);
   const { toast } = useToast();
@@ -224,18 +308,23 @@ function RunDetailInner() {
   // A ticket from a Jira site whose CoderHelm app is older than the latest
   // release: one quiet line saying the run may have missed comments, and why.
   const fromJira = run?.ticket_source === "jira" || run?.trigger?.kind === "jira";
-  const [jiraApp, setJiraApp] = useState<JiraAppUpdate | null>(null);
+  // Asked for a Jira ticket's run only. The answer is the same for all of them,
+  // so the next one has the line there when it is drawn.
+  const [jira, setJira] = useKept<{ behind: JiraAppUpdate | null } | null>("jira-app", null);
+  const jiraApp = jira?.behind ?? null;
+  const [jiraAnswered, setJiraAnswered] = useState(!!jira);
   useEffect(() => {
     if (!fromJira) return;
     let live = true;
     api
       .getJiraAppStatus()
-      .then((r) => live && setJiraApp(r.behind ?? null))
-      .catch(() => {});
+      .then((r) => live && setJira({ behind: r.behind ?? null }))
+      .catch(() => {})
+      .finally(() => live && setJiraAnswered(true));
     return () => {
       live = false;
     };
-  }, [fromJira]);
+  }, [fromJira, setJira]);
   // Any one monthly limit reached stops new work.
   const limitHit = usage ? reachedLimit(usage) : undefined;
   const tokensExceeded = limitHit !== undefined;
@@ -258,12 +347,12 @@ function RunDetailInner() {
 
   const watchedAt = useRef(0);
   const fetchRun = useCallback(() => {
-    if (!runId) return;
+    if (!runId) return Promise.resolve();
     // Every 15 seconds while someone uses the tab, the read says they are
     // looking at the run; a tab left open still refreshes, without saying it.
     const watching = isHere() && Date.now() - watchedAt.current >= 15_000;
     if (watching) watchedAt.current = Date.now();
-    api.getRun(runId, watching)
+    return api.getRun(runId, watching)
       .then((r) => {
         setRun(r);
         setLoadError(null);
@@ -279,6 +368,8 @@ function RunDetailInner() {
       })
       .catch((e: unknown) => {
         // A failed refresh keeps the run already on screen.
+        // Not this team's, or gone: not even its kept copy stays.
+        if (errorStatus(e) === 404) setRun(null);
         setLoadError(errorStatus(e) === 404 ? "missing" : "failed");
       })
       .finally(() => setLoading(false));
@@ -334,6 +425,8 @@ function RunDetailInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsLog, run?.status, runId]);
 
+  // A video of this pull request alone: only while it is open and changes a page.
+  const canAskVideo = !!run?.pr_number && canAct && runCanClose(run.status) && !!run.preview && run.preview.stage !== "not_needed";
   // ⌘K "Close this run" while the run can be closed and the person may.
   const closable = !!run && canAct && runCanClose(run.status);
   const paletteActions = useMemo<PageAction[] | null>(
@@ -386,10 +479,47 @@ function RunDetailInner() {
         : null,
     [run, taskItems],
   );
-  const { detail: localRun, placement, me: localMe, reload: reloadLocal, team: teamWork } = useLocalRun(runId, localFacts, !!run && (isActive(run.status) || run.status === "needs_input"));
+  const { detail: localRun, placement, me: localMe, reload: reloadLocal, team: teamWork, answered: localAnswered } = useLocalRun(runId, localFacts, !!run && (isActive(run.status) || run.status === "needs_input"));
+  // What stands above the tabs comes from three reads. They go out together and
+  // the page is drawn once they are back, so the tabs don't move under a
+  // click; a slow one is waited for only shortly. A run seen before is drawn at once.
+  const [topReady, setTopReady] = useState(!!run);
+  const hasRun = !!run;
+  const topAnswered = hasRun && localAnswered && (!fromJira || jiraAnswered);
+  useEffect(() => {
+    if (topReady || !hasRun) return;
+    if (topAnswered) {
+      setTopReady(true);
+      return;
+    }
+    const t = setTimeout(() => setTopReady(true), TOP_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [topReady, hasRun, topAnswered]);
+  // The date the cloud can start again was written when the round ended. The
+  // team may have raised its limit since: then the cloud is there now.
+  const roomNow = !!usage && !limitHit;
+  const localNow = useMemo(() => (localRun?.cloud_from && roomNow ? { ...localRun, cloud_from: undefined } : localRun), [localRun, roomNow]);
   // A run that ended is told by how it ended, whatever its machine last reported.
-  const localDetail = localRun && run && endedPastMachine(run.status, localRun.state) ? null : localRun;
+  // Closed without a pull request, the run's own words fit; the machine side's speak of one.
+  const localDetail = localNow && run && (endedPastMachine(run.status, localNow.state) || ((localNow.state === "closed_unmerged" || localNow.state === "finished") && !localNow.pr)) ? null
+    : localNow?.state === "held_files" && filesAnswered === (localNow.round ?? 0) ? { ...localNow, files_answered: true } : localNow;
   const localView = useMemo(() => (localDetail ? localRunView(localDetail) : null), [localDetail]);
+  // Given back since, by its machine or in a terminal: what was refused then
+  // may be over, and the run itself goes on.
+  const wasTaken = useRef(false);
+  const wasHeld = useRef(false);
+  useEffect(() => {
+    const taken = localRun?.state === "taken_over";
+    if (taken) seenTaken.current = true;
+    else if (seenTaken.current) setRefused(null);
+    if (wasTaken.current && !taken) fetchRun();
+    wasTaken.current = taken;
+    const held = localRun?.state === "held_files";
+    if (localRun && !held) setFilesAnswered(null);
+    // The files were what stood in the way of Claude.
+    if (wasHeld.current && !held) setRefused((r) => (r?.about === "open" ? null : r));
+    wasHeld.current = held;
+  }, [localRun, fetchRun]);
 
   if (!runId) {
     return (
@@ -401,17 +531,11 @@ function RunDetailInner() {
     );
   }
 
-  if (loading) {
+  if ((loading && !run) || (run && !topReady)) {
+    // The same <Page> as the loaded states, so the column is not remounted.
     return (
       <Page>
-        <div aria-busy="true">
-        <Skeleton className="h-4 w-16 mb-4" />
-        <Skeleton className="h-6 w-64 max-w-full mb-2" />
-        <Skeleton className="h-4 w-96 max-w-full mb-6" />
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-20 rounded-lg" />)}
-        </div>
-        </div>
+        <RunSkeleton />
       </Page>
     );
   }
@@ -456,7 +580,7 @@ function RunDetailInner() {
   const filesModified = run.files_modified ?? [];
 
   // What each action is allowed for, matching the gateway's own checks.
-  const canRetry = ["failed", "needs_input", "needs_outside_change", "covered_by_pr", "no_change", "cancelled", "closed"].includes(run.status) && run.current_pass !== "feedback";
+  const canRetry = !run.questions_closed && ["failed", "needs_input", "needs_outside_change", "covered_by_pr", "no_change", "cancelled", "closed"].includes(run.status) && run.current_pass !== "feedback";
   // A closed run is reopened first; the gateway refuses a re-review of it.
   // Offered only when there is something to address: the reviewer asked for
   // changes. (The run doesn't report other people's review comments yet.)
@@ -476,27 +600,48 @@ function RunDetailInner() {
   // The pull request is open but its last fix round didn't finish: Retry
   // resumes that round on the same run (the gateway's retry path).
   const unfinished = run.round_incomplete ?? null;
-  const canResume = !!unfinished?.can_resume;
+  const canResume = !!unfinished?.can_resume && !run.questions_closed;
+  const failed = async (e: unknown, title: string, other: string, about?: Refused["about"]) => {
+    const said = refusal(e, title);
+    // The run may have moved on since the page read it, on its machine too.
+    const read = left() ? null : Promise.all([fetchRun(), reloadLocal()]);
+    if (said && about && errorStatus(e) === 409) {
+      said.about = about;
+      // What to say depends on where the run is now; a slow read isn't waited for.
+      await Promise.race([read, new Promise((done) => setTimeout(done, 3000))]);
+    }
+    if (left()) {
+      // Another page is open by now: said there in one line, with the run's name.
+      const why = said ? said.why.replace(/`/g, "") : other;
+      toast(`${run.title || "Untitled run"}: ${title}. ${why}`, "error");
+      return;
+    }
+    // Without a reason, what an earlier press was told isn't this one's.
+    setRefused(said);
+    if (!said) toast(other, "error");
+  };
   const resumeRound = async () => {
     setBusy("retry");
+    setRefused(null);
     try {
       await api.retryRun(runId);
       setRun((r) => (r ? { ...r, status: "awaiting_ci", round_incomplete: null } : r));
       toast("Resuming the fix round on the same pull request");
     } catch (e) {
-      toast(actionError(e, "resume this fix round"), "error");
+      void failed(e, "The fix round wasn't resumed", actionError(e, "resume this fix round"));
     } finally {
       setBusy(null);
     }
   };
   const retry = async () => {
     setBusy("retry");
+    setRefused(null);
     try {
       await api.retryRun(runId);
       toast("Run started again. It shows at the top of the runs list.");
-      router.push("/");
+      if (!left()) router.push("/");
     } catch (e) {
-      toast(actionError(e, "start this run again"), "error");
+      void failed(e, "This run wasn't started again", actionError(e, "start this run again"));
       setBusy(null);
     }
   };
@@ -515,18 +660,20 @@ function RunDetailInner() {
   const reset = async () => {
     const ok = await confirm({
       title: "Start this run over?",
-      message: "This closes the pull request, deletes the working branch and starts a new run from scratch. Work on the branch that isn't merged is lost.",
+      message: "This closes the pull request, deletes the working branch and starts a new run from scratch. CoderHelm's work on it that isn't merged is lost. A branch with a person's work on it is kept, and nothing starts.",
       confirmLabel: "Start over",
       destructive: true,
+      until: visit.current?.signal,
     });
     if (ok !== "primary") return;
     setBusy("reset");
+    setRefused(null);
     try {
       await api.resetRun(runId);
       toast("Branch removed. A new run is starting.");
-      router.push("/");
+      if (!left()) router.push("/");
     } catch (e) {
-      toast(actionError(e, "start this run over"), "error");
+      void failed(e, "This run wasn't started over", actionError(e, "start this run over"));
       setBusy(null);
     }
   };
@@ -570,6 +717,7 @@ function RunDetailInner() {
       title: `Close #${n}?`,
       message: `#${n} is superseded: this ticket's change is in the pull request the run continued in. Closing it is visible to everyone on the repository; its branch is kept.`,
       confirmLabel: `Close #${n}`,
+      until: visit.current?.signal,
     });
     if (ok !== "primary") return;
     setBusy("close-superseded");
@@ -647,6 +795,7 @@ function RunDetailInner() {
     // A paused run's line carries the time in the viewer's zone, not the gateway's UTC.
     waitingOn: pause ? pauseLine(pause) : run.status === "needs_input" && run.waiting_on?.action ? wholeLine(run.waiting_on.action, run.waiting_on.detail) : null,
     paused: !!pause,
+    takenOver: !!run.questions_closed,
     closedBy: run.closed_by,
     error: run.error,
     finished: !!finding,
@@ -1190,6 +1339,8 @@ function RunDetailInner() {
                 next: "If a check fails, CoderHelm fixes it and pushes again. When they pass, it hands the pull request over for review.",
                 actions: openPrButtons("secondary"),
               }
+            : run.status === "needs_input" && run.questions_closed
+              ? { tone: "neutral", title: "Someone is working on this run", body: <span data-testid="questions-closed">{run.questions_closed}</span>, actions: prLinks.length ? openPrButtons("secondary") : undefined }
             : run.status === "needs_input" && run.questions?.length
               ? {
                   tone: "waiting",
@@ -1370,6 +1521,7 @@ function RunDetailInner() {
             draftHold={hold?.kind}
             waitingOn={!run.questions?.length && !!run.waiting_on?.action}
             pause={pause?.kind}
+            takenOver={!!run.questions_closed}
             heldOn={run.status === "needs_input" || hold ? runHeldOn([...(hold?.reasons ?? []).map((r) => r.what), run.status === "needs_input" ? run.waiting_on?.detail : null]) : null}
             unfinishedRound={!!run.round_incomplete && ["completed", "success"].includes(run.status)}
           />
@@ -1408,6 +1560,27 @@ function RunDetailInner() {
         }
         more={more.length ? more : undefined}
       />
+
+      {refused && !(refused.about === "files" && localDetail?.state === "held_files" && !localDetail.files_answered) && (
+        <div ref={refusedRef} tabIndex={-1} className="mt-4 scroll-mt-20 rounded-lg">
+          <Callout
+            variant={refused.about === "files" ? "neutral" : "warning"}
+            title={refused.about !== "files" ? refused.title : RUN_OVER.includes(run.status) ? "This run is over" : "Already decided"}
+            testId="run-refused"
+            actions={
+              refused.runId && refused.runId !== run.run_id ? (
+                <Link href={runHref(refused.runId)} className={secondaryButton}>
+                  Open that run
+                </Link>
+              ) : undefined
+            }
+          >
+            <p className="[overflow-wrap:anywhere]">
+              <InlineMarkdown>{refused.about === "open" && localDetail?.state === "held_files" && localDetail.viewer_is_assignee ? "Decide below which files to keep. Then you can open Claude." : refused.why}</InlineMarkdown>
+            </p>
+          </Callout>
+        </div>
+      )}
 
       {fromJira && jiraApp?.run_note && (
         <p className="mt-2 text-sm text-fg-muted" data-testid="run-jira-app-note">
@@ -1460,6 +1633,7 @@ function RunDetailInner() {
         plan={planFieldsOf(run).plan_where}
         models={planFieldsOf(run).models}
         own={localRun?.viewer_is_assignee ? machineInText(localRun) : undefined}
+        told={localDetail?.state === "planning_here" ? (writesPlan(localDetail) ? "where" : "all") : undefined}
         past={!["running", "pending", "queued"].includes(run.status) || (!!run.current_pass && !/^(?:triage|plan)/.test(run.current_pass))}
         canMove={canAct && !!localMe?.machines.length && (localDetail ? localDetail.viewer_is_assignee : true)}
         onChanged={() => { void fetchRun(); void reloadLocal(); }}
@@ -1470,12 +1644,22 @@ function RunDetailInner() {
           <LocalOutcome
             detail={localDetail}
             me={localMe}
-            onChanged={() => void reloadLocal()}
+            onChanged={() => {
+              // What was refused before may be over: given back, for one.
+              setRefused(null);
+              void fetchRun();
+              void reloadLocal();
+            }}
+            onAnswered={() => setFilesAnswered(localDetail.round ?? 0)}
+            onFailed={(e, title, about) => {
+              if (about === "files" && errorStatus(e) === 409) setFilesAnswered(localDetail.round ?? 0);
+              return failed(e, title, "Couldn't do that just now. Try again in a moment.", about);
+            }}
             onClose={() => setCloseOpen(true)}
-            question={run.status === "needs_input" && !!run.questions?.length ? <RunQuestions run={run} canAnswer={canAct} limitTitle={limitTitle} onAnswered={() => { void fetchRun(); void reloadLocal(); }} /> : undefined}
+            hasPr={runPrs.length > 0 || !!run.pr_number}
+            question={run.status === "needs_input" && !!run.questions?.length ? <RunQuestions told run={run} canAnswer={canAct} limitTitle={limitTitle} onAnswered={() => { void fetchRun(); void reloadLocal(); }} /> : undefined}
           />
         ) : outcome}
-        {localDetail && <RunTerminal detail={localDetail} canAct={canAct} />}
       </div>
 
       <Tabs
@@ -1485,7 +1669,7 @@ function RunDetailInner() {
         items={shownTabs.map((t) => ({ value: t, label: RUN_TAB_LABEL[t], href: tabHref(t) }))}
       />
 
-      <CloseRunDialog open={closeOpen} onOpenChange={setCloseOpen} count={1} prNumbers={openPrs} tickets={[{ source: run.ticket_source, id: run.ticket_id }]} busy={busy === "close"} onConfirm={closeRun} />
+      <CloseRunDialog open={closeOpen} onOpenChange={setCloseOpen} count={1} prNumbers={openPrs} tickets={[{ source: run.ticket_source, id: run.ticket_id }]} takenOver={localDetail?.state === "taken_over" ? (!localDetail.viewer_is_assignee ? "someone" : localDetail.claude_here?.no_copy ? "you_no_copy" : "you") : run.questions_closed ? "someone" : null} busy={busy === "close"} onConfirm={closeRun} />
 
       {tab === "overview" && localDetail && (
         <LocalOverview
@@ -1496,7 +1680,7 @@ function RunDetailInner() {
           bottom={
             <>
               <RunPreviewPanel preview={run.preview} />
-          <RunUiProofPanel proof={run.ui_proof} />
+              <RunUiProofPanel proof={run.ui_proof} runId={run.run_id} canAsk={canAskVideo} onAsked={() => void fetchRun()} />
               <RuleProposals runId={runId} title="Rules from the review of this run" />
               <RunOutputs runId={runId} status={run.status} focus={searchParams.get("output")} />
             </>
@@ -1504,6 +1688,7 @@ function RunDetailInner() {
           files={(filesModified.length > 0 || hasPr) ? <FilesChanged files={filesModified} live={live} hasPr={hasPr} prNumber={prNumber} diffUrl={prLinks.length === 1 && run.pr_url ? `${run.pr_url.replace(/\/$/, "")}/files` : undefined} /> : undefined}
         />
       )}
+      {tab === "overview" && localDetail && <RunTerminal detail={localDetail} canAct={canAct} />}
 
       {tab === "overview" && !localDetail && (
         <div className="mt-6 space-y-6" data-testid="run-tab-overview">
@@ -1593,7 +1778,7 @@ function RunDetailInner() {
             </div>
           </div>
           <RunPreviewPanel preview={run.preview} />
-          <RunUiProofPanel proof={run.ui_proof} />
+          <RunUiProofPanel proof={run.ui_proof} runId={run.run_id} canAsk={canAskVideo} onAsked={() => void fetchRun()} />
           <RuleProposals runId={runId} title="Rules from the review of this run" />
           <RunOutputs runId={runId} status={run.status} focus={searchParams.get("output")} />
         </div>
@@ -2164,8 +2349,13 @@ function changeList(names: string[]): string {
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? "";
 }
 
+/** Where nobody's word on a run's files counts any more. */
+const RUN_OVER = ["cancelled", "closed", "merged", "retried", "archived"];
+
 /** The run is over (or waits on something else) while its machine's last word still says it works. */
 function endedPastMachine(status: string, state: LocalRunState): boolean {
+  // Nobody's word on the files counts any more: the server refuses it.
+  if (state === "held_files" && RUN_OVER.includes(status)) return true;
   return ["failed", "cancelled", "no_change", "covered_by_pr", "awaiting_change", "needs_outside_change"].includes(status) && !MACHINE_SAYS_WHY.includes(state);
 }
 

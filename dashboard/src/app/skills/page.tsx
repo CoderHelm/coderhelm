@@ -1,6 +1,7 @@
 "use client";
 
 import { useCan } from "@/hooks/use-can";
+import { useKept } from "@/lib/kept";
 import { ANY_CHANGE } from "@/lib/capabilities";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -36,6 +37,8 @@ import { AlwaysApplyBadge } from "./always-apply";
 import { ReviewStepsBadge } from "./review-steps";
 import { NO_FILTERS, SkillActivity, type ActivityFilters } from "./skill-activity";
 import { RANGES, type Range } from "@/lib/activity";
+
+const NO_SKILLS: Skill[] = [];
 
 /** "stock-table-conventions" reads as "Stock table conventions". */
 function readableName(name: string): string {
@@ -186,8 +189,8 @@ function SkillsPage() {
     [router, pathname],
   );
   const setFilters = useCallback((f: ActivityFilters) => go("activity", f), [go]);
-  const [repos, setRepos] = useState<SkillRepo[] | null>(null);
-  const [items, setItems] = useState<Skill[]>([]);
+  const [repos, setRepos] = useKept<SkillRepo[] | null>("skills-repos", null);
+  const [items, setItems] = useKept<Skill[]>("skills", NO_SKILLS);
   // Skills are managed with data sources and team tools.
   const { can } = useCan();
   const canManage = can("data_sources");
@@ -332,8 +335,8 @@ function SkillsPage() {
         lead="Write down how your team works, in skills, agent briefs and commands kept in a repository, and CoderHelm follows them on every task."
         actions={
           <div className="flex flex-wrap gap-2">
-            <a href="/skills/schedules" className={secondaryButton}>
-              Scheduled runs
+            <a href="/automatic-tasks" className={secondaryButton}>
+              Automatic tasks
             </a>
             {canManage && (
               <button type="button" className={primaryButton} onClick={() => setConnectOpen(true)}>

@@ -220,6 +220,8 @@ export interface PersonSettings {
   projects?: Record<string, Record<string, import("./projects").RepoProject>>;
   /** "Keep this Mac awake while a run is going" (plugged in only); on unless turned off. */
   keep_awake?: boolean;
+  /** "Open a window on this Mac when I press the button" (Work on it in Claude Code); on unless turned off. */
+  open_window?: boolean;
   /** Claude runs at a lower CPU priority so the person's own work stays quick; on unless turned off. */
   low_priority?: boolean;
   /** "Plan on this Mac too": a run that comes to this person's machine is planned there as well; on unless turned off. */
@@ -547,6 +549,12 @@ export interface RunLocal {
   epoch: number;
   lease_until?: string;
   fallback_at?: string;
+  /** It waits to be started again, and its machine can't go on from the work it sent, which CoderHelm has. */
+  work_sent?: boolean;
+  /** Why it waits for its person instead of moving to the cloud. */
+  stays_because?: string;
+  /** When the cloud can take it again, where a token limit is why. */
+  stays_until?: string;
   resets_at?: string;
   /** How the last round ended on the machine: the runner's code (`R-CLAUDE-SIGNED-OUT`...). */
   end_code?: string;
@@ -569,6 +577,39 @@ export interface RunLocal {
   team?: import("./team-work").TeamRun | null;
   /** The run's tokens where they were used; an older server leaves it out. */
   usage?: RunUsage | null;
+  /** "Work on it in Claude Code", for the run's own person; an older server leaves it out. */
+  claude?: ClaudeHere | null;
+}
+
+/** How the copy the person has is doing on their machine. */
+export type CopyStep = "stopping" | "kept" | "opening" | "open" | "asking" | "sending" | "not_opened" | "back_pressed" | "no_answer";
+
+/** The run page's "in Claude Code" part (`runner_api::open_here::ClaudeHere`). */
+export interface ClaudeHere {
+  machine?: string;
+  can_open: boolean;
+  cant_open?: "offline" | "old_runner" | "no_copy";
+  /** Only once the run is with the person. */
+  step?: CopyStep;
+  /** With `not_opened`. */
+  why?: "locked" | "turned_off" | "no_windows" | "late" | "failed";
+  /** With `not_opened`: the machine has no copy, and why it couldn't get one. */
+  failed?: string;
+  /** The machine has nothing of the run: it goes back right away, from its branch as it is. */
+  no_copy?: boolean;
+  /** "Give it back" was pressed while Claude was open: its window asks. */
+  back_asked?: boolean;
+  /** Why the last "Give it back" didn't go through; the run is still theirs. */
+  back_failed?: string;
+  /** Trying that again can help. */
+  back_again?: boolean;
+  give_back: "branch" | "older" | "not";
+  /** The plan isn't finished: the page asks before the run is taken over. */
+  planning?: boolean;
+  /** Why it can't go back, in the server's words; a code this page doesn't know has words too. */
+  no_push?: { code: string; message: string } | null;
+  /** Somebody wrote to the run since; it takes that up once it goes on. */
+  waiting?: boolean;
 }
 
 /** Tokens by what they were. */
@@ -731,6 +772,8 @@ export interface LocalForYouRun {
   fallback_at?: string;
   /** "Ask before each start" is on and this run waits for the person's yes. */
   awaiting_start?: boolean;
+  /** CoderHelm has the work its machine sent before: only the cloud goes on from it, and a start there begins again. */
+  work_sent?: boolean;
 }
 
 export interface LocalForYou {
@@ -937,11 +980,14 @@ export const localApi = {
   followUp: (runId: string, action: FollowAction) =>
     request<RunLocal>(`/api/runs/${enc(runId)}/local/follow-up`, { method: "POST", body: JSON.stringify({ action }) }),
   /** "Ask before each start": the assignee's yes (409 unless the run waits for it). */
-  start: (runId: string) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start`, { method: "POST", body: "{}" }),
+  /** `beginAgain`: without the work it sent before, which CoderHelm keeps. */
+  start: (runId: string, beginAgain = false) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start${beginAgain ? "?begin_again=true" : ""}`, { method: "POST", body: "{}" }),
   /** Where this run's plan is written, before it starts or while it waits for the Mac. 409 says why not (and `offer`). */
   planOn: (runId: string, on: "mac" | "cloud") =>
     request<{ on: "mac" | "cloud"; state: string }>(`/api/runs/${enc(runId)}/local/plan-on`, { method: "POST", body: JSON.stringify({ on }) }),
   /** "Continue in Claude yourself": the run is the assignee's; the round on their machine stops and keeps its copy for them. */
+  /** Takes the run over if it isn't yet, and opens Claude on the person's machine. */
+  openClaude: (runId: string) => request<{ run_id: string; machine: string }>(`/api/runs/${enc(runId)}/local/open`, { method: "POST", body: "{}" }),
   takeover: (runId: string) =>
     request<{ message: string; copy_on: string; branch: string; was_writing: boolean }>(`/api/runs/${enc(runId)}/local/takeover`, { method: "POST", body: "{}" }),
   /** "Give it back": the machine keeping the copy sends the changes, or the run goes on from its branch. */
@@ -988,7 +1034,7 @@ export function readinessLine(code: Readiness | undefined, repo?: string, tool?:
     case "claude_missing": return "Claude Code isn't installed.";
     case "claude_signed_out": return "Claude is signed out for CoderHelm runs.";
     case "claude_plan_not_allowed": return "Your team doesn't allow CoderHelm runs on this kind of Claude account.";
-    case "claude_too_old": return "Claude Code is older than your team needs.";
+    case "claude_too_old": return "Claude Code is too old for runs on this machine.";
     case "claude_too_new": return "This Claude Code version has a known issue with CoderHelm runs.";
     case "sandbox_unavailable": return "The Claude sandbox can't start on this machine.";
     case "no_github_link": return "Link your GitHub account first.";

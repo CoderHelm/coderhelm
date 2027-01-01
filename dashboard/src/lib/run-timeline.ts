@@ -42,6 +42,8 @@ export interface TimelineInput {
   hold?: string | null;
   questions?: number;
   waitingOn?: string | null;
+  /** A person took it over and nobody is asked for anything (`questions_closed`). */
+  takenOver?: boolean;
   /** The token limit holds the run (`waiting_on.pause`): it starts again by itself, so nobody is asked to act. */
   paused?: boolean;
   closedBy?: string | null;
@@ -117,6 +119,7 @@ function endStep(i: TimelineInput): Omit<TimelineStep, "key" | "notes" | "detail
       return { pass: "end", title: i.hasPr ? `Waiting for the checks on ${pr}` : "Waiting for the checks", state: "waiting", started_at: at };
     case "needs_input":
       // The full pause sentence is in the outcome box above; the step says only what holds it.
+      if (i.takenOver) return { pass: "end", title: "Waiting until it's given back", state: "waiting", started_at: at };
       if (i.paused) return { pass: "end", title: "Paused by the token limit", state: "waiting", started_at: at };
       return {
         pass: "end",

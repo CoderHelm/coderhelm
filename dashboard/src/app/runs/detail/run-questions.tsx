@@ -59,11 +59,18 @@ function sendError(e: unknown): string {
   return "Your answer wasn't sent. Try again in a moment.";
 }
 
-export function RunQuestions({
+export function RunQuestions(props: React.ComponentProps<typeof OpenQuestions>) {
+  const closed = props.run.questions_closed;
+  if (closed) return <p className="text-sm text-fg-secondary [overflow-wrap:anywhere]" data-testid="questions-closed">{closed}</p>;
+  return <OpenQuestions {...props} />;
+}
+
+function OpenQuestions({
   run,
   canAnswer,
   limitTitle,
   retry,
+  told = false,
   onAnswered,
 }: {
   run: RunDetail;
@@ -71,6 +78,8 @@ export function RunQuestions({
   canAnswer: boolean;
   /** Why sending is off, when a monthly limit is reached. */
   limitTitle?: string;
+  /** What stands above already says that it stopped to ask. */
+  told?: boolean;
   /** The Retry button, for a ticket edited directly. */
   retry?: React.ReactNode;
   /** After sending, or when the run moved on: read the run again. */
@@ -107,8 +116,8 @@ export function RunQuestions({
       );
       toast(
         r.posted
-          ? `Sent. Your answer is on the ${where} and CoderHelm is continuing.`
-          : `CoderHelm is continuing with your answer. It couldn't post it on the ${where}.`,
+          ? `Sent. Your answer is on the ${where}, and a new run starts with it.`
+          : `A new run starts with your answer. CoderHelm couldn't post it on the ${where}.`,
       );
       onAnswered();
     } catch (err) {
@@ -126,8 +135,8 @@ export function RunQuestions({
   return (
     <form onSubmit={send} noValidate aria-label="CoderHelm's questions" className="space-y-3 pt-1" data-testid="run-questions">
       <p>
-        {many ? `It stopped to ask ${questions.length} questions.` : "It stopped to ask one question."}{" "}
-        {canAnswer ? "Answer here and it carries on." : `Ask someone with member access to answer here, or reply on the ${where}.`}
+        {!told && (many ? `It stopped to ask ${questions.length} questions. ` : "It stopped to ask one question. ")}
+        {canAnswer ? `Answer here and a new run starts with your ${many ? "answers" : "answer"}.` : `Ask someone with member access to answer here, or reply on the ${where}.`}
       </p>
       <ol className="space-y-3">
         {questions.map((q, i) => {
@@ -208,7 +217,7 @@ export function RunQuestions({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {canAnswer && (
           <button type="submit" disabled={busy || !!limitTitle} title={limitTitle} className={`${primaryButton} ${fullWidthOnPhone}`}>
-            {busy ? "Sending…" : many ? "Send answers and continue" : "Send answer and continue"}
+            {busy ? "Sending…" : many ? "Send answers" : "Send answer"}
           </button>
         )}
         {retry}

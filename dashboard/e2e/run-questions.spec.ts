@@ -172,7 +172,7 @@ test.describe("a run waiting on an answer", () => {
     const db = await mockApi(page);
     await page.goto("/runs/detail?id=01RUNQ");
     const card = page.getByTestId("run-outcome");
-    const send = card.getByRole("button", { name: "Send answers and continue" });
+    const send = card.getByRole("button", { name: "Send answers" });
 
     await send.click();
     await expect(card.getByRole("alert")).toHaveText("Write an answer to at least one question.");
@@ -193,7 +193,7 @@ test.describe("a run waiting on an answer", () => {
         { question_id: "q2", answer: "120 per minute" },
       ],
     });
-    await expect(page.getByText("Sent. Your answer is on the Jira ticket and CoderHelm is continuing.")).toBeVisible();
+    await expect(page.getByText("Sent. Your answer is on the Jira ticket, and a new run starts with it.")).toBeVisible();
 
     // The page reads the run again: answered, with where the work went on.
     await expect(card).toContainText("Answered. CoderHelm is continuing in a new run.");
@@ -215,7 +215,7 @@ test.describe("a run waiting on an answer", () => {
     await page.goto("/runs/detail?id=01RUNQ");
     const card = page.getByTestId("run-outcome");
     await expect(card).toContainText("It stopped to ask one question.");
-    await card.getByRole("button", { name: "Send answer and continue" }).click();
+    await card.getByRole("button", { name: "Send answer" }).click();
     await expect(card.getByRole("alert")).toHaveText("Write your answer first.");
     await card.getByRole("textbox", { name: "Your answer" }).fill("90");
     await card.getByRole("textbox", { name: "Your answer" }).press("ControlOrMeta+Enter");
@@ -228,7 +228,7 @@ test.describe("a run waiting on an answer", () => {
     await page.goto("/runs/detail?id=01RUNQ");
     const card = page.getByTestId("run-outcome");
     await card.getByRole("textbox", { name: "Your answer to question 2" }).fill("120");
-    await card.getByRole("button", { name: "Send answers and continue" }).click();
+    await card.getByRole("button", { name: "Send answers" }).click();
     await expect(page.getByText(/This run moved on while you were writing/)).toBeVisible();
     // Read again: it is no longer waiting, so the form is gone.
     await expect(card.getByTestId("run-questions")).toHaveCount(0);
@@ -258,10 +258,41 @@ test.describe("a run waiting on an answer", () => {
       await page.evaluate(() => window.scrollTo(0, 0));
       await shot(page, `run-open-pr-choice-${name}`);
     }
-    await card.getByRole("button", { name: "Send answer and continue" }).click();
+    await card.getByRole("button", { name: "Send answer" }).click();
     await expect.poll(() => db.answerBodies.length).toBe(1);
     expect(db.answerBodies[0]).toEqual({ answers: [{ question_id: "q1", answer: "Open my own" }] });
   });
+
+  for (const [size, width, height] of [["d1440", 1440, 1000], ["phone", 390, 844]] as const) {
+    test(`a run somebody took over says who has it, with no answer box and no Retry (${size})`, async ({ page }) => {
+      const has = "Priya took this run over and works on it now. It goes on when they give it back.";
+      await page.setViewportSize({ width, height });
+      await mockApi(page, { runs: { "01RUNQ": asking({ questions_closed: has }) } });
+      await page.goto("/runs/detail?id=01RUNQ");
+      await expect(page.getByTestId("questions-closed")).toHaveText(has);
+      await expect(page.getByRole("textbox")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+      // Nothing on the page asks for an answer nobody can give.
+      await expect(page.getByText("Taken over")).toBeVisible();
+      await expect(page.getByTestId("run-timeline")).toContainText("Waiting until it's given back");
+      await expect(page.getByText(/Needs you|Waiting for your answer/)).toHaveCount(0);
+      await noSideScroll(page);
+      await page.screenshot({ path: path.join(SHOTS_DIR, `questions-closed-${size}.png`) });
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(SHOTS_DIR, `questions-closed-${size}-dark.png`) });
+      // Closing it says what happens to that person's work.
+      await page.getByRole("button", { name: "Close run" }).click();
+      const dialog = page.getByTestId("close-run-dialog");
+      await expect(dialog).toContainText("Their work stays on their machine, but they can't give it back while the run is closed.");
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(SHOTS_DIR, `questions-closed-close-${size}.png`) });
+      await dialog.getByRole("button", { name: "Keep it open" }).click();
+      // The answer page a notification opens says the same.
+      await page.goto("/foryou/answer?run=01RUNQ");
+      await expect(page.getByTestId("questions-closed")).toHaveText(has);
+    });
+  }
 
   test("a viewer sees the questions but no answer boxes", async ({ page }) => {
     await mockApi(page, { role: "viewer" });
@@ -302,7 +333,7 @@ for (const [name, width, height] of [
     await shot(page, `run-questions-${name}`);
 
     await card.getByRole("textbox", { name: "Your answer to question 2" }).fill("120 per minute");
-    await card.getByRole("button", { name: "Send answers and continue" }).click();
+    await card.getByRole("button", { name: "Send answers" }).click();
     await expect(card.getByTestId("run-answered")).toBeVisible();
     await noSideScroll(page);
     // The page as it settles: from the top, after the toast has gone.

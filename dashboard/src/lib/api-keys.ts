@@ -13,6 +13,8 @@ export interface ApiKey {
   /** The start and end of the key, to tell keys apart. */
   hint: string;
   scopes: string[];
+  /** The repositories it may start runs in; none is all its maker can read on GitHub. */
+  repos?: string[];
   rate_limit_per_minute: number;
   created_at: string;
   created_by: string;
@@ -50,6 +52,8 @@ export interface ApiKeyScope {
   always: boolean;
   /** Whether the signed-in person may give it (their own role holds it). */
   allowed: boolean;
+  /** It lets a key start or change work, so its repositories matter. */
+  works?: boolean;
 }
 
 export interface ApiKeyLimits {
@@ -64,6 +68,11 @@ export interface ApiKeyList {
   keys: ApiKey[];
   scopes: ApiKeyScope[];
   limits: ApiKeyLimits;
+  /**
+   * False when the person has no GitHub account linked: a key of theirs that
+   * starts runs needs its repositories chosen.
+   */
+  github_linked?: boolean;
 }
 
 export interface NewApiKey {
@@ -71,6 +80,8 @@ export interface NewApiKey {
   scopes: string[];
   expires_in_days: number | null;
   rate_limit_per_minute: number;
+  /** Only with `start_runs`; empty is every repository the person can read on GitHub. */
+  repos?: string[];
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {

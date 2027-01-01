@@ -1,3 +1,4 @@
+import { sayTeamChanged } from "./team-changed";
 import type { RunPlace, RunningNow } from "./run-place";
 import { apiBase } from "@/lib/runtime-config";
 import type {
@@ -579,11 +580,14 @@ export const api = {
   // Account
   resetAccount: () => request<void>("/api/account/reset", { method: "POST" }),
   listTeams: () => request<{ teams: TeamInfo[] }>("/api/teams"),
-  switchTeam: (teamId: string) =>
-    request<{ team_id: string }>("/api/teams/switch", {
+  switchTeam: async (teamId: string) => {
+    const team = await request<{ team_id: string }>("/api/teams/switch", {
       method: "POST",
       body: JSON.stringify({ team_id: teamId }),
-    }),
+    });
+    sayTeamChanged(team.team_id);
+    return team;
+  },
   renameTeam: (name: string) =>
     request<{ status: string; name: string }>("/api/teams/rename", {
       method: "PUT",
@@ -635,6 +639,10 @@ export const api = {
   /** `watching`: the run's page is in front of the person, so CoderHelm sends them no notification about it. */
   getRun: (id: string, watching = false) => request<RunDetail>(`/api/runs/${id}${watching ? "?watching=true" : ""}`),
   getRunOpenspec: (id: string) => request<Openspec>(`/api/runs/${id}/openspec`),
+  /** An address for each of a run's UI proof pictures, videos and traces, good for an hour. */
+  getUiProofMedia: (id: string) => request<{ head: string; urls: Record<string, string> }>(`/api/runs/${encodeURIComponent(id)}/ui-proof/media`),
+  /** Ask for a video of this pull request alone. */
+  askUiProofVideo: (id: string) => request<{ asked: boolean }>(`/api/runs/${encodeURIComponent(id)}/ui-proof/video`, { method: "POST" }),
   /** Files the run kept as its outputs (a skill's reports and tables). */
   getRunOutputs: (id: string) => request<{ outputs: RunOutput[] }>(`/api/runs/${id}/outputs`),
   getAgentLog: (id: string) => request<AgentLog>(`/api/runs/${id}/agent-log`),
@@ -755,8 +763,17 @@ export const api = {
   /** The analytics page: one period (7, 30 or 90 days, or this month so far) and the one before it. */
   getAnalytics: (period: AnalyticsPeriod, repo?: string) =>
     request<Analytics>(
-      `/api/analytics?${period === "mtd" ? "period=mtd" : `days=${period}`}${repo ? `&repo=${encodeURIComponent(repo)}` : ""}`,
+      `/api/analytics?${analyticsQuery(period, repo)}`,
     ),
+
+  /** What a merged pull request took, with failed and closed attempts counted in. */
+  getMergedPrCost: (period: AnalyticsPeriod, repo?: string) => request<MergedPrCost>(`/api/analytics/merged-prs?${analyticsQuery(period, repo)}`),
+  /** The same as a CSV file, one row for each pull request and each run that opened none. */
+  downloadMergedPrCost: async (period: AnalyticsPeriod, repo?: string) => {
+    const res = await fetch(`${apiBase()}/api/analytics/merged-prs.csv?${analyticsQuery(period, repo)}`, { credentials: "include", cache: "no-store" });
+    if (!res.ok) throw new ApiError(httpErrorMessage(res.status), res.status);
+    return res.text();
+  },
 
   // Learning: what CoderHelm learned from outcomes and what it changed because of them.
   /** The Learning page: rewards, finding categories, behavior changes, exemplars and variants. */
@@ -820,6 +837,10 @@ export const api = {
     request<{ status: string; github_org?: string; installation_id?: number }>(
       "/api/github/installation-status",
     ),
+  /** What GitHub just sent back for an account this team doesn't use. */
+  githubTeamChoice: () => request<GithubTeamChoice>("/api/github/team-choice"),
+  /** Makes the team the choice is for, with this person alone in it, and connects its account. Once. */
+  createGithubTeam: () => request<{ team_id: string; org: string }>("/api/github/team-choice", { method: "POST" }),
   linkGithubInstallation: (installation_id: number) =>
     request<{
       status?: string;
@@ -1562,7 +1583,8 @@ export const api = {
   updateAppMapSettings: (body: { quiet_minutes: number; every_hours: number }) => request<AppMapSettings>(`/api/app-map/settings`, { method: "PUT", body: JSON.stringify(body) }),
   getReviewerConfig: (repo: string) =>
     request<ReviewerConfig>(`/api/reviewer/config/${repo}`),
-  updateReviewerConfig: (repo: string, config: ReviewerConfig & ChannelsInput) =>
+  /** `confirm_merge_without_approval`: the extra yes auto-merge without a person's approval needs. */
+  updateReviewerConfig: (repo: string, config: ReviewerConfig & ChannelsInput & { confirm_merge_without_approval?: true }) =>
     request<void>(`/api/reviewer/config/${repo}`, {
       method: "PUT",
       body: JSON.stringify(config),
@@ -3605,13 +3627,15 @@ export interface RunPreview {
 export interface RunUiProofAssertion {
   /** What a person sees, as the scenario says it. */
   says: string;
-  /** True passed, false failed, null not run. */
+  /** What is done right before it, in words. */
+  does?: string[];
+  /** True passed, false failed, null couldn't check. */
   passed: boolean | null;
   /** Why it failed or wasn't run. */
   error: string;
-  /** The frame at 1280 wide, cut to what the assertion is about (an https address); empty when none was kept. */
+  /** The frame at 1280 wide, cut to what the assertion is about, by name (`getUiProofMedia` gives its address), or a simulator's by its address on GitHub; empty when none was kept. */
   desktop: string;
-  /** The frame at 390 wide; empty when none was kept. */
+  /** The frame at 390 wide (never a simulator's); empty when none was kept. */
   phone: string;
   /** The whole viewport at 1280 wide, the frame's context. */
   desktop_full: string;
@@ -3619,16 +3643,23 @@ export interface RunUiProofAssertion {
   phone_full: string;
   /** Why a frame of it was hidden by the redaction ("an email address still showed after masking"); empty when none was. */
   dropped: string;
+  /** Where its chapter starts and where its result shows in the video, in seconds. */
+  film_from?: number;
+  film_at?: number;
 }
 
 /** One UI proof scenario on one side (head or base). */
 export interface RunUiProofLeg {
   ran: boolean;
+  /** Left out on purpose: only the pull request is proved, and nothing is missing. */
+  skipped?: boolean;
   why: string;
   assertions: RunUiProofAssertion[];
   /** The video (MP4); empty when none was kept. */
   video: string;
-  /** The decisive moment as a GIF (head only). */
+  /** The video's length in seconds. */
+  film_secs?: number;
+  /** The GIF of a simulator's deciding moment; empty when there is none. */
   gif: string;
   /** The Playwright trace (zip). */
   trace: string;
@@ -3650,7 +3681,7 @@ export interface RunUiProofCriterion {
 
 /** Where one side of the UI proof ran. */
 export interface RunUiProofSide {
-  how: "preview" | "staging" | "base_preview" | "local_app" | "ci" | "none" | (string & {});
+  how: "preview" | "staging" | "base_preview" | "local_app" | "ci" | "simulator" | "none" | (string & {});
   label: string;
   why: string;
 }
@@ -3661,7 +3692,7 @@ export interface RunUiProofGap {
   why: string;
 }
 
-/** The UI proof of the pull request's head: each criterion clicked through in a browser on the head and the base. */
+/** The UI proof of the pull request's head: each criterion clicked through in a browser on the head and the base, or an Expo app's on a simulator. */
 export interface RunUiProof {
   head: string;
   base_ref: string;
@@ -3677,6 +3708,29 @@ export interface RunUiProof {
   conclusion: "neutral" | "success" | "failure" | (string & {});
   /** The repository requires the proof ("UI proof required"). */
   required: boolean;
+  // From here on, a server on an earlier release answers without them.
+  /** It is being recorded now. */
+  recording?: boolean;
+  /** A video was made (or is being made); false: pictures only. */
+  video?: boolean;
+  /** Who asked for it on this pull request alone; empty when the repository's setting did. */
+  asked_by?: string;
+  /** A person asked for a video that isn't made yet. */
+  video_asked?: boolean;
+  /** What the pull request's other checks still lack before it is made: "test to pass and deploy to finish". */
+  waits_for?: string;
+  /** Why nothing was made yet: a limit was reached. */
+  limit?: string;
+  /** Why the last ask for a video made none; the proof here stands. */
+  not_made?: string;
+  /** The commit it was made on. */
+  made_on?: string;
+  build_secs?: number;
+  tokens?: number;
+  bytes?: number;
+  /** The day the videos and pictures are deleted (`2027-01-21`). */
+  kept_until?: string;
+  media_gone?: boolean;
 }
 
 /** One reason a pull request stays a draft. */
@@ -3723,6 +3777,8 @@ export interface RunPr {
 }
 
 export interface RunDetail extends Run {
+  /** Why the run takes no answer and no Retry now, in the server's words: a person has it. Missing on an older server. */
+  questions_closed?: string | null;
   /** Why an agent loop stopped (agents paused, an approval nobody answered). */
   policy_note?: string | null;
   policy_approval?: string | null;
@@ -4227,6 +4283,24 @@ export interface PreviewAccess {
   secret_set?: boolean;
   /** "UI proof required": the CoderHelm UI proof check turns red when a criterion isn't shown passing on the head. */
   ui_proof_required?: boolean;
+  /** The repository's proofs run on a simulator, set up on its own; "required" holds for them too. */
+  simulator?: boolean;
+  /** What UI proof makes for a pull request that changes what people see. */
+  ui_proof?: UiProofLevel;
+  sign_in?: PreviewSignIn | null;
+  /** Whether a test account is saved for the sign-in; it is never returned. */
+  account_set?: boolean;
+}
+
+export type UiProofLevel = "off" | "screenshots" | "video";
+
+/** How UI proof signs in to the app: the same steps every time. */
+export interface PreviewSignIn {
+  page: string;
+  user_field: string;
+  password_field: string;
+  button: string;
+  signed_in: string;
 }
 
 export interface PreviewAccessInput {
@@ -4235,6 +4309,10 @@ export interface PreviewAccessInput {
   /** Left out to keep the saved secret (same kind only). */
   secret?: string;
   ui_proof_required?: boolean;
+  ui_proof?: UiProofLevel;
+  sign_in?: PreviewSignIn | null;
+  /** Left out to keep the saved test account. */
+  account?: { user: string; password: string };
 }
 
 export interface StagingCmsInput {
@@ -4603,6 +4681,11 @@ export interface MoveRequest {
   window?: string;
   notes?: string;
 }
+
+/** Where a GitHub account goes that this team doesn't use: a new team, or one the person is in. */
+export type GithubTeamChoice =
+  | { kind: "new_team"; account: string; account_type: "User" | "Organization"; repositories: number | null; current_team: string }
+  | { kind: "yours"; account: string; team: { team_id: string; org: string } };
 
 export interface TeamInfo {
   team_id: string;
@@ -5818,6 +5901,67 @@ export interface DataSourceActivityFilter {
 export type AnalyticsDays = 7 | 30 | 90;
 /** A number of days, or "mtd": this month so far against the same time elapsed last month. */
 export type AnalyticsPeriod = AnalyticsDays | "mtd";
+const analyticsQuery = (period: AnalyticsPeriod, repo?: string) => `${period === "mtd" ? "period=mtd" : `days=${period}`}${repo ? `&repo=${encodeURIComponent(repo)}` : ""}`;
+
+/** Times a person had to step in. */
+export interface PersonTouches {
+  total: number;
+  commits: number;
+  change_requests: number;
+  answers: number;
+  messages: number;
+  retries: number;
+  /** Pull requests whose commits and reviews aren't on record: above 0, `total` is the least it can be. */
+  prs_not_recorded: number;
+}
+
+/** Finished work and what it took. */
+export interface WorkCost {
+  merged_prs: number;
+  runs: number;
+  /** Runs that failed or whose pull request was closed. */
+  unmerged_runs: number;
+  tokens: number;
+  cache_read_tokens: number;
+  /** The part of `tokens` those used. */
+  unmerged_tokens: number;
+  tokens_per_pr: number | null;
+  /** On people's own Claude plans; never part of `tokens`. */
+  claude_plan_tokens: number;
+  claude_plan_tokens_per_pr: number | null;
+  touches: PersonTouches;
+  touches_per_pr: number | null;
+  /** At least 5 merged pull requests: the averages mean something. */
+  enough: boolean;
+}
+
+/** `GET /api/analytics/merged-prs`. */
+export interface MergedPrCost {
+  start: string;
+  end: string;
+  total: WorkCost;
+  previous: WorkCost | null;
+  not_compared: "too_few_merged" | "run_records_were_partial" | null;
+  not_counted: { open_prs: number; open_runs: number; open_tokens: number; no_change_runs: number; no_change_tokens: number; claude_plan_tokens: number };
+  by_repo: { name: string; cost: WorkCost }[];
+  by_kind: { name: string; cost: WorkCost }[];
+  /** Empty for a period under two weeks. */
+  weeks: { start: string; end: string; cost: WorkCost }[];
+  heaviest: {
+    repo: string;
+    pr_number: number;
+    pr_url: string;
+    title: string;
+    run_id: string;
+    kind: string;
+    runs: number;
+    attempts_before: number;
+    tokens: number;
+    claude_plan_tokens: number;
+    touches: PersonTouches;
+    why: string[];
+  }[];
+}
 
 /** How much work there was in one period, each thing counted once. */
 export interface AnalyticsCounts {

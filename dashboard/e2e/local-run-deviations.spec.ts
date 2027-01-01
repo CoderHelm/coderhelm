@@ -28,8 +28,8 @@ test("the run page lists where the run left the plan", async ({ page }) => {
   await expect(card).toBeVisible();
   await expect(card).toContainText("Where it left the plan");
   await expect(card).toContainText("Rounded in the cart reducer");
-  await expect(card).toContainText("Task t2, round 1: The rounding helper is shared with invoices.");
-  await expect(card).toContainText("New work, round 2:");
+  await expect(card).toContainText("Task 2: The rounding helper is shared with invoices.");
+  await expect(card).toContainText("New work: The plan had none");
 });
 
 test("a run that kept to its plan shows no card", async ({ page }) => {

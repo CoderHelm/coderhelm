@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { useCallback, useEffect, useState } from "react";
 import {
   pluginHref,
@@ -22,9 +23,8 @@ import { Segmented } from "@/components/segmented";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useToast } from "@/components/toast";
 import { inputClass, linkButton, monoInputClass, primaryButton, secondaryButton } from "@/components/ui";
-import { SecretInput } from "@/components/field";
-import { Code } from "@/components/settings/code";
-import { apiOrigin } from "@/lib/runtime-config";
+
+const NO_PLUGINS: CatalogPlugin[] = [];
 
 // Plugins: what the team installed, what its sources offer, and where the
 // plugins come from. A plugin is text plus approved tools: nothing a plugin
@@ -55,10 +55,10 @@ function PluginsPage() {
   const isAdmin = can("plugins.install");
   const { toast } = useToast();
   const { confirm } = useConfirm();
-  const [installed, setInstalled] = useState<InstalledPlugin[] | null>(null);
-  const [catalog, setCatalog] = useState<CatalogPlugin[]>([]);
+  const [installed, setInstalled] = useKept<InstalledPlugin[] | null>("plugins", null);
+  const [catalog, setCatalog] = useKept<CatalogPlugin[]>("plugins-catalog", NO_PLUGINS);
   const [sources, setSources] = useState<PluginSource[]>([]);
-  const [settings, setSettings] = useState<TeamPluginSettings | null>(null);
+  const [settings, setSettings] = useKept<TeamPluginSettings | null>("plugins-settings", null);
   const [error, setError] = useState("");
   const [refusal, setRefusal] = useState<{ code: string; message: string } | null>(null);
   const [busy, setBusy] = useState("");
@@ -287,7 +287,7 @@ function PluginsPage() {
 
       {isAdmin && settings && (
         <div className="mt-8">
-          <TeamSettings settings={settings} onSaved={load} />
+          <TeamSettings settings={settings} />
         </div>
       )}
     </Page>
@@ -368,19 +368,15 @@ function AddSource({ onAdded }: { onAdded: () => Promise<void> }) {
   );
 }
 
-/** What plugins may do without a person, and where briefs and approvals come in from Slack and Teams. */
-function TeamSettings({ settings, onSaved }: { settings: TeamPluginSettings; onSaved: () => Promise<void> }) {
+/** What plugins may do without a person. */
+function TeamSettings({ settings }: { settings: TeamPluginSettings }) {
   const { toast } = useToast();
   const [cap, setCap] = useState(settings.autonomy_cap);
-  const [slackTeam, setSlackTeam] = useState(settings.slack_team_id ?? "");
-  const [slackSecret, setSlackSecret] = useState("");
-  const [teamsSecret, setTeamsSecret] = useState("");
-  const [path, setPath] = useState(settings.teams_webhook_path ?? "");
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
 
   const saveCap = async (v: "read" | "write") => {
     setCap(v);
+    setError(null);
     try {
       await pluginsApi.saveSettings({ autonomy_cap: v });
       toast(v === "read" ? "Plugins only read without a person" : "Plugins may save drafts without a person");
@@ -388,93 +384,19 @@ function TeamSettings({ settings, onSaved }: { settings: TeamPluginSettings; onS
       setError(errorOf(e));
     }
   };
-  const chatDirty = slackTeam.trim() !== (settings.slack_team_id ?? "") || !!slackSecret.trim() || !!teamsSecret.trim();
-  const saveChat = async () => {
-    setSaving(true);
-    setError(null);
-    try {
-      const body: Record<string, string> = {};
-      if (slackTeam.trim() !== (settings.slack_team_id ?? "")) body.slack_team_id = slackTeam.trim();
-      if (slackSecret.trim()) body.slack_signing_secret = slackSecret.trim();
-      if (teamsSecret.trim()) body.teams_secret = teamsSecret.trim();
-      const r = await pluginsApi.saveSettings(body);
-      if (r.teams_webhook_path) setPath(r.teams_webhook_path);
-      setSlackSecret("");
-      setTeamsSecret("");
-      toast("Chat settings saved");
-      await onSaved();
-    } catch (e) {
-      setError(errorOf(e));
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
-    <>
-      <ListSection id="team-settings" title="What may happen without a person" description="The most a plugin may do on its own. Publishing, sending and posting always wait for an approval.">
-        <Segmented
-          label="What plugins may do without a person"
-          value={cap}
-          options={[
-            { value: "read", label: "Only read" },
-            { value: "write", label: "Read and save drafts" },
-          ]}
-          onChange={saveCap}
-        />
-      </ListSection>
-      <div className="mt-8">
-        <ListSection
-          id="chat"
-          title="Briefs and approvals from chat"
-          description="Cards for new drafts post to your team's Slack or Teams channel. To also take briefs from chat, let CoderHelm check that requests really come from your workspace."
-        >
-          <form
-            data-testid="chat-settings"
-            className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              saveChat();
-            }}
-          >
-            <Field id="slack-team" label="Slack workspace id" helper="Starts with T. Requests from any other workspace are refused.">
-              {(props) => <input {...props} className={monoInputClass} value={slackTeam} onChange={(e) => setSlackTeam(e.target.value)} placeholder="T0123ABCD" autoComplete="off" />}
-            </Field>
-            <Field
-              id="slack-secret"
-              label="Slack signing secret"
-              helper={settings.slack_signing_secret_set ? "Saved. Enter a new one to replace it." : "From your Slack app's Basic Information page."}
-            >
-              {(props) => (
-                <SecretInput {...props} className={inputClass} value={slackSecret} onChange={(e) => setSlackSecret(e.target.value)} placeholder={settings.slack_signing_secret_set ? "Saved" : ""} autoComplete="off" />
-              )}
-            </Field>
-            <Field
-              id="teams-secret"
-              label="Teams outgoing webhook secret"
-              helper={settings.teams_webhook_set ? "Saved. Enter a new one to replace it." : "Teams shows it once, when you create the outgoing webhook."}
-            >
-              {(props) => (
-                <SecretInput {...props} className={inputClass} value={teamsSecret} onChange={(e) => setTeamsSecret(e.target.value)} placeholder={settings.teams_webhook_set ? "Saved" : ""} autoComplete="off" />
-              )}
-            </Field>
-            <p className="text-sm text-fg-muted" data-testid="slack-command-url">
-              In your Slack app, set the slash command&apos;s Request URL to <Code>{`${apiOrigin()}/webhooks/slack/plugins`}</Code>
-            </p>
-            {path && (
-              <p className="text-sm text-fg-muted" data-testid="teams-webhook-path">
-                In Teams, paste this as the outgoing webhook&apos;s address: <Code>{path.startsWith("http") ? path : `${apiOrigin()}${path}`}</Code>
-              </p>
-            )}
-            {error && <Refusal code={error.code} message={error.message} title="Not saved" />}
-            <div>
-              <button type="submit" className={primaryButton} disabled={saving || !chatDirty}>
-                {saving ? "Saving…" : "Save chat settings"}
-              </button>
-            </div>
-          </form>
-        </ListSection>
-      </div>
-    </>
+    <ListSection id="team-settings" title="What may happen without a person" description="The most a plugin may do on its own. Publishing, sending and posting always wait for an approval.">
+      <Segmented
+        label="What plugins may do without a person"
+        value={cap}
+        options={[
+          { value: "read", label: "Only read" },
+          { value: "write", label: "Read and save drafts" },
+        ]}
+        onChange={saveCap}
+      />
+      {error && <Refusal code={error.code} message={error.message} title="Not saved" />}
+    </ListSection>
   );
 }

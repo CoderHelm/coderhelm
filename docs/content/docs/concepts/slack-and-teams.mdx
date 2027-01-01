@@ -16,7 +16,10 @@ It is off until an admin connects it. The alert channels you may already have un
 | `… plan first` | The run writes a plan and waits for your OK before it codes. |
 | A reply in the run's thread | It reaches the run as a [message](/concepts/steer-a-run/), or answers its question. No mention needed. |
 | **Approve plan**, **Send answers** or **Stop** | The button does it there. `stop` as a reply works too. |
+| `yes` while it waits for your OK on a plan | The plan is approved, as with the button. Any other reply is a change to the plan. |
 | **Change repository** | Only the person who asked can. The run starts again in the new repository, and the old one stops. |
+
+When someone [took the run over](/run-on-your-machine/#take-a-run-over-and-give-it-back) on their machine, the message says who has it. Nobody can stop it or move it from the channel then. A reply is kept until the work is given back.
 
 CoderHelm speaks only when it is mentioned or in a run's own thread. When something can't be done, only you see why.
 
@@ -27,6 +30,8 @@ CoderHelm speaks only when it is mentioned or in a run's own thread. When someth
 - **Guests and people from other companies can't use it.** That is checked with Slack or Microsoft every time.
 - **Shared channels start off.** A channel with people from another company is used only after an admin turns it on.
 - **Other people's words are background.** What others wrote in the thread helps CoderHelm understand the task. It never gives permission or changes a setting.
+
+An app your team made itself belongs to whoever holds its keys: they could send requests in the name of linked members. Give the keys only to people you trust with that.
 
 ## Connect Slack
 

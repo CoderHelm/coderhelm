@@ -37,6 +37,7 @@ const REPO_PLACEHOLDER = `Add this repository's conventions, for example:
 function InstructionsPage() {
   const { toast } = useToast();
   const text = useScopedText({
+    keep: "instructions",
     loadGlobal: () => api.getGlobalInstructions().then((d) => d.content),
     loadRepo: (repo) => api.getRepoInstructions(repo).then((d) => d.content),
   });
@@ -88,7 +89,7 @@ function InstructionsPage() {
     try {
       if (isRepo) await api.updateRepoInstructions(repo, content);
       else await api.updateGlobalInstructions(content);
-      form.reset({ content });
+      text.saved(content);
       toast("Instructions saved");
     } catch {
       setProblem("The instructions weren't saved. Check your connection and try again.");
@@ -146,16 +147,18 @@ function InstructionsPage() {
                 help="You can use headings and bullet lists."
               >
                 {(ids) => (
-                  <MarkdownEditor
-                    {...ids}
-                    variant="instructions"
-                    value={form.values.content}
-                    onChange={(v) => form.set("content", v)}
-                    minRows={isRepo ? 10 : 12}
-                    maxHeight="85vh"
-                    previewNote={PREVIEW_NOTE}
-                    placeholder={isRepo ? REPO_PLACEHOLDER : GLOBAL_PLACEHOLDER}
-                  />
+                  <div inert={text.checking} aria-busy={text.checking || undefined}>
+                    <MarkdownEditor
+                      {...ids}
+                      variant="instructions"
+                      value={form.values.content}
+                      onChange={(v) => form.set("content", v)}
+                      minRows={isRepo ? 10 : 12}
+                      maxHeight="85vh"
+                      previewNote={PREVIEW_NOTE}
+                      placeholder={isRepo ? REPO_PLACEHOLDER : GLOBAL_PLACEHOLDER}
+                    />
+                  </div>
                 )}
               </Field>
               {generated.content && (

@@ -16,6 +16,7 @@ import {
   SearchField,
   SortSelect,
   StatusToggles,
+  ListStale,
   usePagedList,
   useTeamRepos,
   type Tone,
@@ -117,7 +118,7 @@ export function GroupsList({
     },
     [status, tier, repo, q, sort],
   );
-  const { items: page, next, loading, loadingMore, error, moreFailed, loadMore, reload } = usePagedList<FindingGroup>(fetchPage, [status, tier, repo, q, sort]);
+  const { items: page, next, loading, loadingMore, error, stale, moreFailed, loadMore, reload, again } = usePagedList<FindingGroup>(fetchPage, [status, tier, repo, q, sort]);
   // By tier, the ones still being checked sort below the settled ones of the same tier.
   const items = sort === "tier" ? settledFirst(page) : page;
   const isOn = (g: FindingGroup) => !cannotFix(g) && (everything ? !unpicked[g.key] : !!picked[g.key]);
@@ -410,6 +411,7 @@ export function GroupsList({
         />
       )}
       <div className="mt-4">
+        <ListStale show={stale} onRetry={again} />
         {loading ? (
           <ListSkeleton label="Loading findings" />
         ) : error ? (

@@ -78,7 +78,18 @@ export const NAV_SECTIONS: NavSection[] = [
     pages: [{ href: "/voyages", label: "Voyages", need: "view" }],
     keywords: ["voyage", "project", "epic", "spec", "milestone"],
   },
-  { key: "runs", label: "Runs", icon: "runs", pages: [{ href: "/", label: "Runs" }, { href: "/runs/waits", label: "Open waits", need: "agent_settings" }], alsoUnder: ["/runs"] },
+  {
+    // Every run, and the work that starts them by itself.
+    key: "runs",
+    label: "Runs",
+    icon: "runs",
+    pages: [
+      { href: "/", label: "Runs" },
+      { href: "/automatic-tasks", label: "Automatic tasks", need: ANY_CHANGE },
+      { href: "/runs/waits", label: "Open waits", need: "agent_settings" },
+    ],
+    alsoUnder: ["/runs", "/skills/schedules"],
+  },
   // Every open pull request in the installed repos, people's and CoderHelm's,
   // grouped by whose turn it is. Reading it is everyone's ("view"). Its key is
   // the phone bar's "prs" place.

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useKept } from "@/lib/kept";
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, type Analytics, type DeliveryAnalytics, type Stats, type AnalyticsCiOutcomes, type AnalyticsComparison, type AnalyticsCounts, type AnalyticsPeriod } from "@/lib/api";
@@ -18,6 +19,7 @@ import { ChartCard, ChartTip, SERIES, Table, axis, delta, shortDay } from "@/com
 import { DecisionsSection } from "./decisions";
 import { SecuritySection } from "./security";
 import { InfraSecuritySection } from "./infra-security";
+import { MergedPrCostView } from "./merged-pr-cost";
 import { TokenTiles, TokenUseSection } from "./token-use";
 import { CHART } from "@/lib/tokens";
 import { runHref } from "@/lib/links";
@@ -137,6 +139,7 @@ const TABS = [
   { value: "overview", label: "Overview" },
   { value: "trends", label: "Compared" },
   { value: "tokens", label: "Token use" },
+  { value: "merged-prs", label: "Per merged PR" },
   { value: "reliability", label: "Reliability" },
   { value: "teams", label: "Teams and repos" },
   { value: "security", label: "Security" },
@@ -158,9 +161,9 @@ function AnalyticsPage() {
   const tab: Tab = (TABS.find((t) => t.value === asked)?.value ?? "overview") as Tab;
   const [period, setPeriod] = useState<AnalyticsPeriod>(30);
   const [repo, setRepo] = useState("");
-  const [data, setData] = useState<Analytics | null>(null);
+  const [data, setData] = useKept<Analytics | null>(`analytics:${period}:${repo}`, null, { carry: true });
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!data);
   const [repoNames, setRepoNames] = useState<string[]>([]);
   // This month's counters, only for the note on estimated and late calls; the page works without them.
   const [stats, setStats] = useState<Stats | null>(null);
@@ -213,7 +216,16 @@ function AnalyticsPage() {
         </>
       )}
 
-      {tab === "security" ? null : error ? (
+      {tab === "merged-prs" && (
+        <MergedPrCostView
+          period={period}
+          repo={repo}
+          span={period === "mtd" ? "this month so far" : `the last ${period} days`}
+          vs={period === "mtd" ? "vs the same days last month" : `vs previous ${period} days`}
+        />
+      )}
+
+      {tab === "security" || tab === "merged-prs" ? null : error ? (
         <div className="mt-6">
           <Problem title="Couldn't load analytics" onRetry={() => void load()} details={error}>
             Your data is not affected. Check your connection and try again.

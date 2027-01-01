@@ -43,6 +43,8 @@ async function mockApi(page: Page): Promise<Backend> {
     if (p === "/api/banners") return json(route, { banners: [] });
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "acme", status: "active", current: true }] });
     if (p === "/api/usage") return json(route, { month: "2026-11", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
+    if (p === "/api/auto-tasks") return json(route, { on: false, switched_by: "", can_switch: true, can_create: true, tasks: [] });
+    if (p === "/api/runs/start/options") return json(route, { repos: [], stopped: null });
     if (p === "/api/skill-runs/options")
       return json(route, {
         skills: [{ repo: "acme/skills", path: "skills/visit-count/SKILL.md", name: "visit-count", description: "Weekly page-visit count", enabled: true }],
@@ -88,7 +90,7 @@ async function mockApi(page: Page): Promise<Backend> {
 
 test("an admin picks a skill and a time, presses Run now and reads the run's report on its page", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/skills/schedules/");
+  await page.goto("/automatic-tasks/");
   await expect(page.getByRole("heading", { name: "Scheduled skill runs" })).toBeVisible();
   await expect(page.getByText("No schedules yet.")).toBeVisible();
 
@@ -147,7 +149,7 @@ test("an admin picks a skill and a time, presses Run now and reads the run's rep
   await expect(page.locator("iframe[data-testid=run-output-view]")).toHaveAttribute("sandbox", "");
 
   // The schedule's history links the run and its report.
-  await page.goto("/skills/schedules/");
+  await page.goto("/automatic-tasks/");
   await page.getByRole("button", { name: "Show runs" }).click();
   const runs = page.getByTestId("schedule-runs");
   await expect(runs).toContainText("Completed");
@@ -159,7 +161,7 @@ const SHOTS = process.env.SHOTS_DIR ?? "";
 
 test("the model budget per run is set in tokens, never dollars", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/skills/schedules/");
+  await page.goto("/automatic-tasks/");
   await page.getByRole("button", { name: "New schedule" }).click();
   const form = page.getByRole("form", { name: "Schedule" });
   await form.getByRole("combobox", { name: "Skill" }).click();

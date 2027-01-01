@@ -59,8 +59,8 @@ export function KindIcon({ kind }: { kind: string }) {
 /** The "Started by" filter's choices for a <Select>, each with its source's icon; "" is anyone. */
 export function startedByOptions(): SelectOption<RunTriggerKind | "">[] {
   return [
-    { value: "", label: "Started by anyone" },
-    ...STARTED_BY.map((o) => ({ value: o.value, label: `Started by ${o.label}`, icon: <KindIcon kind={o.value} /> })),
+    { value: "", label: "By anyone" },
+    ...STARTED_BY.map((o) => ({ value: o.value, label: `By ${o.label}`, icon: <KindIcon kind={o.value} /> })),
   ];
 }
 

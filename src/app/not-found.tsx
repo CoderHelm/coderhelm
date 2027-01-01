@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE } from "@/content/site";
+import { PRICING_LIVE } from "@/content/flags";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import { LostCrew } from "@/components/LostCrew";
@@ -13,7 +14,7 @@ import { MissedPath } from "@/components/MissedPath";
 // cookie card with every other page.
 export const metadata: Metadata = {
   title: "Page not found",
-  description: "There is no page at this address. Start from the home page, the docs or pricing.",
+  description: "There is no page at this address. Start from the home page or the docs.",
   // The layout lets search engines index every page; never this one.
   robots: { index: false, follow: true },
 };
@@ -26,7 +27,9 @@ const quiet = "inline-flex items-center text-[15px] font-medium text-text-primar
 const NEXT: { label: string; text: string; href: string }[] = [
   { label: "Home", text: "What CoderHelm does, from ticket to release.", href: "/" },
   { label: "Docs", text: "Setup, every feature and the API.", href: SITE.docsUrl },
-  { label: "Pricing", text: "What it costs, hosted or in your own AWS account.", href: "/pricing/" },
+  ...(PRICING_LIVE
+    ? [{ label: "Pricing", text: "What it costs, hosted or in your own AWS account.", href: "/pricing/" }]
+    : [{ label: "Large projects", text: "Bigger projects, planned and carried out in order.", href: "/voyages/" }]),
   { label: "Sign in", text: "Open your team's dashboard.", href: SITE.appUrl },
   { label: "Code review", text: "How CoderHelm reviews your team's pull requests.", href: "/reviewer/" },
   { label: "Security fixes", text: "Vulnerability alerts turned into fixes a person approves.", href: "/security-fixes/" },

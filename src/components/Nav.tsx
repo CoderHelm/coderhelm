@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { SITE, featureMenu, pageBySlug } from "@/content/site";
+import { SITE, featureMenu } from "@/content/site";
+import { PRICING_LIVE } from "@/content/flags";
 import { Logo } from "./Logo";
 import { MenuCloser } from "./MenuCloser";
 
@@ -10,18 +11,17 @@ import { MenuCloser } from "./MenuCloser";
 // selectable: quick repeated clicks on one count as a triple click, which
 // selects the whole <details> block, the open panel's links included.
 //
-// The desktop row: Product, Docs and Pricing on the left, Sign in and Get
-// started on the right, every item the same size with one gap. The changelog
+// The desktop row: Product and Docs on the left (and Pricing once paid plans
+// start), Sign in and Get started on the right, every item the same size with one gap. The changelog
 // is linked from the footer.
 const linkClass = "whitespace-nowrap text-sm text-text-secondary transition-colors hover:text-text-primary";
 
 export default function Nav() {
   const groups = featureMenu();
-  const pricing = pageBySlug("pricing")!;
   // The plain links after the Product menu, the same on every page and in the docs header.
   const links = [
     { label: "Docs", href: SITE.docsUrl },
-    { label: "Pricing", href: pricing.path },
+    ...(PRICING_LIVE ? [{ label: "Pricing", href: "/pricing/" }] : []),
   ];
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-surface/95">

@@ -92,6 +92,8 @@ const CANCELLING: RunLook = { label: "Cancelling", tone: "waiting", live: true, 
 const CI_FAILING: RunLook = { label: "CI failing", tone: "attention", group: "waiting" };
 /** Planned work is left on the run's pull request; its draft names each item with why it was deferred. */
 const STOPPED_UNFINISHED: RunLook = { label: "Finished, work deferred", tone: "attention", group: "waiting" };
+/** A person took it over (`questions_closed`): nobody is asked for anything. */
+const WITH_SOMEONE: RunLook = { label: "Taken over", tone: "neutral", group: "waiting" };
 /** Waiting on a person for something that isn't a question (`waiting_on`): reviewing the pull request, say. */
 const WAITING_ON_YOU: RunLook = { label: "Waiting on you", tone: "waiting", group: "waiting" };
 
@@ -140,6 +142,7 @@ export function RunStatusBadge({
   heldOn,
   pause,
   cancelState,
+  takenOver,
 }: {
   status: string | null | undefined;
   /** `cancel_state`: a cancel whose work is still stopping reads "Cancelling". */
@@ -153,8 +156,10 @@ export function RunStatusBadge({
   heldOn?: "ci_failing" | "unfinished" | null;
   /** `waiting_on.pause.kind`, when the token limit holds the run. */
   pause?: string | null;
+  /** A `needs_input` run that a person took over. */
+  takenOver?: boolean;
 }) {
-  const look = cancelState === "cancelling" ? CANCELLING : runPauseLook(status, pause) ?? (heldOn === "ci_failing"
+  const look = cancelState === "cancelling" ? CANCELLING : takenOver && status === "needs_input" ? WITH_SOMEONE : runPauseLook(status, pause) ?? (heldOn === "ci_failing"
     ? CI_FAILING
     : heldOn === "unfinished"
       ? STOPPED_UNFINISHED

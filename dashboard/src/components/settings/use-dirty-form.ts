@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * Asks before the tab closes or reloads while `when` is true. (Links inside
@@ -42,6 +42,8 @@ export interface DirtyForm<T> {
   update: (patch: Partial<T> | ((prev: T) => T)) => void;
   /** Loaded or saved from the server: both the edited and the saved values become `next`. */
   reset: (next: T) => void;
+  /** This was saved; what was typed since stays, as unsaved. */
+  markSaved: (next: T) => void;
   /** Throw the edits away. */
   discard: () => void;
   /** The fields that differ from what is saved. */
@@ -76,6 +78,14 @@ export function useDirtyForm<T extends object>(initial: T, options: DirtyFormOpt
     setValues(next);
     setSaved(next);
   }, []);
+  const last = useRef({ values, saved, same });
+  last.current = { values, saved, same };
+  const markSaved = useCallback((next: T) => {
+    const { values: v, saved: s, same: eq } = last.current;
+    // Nothing typed on top of what was read: what was saved is what shows.
+    if ((Object.keys({ ...s, ...v }) as (keyof T)[]).every((k) => eq(v[k], s[k], k))) setValues(next);
+    setSaved(next);
+  }, []);
   const discard = useCallback(() => setValues(saved), [saved]);
 
   const dirtyKeys = useMemo(() => {
@@ -92,5 +102,5 @@ export function useDirtyForm<T extends object>(initial: T, options: DirtyFormOpt
     [dirtyKeys],
   );
 
-  return { values, saved, set, update, reset, discard, dirtyKeys, isDirty, count: dirtyKeys.length, dirty };
+  return { values, saved, set, update, reset, markSaved, discard, dirtyKeys, isDirty, count: dirtyKeys.length, dirty };
 }

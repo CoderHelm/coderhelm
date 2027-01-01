@@ -219,18 +219,18 @@ test("Started by filters on the server and stays in the address", async ({ page 
   await expectSelectValue(filter, "");
   const options = await selectLabels(filter);
   expect(options).toEqual([
-    "Started by anyone",
-    "Started by Jira",
-    "Started by GitHub",
-    "Started by CoderHelm",
-    "Started by Alerts",
-    "Started by Plans",
-    "Started by Dashboard",
-    "Started by Chat",
+    "By anyone",
+    "By Jira",
+    "By GitHub",
+    "By CoderHelm",
+    "By Alerts",
+    "By Plans",
+    "By Dashboard",
+    "By Chat",
   ]);
 
   await pickOption(filter, "coderhelm");
-  await expect(filter).toHaveText("Started by CoderHelm");
+  await expect(filter).toHaveText("By CoderHelm");
   await expect(page).toHaveURL(/[?&]started_by=coderhelm/);
   await expect(page.getByTestId("run-row")).toHaveCount(2);
   expect(db.calls.some((c) => c.startsWith("GET /api/runs?") && c.includes("started_by=coderhelm"))).toBe(true);

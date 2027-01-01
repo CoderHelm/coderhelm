@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useKept } from "@/lib/kept";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   api,
@@ -390,9 +391,9 @@ function LearningView() {
   };
   const [repo, setRepo] = useState("");
   const [repoNames, setRepoNames] = useState<string[]>([]);
-  const [data, setData] = useState<Learning | null>(null);
+  const [data, setData] = useKept<Learning | null>(`learning:${days}:${repo}`, null, { carry: true });
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!data);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");

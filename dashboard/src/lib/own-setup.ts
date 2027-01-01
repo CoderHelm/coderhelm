@@ -87,9 +87,12 @@ export interface SetupOff {
   agent_ids?: string[];
 }
 
+/** An item runs use without being picked: the person's own and, on a machine that says so, their plugins'. */
+export const byItself = (inv: SetupInventory, id: string) => id.startsWith("user:") || (!!inv.plugins_by_default && id.startsWith("plugin:"));
+
 /** What runs of a repo with nothing saved use: the person's own skills, helper agents, CLAUDE.md and tool versions, but what is off everywhere. The runner works out the same (`SetupOff::pick`). */
 export function defaultPick(inv: SetupInventory, off: SetupOff): RepoSetup {
-  const own = (list: InvItem[], ids: string[] | undefined) => list.filter((i) => i.id.startsWith("user:") && !i.refused && !ids?.includes(i.id)).map((i) => i.id);
+  const own = (list: InvItem[], ids: string[] | undefined) => list.filter((i) => byItself(inv, i.id) && !i.refused && !ids?.includes(i.id)).map((i) => i.id);
   return {
     skills: off.skills ? [] : own(inv.skills, off.skill_ids),
     agents: off.agents ? [] : own(inv.agents, off.agent_ids),
@@ -135,6 +138,8 @@ export interface SetupInventory {
   mise?: boolean;
   /** This runner uses the person's own items on a repo with nothing saved; an older one uses only what is saved. */
   by_default?: boolean;
+  /** And those of the plugins the person turned on in Claude Code. */
+  plugins_by_default?: boolean;
 }
 
 export const SETUP_POLICY_DEFAULT: SetupPolicy = { on: true, kinds: ["skills", "agents", "mcp", "claude_md", "toolchains"], mcp_servers: [], private_hosts: [] };

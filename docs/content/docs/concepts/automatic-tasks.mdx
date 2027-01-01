@@ -1,0 +1,76 @@
+---
+title: Automatic tasks
+description: Have CoderHelm start a task by itself, on a schedule, when something happens on GitHub or in your alerts, or when your own system calls.
+---
+
+An automatic task is a job you write once and CoderHelm starts by itself. Open **Runs**, then **Automatic tasks**. Everyone on the team sees every task there, with what it started, next to the team's [scheduled skill runs](/concepts/skills/#scheduled-skill-runs).
+
+Automatic tasks are off for a team until an admin turns on **Let tasks start runs by themselves**.
+
+## Set one up
+
+Press **New task**, say what CoderHelm should do and in which repository, and choose what starts it:
+
+| Starts | What you set |
+| --- | --- |
+| On a schedule | Every day, every weekday, one day a week, or a cron line, in the time zone you pick. |
+| A GitHub issue gets a label | The label, and the repository if it isn't the task's own. |
+| A pull request is merged | Optionally a label the pull request must have. |
+| An alert fires | Optionally words its title must have. |
+| Your own system calls it | Nothing. You get an address and a signing secret when you save. |
+
+The run is asked to do what you wrote in the task, always. What started it (the issue, the pull request, the alert or the body of the call) goes along as background, marked as written by someone else. Words in it can't add to the task, give permission or change a setting.
+
+**Only someone who can write to the repository on GitHub sets off a task there.** Anyone can open an issue in a public repository, so what counts is who put the label on or merged the pull request, asked of GitHub at that moment. A label from anyone else, or from an app, starts nothing, and the history says so.
+
+A new task is saved turned off. Choose **Test** in its **...** menu to see every check a start makes, with nothing started. **Try it: write a plan only** starts one run that writes its plan and waits for you. Then turn its switch on.
+
+## Whose permissions it has
+
+A task runs as the person who made it, in the one repository it names, checked at each start. Only they can change it, turn it on or see its secret. An admin can turn off or delete anyone's task. If its owner leaves the team, their tasks turn off. If they can no longer write to the repository, nothing starts and the history says why.
+
+## Limits
+
+- Each task has a most runs a day, 3 unless you change it, up to 50.
+- Its runs count toward the team's [token limits](/concepts/token-limits/), and a used up limit stops a start.
+- It doesn't start again while its last run is still going.
+- After three failures in a row it turns itself off and tells its owner why.
+- A pull request made by an automatic task never starts another.
+
+**Show history** lists each time it was called: the run it started, or why it didn't start.
+
+## Call it from your own system
+
+Send a `POST` to the task's address, signed with its secret the way CoderHelm signs its own [webhooks](/api/webhooks/#verifying-signatures): an HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>`, keyed with the secret's bytes (the part after `whsec_`, base64-decoded), in base64.
+
+```bash
+BODY='{"release":"2030.3","notes":"New checkout page"}'
+ID="release-2030.3"
+TS=$(date +%s)
+KEY=$(printf '%s' "${CODERHELM_TASK_SECRET#whsec_}" | openssl base64 -d -A | xxd -p -c 256)
+SIG=$(printf '%s.%s.%s' "$ID" "$TS" "$BODY" \
+  | openssl dgst -sha256 -mac HMAC -macopt "hexkey:$KEY" -binary | openssl base64 -A)
+
+curl "$CODERHELM_TASK_URL" \
+  -H "Content-Type: application/json" \
+  -H "webhook-id: $ID" \
+  -H "webhook-timestamp: $TS" \
+  -H "webhook-signature: v1,$SIG" \
+  --data-binary "$BODY"
+```
+
+`202` means CoderHelm has the call. Give each call its own `webhook-id`, and use the same one when you retry: a call CoderHelm already has starts nothing more.
+
+The signature covers the id, the timestamp and the body, so none of them can be changed on the way, and a copied call is refused.
+
+| Status | Meaning |
+| --- | --- |
+| `202` | Taken. The task's history says what came of it. |
+| `401` | The address or signature is wrong, or the timestamp is more than five minutes off. |
+| `409` | This `webhook-id` was already received, or the task or the team's switch is off. |
+| `413` | The body is over 64 KB. |
+| `429` | More than 30 calls in a minute. |
+
+The secret shows once. **New secret** on the task makes another, and the old one stops at once.
+
+To start different work each time, use the [API](/concepts/start-a-run/#from-the-api) instead.
