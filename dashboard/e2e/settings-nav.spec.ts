@@ -187,8 +187,16 @@ test("on a short window the menu says how many more are below, and a tab page ma
   await page.goto("/settings/notifications");
   const more = page.getByTestId("settings-more-below");
   await expect(more).toHaveText(/^\d+ more below$/);
+  // Each press goes to the next group out of view, so fewer are left, down to the last entry.
+  const left = async () => ((await more.count()) ? parseInt(await more.innerText(), 10) : 0);
+  const before = await left();
   await more.click();
-  await expect(menu(page).getByRole("link", { name: "Webhooks" })).toBeInViewport();
+  await expect.poll(left).toBeLessThan(before);
+  const last = menu(page).getByRole("link", { name: "Webhooks" });
+  await expect(async () => {
+    if (await more.count()) await more.click({ timeout: 1000 });
+    await expect(last).toBeInViewport({ timeout: 1000 });
+  }).toPass();
   // A tab page marks its entry, and the entry is scrolled into view.
   await page.goto("/settings/deliveries");
   await expect(menu(page).getByRole("link", { name: "Webhooks" })).toHaveAttribute("aria-current", "page");

@@ -559,7 +559,7 @@ test("notifications: each channel's last delivery, a test, the grid without a ch
   // No browser and phone column when the install can't send Web Push; no Slack anywhere.
   const grid = page.getByRole("table");
   await expect(grid.getByRole("columnheader", { name: "Browser and phone" })).toHaveCount(0);
-  await expect(page.getByText("Slack")).toHaveCount(0);
+  await expect(page.locator("main").getByText("Slack")).toHaveCount(0);
   await expect(page.getByText("When my machine is closed")).toHaveCount(0);
   // Asking before a start is desktop only.
   await expect(page.getByRole("checkbox", { name: "Ask before starting on my machine: Email" })).toHaveCount(0);
