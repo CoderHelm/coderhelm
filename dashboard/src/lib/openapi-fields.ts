@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "8cf3e5e2fe83d063ccaf7d5c3d305634c616d735";
+export const OPENAPI_REF = "c2f4dead9196ee9e77278200b69f627dd04651f0";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -11,6 +11,12 @@ export interface OpenApiFields {
   ActivityGroup: "ended_at" | "items" | "kind" | "started_at" | "text" | "title";
   ActivityItem: "at" | "detail" | "failed" | "label";
   AddSource: "name" | "text" | "url";
+  AfterDeploy: "also_changed" | "answer_due_at" | "asked" | "can_ask" | "deployed" | "evidence" | "expected" | "fixed" | "hours" | "missing" | "pr" | "repo" | "stage" | "verdict" | "worse";
+  AfterDeployAnswer: "is" | "why";
+  AfterDeployAsk: "by" | "op" | "url" | "what";
+  AfterDeployResponse: "watch";
+  AfterDeployed: "at" | "environment" | "url";
+  AlsoChanged: "url" | "what";
   Answer: "leave_open" | "option" | "question_id" | "text";
   AnswerOne: "item" | "reason" | "yes";
   AnswerRun: "answers";
@@ -29,7 +35,11 @@ export interface OpenApiFields {
   CodegenEnvMissing: "command" | "repo" | "vars";
   Condition: never;
   ConflictRule: never;
+  ContextUse: "limit" | "used";
   Conversation: "continued_run_id" | "cursor" | "messages" | "notes" | "pr_url" | "repo" | "run_id" | "status" | "step" | "ticket" | "title" | "working";
+  Cost: "cache_read_tokens" | "claude_plan_tokens" | "claude_plan_tokens_per_pr" | "enough" | "merged_prs" | "runs" | "tokens" | "tokens_per_pr" | "touches" | "touches_per_pr" | "unmerged_runs" | "unmerged_tokens";
+  CostRow: "cost" | "name";
+  CostWeek: "cost" | "end" | "start";
   CreateEndpointBody: "description" | "enabled" | "events" | "url";
   CreatePlan: "description" | "destination" | "repo" | "success_criteria" | "tasks" | "title";
   CreateRequest: "dry_run" | "fields" | "issue_type" | "items" | "keep_failed_in_coderhelm" | "link" | "start";
@@ -68,6 +78,7 @@ export interface OpenApiFields {
   HandoverLine: "can_move_now" | "item_id" | "label" | "mid_run" | "move_text" | "running_on" | "text";
   HandoverPreview: "can_move_now" | "lines" | "mid_run";
   Health: never;
+  HeavyPr: "attempts_before" | "claude_plan_tokens" | "kind" | "pr_number" | "pr_url" | "repo" | "run_id" | "runs" | "title" | "tokens" | "touches" | "why";
   Item: "accept" | "accept_print" | "added_at" | "aliases" | "answered_at" | "areas" | "assigned_at" | "assigned_by" | "assigned_by_id" | "assignee" | "assignee_id" | "brief" | "covers" | "decline_reason" | "depends_on" | "done_when" | "failed_checks" | "failed_runs" | "id" | "key" | "milestone_id" | "n" | "not_in_item" | "open_questions" | "order" | "origin" | "pr_number" | "pr_url" | "readiness" | "repo" | "run_id" | "run_on" | "run_on_label" | "run_where" | "run_where_by" | "runner" | "size" | "size_note" | "started_at" | "state" | "status_line" | "ticket" | "title" | "tokens" | "told_at" | "touches" | "touches_note" | "tracker" | "tracker_in_progress";
   ItemDetail: "actions" | "branch" | "history" | "item" | "milestone_title" | "now_text" | "order" | "plan_text" | "quotes" | "size_text" | "stages" | "ticket_status" | "touches" | "who" | "who_why";
   ItemPage: "items" | "next_cursor";
@@ -90,13 +101,15 @@ export interface OpenApiFields {
   Me: "api_key" | "auth_provider" | "avatar_url" | "capabilities" | "custom_role" | "email" | "flags" | "github_login" | "mfa_enabled" | "name" | "platform_admin" | "role" | "status" | "team_id" | "user_id";
   MeApiKey: "created_by" | "expires_at" | "id" | "name" | "rate_limit_per_minute";
   MeFlags: "plugins";
-  Message: "at" | "by" | "by_name" | "followup_run" | "id" | "picked_at" | "picked_by" | "reply" | "route" | "source" | "text";
+  MergedPrCost: "by_kind" | "by_repo" | "end" | "heaviest" | "not_compared" | "not_counted" | "previous" | "start" | "total" | "weeks";
+  Message: "at" | "by" | "by_bot" | "by_name" | "coded" | "done_at" | "followup_run" | "given_before" | "had_in" | "had_unknown" | "id" | "picked_at" | "picked_by" | "planned" | "read_at" | "reply" | "route" | "source" | "text";
   Milestone: "approved_by" | "done_at" | "end_check" | "id" | "n" | "state" | "title";
   MilestoneState: never;
   NeedsYou: "actions" | "item_id" | "item_key" | "item_title" | "kind" | "question_id" | "text" | "title" | "waits_on" | "when";
   NewPlanTask: "acceptance_criteria" | "covers" | "description" | "destination" | "jira_project" | "repo" | "title";
   NewSource: "bytes" | "content_type" | "name";
   NewVoyage: "from" | "links" | "repos" | "template" | "text" | "title";
+  NotCounted: "claude_plan_tokens" | "no_change_runs" | "no_change_tokens" | "open_prs" | "open_runs" | "open_tokens";
   NotMade: "item_id" | "reason" | "title" | "tracker";
   Note: "note";
   OrderLine: "met" | "note" | "text";
@@ -149,10 +162,11 @@ export interface OpenApiFields {
   ReviewSession: "activity" | "activity_dropped" | "attempt" | "check_run_id" | "cost_usd" | "findings" | "finished_at" | "goes_on" | "head_sha" | "id" | "in_flight" | "kind" | "overview" | "pr_number" | "pr_title" | "reason" | "repo" | "review_sk" | "review_url" | "started_at" | "status" | "steps" | "tokens" | "trigger" | "verdict" | "verification";
   ReviewsPage: "next" | "reviews";
   Risk: "action" | "kind" | "text" | "title" | "tone";
+  RiskAnswer: "mode" | "rating" | "state";
   RotateBody: "overlap_hours";
   RotatedSecret: "previous_secret_expires_at" | "secret";
   RoundIncomplete: "at" | "can_resume" | "files" | "kind" | "number" | "pushed" | "reason" | "summary" | "wip_branch";
-  Run: "answers" | "answers_url" | "applied_standards" | "branch" | "branches" | "cache_read_tokens" | "cache_write_tokens" | "cancel_state" | "checks" | "close_reason" | "closed_at" | "closed_by" | "closed_from" | "codegen_env_missing" | "continued_run_id" | "cost_usd" | "covered_by" | "created_at" | "current_pass" | "draft_hold" | "duration_s" | "error" | "exploration" | "files_modified" | "fix_location" | "github_wait" | "lesson" | "mcp_servers" | "merge_standing" | "models" | "no_change" | "outside_change_report" | "own_review" | "pass_history" | "plan_where" | "policy_approval" | "policy_note" | "pr_number" | "pr_numbers" | "pr_review" | "pr_review_comments" | "pr_url" | "pr_urls" | "preview" | "progress_notes" | "prs" | "questions" | "questions_url" | "repo" | "round_incomplete" | "run_id" | "sign_in_prompts" | "status" | "stop_kind" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "tooling_failure" | "traceability" | "trigger" | "ui_proof" | "updated_at" | "waiting_line" | "waiting_on";
+  Run: "answers" | "answers_url" | "applied_standards" | "branch" | "branches" | "cache_read_tokens" | "cache_write_tokens" | "cancel_state" | "checks" | "close_reason" | "closed_at" | "closed_by" | "closed_from" | "codegen_env_missing" | "continued_run_id" | "cost_usd" | "covered_by" | "created_at" | "current_pass" | "draft_hold" | "duration_s" | "error" | "exploration" | "files_modified" | "fix_location" | "github_wait" | "lesson" | "mcp_servers" | "merge_standing" | "models" | "no_change" | "now" | "outside_change_report" | "own_review" | "pass_history" | "plan_where" | "policy_approval" | "policy_note" | "pr_number" | "pr_numbers" | "pr_review" | "pr_review_comments" | "pr_url" | "pr_urls" | "preview" | "progress_notes" | "prs" | "questions" | "questions_closed" | "questions_url" | "repo" | "round_incomplete" | "run_id" | "sign_in_prompts" | "status" | "stop_kind" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "tooling_failure" | "traceability" | "trigger" | "ui_proof" | "updated_at" | "waiting_line" | "waiting_on";
   RunActionResult: "status";
   RunAnswer: "answer" | "answered_at" | "author" | "question" | "question_id";
   RunAwsGrant: "account" | "button" | "path" | "reads";
@@ -171,6 +185,7 @@ export interface OpenApiFields {
   RunNoChange: "checks" | "open_pr" | "reason";
   RunNoChangePr: "closed" | "line" | "number" | "repo" | "title" | "url" | "verdict" | "why";
   RunNote: "message" | "timestamp";
+  RunNow: "can" | "context" | "effort" | "last_sign_of_life" | "model" | "needs_you" | "now" | "now_since" | "phase_since" | "started_at" | "tasks_done" | "tasks_total" | "working";
   RunOnChange: "items" | "move_now" | "where";
   RunOwnReview: "for_a_person" | "noted" | "open" | "open_findings" | "rounds";
   RunPass: "pass" | "started_at";
@@ -189,11 +204,11 @@ export interface OpenApiFields {
   RunTraceProof: "by" | "detail" | "state";
   RunTraceRow: "code" | "criterion" | "page" | "proof" | "source" | "tests";
   RunTrigger: "by" | "kind" | "label" | "ref" | "ref_url";
-  RunUiProof: "base_ref" | "base_side" | "conclusion" | "criteria" | "head" | "head_side" | "required" | "screen" | "title" | "unverified" | "why";
-  RunUiProofAssertion: "desktop" | "desktop_full" | "dropped" | "error" | "passed" | "phone" | "phone_full" | "says";
+  RunUiProof: "asked_by" | "base_ref" | "base_side" | "build_secs" | "bytes" | "conclusion" | "criteria" | "head" | "head_side" | "kept_until" | "limit" | "made_on" | "media_gone" | "not_made" | "recording" | "required" | "screen" | "title" | "tokens" | "unverified" | "video" | "video_asked" | "waits_for" | "why";
+  RunUiProofAssertion: "desktop" | "desktop_full" | "does" | "dropped" | "error" | "film_at" | "film_from" | "passed" | "phone" | "phone_full" | "says";
   RunUiProofCriterion: "base" | "criterion" | "head" | "page" | "steps" | "verdict" | "verdict_text";
   RunUiProofGap: "what" | "why";
-  RunUiProofLeg: "assertions" | "console_errors" | "failed_requests" | "gif" | "ran" | "secs" | "trace" | "video" | "why";
+  RunUiProofLeg: "assertions" | "console_errors" | "failed_requests" | "film_secs" | "gif" | "ran" | "secs" | "skipped" | "trace" | "video" | "why";
   RunUiProofSide: "how" | "label" | "why";
   RunWaitingOn: "action" | "detail" | "pause" | "since" | "url";
   RunWhere: never;
@@ -223,6 +238,8 @@ export interface OpenApiFields {
   SourceRow: "deliveries" | "direction" | "failed" | "failed_series" | "ok" | "p50_ms" | "p95_ms" | "previous_deliveries" | "previous_success_rate" | "series" | "source" | "success_rate";
   Stage: "id" | "label" | "status";
   StartEstimate: "cost_high" | "cost_low" | "per_run_high" | "per_run_low" | "per_run_tokens_high" | "per_run_tokens_low" | "runs_high" | "runs_low" | "sample" | "tasks" | "tokens_high" | "tokens_low";
+  StartRunBody: "again" | "plan_first" | "repo" | "task" | "ticket" | "title" | "where";
+  StartRunResult: "created" | "message" | "repo" | "repo_why" | "run_id" | "status" | "ticket_id" | "title" | "url";
   StateCounts: "done_in_jira" | "dropped" | "merged" | "needs_answer" | "not_started" | "running" | "stuck" | "waiting";
   SwitchTracker: "include_merged" | "tracker";
   SyncConflict: "at" | "by" | "coderhelm" | "coderhelm_text" | "field" | "id" | "item_id" | "jira" | "kept" | "key";
@@ -233,6 +250,7 @@ export interface OpenApiFields {
   TicketLink: "key" | "linked" | "tracker" | "url";
   Totals: "deliveries" | "failed" | "handled" | "ignored" | "p50_ms" | "p95_ms" | "p99_ms" | "retried" | "retried_ok" | "retries" | "success_rate";
   Touch: "note" | "path";
+  Touches: "answers" | "change_requests" | "commits" | "messages" | "prs_not_recorded" | "retries" | "total";
   Tracker: "github" | "github_milestone" | "github_parent" | "github_repo" | "jira" | "jira_epic" | "jira_project";
   TrackerField: "id" | "name" | "options" | "required" | "value";
   TriggerKind: never;

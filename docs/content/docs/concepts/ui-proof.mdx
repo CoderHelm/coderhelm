@@ -1,58 +1,128 @@
 ---
 title: UI proof
-description: How CoderHelm clicks through each acceptance criterion in a real browser on the pull request and on its base, what it puts on the pull request, and how it keeps private data out of every frame.
+description: An optional check that clicks through a change in a real browser, before and after, and keeps pictures or a short video of it for the people who can see the run.
 ---
 
-When a pull request changes something a person sees, CoderHelm doesn't stop at loading the changed page. For each acceptance criterion it runs a short scenario in a real browser, on the pull request's head and on its base, and shows both: what the page did before the change and what it does now. You see the proof on the pull request without opening the preview yourself.
+With UI proof on, a pull request that changes something a person sees is clicked through in a real browser, before the change and after it. A reviewer gets the list of what was checked, and can watch it, without checking out the branch.
 
-## What runs
+It is **off for every repository** until an admin turns it on, because it uses tokens and sandbox time on each pull request it runs for. Off means nothing runs and nothing is used.
 
-- **One scenario per criterion.** A model reads the ticket's acceptance criteria (or the plan's criteria map) and the diff, and writes 3 to 12 steps per criterion: open a page, click, type, choose, then check what a person sees. Elements are found the way a person finds them, by their role and name, their label, their text or their placeholder. No CSS selectors, no scripts.
-- **CoderHelm's own driver runs it.** The model never drives the browser. The steps are data, checked before they run, and every address is a path on the site under test, so a scenario can't send the browser anywhere else. The browser is CoderHelm's own pinned Playwright and Chromium, never one your repository installs.
-- **The head and the base.** The head runs on the pull request's preview. Without one, CoderHelm starts your app in its sandbox from the package's own `dev`, `start` or `preview` script and reads the port from the line the server prints when it is ready. Without that either, it reads your CI's end-to-end job. The base runs on staging (from **Tests** settings or your end-to-end setup), else on the base branch's own preview, else from the base branch started in the sandbox.
-- **What it records.** For every assertion: the result, and a frame at 1280 and at 390 wide cut to what the assertion is about (the element it checks, or the page's content), with the whole page kept beside it. For every scenario and side: a video, a GIF of the deciding moment cut the same way, a Playwright trace, console errors and failed requests.
+There are two kinds of proof, each with its own setting. This page is about the **browser proof**, for web apps, unless it says otherwise. An Expo app has no page to open, so its proof runs on a phone simulator instead: see [Apps on a simulator](#apps-on-a-simulator).
 
-It runs once for each new head, after the preview is settled, and again on every push.
+## Turn it on
 
-### Budgets
+Open **Settings**, then **Repositories**, choose the repository and open **Preview access**. Under **UI proof**, pick one:
 
-- At most 6 scenarios per head.
-- 90 seconds per scenario on each side.
-- 6 minutes for all scenarios together.
+| Choice | What you get | What a typical pull request uses |
+|---|---|---|
+| **Off** | Nothing | Nothing |
+| **Screenshots** | Each criterion clicked through, with a picture for every check | About 2 minutes of cloud time and 10K tokens |
+| **Screenshots and video** | The same, and one short video of the flow that best proves the change | About 36 seconds more, and no more tokens |
 
-Whatever a budget cuts is named on the pull request and on the run page. A cut step is never counted as passed.
+The recording is made in the cloud and uses cloud time, also for a run on your own machine. The times are from a small app with two criteria whose preview was already up; larger apps, and apps that have to be started in the sandbox, take longer. The tokens go to planning the steps; their number is an estimate for a change to one or two pages. The run page says what each proof really used.
 
-### Network
+It takes effect with the next push, and at once where a merge [waits for the proof](#make-it-required). Changes to this setting are written to the audit log.
 
-The preview's host and the base's host are added to the sandbox's allowed hosts for that one run only, along with the package registry and the browser download. Your team's list of allowed hosts doesn't change. If your preview needs a sign-in, the access you saved in **Preview access** is sent to the preview's own host only (see [Pull request previews](/concepts/previews)).
+**One pull request only.** On the run page of an open pull request that changes a page, a member can press **Record a video**. That makes one video for that pull request, whatever the repository's setting. Until the video is made, the run page says which checks it waits for. A proof that is already there stays, with its check, until the new one is finished; if no video can be made, the run page says why. CoderHelm follows a pull request until it closes, or until nothing has changed on its run for 14 days; after that no video can be asked for.
 
-## On the pull request
+## When it runs
 
-- **The UI proof block** in the description, rebuilt on every push. Each criterion shows its verdict, then the base's and the pull request's deciding frames, cut to what the assertion checks so they read on a phone too, each with a link to the whole page, and one GIF of the deciding moment (at most 640 pixels wide). The images are kept on a private ref in your repository, so only people who can read the repository can open them.
-- **The CoderHelm UI proof check** on the head. By default it doesn't block merging and only reports. It always lists what wasn't verified and why: a side that couldn't be reached, a criterion the browser can't show, a budget that ran out, a frame that was dropped.
+After the pull request's preview is settled and its other checks are green. Where the proof is required, those checks only have to finish, red or not. A pull request that changes no page gets nothing: no video, no check, no extra line. The one exception is a repository that [requires the proof](#make-it-required): its check then says that no screen changed, and passes. A new push runs it again only when the changed pages changed; otherwise the proof there is stays, and says which commit it was made on.
+
+It stops at any of these, and the pull request and the run page say which one:
+
+- 3 times for one pull request, or 10 where the proof is required.
+- 10 times a day for the team.
+- The team's own monthly token limit.
+
+## What it does
+
+- **It plans first.** A model reads the ticket's acceptance criteria, the changed pages' code and the diff, and writes the steps for up to 3 criteria, with what it expects to see after each. A button or field name that isn't in the code is sent back once to be corrected. The plan is saved on the run before anything is run.
+- **It uses the app like a person.** It clicks and types, and finds things by the words on them. It never runs page scripts to skip a step, and it can't leave the site under test.
+- **It checks both sides.** The change runs on the pull request's preview, or on your app started in CoderHelm's sandbox from the package's own `dev`, `start` or `preview` script. The version before it runs on staging, the base branch's preview, or the base branch started the same way.
+- **It says what it couldn't check.** Every check ends as passed, failed or couldn't check. A page that asks for a sign-in, a host the sandbox can't reach or a run that was cut short is "couldn't check", never "passed".
+
+What fails on the pull request goes back to CoderHelm to fix, with the steps that led there.
+
+### Signing in
+
+If the app asks for a sign-in, turn on **Sign in to the app first** and give the page, the labels of the two fields, the button's words and something that shows once signed in. The same steps run every time, before anything is recorded. Use an account made for tests: a team member's own address is refused. The password is kept sealed and never shown again, and no trace is kept of a flow that runs signed in.
+
+## Where you see it
+
+- **On the pull request:** a **UI proof** block with what was checked and a link to the video, and the **CoderHelm UI proof** check. No picture or video from a browser proof is put on GitHub, because GitHub can't promise that only the people allowed to see the run would open it.
+- **On the run page:** the video, before and after, with a button for each check that jumps to it; the pictures at desktop and phone width; each side's Playwright trace to download, when the flow needed no sign-in; and the minutes, tokens and storage it used. The video before the change is kept only when it shows something different.
 
 | Verdict | What it means |
 |---|---|
-| **Works now** | Broken on the base branch, works on the pull request: the change shows. |
-| **Worked before too** | Works on both: the scenario doesn't show a difference. |
-| **Works now** (base not checked) | Works on the pull request; the base branch couldn't be checked. |
-| **Still broken** | The change doesn't do it yet. CoderHelm takes it back with the pull request's pictures and fixes it. |
+| **Works now** | Broken before, works on the pull request. |
+| **Worked before too** | Works on both: this doesn't show a difference. |
+| **Works now** (before not checked) | Works on the pull request; the version before couldn't be checked. |
+| **Still broken** | The change doesn't do it yet. CoderHelm is fixing it. |
 | **Couldn't check** | It couldn't be run on the pull request, with the reason. |
 
-### Make the proof required
+### Make it required
 
-Open **Settings**, then **Repositories**, choose the repository and open **Preview access**. Turn on **UI proof required**. The check then fails when any criterion isn't shown passing on the head, so a branch rule can require it. It is off by default.
+With UI proof on, **Required to merge** makes the check fail when something isn't shown working, so a branch rule can wait for it. It is off by default, and it covers a simulator's proof too.
 
-## On the run page
+Where the proof is required and a pull request changes a page, only a finished proof of its newest commit that passes lets the merge through. A pull request that changes no page passes. A deleted page counts as a change, and so does a pull request with 300 or more changed files, because GitHub doesn't list them all.
 
-The run page has a **UI proof** panel. Each criterion shows its verdict and the base's and the head's deciding frames side by side, at desktop or phone width (switch with **Desktop** and **Phone**); each frame opens the whole page. The GIF, the videos, each side's trace to download, the scenario's steps and every frame are one click away. A trace opens in Playwright's trace viewer (`npx playwright show-trace trace.zip`).
+In every other case the **CoderHelm UI proof** check holds the merge. Its title says why, and its text says how to go on:
 
-## Private data stays out
+| What happened | What CoderHelm does | How to go on |
+|---|---|---|
+| Other checks are still running | It makes the proof once they have finished, red or not, or after an hour without them | Nothing to do |
+| Something isn't shown working | It fixes it and checks the commit it pushes | Or push your own fix |
+| The change couldn't be checked | The check says why | Press **Record a video** on the run page to try again |
+| The team's 10 proofs for the day are used | It tries again by itself after midnight UTC | Nothing to do |
+| The team's monthly token limit is reached | It looks again every hour | An admin raises the limit, or wait for the new month |
+| The pull request has used its 10 proofs | The check says so | An admin turns **Required to merge** off |
+| The commit has no **CoderHelm UI proof** check yet | CoderHelm doesn't merge the pull request, and its status comment says why | Nothing to do |
+| The CoderHelm app may not write checks on GitHub | The same | Give the app write access to Checks in its settings on GitHub |
 
-Before any frame, video or trace leaves the sandbox:
+The browser proof is made for the pull requests CoderHelm works on. Any other pull request gets no proof, and CoderHelm doesn't wait for one there. A branch rule on GitHub that names the check still does.
 
-- **Masks.** Password fields, anything marked `data-private`, and fields named after your hidden fields (the list in **Data sources**, such as `email` or `phone`) are covered on the page itself with a light hatched box labelled "hidden", so they are hidden in the video too and the page still reads as a page.
-- **A text check on every frame.** Each frame, and frames sampled from each video and GIF, is read as text. A frame that still shows a secret CoderHelm holds for the repository, an email address, or a phone number is dropped, and the pull request, the check and the run page say why in place of the picture. Email addresses on example domains such as `example.com` or `.test` are allowed, so use those in test data.
-- **Traces.** A trace that holds a secret or a value typed into a masked field is dropped and named. A scenario that types a password keeps its frames and video, without its trace.
+An admin can turn **Required to merge** off, or UI proof itself, at any time. CoderHelm then lets the merges it holds go the next time it looks at the pull request, without a push.
 
-Mark anything else private on your pages with `data-private` to have it painted over.
+## Apps on a simulator
+
+For a repository with an Expo app, CoderHelm can open the pull request's EAS update on a cloud simulator, go through up to 6 criteria there and keep a frame of each check. It is off until an admin sets it up through the API, at `/api/repos/:owner/:name/expo-proof`. It needs an Expo access token, the EAS project, published updates and a simulator build. `when` picks when it runs:
+
+| `when` | When it runs |
+|---|---|
+| `off` | Never |
+| `label` | When the pull request has the label, `ui-proof` unless you pick another |
+| `always` | On each pull request CoderHelm opens. A person's own pull request still needs the label. |
+
+What differs from the browser proof:
+
+| | Browser proof | Simulator proof |
+|---|---|---|
+| **Where you turn it on** | Preview access | The API |
+| **What it compares** | The pull request and the version before it | The pull request alone, unless `before` is on |
+| **Where pictures are kept** | Your install's storage, deleted after 30 days | The repository on GitHub, on `refs/coderhelm/screenshots`, until you delete them |
+| **Who can open them** | People who can see the run | People who can read the repository |
+| **Video** | Optional | None of its own: Expo's session page has a recording |
+| **Limits** | 3 per pull request, 10 a day | 3 to 8 simulator minutes per proof, 7 unless you change it |
+
+**Record a video** isn't offered for these repositories. Add the label to the pull request to ask for a proof. Where the proof is required and runs by label, the check holds the merge and says to add it. If the app's update isn't published after an hour, the check keeps holding, says what it waits for, and the proof is made once the checks are done.
+
+CoderHelm doesn't follow a person's own pull request. After **Required to merge** is turned off there, add the label again to let the merge go.
+
+## What is kept, and for how long
+
+These are the rules for the browser proof. Pictures, videos and traces are kept in your install's own storage, open only to people who can see the run, through addresses that stop working after an hour. They are deleted after 30 days, also when UI proof has been turned off since.
+
+Before anything leaves the sandbox:
+
+- Password fields, elements marked `data-private` and your hidden fields (the list in **Data sources**) are covered on the page itself. Email addresses and phone numbers in the page's text are painted over.
+- Every picture, and pictures taken from the video, are read as text. One that still shows a secret, an email address or a phone number is dropped, and the run page says so. Addresses on example domains such as `example.com` are allowed, so use those in test data.
+- A trace that holds a secret or a value typed into a covered field is dropped.
+
+### Files from earlier versions
+
+Earlier versions of the browser proof kept their pictures and videos in the repository, on `refs/coderhelm/screenshots`. CoderHelm no longer adds to them or shows them, but they stay there. The same ref holds the other pull request screenshots and a simulator's frames, which are still shown. To remove all of them, delete the ref:
+
+```bash
+git push origin :refs/coderhelm/screenshots
+```
