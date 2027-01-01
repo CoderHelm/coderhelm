@@ -425,6 +425,8 @@ function RunDetailInner({ runId }: { runId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsLog, run?.status, runId]);
 
+  // A video of this pull request alone: only while it is open and changes a page.
+  const canAskVideo = !!run?.pr_number && canAct && runCanClose(run.status) && !!run.preview && run.preview.stage !== "not_needed";
   // ⌘K "Close this run" while the run can be closed and the person may.
   const closable = !!run && canAct && runCanClose(run.status);
   const paletteActions = useMemo<PageAction[] | null>(
@@ -1678,7 +1680,7 @@ function RunDetailInner({ runId }: { runId: string }) {
           bottom={
             <>
               <RunPreviewPanel preview={run.preview} />
-          <RunUiProofPanel proof={run.ui_proof} />
+              <RunUiProofPanel proof={run.ui_proof} runId={run.run_id} canAsk={canAskVideo} onAsked={() => void fetchRun()} />
               <RuleProposals runId={runId} title="Rules from the review of this run" />
               <RunOutputs runId={runId} status={run.status} focus={searchParams.get("output")} />
             </>
@@ -1776,7 +1778,7 @@ function RunDetailInner({ runId }: { runId: string }) {
             </div>
           </div>
           <RunPreviewPanel preview={run.preview} />
-          <RunUiProofPanel proof={run.ui_proof} />
+          <RunUiProofPanel proof={run.ui_proof} runId={run.run_id} canAsk={canAskVideo} onAsked={() => void fetchRun()} />
           <RuleProposals runId={runId} title="Rules from the review of this run" />
           <RunOutputs runId={runId} status={run.status} focus={searchParams.get("output")} />
         </div>
