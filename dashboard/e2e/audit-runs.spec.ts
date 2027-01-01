@@ -663,6 +663,20 @@ test("the server's line is shown as written, and a preview shows its checks and 
   expect(errors).toEqual([]);
 });
 
+test("a preview whose pages weren't captured never says they were, and one waiting for approval says so", async ({ page }) => {
+  const why = "the preview's checks passed but no address was published, so its pages couldn't be captured";
+  const run = baseRun({ merge_standing: STANDING.needs_person_approval, checks: GREEN_CHECKS, preview: { ...PREVIEW, url: "", shots: [], why } });
+  await mockApi(page, { run });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await expect(page.getByTestId("run-preview-stage")).toHaveText(
+    "Preview checked: deployed, end-to-end passed. The preview's checks passed but no address was published, so its pages couldn't be captured.",
+  );
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mockApi(page, { run: { ...run, preview: { ...PREVIEW, stage: "approval", shots: [] } } });
+  await page.reload();
+  await expect(page.getByTestId("run-preview-stage")).toHaveText("Preview waits for a person's approval on GitHub.");
+});
+
 test("a preview still deploying keeps the line from saying ready, and a check not run yet is no result", async ({ page }) => {
   await mockApi(page, {
     run: baseRun({

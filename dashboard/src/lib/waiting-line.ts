@@ -18,8 +18,8 @@ export interface WaitingInput {
 const clean = (s: string) => s.trim().replace(/[.;:\s]+$/, "");
 const lower = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
-/** Plain words for where the preview stands. */
-export function previewWords(stage: string): string {
+/** Plain words for where the preview stands. `captured`: whether any page's picture was kept. */
+export function previewWords(stage: string, captured: boolean): string {
   switch (stage) {
     case "triggered":
       return "Preview started; waiting for its deploy";
@@ -28,7 +28,9 @@ export function previewWords(stage: string): string {
     case "ready":
       return "Preview up; its pages are being captured";
     case "checked":
-      return "Preview checked: deployed, end-to-end passed, pages captured";
+      return captured ? "Preview checked: deployed, end-to-end passed, pages captured" : "Preview checked: deployed, end-to-end passed";
+    case "approval":
+      return "Preview waits for a person's approval on GitHub";
     case "failed":
       return "Preview checks failed; CoderHelm fixes them like any failing check";
     case "blocked":
