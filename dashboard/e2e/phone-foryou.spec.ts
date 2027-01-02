@@ -242,7 +242,7 @@ test("a check outside the code asks to see the checks, says what to do and offer
   const row = page.getByTestId("fy-need").first();
   await expect(row).toContainText("See checks");
   await expect(row).toContainText(plain(CAUSE).replace(/\.$/, ""));
-  await expect(row.getByTestId("fy-why")).toContainText("Make that change there.");
+  await expect(row.getByTestId("fy-why")).toContainText("Make that change there: no code change on this branch fixes it.");
   await expect(row.getByTestId("fy-next-why")).toHaveText("First because its checks can't pass until that changes");
   await expect(row).not.toContainText("Approve");
   expect(await sideways(page)).toBeLessThanOrEqual(0);
@@ -285,7 +285,7 @@ test("why a run is first fits what it waits on, and only a question is said to w
 });
 
 async function outsideScreen(page: Page) {
-  await expect(page.getByTestId("pr-summary")).toContainText("Make that change there.");
+  await expect(page.getByTestId("pr-summary")).toContainText("Make that change there: no code change on this branch fixes it.");
   await expect(page.getByTestId("pr-summary")).not.toContainText("`");
   await expect(page.getByTestId("pr-outside")).toHaveText("It waits on something outside the code: no code change here turns it green.");
   await expect(page.getByTestId("pr-fix")).toHaveCount(0);
