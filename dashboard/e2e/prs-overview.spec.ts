@@ -92,8 +92,45 @@ test("on a phone each row is two lines at most", async ({ page }) => {
   await open(page, "big", SIZES[390]);
   const rows = page.getByTestId("groups-list").getByTestId("group-pr");
   for (const h of await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeLessThan(100);
+  // A status shows whole, or not at all: never cut, neither across nor down.
+  const seen = await labels(page);
+  expect(seen.filter((l) => l.state === "whole").length).toBeGreaterThan(10);
+  expect(seen.filter((l) => l.state === "cut")).toEqual([]);
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over).toBeLessThanOrEqual(1);
+});
+
+/** Each status label on the page: whole, cut, or out of sight behind its line's edge. */
+function labels(page: Page) {
+  return page.getByTestId("pr-note").evaluateAll((els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      let [top, bottom, left, right] = [r.top, r.bottom, r.left, r.right];
+      for (let p = e.parentElement; p && p.tagName !== "LI"; p = p.parentElement) {
+        const b = p.getBoundingClientRect();
+        if (getComputedStyle(p).overflow === "visible" || getComputedStyle(p).display === "contents") continue;
+        [top, bottom, left, right] = [Math.max(top, b.top), Math.min(bottom, b.bottom), Math.max(left, b.left), Math.min(right, b.right)];
+      }
+      const none = bottom - top <= 0.5 || right - left <= 0.5;
+      const whole = bottom - top > r.height - 0.5 && right - left > r.width - 0.5 && e.scrollWidth <= e.clientWidth;
+      return { text: e.textContent, state: none ? "none" : whole ? "whole" : "cut" };
+    }),
+  );
+}
+
+test("on a phone a status too long for its line is left out whole", async ({ page }) => {
+  const long = "integration-tests / checkout and payments on every supported browser fails";
+  await mockOverview(page, () => {
+    const o = overview("big");
+    o.groups.find((g) => g.code === "checks_failing")!.prs[0].note = long;
+    return o;
+  });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/prs/overview?org=acme");
+  await expect(page.getByTestId("group-pr").first()).toBeVisible();
+  const seen = await labels(page);
+  expect(seen.find((l) => l.text === long)?.state).toBe("none");
+  expect(seen.filter((l) => l.state === "cut")).toEqual([]);
 });
 
 test("titles lose their commit prefixes and keep the ticket key, muted", async ({ page }) => {
@@ -506,3 +543,36 @@ for (const w of [1440, 390] as const) {
     expect(over).toBe(0);
   });
 }
+
+test("a check that waits on something outside the code shows its cause on the row", async ({ page }) => {
+  await open(page, "big");
+  const o = overview("big");
+  const g = o.groups.find((x) => x.code === "checks_failing")!;
+  const shown = new Set(g.prs.map((p) => p.key));
+  const all = rows("big");
+  const rest = all.filter((r) => r.status === "checks_failing" && !shown.has(r.key));
+  expect(rest.length).toBeGreaterThanOrEqual(3);
+  const cause = "`E2E` waits on a change outside this repository: keep `panel` in the CDN cache key (in the acme-infra repository).";
+  rest[0].next = { code: "checks_wait_outside", text: `${cause} Make that change there. No code change on this branch fixes it.`, from: ["person:mara"] };
+  rest[1].next = { code: "checks_wait_outside", text: "", from: ["person:mara"] };
+  rest[2].next = { ...rest[2].next, code: "checks_failing" };
+  await page.route(/\/api\/prs\?/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ prs: rest, total: rest.length, next: null }) }));
+  const group = page.getByTestId("group-checks_failing");
+  await group.getByTestId("group-more").click();
+  const row = (key: string) => group.getByTestId("group-pr").filter({ has: page.locator(`[data-testid="pr-key"][title="${key}"]`) });
+  const note = row(rest[0].key).getByTestId("pr-note");
+  await expect(note).toHaveText("Cause outside the code");
+  await expect(row(rest[0].key).getByTestId("pr-cause")).toHaveText(`${cause.replace(/`/g, "")} Make that change there. No code change on this branch fixes it.`);
+  await expect(row(rest[1].key).getByTestId("pr-note")).toHaveText("Cause outside the code");
+  await expect(row(rest[1].key).getByTestId("pr-cause")).toHaveCount(0);
+  await expect(row(rest[2].key).getByTestId("pr-note")).toHaveText(/fails$/);
+  await expect(row(rest[2].key).getByTestId("pr-cause")).toHaveCount(0);
+  await expect(row(rest[0].key).getByTestId("copy-ask")).toHaveCount(0);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    if (width === 390) expect((await labels(page)).filter((l) => l.state === "cut").map((l) => l.text)).toEqual([]);
+    await row(rest[0].key).getByTestId("pr-cause").scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    if (process.env.E2E_SHOTS_DIR) await page.screenshot({ path: `${process.env.E2E_SHOTS_DIR}/prs-outside-${width}.png` });
+  }
+});

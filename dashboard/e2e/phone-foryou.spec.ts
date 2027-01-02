@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { NAV_SECTIONS, navGroups } from "../src/lib/nav";
-import { hideDevOverlay, mockNeedSources, skipLanding, type NeedSourcesMock } from "./needs-data";
+import { hideDevOverlay, MERGE_RUN, mockNeedSources, PR_FAILING, skipLanding, type NeedSourcesMock } from "./needs-data";
 
 // The phone's For you (the Inbox folded into it) and the flows it opens, with an invented team (the
 // bookstore's acme/* repos, octocat): every kind of row and its order, the
@@ -224,3 +224,85 @@ test("phone: the Menu sheet and the merge sheet pass axe WCAG 2.2 AA", async ({ 
   await expect(page.getByRole("dialog", { name: "Merge #812?" })).toBeVisible();
   await axe(page, "merge sheet");
 });
+
+// A failing check that only something outside the code turns green.
+const CAUSE = "`E2E` waits on a change outside this repository: keep `panel` in the CDN cache key (in the acme-infra repository).";
+const STEP = "Make that change there: no code change on this branch fixes it. CoderHelm runs the check again by itself, less often as time passes, and goes on when it passes.";
+const plain = (s: string) => s.replace(/`/g, "");
+
+test("a check outside the code asks to see the checks, says what to do and offers no fix", async ({ page }) => {
+  const run = {
+    ...MERGE_RUN,
+    merge_standing: { code: "checks_wait_outside", text: CAUSE, next: STEP, needs_person: true, link: null },
+    checks: { sha: "a1b2c3d", counts: { passed: 5, failed: 1, running: 0, queued: 0, skipped: 0 }, items: [{ name: "E2E", state: "failed", url: "https://github.com/acme/web/actions/runs/9" }] },
+    waiting_line: `Needs a change outside the code before the checks on #812 can pass. ${CAUSE}`,
+  };
+  const only: NeedSourcesMock = { waitingRuns: [run], approvals: "empty", plans: "empty", security: "empty", prs: "old" };
+  await open(page, "/foryou", only);
+  const row = page.getByTestId("fy-need").first();
+  await expect(row).toContainText("See checks");
+  await expect(row).toContainText(plain(CAUSE).replace(/\.$/, ""));
+  await expect(row.getByTestId("fy-why")).toContainText("Make that change there: no code change on this branch fixes it.");
+  await expect(row.getByTestId("fy-next-why")).toHaveText("First because its checks can't pass until that changes");
+  await expect(row).not.toContainText("Approve");
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await pictures(page, "foryou-outside");
+  // Its screen, read from the run: the cause, the step, and no fix to hand over.
+  await page.setViewportSize(PHONE);
+  await row.getByTestId("fy-need-action").click();
+  await outsideScreen(page);
+  await pictures(page, "foryou-pr-outside");
+
+  // The same from the pull requests' own read.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  const pr = { ...PR_FAILING, next: { code: "checks_wait_outside", text: `${CAUSE} ${STEP}`, from: ["person:octocat"], since: PR_FAILING.next.since } };
+  await open(page, "/foryou", { ...only, waitingRuns: [], prs: "ok", pullRequests: [pr] });
+  await expect(page.getByTestId("fy-need").first()).toContainText("See checks");
+  await page.goto("/foryou/pr?repo=acme%2Fapi&number=815&run=run_f1");
+  await outsideScreen(page);
+});
+
+test("why a run is first fits what it waits on, and only a question is said to wait for an answer", async ({ page }) => {
+  const only: NeedSourcesMock = { approvals: "empty", plans: "empty", security: "empty", prs: "old" };
+  const standing = { text: "It waits on a person.", next: "Open it.", needs_person: true, link: null };
+  const permission = { class: "permission", what: "actions:write", place: "to start the preview", starts_again: true };
+  for (const [merge_standing, verb, why] of [
+    [{ ...standing, code: "auto_merge_off" }, "Merge", "First because it only needs a merge"],
+    [{ ...standing, code: "needs_person_approval" }, "Approve", "First because it only needs a person's approval"],
+    [{ ...standing, code: "conflict_refused" }, "Conflict", "First because it can't merge until a person settles the conflict"],
+    [{ ...standing, code: "checks_wait_outside", outside: permission }, "Give access", "First because its checks can't pass until that changes"],
+    [{ ...standing, code: "something_newer" }, "Decide", "First because it can't go on without a person"],
+  ] as const) {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await open(page, "/foryou", { ...only, waitingRuns: [{ ...MERGE_RUN, merge_standing }] });
+    const row = page.getByTestId("fy-need").first();
+    await expect(row).toContainText(verb);
+    await expect(row.getByTestId("fy-next-why")).toHaveText(why);
+  }
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await open(page, "/foryou", { ...only, waitingRuns: [], plans: "ok" });
+  await expect(page.getByTestId("fy-next-why")).toHaveText("First because the plan waits for you");
+});
+
+async function outsideScreen(page: Page) {
+  await expect(page.getByTestId("pr-summary")).toContainText("Make that change there: no code change on this branch fixes it.");
+  await expect(page.getByTestId("pr-summary")).not.toContainText("`");
+  await expect(page.getByTestId("pr-outside")).toHaveText("It waits on something outside the code: no code change here turns it green.");
+  await expect(page.getByTestId("pr-fix")).toHaveCount(0);
+  await page.getByTestId("pr-merge").click();
+  await expect(page.getByTestId("merge-blocked")).toContainText("A check waits on something outside the code.");
+  await expect(page.getByTestId("merge-fix")).toHaveCount(0);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+}
+
+/** Pictures for a person's review, when E2E_SHOTS_DIR names their folder. */
+async function pictures(page: Page, name: string) {
+  const dir = process.env.E2E_SHOTS_DIR;
+  if (!dir) return;
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${dir}/${name}-${width}.png` });
+  }
+}

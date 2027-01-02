@@ -3578,7 +3578,12 @@ export interface RunDraftHold {
 
 /** Where a finished run's pull request stands on its way to merge: the one reason that is true now. */
 export interface RunMergeStanding {
-  /** Stable code: `merged`, `closed`, `reviewing`, `fixing_review`, `review_changes_requested`, `checks_running`, `checks_failing`, `conflict`, `draft`, `auto_merge_off`, `needs_person_approval`, `repo_requires_person_review` or `merging`. */
+  /**
+   * Stable code: `merged`, `closed`, `reviewing`, `fixing_review`, `review_changes_requested`, `checks_running`, `checks_failing`,
+   * `checks_wait_outside` (a failing check that only something outside the code turns green: `text` names it, `next` says what to do),
+   * `conflict`, `conflict_refused`, `draft`, `auto_merge_off`, `needs_person_approval`, `repo_requires_person_review`, `building_plan`,
+   * `plan_needs_access` or `merging`. A newer server can send one that isn't here.
+   */
   code: string;
   /** What is true now, one sentence. */
   text: string;
@@ -3590,6 +3595,22 @@ export interface RunMergeStanding {
   approvals?: number | null;
   /** Where the rule is set, when a setting decides it: a dashboard path or a GitHub URL. */
   link?: string | null;
+  /** CoderHelm's own work on what this names has ended: nothing may promise more of it. Missing when the server doesn't say. */
+  ended?: boolean;
+  /** What a check outside the code waits on (`checks_wait_outside`). Missing when the server doesn't send it: `text` and `next` still say it. */
+  outside?: RunOutsideCause | null;
+}
+
+/** What a failing check waits on that no code change gives it. */
+export interface RunOutsideCause {
+  /** `outside`: a change somewhere else; `permission`: a GitHub permission CoderHelm's app lacks. */
+  class: "outside" | "permission" | (string & {});
+  /** What must change, or the permission's name. */
+  what: string;
+  /** Where the change is made, or what the permission is for. */
+  place: string;
+  /** CoderHelm starts the check again by itself. */
+  starts_again: boolean;
 }
 
 /** One preview or end-to-end check's result on the pull request's head. */

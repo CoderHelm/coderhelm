@@ -171,7 +171,7 @@ export const ENDINGS: Record<string, { run: Run; others?: Run[] }> = {
     run: run({
       ...PR, status: "completed", current_pass: "done", title: "Add a gift note to the cart", duration_s: 9100, pass_history: BUILT, progress_notes: BUILD_NOTES, files_modified: ["src/cart/GiftNote.tsx", "src/cart/api.ts", "src/cart/GiftNote.test.tsx"],
       checks: { sha: "8c1f22e4b7d0", items: [passed("Lint"), passed("Unit tests")], counts: { passed: 2, failed: 0, running: 0, queued: 0, skipped: 0 } },
-      merge_standing: { code: "waiting_person", text: "Checks passed. The repository asks for one approval from a person.", next: "Review it and approve on GitHub.", needs_person: true, link: null },
+      merge_standing: { code: "needs_person_approval", text: "Checks passed. The repository asks for one approval from a person.", next: "Review it and approve on GitHub.", needs_person: true, link: null },
       waiting_line: "Needs 1 approval from a person (repo rule) on #318. Ready for review: checks passed.",
     }),
   },

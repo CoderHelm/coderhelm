@@ -14,6 +14,8 @@ import { api, ApiError, request, type GateDetail, type RunDetail } from "@/lib/a
 import { forYouChanged } from "@/lib/foryou";
 import { FixSheet } from "../fix-sheet";
 import { reviewSessionHref } from "@/lib/links";
+import { CHECKS_WAIT_OUTSIDE } from "@/lib/waiting-line";
+import { InlineCode } from "@/components/inline-code";
 
 // Approve or merge a pull request, on one screen. What it is and why, its
 // checks and CoderHelm's review verdict come first; the diff after them, one
@@ -47,6 +49,8 @@ interface PrView {
   approvals: { have: number; need: number } | null;
   size: { additions: number; deletions: number } | null;
   conflict: boolean;
+  /** Its failing check waits on something outside the code: no fix to ask for. */
+  outside: boolean;
   runId: string | null;
 }
 
@@ -59,7 +63,7 @@ interface PrDetailReply {
     url?: string;
     base?: string;
     author?: { login: string };
-    next?: { text?: string } | null;
+    next?: { code?: string; text?: string } | null;
     checks?: { passed: number; failed: number; running: number; required_failed?: string[] } | null;
     reviews?: { approvals: number; required: number; coderhelm_verdict?: string | null } | null;
     conflict?: boolean | null;
@@ -85,6 +89,7 @@ function fromPrs(d: PrDetailReply): PrView {
     approvals: p.reviews ? { have: p.reviews.approvals, need: p.reviews.required } : null,
     size: p.size ?? null,
     conflict: !!p.conflict,
+    outside: p.next?.code === CHECKS_WAIT_OUTSIDE,
     runId: p.coderhelm?.run_id ?? null,
   };
 }
@@ -92,6 +97,7 @@ function fromPrs(d: PrDetailReply): PrView {
 function fromRun(r: RunDetail, repo: string, number: number): PrView {
   const c = r.checks;
   const s = r.merge_standing;
+  const outside = s?.code === CHECKS_WAIT_OUTSIDE;
   const pr = (r.prs ?? []).find((p) => p.repo === repo && p.pr_number === number);
   return {
     repo,
@@ -101,13 +107,15 @@ function fromRun(r: RunDetail, repo: string, number: number): PrView {
     base: null,
     author: "CoderHelm",
     summary: s?.text?.trim() || null,
-    next: r.waiting_line?.trim() || s?.next?.trim() || null,
+    // The line repeats the cause the summary already names: what to do about it instead.
+    next: (outside && s?.next?.trim()) || r.waiting_line?.trim() || s?.next?.trim() || null,
     checks: c ? { passed: c.counts.passed, failed: c.counts.failed, running: c.counts.running + c.counts.queued, failing: c.items.filter((i) => i.state === "failed").map((i) => ({ name: i.name, url: i.url })) } : null,
     verdict: r.pr_review?.verdict ?? null,
     reviewHref: r.pr_review?.review_sk ? `/reviewer/detail?sk=${encodeURIComponent(r.pr_review.review_sk)}` : null,
     approvals: s?.approvals ? { have: 0, need: s.approvals } : null,
     size: null,
-    conflict: s?.code === "conflict",
+    conflict: s?.code === "conflict" || s?.code === "conflict_refused",
+    outside,
     runId: r.run_id,
   };
 }
@@ -116,7 +124,8 @@ function fromRun(r: RunDetail, repo: string, number: number): PrView {
 function blockers(v: PrView): string[] {
   const out: string[] = [];
   if (v.conflict) out.push("It conflicts with its base branch.");
-  if (v.checks && v.checks.failed > 0) out.push(v.checks.failed === 1 ? "1 check fails." : `${v.checks.failed} checks fail.`);
+  if (v.outside) out.push("A check waits on something outside the code.");
+  else if (v.checks && v.checks.failed > 0) out.push(v.checks.failed === 1 ? "1 check fails." : `${v.checks.failed} checks fail.`);
   if (v.checks && v.checks.running > 0) out.push(v.checks.running === 1 ? "1 check is still running." : `${v.checks.running} checks are still running.`);
   if (v.approvals && v.approvals.have < v.approvals.need) {
     const n = v.approvals.need - v.approvals.have;
@@ -182,7 +191,7 @@ function PrDecision() {
 
   const block = view ? blockers(view) : [];
   const failing = view?.checks?.failing ?? [];
-  const canFix = !!view?.runId && (view.checks?.failed ?? 0) > 0 && !fixing;
+  const canFix = !!view?.runId && !view.outside && (view.checks?.failed ?? 0) > 0 && !fixing;
   const where = `${repo} · #${number}`;
 
   return (
@@ -203,8 +212,8 @@ function PrDecision() {
         // Room at the bottom for the action bar, above the phone's own bar.
         <div className="mt-4 space-y-4 pb-24 md:pb-0">
           <Block title="What it does" testId="pr-summary">
-            <p className="text-fg [overflow-wrap:anywhere]">{view.summary ?? view.title}</p>
-            {view.next && <p className="mt-1 text-fg-muted [overflow-wrap:anywhere]">{view.next}</p>}
+            <p className="text-fg [overflow-wrap:anywhere]"><InlineCode text={view.summary ?? view.title} /></p>
+            {view.next && <p className="mt-1 text-fg-muted [overflow-wrap:anywhere]"><InlineCode text={view.next} /></p>}
             {view.author && <p className="mt-1 text-sm text-fg-muted">By {view.author}{view.base ? `, into ${view.base}` : ""}</p>}
           </Block>
 
@@ -236,6 +245,11 @@ function PrDecision() {
                   <button type="button" onClick={() => setFixOpen(true)} className={`${buttonClass("secondary", "sm")} mt-2`} data-testid="pr-fix">
                     Fix with CoderHelm
                   </button>
+                )}
+                {view.outside && (
+                  <p className="mt-2 text-fg-muted" data-testid="pr-outside">
+                    It waits on something outside the code: no code change here turns it green.
+                  </p>
                 )}
                 {fixing && <p role="status" className="mt-2 text-accent">CoderHelm is fixing it.</p>}
               </>

@@ -56,7 +56,15 @@ export function namesAPerson(line: string): boolean {
   return l.startsWith("needs ") || l.includes("waiting on: a person");
 }
 
-/** What the pull request waits on, from its merge standing. */
+/** The standing's code (and a pull request's `next.code`) for a failing check that only something outside the code turns green. */
+export const CHECKS_WAIT_OUTSIDE = "checks_wait_outside";
+
+/** The GitHub permission a check waits on, when the server says that is the cause; empty otherwise. */
+export function missingPermission(s?: RunMergeStanding | null): string {
+  return s?.code === CHECKS_WAIT_OUTSIDE && s.outside?.class === "permission" ? (s.outside.what ?? "").replace(/`/g, "").trim() : "";
+}
+
+/** What the pull request waits on, from its merge standing, in the gateway's own words. */
 function fromStanding(s: RunMergeStanding, pr: string): string {
   if (s.needs_person) {
     switch (s.code) {
@@ -68,6 +76,9 @@ function fromStanding(s: RunMergeStanding, pr: string): string {
           : `Needs a person: the branch rules on ${pr} require an approving review from a person, or another rule GitHub enforces (repo rule).`;
       case "auto_merge_off":
         return `Needs a person on your team to merge ${pr} (auto-merge is off for this repo).`;
+      case CHECKS_WAIT_OUTSIDE:
+        if (missingPermission(s)) return `Needs the GitHub permission \`${missingPermission(s)}\` on CoderHelm's app before the checks on ${pr} can pass.`;
+        return `Needs a change outside the code before the checks on ${pr} can pass.${s.text ? ` ${clean(s.text)}.` : ""}`;
       default:
         return s.text ? `Needs a person on ${pr}. ${clean(s.text)}.` : "";
     }
@@ -76,23 +87,29 @@ function fromStanding(s: RunMergeStanding, pr: string): string {
     case "building_plan":
       return `Waiting on: CoderHelm building the rest of the plan (its pull request opens linked to ${pr}).`;
     case "reviewing":
-      return `Waiting on: CoderHelm's review of the newest commit on ${pr}.`;
+      return `Waiting on: CoderHelm's review of the head of ${pr}.`;
     case "fixing_review":
-      return `Waiting on: CoderHelm's fix round for its review's findings on ${pr}.`;
+      return `Waiting on: CoderHelm's fix round for its review of ${pr}.`;
     case "review_changes_requested":
-      return `Waiting on: CoderHelm's next fix round for the changes its review asked for on ${pr}.`;
+      // No round runs on them (the code is `fixing_review` while one does): never promise one.
+      return `Waiting on: CoderHelm's review notes on ${pr} to be read by its reviewer (no fix round runs on them).`;
     case "checks_running":
       return `Waiting on: the checks still running on ${pr}.`;
     case "checks_failing":
-      return `Waiting on: a fix for the checks failing on ${pr}.`;
+      return s.ended
+        ? `Waiting on: a new push to ${pr} (CoderHelm's fix rounds on its failing checks have ended; the pull request says what they found).`
+        : `Waiting on: CoderHelm's fix for the failing checks on ${pr}.`;
+    case CHECKS_WAIT_OUTSIDE:
+      // What it names is CoderHelm's own to change: nobody is asked.
+      return `Waiting on: the failing check on ${pr} to pass, which no code change there fixes.${s.text ? ` ${clean(s.text)}.` : ""}`;
     case "conflict":
-      return `Waiting on: a fix for ${pr}'s conflict with its base branch.`;
+      return `Waiting on: CoderHelm resolving the conflict on ${pr}.`;
     case "draft":
-      return `Waiting on: what keeps ${pr} a draft (its description says why at the top).`;
+      return `Waiting on: ${pr} leaving draft (its description says why at the top).`;
     case "merging":
-      return `Waiting on: nothing; CoderHelm merges ${pr}.`;
+      return `Nothing: ${pr} is approved and CoderHelm merges it.`;
     case "merged":
-      return `Nothing: ${pr} is merged.`;
+      return `Nothing: ${pr} is merged; CoderHelm watches the deploy.`;
     case "closed":
       return `Nothing: ${pr} was closed without merging.`;
     default:

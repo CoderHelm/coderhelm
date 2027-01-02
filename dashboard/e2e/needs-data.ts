@@ -173,6 +173,9 @@ export interface NeedSourcesMock {
   delayMs?: number;
   /** Requests the page sent, for the checks. */
   sent?: { method: string; path: string; body: string }[];
+  /** Runs and pull requests in place of the ones above. */
+  waitingRuns?: Record<string, unknown>[];
+  pullRequests?: Record<string, unknown>[];
   /** The auto-merge gate on acme/web#812 was stopped. */
   gateStopped?: boolean;
 }
@@ -180,7 +183,7 @@ export interface NeedSourcesMock {
 const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
 export async function mockNeedSources(page: Page, opts: NeedSourcesMock = {}) {
-  const o = { runs: "ok", approvals: "ok", plans: "ok", prs: "ok", security: "ok", ...opts } as Required<Omit<NeedSourcesMock, "delayMs" | "sent" | "gateStopped">> & NeedSourcesMock;
+  const o = { runs: "ok", approvals: "ok", plans: "ok", prs: "ok", security: "ok", ...opts } as Required<Omit<NeedSourcesMock, "delayMs" | "sent" | "gateStopped" | "waitingRuns" | "pullRequests">> & NeedSourcesMock;
   await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
   await page.route((url) => url.hostname === "localhost" && /^\/(api|auth)\//.test(url.pathname), async (route) => {
     const req = route.request();
@@ -209,7 +212,7 @@ export async function mockNeedSources(page: Page, opts: NeedSourcesMock = {}) {
       await slow();
       const status = url.searchParams.get("status") ?? "";
       if (status.includes("running")) return json(route, { runs: [{ ...QUESTION_RUN, run_id: "run_w1", status: "running" }, { ...QUESTION_RUN, run_id: "run_w2", status: "running" }], next: null });
-      if (status === "needs_input") return state(o.runs, () => ({ runs: o.runs === "empty" ? [] : [QUESTION_RUN, HANDOFF_RUN, MERGE_RUN], next: null }));
+      if (status === "needs_input") return state(o.runs, () => ({ runs: o.runs === "empty" ? [] : opts.waitingRuns ?? [QUESTION_RUN, HANDOFF_RUN, MERGE_RUN], next: null }));
       // The Runs page.
       return json(route, { runs: [{ ...MERGE_RUN, status: "running", current_pass: "implement" }, QUESTION_RUN, HANDOFF_RUN], next: null });
     }
@@ -219,7 +222,7 @@ export async function mockNeedSources(page: Page, opts: NeedSourcesMock = {}) {
       if (m === "POST" && sub === "/answer") return json(route, { status: "queued", run_id: "run_q2", posted: true, comment_url: "https://github.com/acme/web/issues/41#issuecomment-1" });
       if (m === "POST" && sub === "/retry") return json(route, { status: "queued" });
       if (m === "GET" && sub === "") {
-        const r = [QUESTION_RUN, HANDOFF_RUN, MERGE_RUN].find((x) => x.run_id === run[1]) ?? { ...MERGE_RUN, run_id: run[1], status: "running", current_pass: "implement", merge_standing: null };
+        const r = opts.waitingRuns?.find((x) => x.run_id === run[1]) ?? [QUESTION_RUN, HANDOFF_RUN, MERGE_RUN].find((x) => x.run_id === run[1]) ?? { ...MERGE_RUN, run_id: run[1], status: "running", current_pass: "implement", merge_standing: null };
         return json(route, r);
       }
       return json(route, { error: "Not mocked" }, 404);
@@ -236,11 +239,11 @@ export async function mockNeedSources(page: Page, opts: NeedSourcesMock = {}) {
     }
     if (p === "/api/prs") {
       await slow();
-      return state(o.prs, () => ({ prs: o.prs === "empty" ? [] : [PR_MERGE, PR_FAILING], total: 2, next: null, counts: { turn: { you: 2 } } }));
+      return state(o.prs, () => ({ prs: o.prs === "empty" ? [] : opts.pullRequests ?? [PR_MERGE, PR_FAILING], total: 2, next: null, counts: { turn: { you: 2 } } }));
     }
     if (p === "/api/prs/detail") {
       const n = Number(url.searchParams.get("number"));
-      const pr = [PR_MERGE, PR_FAILING].find((x) => x.number === n);
+      const pr = (opts.pullRequests ?? [PR_MERGE, PR_FAILING]).find((x) => x.number === n);
       if (o.prs === "old" || !pr) return json(route, { error: "Not found" }, 404);
       return json(route, { pr, checklist: [], ledger: { open_secs: 0, spans: [], totals: [] }, timeline: [], runs: [] });
     }

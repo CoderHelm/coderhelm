@@ -24,6 +24,7 @@ import {
 import { ChevronRightIcon } from "@/components/icons";
 import { AvatarGroup, CoderHelmAvatar } from "@/components/support";
 import { focusRing, linkButton, secondaryButton } from "@/components/ui";
+import { InlineCode } from "@/components/inline-code";
 import { usePhone } from "@/hooks/use-phone";
 import { PrDetailPanel } from "./detail";
 import { backfillMonths, NotAvailable, ownersOf, RepoScope, scopeWords, SettingUp, useInstalledRepos } from "./scope";
@@ -892,7 +893,7 @@ function PrItem({
       href={href}
       oneLineTitle
       // The row's point: right under the title, never cut.
-      summary={<span data-testid="pr-needs">{row.next?.text}</span>}
+      summary={<span data-testid="pr-needs"><InlineCode text={row.next?.text ?? ""} /></span>}
       summaryFirst
       summaryClamp={false}
       summaryTone={look.tone === "muted" ? undefined : look.tone}
