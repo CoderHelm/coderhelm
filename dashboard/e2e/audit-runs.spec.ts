@@ -1480,7 +1480,7 @@ function earlier(proof: typeof UI_PROOF) {
   return { head, base_ref, screen, why, head_side, base_side, unverified, title, conclusion, required, criteria };
 }
 
-async function stubUiMedia(page: Page) {
+async function stubUiMedia(page: Page, proof: unknown = UI_PROOF) {
   // Each name's address is asked for once, then read from the store: a
   // stand-in here, or a recorded run of CoderHelm's driver when
   // E2E_UI_PROOF_MEDIA names its folder.
@@ -1489,7 +1489,7 @@ async function stubUiMedia(page: Page) {
   await page.route(/\/api\/runs\/[^/]+\/ui-proof\/(media|video)$/, (route) => {
     asked.push(`${route.request().method()} ${new URL(route.request().url()).pathname.split("/").pop()}`);
     if (route.request().method() === "POST") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ asked: true }) });
-    const names = JSON.stringify(UI_PROOF).match(/s\d\/(?:head|base)\/[a-z0-9-]+\.(?:png|mp4|zip)/g) ?? [];
+    const names = JSON.stringify(proof).match(/s\d\/(?:head|base)\/[a-z0-9-]+\.(?:png|mp4|zip)/g) ?? [];
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ head: UI_PROOF.head, urls: Object.fromEntries(names.map((n) => [n, `${UI_MEDIA}/${n}`])) }) });
   });
   await page.route(/media\.coderhelm\.example\/ui-proof\/|github\.com\/acme\/shop\/blob\//, (route) => {
@@ -1501,6 +1501,25 @@ async function stubUiMedia(page: Page) {
   });
   return asked;
 }
+
+/** A look at the page: a video and a picture of each side, and nothing that passed or failed. */
+const lookLeg = (side: "head" | "base", extra: Record<string, unknown> = {}) => ({
+  ...NOT_RUN,
+  ran: true,
+  assertions: [{ ...uiAssert(1, side, 0, "Scroll to what changed", null), desktop: `s1/${side}/a0-desktop-full.png` }],
+  video: `s1/${side}/video.mp4`,
+  film_secs: 6,
+  ...extra,
+});
+const LOOK_PROOF = {
+  ...UI_PROOF,
+  alone: true,
+  asked_by: "octocat",
+  look: { page: "/cart", head: lookLeg("head"), base: lookLeg("base") },
+  criteria: [{ ...UI_PROOF.criteria[0], verdict: "unverified", verdict_text: "Couldn't check: the page asks `cdn.shop.example`, which the sandbox couldn't reach; add it to the hosts the sandbox may reach.", head: NOT_RUN, base: NOT_RUN }],
+  unverified: [{ what: "\"The cart shows one total line\"", why: "the page asks `cdn.shop.example`, which the sandbox couldn't reach; add it to the hosts the sandbox may reach" }],
+  title: "A look at `/cart`: nothing could be checked.",
+};
 
 /** The panel alone, the page tall enough that nothing sticky covers it. */
 async function panelShots(page: Page, name: string) {
@@ -1514,7 +1533,7 @@ async function panelShots(page: Page, name: string) {
     const box = await panel.boundingBox();
     if (!box) continue;
     await page.setViewportSize({ width, height: Math.ceil(box.y + box.height + 120) });
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await panel.evaluate((e) => { for (let p: Element | null = e; p; p = p.parentElement) p.scrollTop = 0; });
     await page.waitForTimeout(500);
     await panel.screenshot({ path: path.join(dir, `${name}-${width}.png`) });
   }
@@ -1572,15 +1591,241 @@ test("the UI proof panel shows each criterion's before and after frames, with th
   await order.getByText("What the browser reported on this pull request, 1").click();
   await expect(order.getByText("Failed to load the gift wrap options: 503")).toBeVisible();
   await order.getByText("What the browser reported on this pull request, 1").click();
-  // What wasn't verified is always said.
+  // What wasn't verified is always said, once: in its card, or in the list when no card says it.
   const open = page.getByTestId("ui-proof-unverified");
-  await expect(open).toContainText("a mail job with no page");
+  await expect(criteria.nth(2)).toContainText("a mail job with no page");
+  await expect(open).not.toContainText("a mail job with no page");
+  await expect(open).toContainText('"The order is placed" on main: an earlier assertion failed.');
   await expect(open).toContainText("a value typed into a masked field");
   // Read when the page opened, never again: a new address would start the video over.
   expect(asked).toEqual(Array(reads).fill("GET media"));
   await shot(page, "run-ui-proof");
   await panelShots(page, "run-ui-proof-panel");
   expect(errors).toEqual([]);
+});
+
+async function openProof(page: Page, proof: Record<string, unknown>) {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mockApi(page, { run: baseRun({ merge_standing: STANDING.needs_person_approval, checks: GREEN_CHECKS, preview: PREVIEW, ui_proof: proof }) });
+  await stubShots(page);
+  await stubUiMedia(page, proof);
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await expect(page.getByTestId("run-ui-proof")).toBeVisible();
+  return page.getByTestId("run-ui-proof");
+}
+
+test("a look at the page shows both sides' videos, with no result and nothing to follow", async ({ page }) => {
+  const errors = watchConsole(page);
+  const panel = await openProof(page, LOOK_PROOF);
+  await expect(page.getByTestId("ui-proof-title")).toHaveText("A look at /cart: nothing could be checked. Opened on abc1234: this pull request on the preview, main on staging.");
+  const look = page.getByTestId("ui-proof-look");
+  await expect(look).toContainText("A look at the page/cart");
+  await expect(look.getByTestId("ui-proof-look-side")).toHaveCount(2);
+  await expect(look.getByTestId("ui-proof-look-side").nth(0)).toContainText("Before: main on staging");
+  await expect(look.getByTestId("ui-proof-look-side").nth(1)).toContainText("After: this pull request on the preview");
+  await expect(look.getByTestId("ui-proof-look-video").nth(0)).toHaveAttribute("src", `${UI_MEDIA}/s1/base/video.mp4`);
+  await expect(look.getByTestId("ui-proof-look-video").nth(1)).toHaveAttribute("src", `${UI_MEDIA}/s1/head/video.mp4`);
+  await expect(look.getByTestId("ui-proof-look-video").nth(1)).toHaveAttribute("poster", `${UI_MEDIA}/s1/head/a0-desktop-full.png`);
+  await expect(look).not.toContainText(/passed|failed|couldn't be checked/i);
+  await expect(page.getByTestId("ui-proof-alone")).toContainText("it starts no work and holds no merge");
+  await expect(panel).not.toContainText(/fixing|sent back|still broken/i);
+  // The host to allow is named.
+  await expect(page.getByTestId("ui-proof-criterion")).toContainText("the page asks cdn.shop.example, which the sandbox couldn't reach");
+  // The card says it already, word for word.
+  await expect(page.getByTestId("ui-proof-unverified")).toHaveCount(0);
+  await panelShots(page, "run-ui-proof-look");
+  expect(errors).toEqual([]);
+});
+
+test("a side of a look with nothing to show says why in one sentence, and a picture stands in for a video", async ({ page }) => {
+  const proof = {
+    ...LOOK_PROOF,
+    criteria: [],
+    unverified: [],
+    base_side: { how: "none", label: "", why: "the base couldn't be reached" },
+    look: {
+      page: "/cart",
+      base: { ...NOT_RUN, why: "`/cart` didn't open in 60 seconds in the app started in the sandbox" },
+      head: lookLeg("head", { video: "", film_secs: 0, no_video: "the page stayed blank" }),
+    },
+  };
+  const panel = await openProof(page, proof);
+  const sides = page.getByTestId("ui-proof-look-side");
+  await expect(sides.nth(0)).toHaveText("Before: main/cart didn't open in 60 seconds in the app started in the sandbox.");
+  await expect(sides.nth(0).locator("img, video")).toHaveCount(0);
+  await expect(sides.nth(1).getByTestId("ui-proof-look-picture")).toHaveAttribute("src", `${UI_MEDIA}/s1/head/a0-desktop-full.png`);
+  await expect(sides.nth(1).getByTestId("ui-proof-look-why")).toHaveText("No video of it: the page stayed blank.");
+  // The look says that nothing was checked; no second box does.
+  await expect(page.getByTestId("ui-proof-unverified")).toHaveCount(0);
+  await panelShots(page, "run-ui-proof-look-one-side");
+
+  // A server from before the reason of its own: it came as the side's, or not at all.
+  await openProof(page, { ...proof, look: { ...proof.look, head: lookLeg("head", { video: "", film_secs: 0, why: "no video of it: the page stayed blank" }) } });
+  await expect(sides.nth(1).getByTestId("ui-proof-look-why")).toHaveText("No video of it: the page stayed blank.");
+  await openProof(page, { ...proof, look: { ...proof.look, head: lookLeg("head", { video: "", film_secs: 0 }) } });
+  await expect(sides.nth(1).getByTestId("ui-proof-look-why")).toHaveText("No video of it was kept.");
+
+  // A side left out on purpose, and its reason when there is one.
+  await openProof(page, { ...proof, look: { ...proof.look, head: lookLeg("head"), base: { ...NOT_RUN, skipped: true } } });
+  await expect(sides.nth(0)).toContainText("Left out on purpose: only the pull request was opened.");
+  await expect(sides.nth(0).locator("img, video")).toHaveCount(0);
+  // Deleted after a month: the title stays, without the two sides.
+  await openProof(page, { ...LOOK_PROOF, media_gone: true });
+  await expect(page.getByTestId("ui-proof-look")).toHaveCount(0);
+  await expect(panel).toContainText("The pictures and videos were deleted after 30 days.");
+});
+
+test("a video one person asked for says what didn't work, and never that it is being fixed", async ({ page }) => {
+  const failed = { ...UI_PROOF.criteria[1], verdict: "fails", verdict_text: "Didn't work on this pull request: \"The order page opens\" failed: the address is http://staging.shop.example/checkout.", head: UI_PROOF.criteria[1].base };
+  const panel = await openProof(page, { ...UI_PROOF, alone: true, look: null, criteria: [failed], unverified: [], title: "1 of 1 checked: it didn't work on this pull request." });
+  await expect(page.getByTestId("ui-proof-criterion")).toContainText("Didn't work");
+  await expect(panel).not.toContainText(/fixing|sent back|still broken/i);
+  await expect(panel).toContainText("Doesn't block merging");
+  await expect(page.getByTestId("ui-proof-look")).toHaveCount(0);
+  // A check without a result is listed with its reason, and nothing claims that every check ran.
+  const gaps = page.getByTestId("ui-proof-unverified");
+  await expect(gaps.locator("li")).toHaveText(['"The order is placed" on main: an earlier assertion failed.', '"The order is placed" on this pull request: an earlier assertion failed.']);
+  await expect(gaps).not.toContainText("every criterion ran");
+  await panelShots(page, "run-ui-proof-alone-failed");
+});
+
+test("a check's side with no picture says its reason in a sentence, not an empty box", async ({ page }) => {
+  const c = UI_PROOF.criteria[0];
+  await openProof(page, { ...UI_PROOF, criteria: [{ ...c, verdict: "head_only", verdict_text: "Works on this pull request; `main` couldn't be checked.", base: { ...NOT_RUN, ran: true, why: "the time for this side ran out before its first check" } }], unverified: [], title: "1 of 1 checked: it works on this pull request, with `main` not checked." });
+  const side = page.getByTestId("ui-proof-side").nth(0);
+  await expect(side.getByTestId("ui-proof-hidden")).toHaveText("The time for this side ran out before its first check.");
+  await expect(side.locator("img")).toHaveCount(0);
+  // The card says it, and the panel doesn't claim every check ran.
+  await expect(page.getByTestId("ui-proof-unverified")).toHaveCount(0);
+  await panelShots(page, "run-ui-proof-side-without-picture");
+});
+
+const EMAIL = "an email address still showed after masking";
+const SIGN_IN = "the page asked to sign in; save a test account in Preview access";
+const NO_FILM = { video: "", film_secs: 0 };
+
+/** One criterion of the made-up shop alone, as the server counts it. */
+const only = (c: unknown, unverified: { what: string; why: string }[] = [], title = "1 of 1 checked: it works on this pull request and was broken on `main`.") => ({ ...UI_PROOF, criteria: [c], unverified, title });
+
+test("a side with no video says why under the other side's, once", async ({ page }) => {
+  const c = UI_PROOF.criteria[1];
+  const passed = uiLeg(1, "base", [uiAssert(1, "head", 0, "The order page opens", true), uiAssert(1, "head", 1, "The order is placed", true)], { ...NO_FILM, no_video: "it went the same way there as on the pull request, whose video shows it" });
+  const panel = await openProof(page, only({ ...c, verdict: "already_true", verdict_text: "Works on this pull request, and on `main` too.", base: passed }, [], "1 of 1 checked: it works on this pull request and worked on `main` before."));
+  const film = page.getByTestId("ui-proof-film");
+  await expect(film.getByTestId("ui-proof-video")).toHaveAttribute("src", `${UI_MEDIA}/s1/head/video.mp4`);
+  await expect(film.getByTestId("ui-proof-no-video")).toHaveText("There is no video before the change: it went the same way there as on the pull request, whose video shows it.");
+  await expect(film.getByRole("group", { name: "Which video" })).toHaveCount(0);
+  // Nothing is missing: every check ran, with its pictures.
+  await expect(page.getByTestId("ui-proof-unverified")).toContainText("Nothing: every criterion ran on this pull request and on main, with every picture kept.");
+  await panelShots(page, "no-video-before-the-change");
+
+  // The pull request's own, which the server also lists as cut short.
+  const why = "it couldn't be encoded (the encoder ended with code 1)";
+  await openProof(page, only({ ...c, head: { ...c.head, ...NO_FILM, no_video: why } }, [{ what: "Cut short", why: `no video of "${c.criterion}" on this pull request: ${why}` }]));
+  await expect(film.getByTestId("ui-proof-video")).toHaveAttribute("src", `${UI_MEDIA}/s1/base/video.mp4`);
+  await expect(film.getByTestId("ui-proof-no-video")).toHaveText(`There is no video of this pull request: ${why}.`);
+  await expect(panel.getByText(why)).toHaveCount(1);
+  await panelShots(page, "no-video-of-the-pull-request");
+
+  // An older server gives no reason, and the page none.
+  await openProof(page, only({ ...c, head: { ...c.head, ...NO_FILM } }, [{ what: "Cut short", why: `no video of "${c.criterion}" on this pull request: ${why}` }]));
+  await expect(film.getByTestId("ui-proof-video")).toHaveCount(1);
+  await expect(film.getByTestId("ui-proof-no-video")).toHaveCount(0);
+  await expect(page.getByTestId("ui-proof-unverified")).toContainText(why);
+});
+
+test("with no video on either side the reasons stand where it would be, one reason as one sentence", async ({ page }) => {
+  const c = UI_PROOF.criteria[1];
+  const video = (on: string) => ({ what: "Hidden for privacy", why: `the video of "${c.criterion}" on ${on}: ${EMAIL}` });
+  const panel = await openProof(page, only({ ...c, head: { ...c.head, ...NO_FILM, no_video: EMAIL }, base: { ...c.base, ...NO_FILM, no_video: EMAIL } }, [video("main"), video("this pull request")]));
+  const film = page.getByTestId("ui-proof-film");
+  await expect(film).toHaveText(`${c.criterion}There is no video: ${EMAIL}.`);
+  await expect(film.locator("video")).toHaveCount(0);
+  await expect(panel.getByText(EMAIL)).toHaveCount(1);
+  await panelShots(page, "no-video-on-either-side");
+
+  await openProof(page, only({ ...c, head: { ...c.head, ...NO_FILM, no_video: "its file couldn't be kept" }, base: { ...c.base, ...NO_FILM, no_video: EMAIL } }, [video("main")]));
+  await expect(film.getByTestId("ui-proof-no-video")).toHaveText([`There is no video before the change: ${EMAIL}.`, "There is no video of this pull request: its file couldn't be kept."]);
+  await panelShots(page, "no-video-two-reasons");
+
+  // None was wanted, or an older server: no card for a video.
+  await openProof(page, only({ ...c, head: { ...c.head, ...NO_FILM, no_video: "" }, base: { ...c.base, ...NO_FILM } }));
+  await expect(film).toHaveCount(0);
+});
+
+test("a picture that was left out says why in its place, at its width, and not again in the list", async ({ page }) => {
+  const c = UI_PROOF.criteria[0];
+  const without = (leg: typeof c.head, i: number, clear: Record<string, string>) => ({ ...leg, assertions: leg.assertions.map((a, k) => (k === i ? { ...a, ...clear, dropped: EMAIL } : a)) });
+  const line = (frame: string, on: string) => ({ what: "Hidden for privacy", why: `the ${frame} frame of "${c.criterion}" on ${on}: ${EMAIL}` });
+  const desktop = { desktop: "", desktop_full: "" };
+  const trace = { what: "Hidden for privacy", why: `the trace of "${c.criterion}" on main: it holds a secret value or a value typed into a masked field` };
+  await openProof(page, only({ ...c, head: without(c.head, 2, desktop) }, [line("desktop", "this pull request"), line("desktop whole-page", "this pull request"), trace]));
+  const after = page.getByTestId("ui-proof-side").nth(1);
+  const gaps = page.getByTestId("ui-proof-unverified");
+  await expect(after.getByTestId("ui-proof-hidden")).toHaveText(`No picture: ${EMAIL}.`);
+  await expect(page.getByTestId("ui-proof-side").nth(0).locator("img")).toHaveCount(1);
+  // What no place on the page says stays in the list.
+  await expect(gaps.locator("li")).toHaveText([`Hidden for privacy: ${trace.why}.`]);
+  await page.getByRole("button", { name: "Every frame, 3 checks" }).or(page.getByText("Every frame, 3 checks")).first().click();
+  await expect(page.getByTestId("ui-proof-assertion").nth(2).getByTestId("ui-proof-frame-dropped")).toHaveText(`No picture on this pull request: ${EMAIL}.`);
+  await expect(page.getByTestId("ui-proof-assertion").nth(2).locator("img")).toHaveCount(1);
+  await panelShots(page, "picture-left-out");
+  // Its phone picture was kept.
+  await page.getByTestId("ui-proof-width").getByRole("button", { name: "Phone" }).click();
+  await expect(after.locator("img")).toHaveCount(1);
+  await expect(page.getByTestId("ui-proof-frame-dropped")).toHaveCount(0);
+
+  // Only the phone's is missing.
+  await openProof(page, only({ ...c, base: without(c.base, 2, { phone: "", phone_full: "" }) }, [line("phone", "main"), line("phone whole-page", "main")]));
+  const before = page.getByTestId("ui-proof-side").nth(0);
+  await expect(before.locator("img")).toHaveCount(1);
+  await expect(gaps).toHaveCount(0);
+  await page.getByTestId("ui-proof-width").getByRole("button", { name: "Phone" }).click();
+  await expect(before.getByTestId("ui-proof-hidden")).toHaveText(`No picture: ${EMAIL}.`);
+  await panelShots(page, "phone-picture-left-out");
+
+  // The cut picture is there and only the whole page behind it isn't: the list says it.
+  await openProof(page, only({ ...c, head: without(c.head, 2, { desktop_full: "" }) }, [line("desktop whole-page", "this pull request")]));
+  await expect(after.locator("img")).toHaveCount(1);
+  await expect(gaps).toContainText(EMAIL);
+  // After a month no picture has a place, so the list says it.
+  await openProof(page, { ...only({ ...c, head: without(c.head, 2, desktop) }, [line("desktop", "this pull request")]), media_gone: true });
+  await expect(gaps).toContainText(EMAIL);
+});
+
+test("a page that asked to sign in shows no picture and no video, and says it once in a card", async ({ page }) => {
+  const c = UI_PROOF.criteria[1];
+  const asked = (side: "head" | "base") => uiLeg(1, side, [{ ...uiAssert(1, side, 0, "The order page opens", null, SIGN_IN), dropped: SIGN_IN }, uiAssert(1, side, 1, "The order is placed", null, "an earlier check failed")], { ...NO_FILM, why: SIGN_IN, no_video: `${SIGN_IN}, and such a page is never shown` });
+  const line = (on: string) => ({ what: "Hidden for privacy", why: `the recording of "${c.criterion}" on ${on}: ${SIGN_IN}, and such a page is never shown` });
+  await openProof(page, { ...only({ ...c, verdict: "unverified", verdict_text: `Couldn't check: ${SIGN_IN}.`, head: asked("head"), base: asked("base") }, [{ what: `"${c.criterion}"`, why: SIGN_IN }, line("this pull request"), line("main")], "Nothing could be checked."), alone: true });
+  await expect(page.getByTestId("ui-proof-film")).toHaveText(`${c.criterion}There is no video: ${SIGN_IN}, and such a page is never shown.`);
+  await expect(page.getByTestId("ui-proof-criterion").getByText(SIGN_IN).filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByTestId("ui-proof-hidden")).toHaveText(["No picture was kept.", "No picture was kept."]);
+  await expect(page.getByTestId("ui-proof-unverified")).not.toContainText(SIGN_IN);
+  await expect(page.getByTestId("run-ui-proof")).not.toContainText(/fixing|sent back|still broken/i);
+  await panelShots(page, "page-asked-to-sign-in");
+});
+
+test("a look says why a side has no video and no picture, and the list doesn't say it again", async ({ page }) => {
+  const at = (what: string, on: string) => ({ what: "Hidden for privacy", why: `${what} on ${on}: ${EMAIL}` });
+  const picture = (side: "head" | "base") => [{ ...lookLeg(side).assertions[0], desktop: "", dropped: EMAIL }];
+  const look = (base: unknown) => ({ ...LOOK_PROOF, criteria: [], look: { page: "/cart", head: lookLeg("head"), base } });
+  const frame = at('the desktop frame of "Scroll to what changed" (The look at /cart)', "main");
+  const why = page.getByTestId("ui-proof-look-side").nth(0).getByTestId("ui-proof-look-why");
+  await openProof(page, { ...look(lookLeg("base", { ...NO_FILM, no_video: EMAIL, assertions: picture("base") })), unverified: [frame, at('the video of "The look at /cart"', "main")] });
+  await expect(why).toHaveText(`No video or picture of it: ${EMAIL}.`);
+  await expect(page.getByTestId("ui-proof-unverified")).toHaveCount(0);
+  await expect(page.getByTestId("ui-proof-look")).not.toContainText(/passed|failed/i);
+  await panelShots(page, "look-without-video-and-picture");
+  // Two reasons, one sentence each.
+  await openProof(page, { ...look(lookLeg("base", { ...NO_FILM, no_video: "the page stayed blank", assertions: picture("base") })), unverified: [frame] });
+  await expect(why).toHaveText(`No video of it: the page stayed blank. No picture: ${EMAIL}.`);
+  await expect(page.getByTestId("ui-proof-unverified")).toHaveCount(0);
+  // Beside its video nothing is missing, so the list says what was left out.
+  await openProof(page, { ...look(lookLeg("base", { assertions: picture("base") })), unverified: [frame] });
+  await expect(page.getByTestId("ui-proof-look-video")).toHaveCount(2);
+  await expect(why).toHaveCount(0);
+  await expect(page.getByTestId("ui-proof-unverified")).toContainText(EMAIL);
 });
 
 const HELD_LIMIT = "the team has used its 10 UI proofs for today; it is tried again after Jan 2, 00:00 UTC";
@@ -1647,6 +1892,7 @@ test("an Expo app's proof shows its tall frames from GitHub, and nothing of a ba
     await panel.getByText("Every frame, 2 checks").click();
     await expect(panel.getByTestId("ui-proof-assertion").first()).toContainText("1. The cart opens this pull request passed");
     await expect(panel).not.toContainText("main");
+    await expect(page.getByTestId("ui-proof-skipped")).toHaveText("Only the pull request was opened: this repository doesn't compare it with the version it replaces.");
     await expect(panel).not.toContainText("Before");
     await expect(page.getByTestId("ui-proof-unverified")).toContainText("Nothing: every criterion ran on this pull request, with every picture kept.");
   }
@@ -1806,7 +2052,7 @@ test.describe("UI proof pictures", () => {
     // The redaction dropped the head's frame: an email address showed.
     const dropped = { ...UI_PROOF.criteria[0], head: { ...UI_PROOF.criteria[0].head, assertions: UI_PROOF.criteria[0].head.assertions.map((a, i) => (i === 2 ? { ...a, desktop: "", desktop_full: "", dropped: "an email address still showed after masking" } : a)) } };
     await open(page, one(dropped, [{ what: "Hidden for privacy", why: "the desktop frame of \"The cart shows one total line\" on this pull request: an email address still showed after masking" }, { what: "Hidden for privacy", why: "the video of \"The cart shows one total line\" on this pull request: an email address still showed after masking" }], "1 of 1 checked: it works on this pull request and was broken on `main`."));
-    await expect(page.getByTestId("ui-proof-hidden")).toHaveText("Hidden: an email address still showed after masking.");
+    await expect(page.getByTestId("ui-proof-hidden")).toHaveText("No picture: an email address still showed after masking.");
     await panel(page, "state-redaction-dropped-1440.png", 1440);
   });
 

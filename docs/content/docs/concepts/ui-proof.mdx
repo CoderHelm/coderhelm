@@ -23,7 +23,7 @@ The recording is made in the cloud and uses cloud time, also for a run on your o
 
 It takes effect with the next push, and at once where a merge [waits for the proof](#make-it-required). Changes to this setting are written to the audit log.
 
-**One pull request only.** On the run page of an open pull request that changes a page, a member can press **Record a video**. That makes one video for that pull request, whatever the repository's setting. Until the video is made, the run page says which checks it waits for. A proof that is already there stays, with its check, until the new one is finished; if no video can be made, the run page says why. CoderHelm follows a pull request until it closes, or until nothing has changed on its run for 14 days; after that no video can be asked for.
+**One pull request only.** On the run page of an open pull request that changes a page, a member can press **Record a video**. That makes one video for that pull request, whatever the repository's setting. A video you ask for while UI proof is off only shows what CoderHelm found: it starts no work and holds no merge. Until the video is made, the run page says which checks it waits for. A proof that is already there stays, with its check, until the new one is finished; if no video can be made, the run page says why. CoderHelm follows a pull request until it closes, or until nothing has changed on its run for 14 days; after that no video can be asked for.
 
 ## When it runs
 
@@ -40,9 +40,12 @@ It stops at any of these, and the pull request and the run page say which one:
 - **It plans first.** A model reads the ticket's acceptance criteria, the changed pages' code and the diff, and writes the steps for up to 3 criteria, with what it expects to see after each. A button or field name that isn't in the code is sent back once to be corrected. The plan is saved on the run before anything is run.
 - **It uses the app like a person.** It clicks and types, and finds things by the words on them. It never runs page scripts to skip a step, and it can't leave the site under test.
 - **It checks both sides.** The change runs on the pull request's preview, or on your app started in CoderHelm's sandbox from the package's own `dev`, `start` or `preview` script. The version before it runs on staging, the base branch's preview, or the base branch started the same way.
-- **It says what it couldn't check.** Every check ends as passed, failed or couldn't check. A page that asks for a sign-in, a host the sandbox can't reach or a run that was cut short is "couldn't check", never "passed".
+- **It says "failed" only when it can show it.** The page has to open, everything the page needs has to be reached, and what the check looks for has to be in your code or on the page.
+- **Otherwise it says "couldn't check", and why.** That covers a page that asks for a sign-in and a run that was cut short too. When the sandbox couldn't reach a host, the reason names it, so you can [allow it](/concepts/agent-permissions#the-sandbox).
 
-What fails on the pull request goes back to CoderHelm to fix, with the steps that led there.
+If nothing can be checked and you asked for a video, you get **A look at the page**: the changed page before and after, with no result.
+
+With UI proof on, what fails on the pull request goes back to CoderHelm to fix, with the steps that led there.
 
 ### Signing in
 
@@ -51,7 +54,7 @@ If the app asks for a sign-in, turn on **Sign in to the app first** and give the
 ## Where you see it
 
 - **On the pull request:** a **UI proof** block with what was checked and a link to the video, and the **CoderHelm UI proof** check. No picture or video from a browser proof is put on GitHub, because GitHub can't promise that only the people allowed to see the run would open it.
-- **On the run page:** the video, before and after, with a button for each check that jumps to it; the pictures at desktop and phone width; each side's Playwright trace to download, when the flow needed no sign-in; and the minutes, tokens and storage it used. The video before the change is kept only when it shows something different.
+- **On the run page:** the video, before and after, with a button for each check that jumps to it; the pictures at desktop and phone width; each side's Playwright trace to download, when the flow needed no sign-in; and the minutes, tokens and storage it used. The video before the change is kept only when it shows something different. A picture or video that is missing says why in its own place.
 
 | Verdict | What it means |
 |---|---|
@@ -59,6 +62,7 @@ If the app asks for a sign-in, turn on **Sign in to the app first** and give the
 | **Worked before too** | Works on both: this doesn't show a difference. |
 | **Works now** (before not checked) | Works on the pull request; the version before couldn't be checked. |
 | **Still broken** | The change doesn't do it yet. CoderHelm is fixing it. |
+| **Didn't work** | The same, in a video you asked for while UI proof is off. Nothing follows from it. |
 | **Couldn't check** | It couldn't be run on the pull request, with the reason. |
 
 ### Make it required

@@ -71,6 +71,18 @@ const RUN = {
     pr_number: 12345,
     since: iso(10),
   },
+  // A video a person asked for where nothing could be checked: a look at the page, one side of it not opened.
+  ui_proof: {
+    head: SHA, base_ref: BRANCH, screen: true, why: "", alone: true, asked_by: TOKEN, video: true, recording: false, required: false, conclusion: "neutral",
+    head_side: { how: "preview", label: "the preview", why: "" }, base_side: { how: "staging", label: "staging", why: "" },
+    title: `A look at \`/${TOKEN}\`: nothing could be checked.`, made_on: SHA, kept_until: "2099-01-21",
+    look: {
+      page: `/${TOKEN}`,
+      head: { ran: true, why: "", assertions: [], video: "s1/head/video.mp4", gif: "", trace: "", console_errors: [], failed_requests: [], secs: 6 },
+      base: { ran: false, why: `\`/${TOKEN}\` didn't open: ${LONG_URL}`, assertions: [], video: "", gif: "", trace: "", console_errors: [], failed_requests: [], secs: 0 },
+    },
+    criteria: [], unverified: [{ what: `"${TOKEN}"`, why: `the page asks ${TOKEN}.example.com, which the sandbox couldn't reach` }],
+  },
   // Shown only while the run works; here for the field's sake.
   github_wait: `Waiting for GitHub's hourly limit to reset at 21:05 UTC; continues by itself ${TOKEN}`,
   fix_location: "both",
@@ -473,6 +485,7 @@ export const runsData: Handler = ({ method, path, url }) => {
   if (run) {
     const sub = run[2] ?? "";
     if (sub === "") return { ...RUN, run_id: decodeURIComponent(run[1]) };
+    if (sub === "/ui-proof/media") return { head: SHA, urls: { "s1/head/video.mp4": "https://media.coderhelm.example/video.mp4" } };
     if (sub === "/openspec") return OPENSPEC;
     if (sub === "/traces") return { traces: TRACES };
     if (sub === "/agent-log") return AGENT_LOG;

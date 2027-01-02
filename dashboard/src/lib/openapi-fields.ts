@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "7a567046a8504ab9e40aa0a2a42e1b1de6a55efc";
+export const OPENAPI_REF = "594fc968c053252c642be81c5262cd5feb693d14";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -205,11 +205,12 @@ export interface OpenApiFields {
   RunTraceProof: "by" | "detail" | "state";
   RunTraceRow: "code" | "criterion" | "page" | "proof" | "source" | "tests";
   RunTrigger: "by" | "kind" | "label" | "ref" | "ref_url";
-  RunUiProof: "asked_by" | "base_ref" | "base_side" | "build_secs" | "bytes" | "conclusion" | "criteria" | "head" | "head_side" | "kept_until" | "limit" | "made_on" | "media_gone" | "not_made" | "recording" | "required" | "screen" | "title" | "tokens" | "unverified" | "video" | "video_asked" | "waits_for" | "why";
+  RunUiProof: "alone" | "asked_by" | "base_ref" | "base_side" | "build_secs" | "bytes" | "conclusion" | "criteria" | "head" | "head_side" | "kept_until" | "limit" | "look" | "made_on" | "media_gone" | "not_made" | "recording" | "required" | "screen" | "title" | "tokens" | "unverified" | "video" | "video_asked" | "waits_for" | "why";
   RunUiProofAssertion: "desktop" | "desktop_full" | "does" | "dropped" | "error" | "film_at" | "film_from" | "passed" | "phone" | "phone_full" | "says";
   RunUiProofCriterion: "base" | "criterion" | "head" | "page" | "steps" | "verdict" | "verdict_text";
   RunUiProofGap: "what" | "why";
-  RunUiProofLeg: "assertions" | "console_errors" | "failed_requests" | "film_secs" | "gif" | "ran" | "secs" | "skipped" | "trace" | "video" | "why";
+  RunUiProofLeg: "assertions" | "console_errors" | "failed_requests" | "film_secs" | "gif" | "no_video" | "ran" | "secs" | "skipped" | "trace" | "video" | "why";
+  RunUiProofLook: "base" | "head" | "page";
   RunUiProofSide: "how" | "label" | "why";
   RunWaitingOn: "action" | "detail" | "pause" | "since" | "url";
   RunWhere: never;
