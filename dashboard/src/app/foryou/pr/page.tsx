@@ -248,7 +248,7 @@ function PrDecision() {
                 )}
                 {view.outside && (
                   <p className="mt-2 text-fg-muted" data-testid="pr-outside">
-                    It waits on something outside the code, so there is no fix to ask CoderHelm for.
+                    It waits on something outside the code: no code change here turns it green.
                   </p>
                 )}
                 {fixing && <p role="status" className="mt-2 text-accent">CoderHelm is fixing it.</p>}

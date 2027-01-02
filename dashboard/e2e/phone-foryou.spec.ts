@@ -227,7 +227,7 @@ test("phone: the Menu sheet and the merge sheet pass axe WCAG 2.2 AA", async ({ 
 
 // A failing check that only something outside the code turns green.
 const CAUSE = "`E2E` waits on a change outside this repository: keep `panel` in the CDN cache key (in the acme-infra repository).";
-const STEP = "Make that change there. No code change on this branch fixes it. CoderHelm runs the check again by itself, about once a day, and goes on when it passes.";
+const STEP = "Make that change there: no code change on this branch fixes it. CoderHelm runs the check again by itself, less often as time passes, and goes on when it passes.";
 const plain = (s: string) => s.replace(/`/g, "");
 
 test("a check outside the code asks to see the checks, says what to do and offers no fix", async ({ page }) => {
@@ -287,7 +287,7 @@ test("why a run is first fits what it waits on, and only a question is said to w
 async function outsideScreen(page: Page) {
   await expect(page.getByTestId("pr-summary")).toContainText("Make that change there.");
   await expect(page.getByTestId("pr-summary")).not.toContainText("`");
-  await expect(page.getByTestId("pr-outside")).toHaveText("It waits on something outside the code, so there is no fix to ask CoderHelm for.");
+  await expect(page.getByTestId("pr-outside")).toHaveText("It waits on something outside the code: no code change here turns it green.");
   await expect(page.getByTestId("pr-fix")).toHaveCount(0);
   await page.getByTestId("pr-merge").click();
   await expect(page.getByTestId("merge-blocked")).toContainText("A check waits on something outside the code.");

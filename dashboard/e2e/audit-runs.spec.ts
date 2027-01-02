@@ -579,7 +579,7 @@ test("the other standings that need nobody say what CoderHelm does, each under i
 const OUTSIDE = {
   code: "checks_wait_outside",
   text: "`E2E` waits on a change outside this repository: keep `panel` in the CDN cache key (in the acme-infra repository).",
-  next: "Make that change there. No code change on this branch fixes it. CoderHelm runs the check again by itself, about once a day, and goes on when it passes.",
+  next: "Make that change there: no code change on this branch fixes it. CoderHelm runs the check again by itself, less often as time passes, and goes on when it passes.",
   needs_person: true,
   link: null,
 };
