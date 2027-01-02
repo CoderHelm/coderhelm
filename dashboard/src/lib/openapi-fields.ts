@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "c2f4dead9196ee9e77278200b69f627dd04651f0";
+export const OPENAPI_REF = "7a567046a8504ab9e40aa0a2a42e1b1de6a55efc";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -180,13 +180,14 @@ export interface OpenApiFields {
   RunDraftHold: "kind" | "needs_person" | "pr_number" | "reasons" | "since" | "summary" | "until";
   RunDraftHoldReason: "todo" | "what";
   RunExploration: "code_map" | "coder";
-  RunMergeStanding: "approvals" | "code" | "link" | "needs_person" | "next" | "text";
+  RunMergeStanding: "approvals" | "code" | "ended" | "link" | "needs_person" | "next" | "outside" | "text";
   RunModels: "code_model_note" | "coded_with" | "plan_model_note" | "planned_with";
   RunNoChange: "checks" | "open_pr" | "reason";
   RunNoChangePr: "closed" | "line" | "number" | "repo" | "title" | "url" | "verdict" | "why";
   RunNote: "message" | "timestamp";
   RunNow: "can" | "context" | "effort" | "last_sign_of_life" | "model" | "needs_you" | "now" | "now_since" | "phase_since" | "started_at" | "tasks_done" | "tasks_total" | "working";
   RunOnChange: "items" | "move_now" | "where";
+  RunOutsideCause: "class" | "place" | "starts_again" | "what";
   RunOwnReview: "for_a_person" | "noted" | "open" | "open_findings" | "rounds";
   RunPass: "pass" | "started_at";
   RunPause: "kind" | "limit" | "line" | "max" | "need" | "resumes_at" | "room" | "settings_path" | "used";

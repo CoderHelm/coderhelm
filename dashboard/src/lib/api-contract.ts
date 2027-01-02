@@ -6,7 +6,7 @@
 // Nothing here runs; it is checked by the compiler only.
 
 import type { OpenApiFields } from "./openapi-fields";
-import type { ActivityGroup, ActivityItem, AnswerRunResult, OverviewFile, ReviewMovedCode, ReviewReadingGroup, Plan, Review, ReviewOverview, ReviewSession, Run, RunAnswer, RunListItem, RunCheck, RunChecks, RunPrReview, RunDetail, RunDraftHold, RunDraftHoldReason, RunMergeStanding, RunPreview, RunPreviewCheck, RunPreviewShot, RunQuestion, RunUiProof, RunUiProofAssertion, RunUiProofCriterion, RunUiProofGap, RunUiProofLeg, RunUiProofSide, RunTrigger, SessionCheck, SessionStep, SessionVerification, Task, api } from "./api";
+import type { ActivityGroup, ActivityItem, AnswerRunResult, OverviewFile, ReviewMovedCode, ReviewReadingGroup, Plan, Review, ReviewOverview, ReviewSession, Run, RunAnswer, RunListItem, RunCheck, RunChecks, RunPrReview, RunDetail, RunDraftHold, RunDraftHoldReason, RunMergeStanding, RunOutsideCause, RunPreview, RunPreviewCheck, RunPreviewShot, RunQuestion, RunUiProof, RunUiProofAssertion, RunUiProofCriterion, RunUiProofGap, RunUiProofLeg, RunUiProofSide, RunTrigger, SessionCheck, SessionStep, SessionVerification, Task, api } from "./api";
 
 type Answer<K extends keyof typeof api> = Awaited<ReturnType<(typeof api)[K]>>;
 
@@ -36,8 +36,9 @@ export type AnswerRunContract = None<Undocumented<AnswerRunResult, "AnswerRunRes
 export type RunDraftHoldContract = None<Undocumented<RunDraftHold, "RunDraftHold">>;
 export type RunDraftHoldReasonContract = None<Undocumented<RunDraftHoldReason, "RunDraftHoldReason">>;
 // Where a finished run's pull request stands on its way to merge, and whether a person has to act.
-// `ended` and `outside` are newer than the committed schema: a server without them reads as before.
-export type RunMergeStandingContract = None<Undocumented<Omit<RunMergeStanding, "ended" | "outside">, "RunMergeStanding">>;
+export type RunMergeStandingContract = None<Undocumented<RunMergeStanding, "RunMergeStanding">>;
+// What a failing check waits on outside the code.
+export type RunOutsideCauseContract = None<Undocumented<RunOutsideCause, "RunOutsideCause">>;
 // Where the preview of a web change stands: its deploy, its end-to-end checks and the pages captured.
 export type RunPreviewContract = None<Undocumented<RunPreview, "RunPreview">>;
 export type RunPreviewCheckContract = None<Undocumented<RunPreviewCheck, "RunPreviewCheck">>;
