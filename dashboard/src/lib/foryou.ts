@@ -49,6 +49,8 @@ export interface NeedItem {
   where: string;
   title: string;
   why: string;
+  /** Set on the page only: why it is first, when its kind alone doesn't say. */
+  first?: string;
   since: string | null;
   who: string | null;
   by_coderhelm?: boolean;
@@ -404,7 +406,8 @@ export function fromOlder(rows: NeedRowData[], github: string | null = null): Fo
     label: r.verb,
     where: r.where,
     title: r.ask,
-    why: "",
+    why: r.why ?? "",
+    first: r.first,
     since: r.since ?? null,
     who: null,
     action: { label: "Open", href: r.href },

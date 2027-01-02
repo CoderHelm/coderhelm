@@ -11,6 +11,7 @@ import { cardClass, SectionHeading } from "@/components/page";
 import { ShapeIcon } from "@/components/list";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { InlineCode } from "@/components/inline-code";
+import { CHECKS_WAIT_OUTSIDE } from "@/lib/waiting-line";
 import { actionOf, cleanTitle, durWords, listHref, lookOf, prHref, type Scope, sharedOrg, shortKey, waitedWords } from "./model";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -126,6 +127,8 @@ export interface RowData {
   url?: string | null;
   /** One short status: "Nobody has reviewed it", "test fails". */
   note?: string | null;
+  /** What a check outside the code waits on, and what to do about it: a line of its own, never cut. */
+  cause?: string | null;
   who?: string | null;
   waited?: string | null;
   ask?: string | null;
@@ -148,13 +151,16 @@ export function rowOf(p: OverviewPr): RowData {
 export function rowOfList(r: PrRow): RowData {
   const status = String(r.status ?? "");
   const from = r.next?.from?.find((f) => f.startsWith("person:") || f.startsWith("team:"));
+  const outside = r.next?.code === CHECKS_WAIT_OUTSIDE;
   const note =
     status === "ready"
       ? r.approval?.text
       : status === "checks_failing"
-        ? r.checks?.required_failed?.length
-          ? `${r.checks.required_failed[0]} fails`
-          : "A check fails"
+        ? outside
+          ? "Cause outside the code"
+          : r.checks?.required_failed?.length
+            ? `${r.checks.required_failed[0]} fails`
+            : "A check fails"
         : status === "conflicts"
           ? `Clashes with ${r.base || "its base"}`
           : status === "review"
@@ -167,6 +173,7 @@ export function rowOfList(r: PrRow): RowData {
     title: r.title,
     url: r.url,
     note: note || null,
+    cause: outside ? r.next?.text?.trim() || null : null,
     who: from ? `@${from.replace(/^(person|team):/, "")}` : null,
     waited: waitedWords(r.waiting_since),
   };
@@ -177,8 +184,10 @@ export function rowOfList(r: PrRow): RowData {
 const LINE =
   "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:grid sm:grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,13rem)_8.5rem_4.5rem_8.5rem] sm:gap-x-4";
 const TITLE = "min-w-0 flex-1 basis-full truncate text-sm sm:basis-auto";
-/** On a phone one flexible line; from sm up its parts are the grid's columns. */
-const META = "flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-fg-muted sm:contents";
+/** On a phone at most two lines beside the button, and what would be a third is left out whole; from sm up its parts are the grid's columns. */
+const META = "flex min-w-0 flex-1 items-center gap-x-2 overflow-hidden whitespace-nowrap text-xs text-fg-muted max-sm:max-h-10 max-sm:flex-wrap max-sm:leading-5 sm:contents";
+/** The status: on a phone a line of its own, whole or not at all (the 1px before it makes a label wider than the line wrap out of sight). */
+const STATUS = "flex min-w-0 max-sm:order-last max-sm:h-5 max-sm:basis-full max-sm:flex-wrap max-sm:content-start max-sm:items-center max-sm:overflow-hidden max-sm:before:h-5 max-sm:before:w-px max-sm:before:content-[''] sm:text-xs";
 
 /** One pull request on one line: its title (a ticket key muted before it), where it is, one status, who it waits on, how long, and one button. */
 export function PrLine({ p, scope, code, org }: { p: RowData; scope: Scope; code: string; org: string | null }) {
@@ -197,9 +206,10 @@ export function PrLine({ p, scope, code, org }: { p: RowData; scope: Scope; code
         <span className="shrink-0 truncate tabular-nums sm:min-w-0 sm:text-xs sm:text-fg-muted" title={p.key} data-testid="pr-key">
           {where}
         </span>
-        <span className="flex min-w-0 max-sm:order-last sm:text-xs">
+        <span className={`${STATUS}${p.cause ? " max-sm:hidden" : ""}`}>
+          {/* On a phone the cause's own line says it. */}
           {p.note && (
-            <span className="min-w-0 max-w-64 truncate rounded-sm border border-line-strong px-1.5 text-fg-secondary" title={p.note} data-testid="pr-note">
+            <span className="min-w-0 max-w-64 truncate rounded-sm border border-line-strong px-1.5 text-fg-secondary max-sm:max-w-none max-sm:shrink-0 max-sm:leading-4" title={p.note} data-testid="pr-note">
               {p.note}
             </span>
           )}
@@ -220,6 +230,11 @@ export function PrLine({ p, scope, code, org }: { p: RowData; scope: Scope; code
           )
         )}
       </div>
+      {p.cause && (
+        <p className="min-w-0 basis-full text-xs text-fg-muted [overflow-wrap:anywhere] sm:col-span-full" data-testid="pr-cause">
+          <InlineCode text={p.cause} />
+        </p>
+      )}
     </li>
   );
 }

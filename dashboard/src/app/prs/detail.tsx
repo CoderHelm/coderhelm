@@ -10,6 +10,7 @@ import { CoderHelmAvatar } from "@/components/support";
 import { RiskCard } from "@/components/risk/card";
 import { KeepReadyCard } from "@/components/keep-ready/card";
 import { focusRing, linkButton, secondaryButton } from "@/components/ui";
+import { InlineCode } from "@/components/inline-code";
 import { actorWords, foldTimeline, isCoderHelm, ledgerLook, ledgerShares, longSecs, nextActor, RULE_WORDS, stateLook, type TimelineItem } from "./model";
 import { runHref, reviewSessionHref } from "@/lib/links";
 
@@ -187,7 +188,7 @@ export function PrDetailPanel({
             <div className="mt-3 min-w-0 rounded-lg border border-line bg-canvas/60 p-3">
               <StatusText look={look} />
               <p className={`mt-1.5 text-base font-medium [overflow-wrap:anywhere] ${TONES[look.tone].text}`} data-testid="pr-detail-needs">
-                {pr.next?.text}
+                <InlineCode text={pr.next?.text ?? ""} />
               </p>
               <p className="mt-1 text-sm text-fg-muted">
                 Next: <span className="text-fg-secondary">{nextActor(pr, viewer)}</span>

@@ -26,7 +26,8 @@ import { RunOutputs } from "./run-outputs";
 import { RuleProposals } from "@/components/team-rules";
 import { RunPreviewPanel } from "./run-preview";
 import { RunUiProofPanel } from "./run-ui-proof";
-import { holdNeedsPerson, waitingLine } from "@/lib/waiting-line";
+import { CHECKS_WAIT_OUTSIDE, holdNeedsPerson, missingPermission, waitingLine } from "@/lib/waiting-line";
+import { InlineCode } from "@/components/inline-code";
 import { RunAnswered, RunQuestions } from "./run-questions";
 import { AsksHistory, WaitingOnYou, blockingCount, useRunApprovals } from "./agent-asks";
 import { RunWhere } from "./run-where";
@@ -1299,7 +1300,7 @@ function RunDetailInner({ runId }: { runId: string }) {
           ? standing && prLinks.length
             ? {
                 // The gateway says where the pull request stands and why: a person is named only for the team's own rule.
-                tone: standing.needs_person || ["merged", "merging"].includes(standing.code) ? "success" : standing.code === "closed" ? "neutral" : "waiting",
+                tone: READY_FOR_PERSON.has(standing.code) || ["merged", "merging"].includes(standing.code) ? "success" : standing.needs_person ? "attention" : standing.code === "closed" ? "neutral" : "waiting",
                 title: standingTitle(standing, prWords),
                 body: (
                   <span className="[overflow-wrap:anywhere]" data-testid="merge-standing" data-code={standing.code}>
@@ -2024,7 +2025,8 @@ const LOG_PARAMS = ["step", "log_q", "log_filter", "log_file", "log_view", "log_
 /**
  * The standing a finished run's card shows. A fix round on the review's findings always moves the run
  * back to working, so a finished run that still carries "a fix round is taking them" was written before
- * the run settled: it is shown as what is true now, its review asking for changes with no round running.
+ * the run settled: it is shown as what is true now, its review asking for changes with no round running,
+ * and no other round is promised. Every other standing is the gateway's own words.
  */
 function finishedStanding(standing: RunMergeStanding): RunMergeStanding {
   if (standing.code !== "fixing_review") return standing;
@@ -2033,7 +2035,7 @@ function finishedStanding(standing: RunMergeStanding): RunMergeStanding {
     ...standing,
     code: "review_changes_requested",
     text: `CoderHelm's review asks for changes${sha ? ` on \`${sha.slice(0, 7)}\`` : ""} and no fix round is running on them.`,
-    next: "CoderHelm takes them in its next fix round, and its review reads the new head.",
+    next: "Its reviewer, or a person on the pull request, decides on them. A new push is reviewed again.",
     needs_person: false,
   };
 }
@@ -2042,23 +2044,30 @@ function finishedStanding(standing: RunMergeStanding): RunMergeStanding {
 function WithPrLink({ line, number, url }: { line: string; number?: number | null; url?: string | null }) {
   const token = number ? `#${number}` : "";
   const at = token ? line.indexOf(token) : -1;
-  if (at < 0 || !isGithubUrl(url)) return <>{line}</>;
+  if (at < 0 || !isGithubUrl(url)) return <InlineCode text={line} />;
   return (
     <>
-      {line.slice(0, at)}
+      <InlineCode text={line.slice(0, at)} />
       <a href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2" data-testid="run-waiting-line-pr">
         {token}
       </a>
-      {line.slice(at + token.length)}
+      <InlineCode text={line.slice(at + token.length)} />
     </>
   );
 }
 
+/** The standings where the work is ready and only a person's approval or merge is left. */
+const READY_FOR_PERSON = new Set(["auto_merge_off", "needs_person_approval", "repo_requires_person_review"]);
+
 /** The outcome's title for where a finished run's pull request stands: what is true now, never "still working" for a finished run. */
 function standingTitle(standing: RunMergeStanding, prWords: string): string {
   if (standing.code === "plan_needs_access") return `${prWords} is open; the rest of the plan needs access`;
-  if (standing.needs_person) return standing.code === "auto_merge_off" ? `${prWords} is ready to merge` : `${prWords} is ready for review`;
+  if (READY_FOR_PERSON.has(standing.code)) return standing.code === "auto_merge_off" ? `${prWords} is ready to merge` : `${prWords} is ready for review`;
   switch (standing.code) {
+    case CHECKS_WAIT_OUTSIDE:
+      return missingPermission(standing) ? `${prWords} is open; a check needs a GitHub permission` : `${prWords} is open; a check waits on something outside the code`;
+    case "conflict_refused":
+      return `${prWords} is open; its conflict with the base branch needs a person`;
     case "building_plan":
       return `${prWords} is open; CoderHelm is building the rest of the plan`;
     case "merged":
@@ -2080,7 +2089,7 @@ function standingTitle(standing: RunMergeStanding, prWords: string): string {
     case "draft":
       return `${prWords} is still a draft`;
     default:
-      return `${prWords} is open`;
+      return standing.needs_person ? `${prWords} is open; it needs a person` : `${prWords} is open`;
   }
 }
 

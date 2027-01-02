@@ -119,7 +119,12 @@ const single = (items: NeedItem[]): Move[] => items.map((item) => ({ item, more:
 
 function reasonFor(group: MoveGroupId, item: NeedItem): string {
   if (BROKEN_KINDS.has(item.kind)) return "First because it holds up everyone";
-  if (group === "answer") return "First because CoderHelm has stopped until you answer";
+  if (item.first) return item.first;
+  if (group === "answer") {
+    // A question or a call to allow stops a run until it is answered; the rest asks nothing.
+    if (item.kind === "wait" || item.kind === "approval" || item.kind.includes("question")) return "First because CoderHelm has stopped until you answer";
+    return item.kind === "plan" ? "First because the plan waits for you" : "First because it can't go on without you";
+  }
   if (group === "unblock") return "First because work has stopped on it";
   if (item.kind === "draft") return "First because nothing else is waiting on you";
   if (group === "fix") return "First because it is your own work and it waits on you";

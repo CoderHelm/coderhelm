@@ -552,7 +552,8 @@ test("a finished run never says a fix round is taking its review's findings", as
   await expect(outcome).not.toContainText("still working");
   await expect(outcome).not.toContainText("a fix round is taking them");
   await expect(page.getByTestId("merge-standing")).toHaveText("CoderHelm's review asks for changes on 6470f1d and no fix round is running on them.");
-  await expect(page.getByTestId("run-next")).toContainText("CoderHelm takes them in its next fix round");
+  await expect(page.getByTestId("run-next")).toHaveText("Next: Its reviewer, or a person on the pull request, decides on them. A new push is reviewed again.");
+  await expect(outcome).not.toContainText("next fix round");
   await expect(page.getByTestId("run-who")).toHaveText("Nothing needed from you");
   await shot(page, "run-standing-finished-not-working");
   expect(errors).toEqual([]);
@@ -572,6 +573,109 @@ test("the other standings that need nobody say what CoderHelm does, each under i
     await expect(page.getByTestId("run-next")).toHaveText(`Next: ${standing.next}`);
     await expect(page.getByTestId("merge-standing-link")).toHaveCount(0);
   }
+});
+
+// A failing check that only something outside the code turns green: as the server words it.
+const OUTSIDE = {
+  code: "checks_wait_outside",
+  text: "`E2E` waits on a change outside this repository: keep `panel` in the CDN cache key (in the acme-infra repository).",
+  next: "Make that change there. No code change on this branch fixes it. CoderHelm runs the check again by itself, about once a day, and goes on when it passes.",
+  needs_person: true,
+  link: null,
+};
+const PERMISSION = {
+  code: "checks_wait_outside",
+  text: "`E2E` needs the GitHub permission `actions:write` to start the preview, which CoderHelm's GitHub App doesn't have.",
+  next: "An organization owner grants `actions:write` to the app once. CoderHelm runs the check again as soon as the permission is there, and goes on when it passes.",
+  needs_person: true,
+  link: "https://github.com/organizations/your-team/settings/installations",
+  outside: { class: "permission", what: "actions:write", place: "to start the preview", starts_again: true },
+};
+const REFUSED_CONFLICT = {
+  code: "conflict_refused",
+  text: "CoderHelm didn't merge the base branch in: both sides changed the same lines of `web/cart.ts`.",
+  next: "A person picks which lines stand and pushes the merge. CoderHelm goes on from there.",
+  needs_person: true,
+  link: null,
+};
+
+test("a check that waits on something outside the code names its cause and the step, and is never ready for review", async ({ page }) => {
+  const errors = watchConsole(page);
+  const outcome = await openStanding(page, OUTSIDE);
+  await expect(outcome).toHaveAttribute("data-tone", "attention");
+  await expect(outcome.getByRole("heading")).toHaveText("Pull request #101 is open; a check waits on something outside the code");
+  await expect(page.getByTestId("run-who")).toHaveText("Needs a person");
+  await expect(page.getByTestId("merge-standing")).toHaveText(OUTSIDE.text.replace(/`/g, ""));
+  await expect(page.getByTestId("run-next")).toHaveText(`Next: ${OUTSIDE.next}`);
+  // Names in backticks read as code in the line too, with the pull request linked.
+  const line = page.getByTestId("run-waiting-line");
+  await expect(line).toHaveText(`Needs a change outside the code before the checks on #101 can pass. ${OUTSIDE.text.replace(/`/g, "")}`);
+  await expect(line.locator("code")).toHaveText(["E2E", "panel"]);
+  await expect(page.getByTestId("run-waiting-line-pr")).toHaveAttribute("href", "https://github.com/your-team/web/pull/101");
+  await expect(page.getByText(/ready for review|fix round/i)).toHaveCount(0);
+  await shot(page, "run-standing-outside");
+
+  // A permission: where it is given is one press away.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  const given = await openStanding(page, PERMISSION);
+  await expect(given.getByRole("heading")).toHaveText("Pull request #101 is open; a check needs a GitHub permission");
+  await expect(page.getByTestId("run-waiting-line")).toHaveText("Needs the GitHub permission actions:write on CoderHelm's app before the checks on #101 can pass.");
+  await expect(page.getByTestId("run-who")).toHaveText("Needs a person");
+  await expect(page.getByTestId("merge-standing")).toContainText("needs the GitHub permission actions:write");
+  await expect(page.getByTestId("merge-standing-link")).toContainText("Open the setting on GitHub");
+  await shot(page, "run-standing-outside-permission");
+
+  // A server that doesn't say what kind of cause it is: the general words, with the cause after them.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  const untyped = await openStanding(page, { ...PERMISSION, outside: undefined });
+  await expect(untyped.getByRole("heading")).toHaveText("Pull request #101 is open; a check waits on something outside the code");
+  await expect(page.getByTestId("run-waiting-line")).toContainText("Needs a change outside the code before the checks on #101 can pass. E2E needs the GitHub permission actions:write");
+
+  // What it names is CoderHelm's own to change: nobody is asked.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  const own = await openStanding(page, { ...OUTSIDE, needs_person: false });
+  await expect(own).toHaveAttribute("data-tone", "waiting");
+  await expect(page.getByTestId("run-who")).toHaveText("Nothing needed from you");
+  await expect(page.getByTestId("run-waiting-line")).toContainText("Waiting on: the failing check on #101 to pass, which no code change there fixes.");
+  expect(errors).toEqual([]);
+});
+
+test("a refused conflict, and a code this page doesn't know, are never called ready for review", async ({ page }) => {
+  for (const [standing, title] of [
+    [REFUSED_CONFLICT, "Pull request #101 is open; its conflict with the base branch needs a person"],
+    [{ ...REFUSED_CONFLICT, code: "something_newer" }, "Pull request #101 is open; it needs a person"],
+  ] as const) {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    const outcome = await openStanding(page, standing);
+    await expect(outcome.getByRole("heading")).toHaveText(title);
+    await expect(outcome).toHaveAttribute("data-tone", "attention");
+    await expect(page.getByTestId("run-who")).toHaveText("Needs a person");
+    await expect(page.getByTestId("run-waiting-line")).toContainText("Needs a person on #101.");
+    await expect(page.getByText(/ready for review/i)).toHaveCount(0);
+    await shot(page, `run-standing-${standing.code}`);
+  }
+});
+
+test("failing checks whose fix rounds have ended promise no other fix", async ({ page }) => {
+  const failing = { code: "checks_failing", text: "Checks fail on `9f8e7d6`: lint.", next: "A new push is read again.", needs_person: false, link: null };
+  await openStanding(page, { ...failing, ended: true });
+  await expect(page.getByTestId("run-waiting-line")).toHaveText("Waiting on: a new push to #101 (CoderHelm's fix rounds on its failing checks have ended; the pull request says what they found).");
+  // A server that doesn't say they ended.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await openStanding(page, failing);
+  await expect(page.getByTestId("run-waiting-line")).toHaveText("Waiting on: CoderHelm's fix for the failing checks on #101.");
+});
+
+test("a long cause wraps on a phone, and one without words still reads", async ({ page }) => {
+  const long = `payments-reconciliation/${"end-to-end-on-the-preview-environment-".repeat(4)}`;
+  await openStanding(page, { ...OUTSIDE, text: `\`${long}\` waits on a change outside this repository: allow https://${long}.example.com.`, next: `Make that change in ${long}.` });
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await shot(page, "run-standing-outside-long");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await openStanding(page, { ...OUTSIDE, text: "", next: "" });
+  await expect(page.getByTestId("run-waiting-line")).toHaveText("Needs a change outside the code before the checks on #101 can pass.");
+  await expect(page.getByTestId("run-next")).toHaveCount(0);
 });
 
 test("a standing's link is followed only to the dashboard or GitHub, and a null standing reads as before", async ({ page }) => {
@@ -701,7 +805,7 @@ test("CoderHelm's own review asking for changes is CoderHelm's wait: never a per
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
   await expect(page.getByTestId("run-who")).toHaveText("Nothing needed from you");
   const line = page.getByTestId("run-waiting-line");
-  await expect(line).toHaveText("Waiting on: CoderHelm's next fix round for the changes its review asked for on #101.");
+  await expect(line).toHaveText("Waiting on: CoderHelm's review notes on #101 to be read by its reviewer (no fix round runs on them).");
   await expect(line).not.toContainText("a person");
   await expect(page.getByText("Needs a person")).toHaveCount(0);
   expect(errors).toEqual([]);

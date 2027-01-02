@@ -36,7 +36,8 @@ export type AnswerRunContract = None<Undocumented<AnswerRunResult, "AnswerRunRes
 export type RunDraftHoldContract = None<Undocumented<RunDraftHold, "RunDraftHold">>;
 export type RunDraftHoldReasonContract = None<Undocumented<RunDraftHoldReason, "RunDraftHoldReason">>;
 // Where a finished run's pull request stands on its way to merge, and whether a person has to act.
-export type RunMergeStandingContract = None<Undocumented<RunMergeStanding, "RunMergeStanding">>;
+// `ended` and `outside` are newer than the committed schema: a server without them reads as before.
+export type RunMergeStandingContract = None<Undocumented<Omit<RunMergeStanding, "ended" | "outside">, "RunMergeStanding">>;
 // Where the preview of a web change stands: its deploy, its end-to-end checks and the pages captured.
 export type RunPreviewContract = None<Undocumented<RunPreview, "RunPreview">>;
 export type RunPreviewCheckContract = None<Undocumented<RunPreviewCheck, "RunPreviewCheck">>;

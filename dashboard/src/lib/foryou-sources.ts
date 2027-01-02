@@ -15,7 +15,7 @@
 
 import { api, ApiError, request, type RunDetail, type RunListItem } from "@/lib/api";
 import type { Approval } from "@/lib/agent-policy";
-import { holdNeedsPerson } from "@/lib/waiting-line";
+import { CHECKS_WAIT_OUTSIDE, holdNeedsPerson, missingPermission } from "@/lib/waiting-line";
 import { securityApi, type Finding } from "@/lib/security";
 import { runHref } from "@/lib/links";
 
@@ -32,6 +32,10 @@ export interface NeedRowData {
   verb: string;
   /** The specific ask, in plain words. */
   ask: string;
+  /** What to do about it, when the ask alone doesn't say. */
+  why?: string;
+  /** Why it is first, when it is, in words that fit what is asked. */
+  first?: string;
   /** Where it is: "acme/web · #812". */
   where: string;
   /** Opens the exact item. */
@@ -55,7 +59,7 @@ interface PrsReply {
     title: string;
     state: string;
     turn: string;
-    next?: { text?: string; since?: string | null } | null;
+    next?: { code?: string; text?: string; since?: string | null } | null;
     checks?: { failed?: number; required_failed?: string[] } | null;
     coderhelm?: { run_id?: string | null } | null;
     waiting_since?: string | null;
@@ -105,6 +109,44 @@ function questionRow(run: RunDetail): NeedRowData {
   };
 }
 
+/** What a standing that needs a person asks them to do, as a verb. */
+function standingVerb(code: string): string {
+  switch (code) {
+    case "auto_merge_off":
+      return "Merge";
+    case "needs_person_approval":
+    case "repo_requires_person_review":
+      return "Approve";
+    case CHECKS_WAIT_OUTSIDE:
+      return "See checks";
+    case "conflict_refused":
+      return "Conflict";
+    case "plan_needs_access":
+      return "Give access";
+    default:
+      return "Decide";
+  }
+}
+
+/** Why such a pull request comes first: what it still waits on. Nobody is asked a question. */
+function standingFirst(code: string): string {
+  switch (code) {
+    case "auto_merge_off":
+      return "First because it only needs a merge";
+    case "needs_person_approval":
+    case "repo_requires_person_review":
+      return "First because it only needs a person's approval";
+    case CHECKS_WAIT_OUTSIDE:
+      return "First because its checks can't pass until that changes";
+    case "conflict_refused":
+      return "First because it can't merge until a person settles the conflict";
+    case "plan_needs_access":
+      return "First because the rest of the plan waits for access";
+    default:
+      return "First because it can't go on without a person";
+  }
+}
+
 /** A run handed to a person: the one named action, from the typed hand-off when there is one. */
 function handoffRow(run: RunDetail | RunListItem): NeedRowData | null {
   const d = run as RunDetail;
@@ -115,13 +157,16 @@ function handoffRow(run: RunDetail | RunListItem): NeedRowData | null {
   const pr = run.pr_number ? { repo: run.repo, number: run.pr_number } : null;
   let verb = "Decide";
   let ask = "";
+  let why = "";
   if (hold) {
     const r = hold.reasons?.[0];
     verb = "Decide";
     ask = r ? `#${hold.pr_number} stays a draft: ${clean(r.what)}. ${clean(r.todo)}.` : clean(hold.summary);
   } else if (standing) {
-    verb = standing.code === "auto_merge_off" ? "Merge" : "Approve";
+    verb = missingPermission(standing) ? "Give access" : standingVerb(standing.code);
     ask = clean(standing.text);
+    // The cause alone doesn't say what to do about it.
+    if (standing.code === CHECKS_WAIT_OUTSIDE) why = standing.next;
   } else if (d.waiting_on?.action) {
     verb = "Do";
     ask = [clean(d.waiting_on.action), d.waiting_on.detail ? clean(d.waiting_on.detail) : ""].filter(Boolean).join(": ");
@@ -133,10 +178,13 @@ function handoffRow(run: RunDetail | RunListItem): NeedRowData | null {
     kind: "handoff",
     verb,
     ask,
+    why,
+    first: standingFirst(!hold && standing ? standing.code : ""),
     where: `${prWhere(run.repo, run.pr_number)} · ${clean(run.title)}`,
     href: pr && (standing || failing.length) ? prHref(pr.repo, pr.number, run.run_id) : runHref(run.run_id),
     since: d.waiting_on?.since ?? hold?.since ?? d.updated_at ?? run.created_at,
-    fix: failing.length ? { runId: run.run_id, checks: failing } : null,
+    // No code change turns that check green: no fix to hand over.
+    fix: failing.length && standing?.code !== CHECKS_WAIT_OUTSIDE ? { runId: run.run_id, checks: failing } : null,
     pr,
   };
 }
@@ -218,15 +266,16 @@ function prVerb(state: string): string {
 function prRow(p: PrsReply["prs"][number]): NeedRowData {
   const failing = p.checks?.required_failed ?? [];
   const runId = p.coderhelm?.run_id ?? null;
+  const outside = p.next?.code === CHECKS_WAIT_OUTSIDE;
   return {
     key: `pr:${p.repo}#${p.number}`,
     kind: "pr",
-    verb: prVerb(p.state),
+    verb: outside ? standingVerb(CHECKS_WAIT_OUTSIDE) : prVerb(p.state),
     ask: `${clean(p.title)}${p.next?.text ? `. ${clean(p.next.text)}` : ""}`,
     where: prWhere(p.repo, p.number),
     href: prHref(p.repo, p.number, runId),
     since: p.waiting_since ?? p.next?.since ?? p.updated_at,
-    fix: runId && (failing.length || (p.checks?.failed ?? 0) > 0) ? { runId, checks: failing } : null,
+    fix: runId && !outside && (failing.length || (p.checks?.failed ?? 0) > 0) ? { runId, checks: failing } : null,
     pr: { repo: p.repo, number: p.number },
   };
 }
