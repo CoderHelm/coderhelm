@@ -4,14 +4,16 @@
 // real browser on the pull request and on its base, or an Expo app's on a
 // simulator, by CoderHelm's own driver. The video comes first when there is one, with a button per check
 // that jumps to it; then each criterion's verdict and its deciding frames
-// before and after. What couldn't be checked is always said, and what the
-// proof used. A browser's media are read once per proof, by addresses good
+// before and after. When nothing could be checked and a person asked for a
+// video, a look at the page on both sides stands in, with no result.
+// A video or a picture that isn't there says why in its own place. What
+// couldn't be checked is always said, and what the proof used. A browser's media are read once per proof, by addresses good
 // for an hour, and deleted after a month; a simulator's frames are on GitHub
 // and come with their address, as every frame does from a server on an
 // earlier release.
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, errorStatus, type RunUiProof, type RunUiProofAssertion, type RunUiProofCriterion, type RunUiProofLeg } from "@/lib/api";
+import { api, errorStatus, type RunUiProof, type RunUiProofAssertion, type RunUiProofCriterion, type RunUiProofLeg, type RunUiProofLook } from "@/lib/api";
 import { SectionHeading } from "@/components/page";
 import { Chip, type Tone } from "@/components/list";
 import { Disclosure } from "@/components/disclosure";
@@ -45,6 +47,44 @@ function useMedia(): (name: string) => string {
 const cut = (a: RunUiProofAssertion, width: Width) => (width === "phone" ? a.phone : a.desktop);
 const whole = (a: RunUiProofAssertion, width: Width) => (width === "phone" ? a.phone_full : a.desktop_full);
 const unticked = (s: string) => s.replace(/`/g, "");
+/** The server's reason as one sentence of its own. */
+const sentence = (s: string) => unticked(s).trim().replace(/^./, (c) => c.toUpperCase()).replace(/[^.!?]$/, "$&.");
+
+/** Why a picture isn't there, said in its place. */
+const noPicture = (why: string) => `No picture: ${unticked(why).replace(/\.$/, "")}.`;
+
+/**
+ * Whether the page says a line of the server's list where the picture or the
+ * video would be. `film`: the criterion whose video is at the top. A picture
+ * missing only from the whole page opened by a click has no such place.
+ */
+function saidInPlace(proof: RunUiProof, baseName: string, film: RunUiProofCriterion | undefined): (line: string) => boolean {
+  const places: { starts: string[]; of: string; on: string; why: string }[] = [];
+  const add = (c: RunUiProofCriterion, leg: RunUiProofLeg, on: string, filmed: boolean) => {
+    if (filmed && !leg.video && leg.no_video) places.push({ starts: ["the video of ", "the recording of ", "no video of "].map((s) => `${s}"${c.criterion}"`), of: "", on, why: leg.no_video });
+    for (const a of leg.assertions) {
+      if (!a.dropped) continue;
+      const of = a.says === c.criterion ? "" : `(${c.criterion})`;
+      for (const w of ["desktop", "phone"] as const)
+        if (!a[w]) places.push({ starts: [`the ${w} frame of "${a.says}"`, `the ${w} whole-page frame of "${a.says}"`], of, on, why: a.dropped });
+      if (!a.desktop) places.push({ starts: [`the frame of "${a.says}"`], of: "", on, why: a.dropped });
+    }
+  };
+  if (!proof.media_gone) {
+    for (const c of proof.criteria) {
+      if (!c.head.ran && !c.base.ran) continue;
+      add(c, c.base, baseName, c === film);
+      add(c, c.head, "this pull request", c === film);
+    }
+    if (proof.look) {
+      // A look's picture stands in for its video only: beside a video none is missing.
+      const c = { criterion: `The look at ${proof.look.page}` } as RunUiProofCriterion;
+      if (!proof.look.base.video) add(c, proof.look.base, baseName, true);
+      if (!proof.look.head.video) add(c, proof.look.head, "this pull request", true);
+    }
+  }
+  return (line) => places.some((p) => p.starts.some((s) => line.startsWith(s)) && line.includes(p.of) && line.endsWith(` on ${p.on}: ${p.why}`));
+}
 
 const VERDICT: Record<string, { label: string; tone: Tone }> = {
   shown: { label: "Works now", tone: "success" },
@@ -64,6 +104,39 @@ function result(a: RunUiProofAssertion): { word: string; className: string } {
   if (a.passed === true) return { word: "passed", className: "text-good" };
   if (a.passed === false) return { word: "failed", className: "text-bad" };
   return { word: "couldn't be checked", className: "text-fg-muted" };
+}
+
+/**
+ * What wasn't checked and that no criterion's card says: the server's own
+ * lines, then each check without a result, with its reason. A card says its
+ * verdict, why a side never ran when it shows the sides, and why a picture
+ * or a video isn't there.
+ */
+function unsaid(proof: RunUiProof, baseName: string, film: RunUiProofCriterion | undefined): { what: string; why: string }[] {
+  const plain = (t: string) => unticked(t).replace(/[.\s]+$/, "").toLowerCase();
+  const said = (c: RunUiProofCriterion, why: string) => {
+    const w = plain(why);
+    const sides = (c.head.ran || c.base.ran) && !proof.media_gone ? [c.base, c.head].filter((l) => !l.skipped && !l.assertions.length).map((l) => plain(l.why)) : [];
+    return !!w && (plain(c.verdict_text).includes(w) || sides.includes(w));
+  };
+  const inPlace = saidInPlace(proof, baseName, film);
+  const out = proof.unverified.filter((g) => !inPlace(g.why) && !proof.criteria.some((c) => g.what.includes(c.criterion) && said(c, g.why)));
+  const add = (what: string, why: string) => {
+    if (!out.some((g) => plain(g.what).includes(plain(what)) && plain(g.why) === plain(why))) out.push({ what, why });
+  };
+  for (const c of proof.criteria)
+    for (const [leg, where] of [[c.base, baseName], [c.head, "this pull request"]] as const) {
+      if (leg.skipped) continue;
+      if (!leg.assertions.length) {
+        if (leg.why && !said(c, leg.why) && !out.some((g) => g.what.includes(c.criterion))) add(`"${c.criterion}" on ${where}`, leg.why);
+        continue;
+      }
+      // Checks of one side with one reason are one line.
+      const byWhy = new Map<string, string[]>();
+      for (const a of leg.assertions) if (a.passed == null && !(a.error && said(c, a.error))) byWhy.set(a.error, [...(byWhy.get(a.error) ?? []), `"${a.says}"`]);
+      for (const [why, says] of byWhy) add(`${says.join(", ")} on ${where}`, why || "it has no result");
+    }
+  return out;
 }
 
 /** The decisive assertion of a leg: its first failure, else its last. */
@@ -96,18 +169,20 @@ function Frame({ a, width, alt }: { a: RunUiProofAssertion; width: Width; alt: s
   );
 }
 
-/** One side's deciding frame, or why there is none. */
-function SideFrame({ title, leg, width, criterion }: { title: string; leg: RunUiProofLeg; width: Width; criterion: string }) {
+/** One side's deciding frame, or one sentence on why there is none. */
+function SideFrame({ title, leg, width, criterion, verdict }: { title: string; leg: RunUiProofLeg; width: Width; criterion: string; verdict: string }) {
   const at = useMedia();
   const { failed } = useContext(MediaContext);
   const a = decisive(leg);
   const named = !!a && !!cut(a, width);
-  const hidden = a?.dropped ? `Hidden: ${a.dropped.replace(/\.$/, "")}.` : "";
+  // The verdict right above may give the same reason.
+  const hidden = a?.dropped && !named ? (unticked(verdict).includes(unticked(a.dropped)) ? "No picture was kept." : noPicture(a.dropped)) : "";
+  const none = leg.why ? (unticked(verdict).includes(unticked(leg.why)) ? "No picture was kept." : sentence(leg.why)) : width === "simulator" ? "No picture was taken." : "No picture was taken at this width.";
   return (
     <figure className="min-w-0 space-y-2" data-testid="ui-proof-side">
       <figcaption className="text-xs font-medium text-fg-secondary">{title}</figcaption>
       {!leg.ran ? (
-        <p className="text-sm text-fg-muted">Not run{leg.why ? `: ${leg.why.replace(/\.$/, "")}` : ""}.</p>
+        <p className="text-sm text-fg-muted [overflow-wrap:anywhere]">Not run{leg.why ? `: ${unticked(leg.why).replace(/\.$/, "")}` : ""}.</p>
       ) : a && at(cut(a, width)) ? (
         <>
           <Frame a={a} width={width} alt={`${title}: ${a.says} (${criterion})`} />
@@ -116,15 +191,88 @@ function SideFrame({ title, leg, width, criterion }: { title: string; leg: RunUi
           </p>
         </>
       ) : (
-        <p className="rounded-md border border-line bg-canvas px-3 py-6 text-center text-sm text-fg-muted" data-testid="ui-proof-hidden">
-          {hidden || (named ? (failed ? "This picture couldn't be loaded." : "Loading the picture…") : width === "simulator" ? "No picture was taken." : "No picture was taken at this width.")}
+        <p className="text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="ui-proof-hidden">
+          {hidden || (named ? (failed ? "This picture couldn't be loaded." : "Loading the picture…") : none)}
         </p>
       )}
     </figure>
   );
 }
 
-/** The filmed flow, before and after, with a button for each check. */
+/** One side of a look at the page: its video, else its picture, and a sentence for what there isn't. Nothing here passed or failed. */
+function LookSide({ title, leg, page }: { title: string; leg: RunUiProofLeg; page: string }) {
+  const at = useMedia();
+  const { failed } = useContext(MediaContext);
+  const shown = leg.assertions.find((a) => a.desktop || a.desktop_full);
+  const picture = at(shown?.desktop || shown?.desktop_full || "");
+  const video = at(leg.video);
+  const hidden = leg.assertions.find((a) => a.dropped)?.dropped ?? "";
+  // Both can be missing, for one reason or for two.
+  const missing = leg.video || !leg.no_video ? "" : hidden === leg.no_video ? `No video or picture of it: ${unticked(hidden).replace(/\.$/, "")}.` : `No video of it: ${unticked(leg.no_video).replace(/\.$/, "")}.${hidden && !picture ? ` ${noPicture(hidden)}` : ""}`;
+  const why = leg.why
+    ? sentence(leg.why)
+    : missing
+      ? missing
+    : leg.skipped
+      ? "Left out on purpose: only the pull request was opened."
+      : !leg.ran
+        ? "It wasn't opened."
+        : hidden && !leg.video
+          ? noPicture(hidden)
+          : leg.video
+            ? video ? "" : failed ? "This video couldn't be loaded." : "Loading the video…"
+            : "No video of it was kept.";
+  return (
+    <figure className="min-w-0 space-y-2" data-testid="ui-proof-look-side">
+      <figcaption className="text-xs font-medium text-fg-secondary">{title}</figcaption>
+      {video ? (
+        <video
+          controls
+          playsInline
+          muted
+          preload="metadata"
+          src={video}
+          poster={picture || undefined}
+          className="aspect-[1280/872] w-full rounded-md border border-line bg-canvas"
+          aria-label={`${title}: a look at ${page}`}
+          data-testid="ui-proof-look-video"
+        />
+      ) : (
+        picture && (
+          <a href={picture} target="_blank" rel="noopener noreferrer" className={`block rounded-md border border-line bg-canvas ${focusRing}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- a picture at its own address, shown as it is */}
+            <img src={picture} alt={`${title}: ${page}`} loading="lazy" className="h-auto w-full rounded-md" data-testid="ui-proof-look-picture" />
+            <span className="sr-only"> (opens the whole picture)</span>
+          </a>
+        )
+      )}
+      {why && !(video && !leg.why) && (
+        <p className="text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="ui-proof-look-why">{why}</p>
+      )}
+    </figure>
+  );
+}
+
+/** The changed page, before and after, when nothing on it could be checked. */
+function Look({ look, baseTitle, headTitle }: { look: RunUiProofLook; baseTitle: string; headTitle: string }) {
+  return (
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-4" data-testid="ui-proof-look">
+      <div className="space-y-1">
+        <p className="text-sm font-medium text-fg [overflow-wrap:anywhere]">
+          A look at the page
+          {look.page && <span className="ml-2 text-data font-normal text-fg-muted">{look.page}</span>}
+        </p>
+        <p className="text-sm text-fg-muted">Nothing could be checked, so this only shows the page. It doesn&apos;t say whether the change works.</p>
+      </div>
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        <LookSide title={baseTitle} leg={look.base} page={look.page} />
+        <LookSide title={headTitle} leg={look.head} page={look.page} />
+      </div>
+    </div>
+  );
+}
+
+/** The filmed flow, before and after, with a button for each check. A side without its video says why under the other's, or alone when there is none. */
 function Film({ c, baseName, keep }: { c: RunUiProofCriterion; baseName: string; keep?: ReactNode }) {
   const at = useMedia();
   const player = useRef<HTMLVideoElement>(null);
@@ -134,7 +282,22 @@ function Film({ c, baseName, keep }: { c: RunUiProofCriterion; baseName: string;
   ].filter((s) => s.leg.video);
   const [picked, setPicked] = useState("head");
   const side = sides.find((s) => s.key === picked) ?? sides[sides.length - 1];
-  if (!side) return null;
+  const reasons = [
+    { of: "before the change", leg: c.base },
+    { of: "of this pull request", leg: c.head },
+  ].flatMap(({ of, leg }) => (!leg.video && leg.no_video ? [{ of, why: unticked(leg.no_video).replace(/\.$/, "") }] : []));
+  const missing = (reasons.length === 2 && reasons[0].why === reasons[1].why ? [{ of: "", why: reasons[0].why }] : reasons).map(({ of, why }) => (
+    <p key={of} className="text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="ui-proof-no-video">
+      There is no video{of && ` ${of}`}: {why}.
+    </p>
+  ));
+  if (!side)
+    return missing.length === 0 ? null : (
+      <div className="space-y-1 rounded-lg border border-line bg-surface p-4" data-testid="ui-proof-film">
+        <p className="text-sm font-medium text-fg [overflow-wrap:anywhere]">{c.criterion}</p>
+        {missing}
+      </div>
+    );
   const src = at(side.leg.video);
   const jump = (secs: number) => {
     const v = player.current;
@@ -163,19 +326,22 @@ function Film({ c, baseName, keep }: { c: RunUiProofCriterion; baseName: string;
         )}
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-3">
-        <video
-          key={src}
-          ref={player}
-          controls
-          playsInline
-          muted
-          preload="metadata"
-          src={src || undefined}
-          poster={at(decisive(side.leg)?.desktop_full ?? "") || undefined}
-          className="aspect-[1280/872] w-full rounded-md border border-line bg-canvas lg:col-span-2"
-          aria-label={`${side.label}: ${c.criterion}`}
-          data-testid="ui-proof-video"
-        />
+        <div className="min-w-0 space-y-2 lg:col-span-2">
+          <video
+            key={src}
+            ref={player}
+            controls
+            playsInline
+            muted
+            preload="metadata"
+            src={src || undefined}
+            poster={at(decisive(side.leg)?.desktop_full ?? "") || undefined}
+            className="aspect-[1280/872] w-full rounded-md border border-line bg-canvas"
+            aria-label={`${side.label}: ${c.criterion}`}
+            data-testid="ui-proof-video"
+          />
+          {missing}
+        </div>
         <ol className="space-y-1" aria-label="What was checked">
           {side.leg.assertions.map((a, i) => {
             const r = result(a);
@@ -268,6 +434,14 @@ function Traces({ c, baseName }: { c: RunUiProofCriterion; baseName: string }) {
 
 function AllFrames({ c, width, base: baseName }: { c: RunUiProofCriterion; width: Width; base: string }) {
   const { gone } = useContext(MediaContext);
+  const frame = (a: RunUiProofAssertion, side: string, alt: string, said: string) =>
+    a.dropped && !cut(a, width) ? (
+      <p className="text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="ui-proof-frame-dropped">
+        No picture {side}{a.dropped === said ? "" : `: ${unticked(a.dropped).replace(/\.$/, "")}`}.
+      </p>
+    ) : (
+      <Frame a={a} width={width} alt={alt} />
+    );
   const rows = c.head.assertions.map((a, i) => ({ head: a, base: c.base.skipped ? undefined : c.base.assertions[i] }));
   const both = rows.some((r) => r.base);
   if (rows.length === 0) return null;
@@ -295,8 +469,8 @@ function AllFrames({ c, width, base: baseName }: { c: RunUiProofCriterion; width
             {head.error && <p className="text-xs text-fg-muted [overflow-wrap:anywhere]">{head.error}</p>}
             {!gone && (
               <div className={`grid items-start gap-3 ${both ? "md:grid-cols-2" : ""}`}>
-                {base ? <Frame a={base} width={width} alt={`${baseName}: ${base.says}`} /> : both ? <span /> : null}
-                <Frame a={head} width={width} alt={`This pull request: ${head.says}`} />
+                {base ? frame(base, `on ${baseName}`, `${baseName}: ${base.says}`, head.error) : both ? <span /> : null}
+                {frame(head, "on this pull request", `This pull request: ${head.says}`, head.error)}
               </div>
             )}
           </li>
@@ -317,11 +491,12 @@ function Moment({ src, criterion, width }: { src: string; criterion: string; wid
   );
 }
 
-function Criterion({ c, i, recording, width, baseName, baseTitle, headTitle }: { c: RunUiProofCriterion; recording: boolean; i: number; width: Width; baseName: string; baseTitle: string; headTitle: string }) {
+function Criterion({ c, i, recording, width, baseName, baseTitle, headTitle, alone }: { c: RunUiProofCriterion; recording: boolean; i: number; width: Width; baseName: string; baseTitle: string; headTitle: string; alone: boolean }) {
   const at = useMedia();
   const { gone } = useContext(MediaContext);
   const gif = at(c.head.gif);
-  const v = recording ? { label: "Not checked yet", tone: "neutral" as Tone } : VERDICT[c.verdict] ?? { label: c.verdict, tone: "neutral" as Tone };
+  // Made for one person alone: what it found is said as it was, with nothing to follow.
+  const v = recording ? { label: "Not checked yet", tone: "neutral" as Tone } : alone && c.verdict === "fails" ? { label: "Didn't work", tone: "danger" as Tone } : VERDICT[c.verdict] ?? { label: c.verdict, tone: "neutral" as Tone };
   const errors = [...c.head.console_errors, ...c.head.failed_requests];
   return (
     <li className="space-y-3 rounded-lg border border-line bg-surface p-4" data-testid="ui-proof-criterion" data-verdict={c.verdict}>
@@ -332,11 +507,11 @@ function Criterion({ c, i, recording, width, baseName, baseTitle, headTitle }: {
         </p>
         <Chip tone={v.tone}>{v.label}</Chip>
       </div>
-      <p className="text-sm text-fg-muted">{unticked(c.verdict_text)}</p>
+      <p className="text-sm text-fg-muted [overflow-wrap:anywhere]">{unticked(c.verdict_text)}</p>
       {(c.head.ran || c.base.ran) && !gone && (
         <div className={`grid items-start gap-4 md:grid-cols-2 ${width === "simulator" ? "lg:grid-cols-3" : ""}`}>
-          {!c.base.skipped && <SideFrame title={baseTitle} leg={c.base} width={width} criterion={c.criterion} />}
-          <SideFrame title={c.base.skipped ? headTitle.replace("After: this", "This") : headTitle} leg={c.head} width={width} criterion={c.criterion} />
+          {!c.base.skipped && <SideFrame title={baseTitle} leg={c.base} width={width} criterion={c.criterion} verdict={c.verdict_text} />}
+          <SideFrame title={c.base.skipped ? headTitle.replace("After: this", "This") : headTitle} leg={c.head} width={width} criterion={c.criterion} verdict={c.verdict_text} />
           {gif && <Moment src={gif} criterion={c.criterion} width={width} />}
         </div>
       )}
@@ -428,7 +603,7 @@ export function RunUiProofPanel({ proof, runId, canAsk = false, onAsked }: { pro
   const waits = proof?.waits_for ? ` It waits for ${proof.waits_for}.` : "";
   const asked = `A video was asked for. CoderHelm records it once the other checks on this pull request are done.${waits}`;
   // Asked for over a proof that is there, the proof stays until the video is made.
-  if (!proof || (proof.video_asked && proof.criteria.length === 0)) {
+  if (!proof || (proof.video_asked && proof.criteria.length === 0 && !proof.look)) {
     if (!proof && !canAsk) return null;
     return (
       <section id="ui-proof" aria-labelledby="ui-proof-heading" className="space-y-3" data-testid="run-ui-proof-ask">
@@ -447,18 +622,23 @@ export function RunUiProofPanel({ proof, runId, canAsk = false, onAsked }: { pro
   if (!proof.screen) return null;
   const check = CHECK[proof.conclusion] ?? CHECK.neutral;
   const baseName = proof.base_ref || "the base branch";
-  const baseTitle = `Before: ${baseName} on ${proof.base_side.label}`;
-  const headTitle = `After: this pull request on ${proof.head_side.label}`;
+  const on = (side: RunUiProof["head_side"]) => (side.label && side.how !== "none" ? ` on ${side.label}` : "");
+  const baseTitle = `Before: ${baseName}${on(proof.base_side)}`;
+  const headTitle = `After: this pull request${on(proof.head_side)}`;
   const simulator = proof.head_side.how === "simulator" || proof.base_side.how === "simulator";
   const width: Width = simulator ? "simulator" : picked;
   // Only the pull request was proved, on purpose: the base isn't spoken of.
   const headOnly = proof.criteria.length > 0 && proof.criteria.every((c) => c.base.skipped);
   const anyFrames = proof.criteria.some((c) => c.head.ran || c.base.ran) && !proof.media_gone;
-  const film = proof.media_gone ? undefined : proof.criteria.find((c) => c.head.video || c.base.video);
+  const look = proof.media_gone ? null : proof.look ?? null;
+  // Nothing was checked in a look: the page was opened.
+  const opened = !!proof.look && proof.criteria.every((c) => c.verdict === "unverified");
+  const skippedWhy = headOnly ? proof.criteria.find((c) => c.base.why)?.base.why : "";
+  const film = proof.media_gone ? undefined : proof.criteria.find((c) => c.head.video || c.base.video) ?? proof.criteria.find((c) => c.head.no_video || c.base.no_video);
   // A held merge can be tried again on the same commit, also where videos are on.
   const held = !!proof.required && proof.conclusion === "failure";
   // Nothing made yet: one line, and whether the merge is held for it.
-  const waiting = !proof.recording && proof.criteria.length === 0 && waits;
+  const waiting = !proof.recording && proof.criteria.length === 0 && !proof.look && waits;
   if (proof.limit || waiting)
     return (
       <section id="ui-proof" aria-labelledby="ui-proof-heading" className="space-y-3" data-testid="run-ui-proof">
@@ -473,6 +653,10 @@ export function RunUiProofPanel({ proof, runId, canAsk = false, onAsked }: { pro
       </section>
     );
   const same = proof.made_on && proof.made_on !== proof.head ? `, and the screens are the same on ${proof.head.slice(0, 7)}` : "";
+  const gaps = unsaid(proof, baseName, film);
+  const kept = !proof.media_gone && !proof.criteria.some((c) => [...c.head.assertions, ...c.base.assertions].some((a) => a.dropped));
+  const allRan = proof.criteria.length > 0 && proof.unverified.length === 0 && gaps.length === 0 && proof.criteria.every((c) => [c.head, c.base].every((l) => l.skipped || (l.ran && l.assertions.length > 0)));
+  const nothing = proof.criteria.length === 0 && gaps.length === 0 && (!!proof.why || !proof.look);
   return (
     <MediaContext.Provider value={{ urls, failed, gone: !!proof.media_gone }}>
     <section id="ui-proof" aria-labelledby="ui-proof-heading" className="space-y-3" data-testid="run-ui-proof" data-conclusion={proof.conclusion}>
@@ -492,17 +676,28 @@ export function RunUiProofPanel({ proof, runId, canAsk = false, onAsked }: { pro
             "These are the steps, written before anything ran."
           ) : (
             <>
-              Checked on <span className="text-data">{(proof.made_on || proof.head).slice(0, 7)}</span>
-              {same}: this pull request on {proof.head_side.label}
+              {opened ? "Opened" : "Checked"} on <span className="text-data">{(proof.made_on || proof.head).slice(0, 7)}</span>
+              {same}: this pull request{on(proof.head_side) || " not reached"}
               {headOnly ? "" : proof.base_side.how === "none" ? `, ${baseName} not reached` : `, ${baseName} on ${proof.base_side.label}`}.
             </>
           )}
         </span>
       </p>
+      {proof.alone && !proof.recording && (
+        <p className="text-sm text-fg-muted" data-testid="ui-proof-alone">
+          UI proof is off for this repository and a person asked for this video. It only shows what CoderHelm found: it starts no work and holds no merge.
+        </p>
+      )}
+      {headOnly && !proof.recording && (
+        <p className="text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="ui-proof-skipped">
+          {skippedWhy ? sentence(skippedWhy) : "Only the pull request was opened: this repository doesn't compare it with the version it replaces."}
+        </p>
+      )}
       {proof.video_asked && <p className="text-sm text-fg-muted" data-testid="ui-proof-asked">{asked}</p>}
       {!proof.video_asked && waits && <p className="text-sm text-fg-muted" data-testid="ui-proof-waits">A newer commit has no proof yet.{waits}</p>}
       {proof.not_made && !proof.video_asked && <p className="text-sm text-fg-muted" data-testid="ui-proof-not-made">The video that was asked for wasn&apos;t made: {unticked(proof.not_made)}. This is the proof made before.</p>}
       {failed && <p className="text-sm text-bad">Couldn&apos;t load the pictures. Open the page again to try.</p>}
+      {look && <Look look={look} baseTitle={baseTitle} headTitle={headTitle} />}
       {film && <Film c={film} baseName={baseName} keep={canAsk && film.head.assertions.length > 0 && film.head.assertions.every((a) => a.passed) ? <KeepAsTest c={film} runId={runId} /> : undefined} />}
       {anyFrames && !simulator && (
         <div role="group" aria-label="Frame width" className="inline-flex rounded-md border border-line bg-surface p-0.5" data-testid="ui-proof-width">
@@ -522,24 +717,28 @@ export function RunUiProofPanel({ proof, runId, canAsk = false, onAsked }: { pro
       {proof.criteria.length > 0 && (
         <ol className="space-y-3">
           {proof.criteria.map((c, i) => (
-            <Criterion key={`${i}-${c.criterion}`} c={c} i={i} recording={!!proof.recording} width={width} baseName={baseName} baseTitle={baseTitle} headTitle={headTitle} />
+            <Criterion key={`${i}-${c.criterion}`} c={c} i={i} recording={!!proof.recording} width={width} baseName={baseName} baseTitle={baseTitle} headTitle={headTitle} alone={!!proof.alone} />
           ))}
         </ol>
       )}
-      {!proof.recording && <div className="rounded-lg border border-line bg-surface px-4 py-3" data-testid="ui-proof-unverified">
-        <p className="text-sm font-medium text-fg">What couldn&apos;t be checked</p>
-        {proof.unverified.length === 0 ? (
-          <p className="mt-1 text-sm text-fg-muted">Nothing: every criterion ran on this pull request{headOnly ? "" : ` and on ${baseName}`}{proof.media_gone ? "" : ", with every picture kept"}.</p>
-        ) : (
-          <ul className="mt-1 space-y-1 text-sm text-fg-muted">
-            {proof.unverified.map((g, i) => (
-              <li key={i} className="[overflow-wrap:anywhere]">
-                <span className="text-fg-secondary">{g.what}:</span> {g.why}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>}
+      {!proof.recording && (gaps.length > 0 || allRan || nothing) && (
+        <div className="rounded-lg border border-line bg-surface px-4 py-3" data-testid="ui-proof-unverified">
+          <p className="text-sm font-medium text-fg">What couldn&apos;t be checked</p>
+          {nothing ? (
+            <p className="mt-1 text-sm text-fg-muted [overflow-wrap:anywhere]">{proof.why ? sentence(proof.why) : "There was nothing on the page to check."}</p>
+          ) : allRan ? (
+            <p className="mt-1 text-sm text-fg-muted">Nothing: every criterion ran on this pull request{headOnly ? "" : ` and on ${baseName}`}{kept ? ", with every picture kept" : ""}.</p>
+          ) : (
+            <ul className="mt-1 space-y-1 text-sm text-fg-muted">
+              {gaps.map((g, i) => (
+                <li key={i} className="[overflow-wrap:anywhere]">
+                  <span className="text-fg-secondary">{unticked(g.what)}:</span> {unticked(g.why).replace(/[^.!?]$/, "$&.")}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {!proof.recording && proofUse(proof) && (
         <p className="text-xs text-fg-muted" data-testid="ui-proof-use">{proofUse(proof)}</p>
       )}

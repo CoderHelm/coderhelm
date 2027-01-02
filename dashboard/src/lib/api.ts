@@ -3678,6 +3678,8 @@ export interface RunUiProofLeg {
   assertions: RunUiProofAssertion[];
   /** The video (MP4); empty when none was kept. */
   video: string;
+  /** Why there is no video of a side that was to be filmed, in one line. Empty when there is one or none was wanted; missing from an older server. */
+  no_video?: string;
   /** The video's length in seconds. */
   film_secs?: number;
   /** The GIF of a simulator's deciding moment; empty when there is none. */
@@ -3696,6 +3698,14 @@ export interface RunUiProofCriterion {
   verdict: "shown" | "already_true" | "head_only" | "fails" | "unverified" | (string & {});
   verdict_text: string;
   steps: string[];
+  head: RunUiProofLeg;
+  base: RunUiProofLeg;
+}
+
+/** A look at the changed page, filmed because a person asked for a video and nothing could be checked. Nothing in it passed or failed. */
+export interface RunUiProofLook {
+  /** The page it opened. */
+  page: string;
   head: RunUiProofLeg;
   base: RunUiProofLeg;
 }
@@ -3736,6 +3746,10 @@ export interface RunUiProof {
   video?: boolean;
   /** Who asked for it on this pull request alone; empty when the repository's setting did. */
   asked_by?: string;
+  /** UI proof is off for the repository and this was made for that person alone: nothing follows from what it found. */
+  alone?: boolean;
+  /** A look at the page instead of a check; null unless one was filmed. */
+  look?: RunUiProofLook | null;
   /** A person asked for a video that isn't made yet. */
   video_asked?: boolean;
   /** What the pull request's other checks still lack before it is made: "test to pass and deploy to finish". */
